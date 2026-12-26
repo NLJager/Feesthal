@@ -72,7 +72,7 @@ export default {
       for (let i = 0; i < 8; i++) {
         const code = randomCode();
         const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-        const response = await stub.fetch("https://room/create", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hostId: body.hostId }) });
+        const response = await stub.fetch("https://room/create", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hostId: body.hostId, code }) });
         if (response.status === 201) return response;
       }
       return json({ error: "Kon geen vrije kamer maken. Probeer opnieuw." }, 503);
@@ -82,7 +82,7 @@ export default {
       const code = String(body.code || "").toUpperCase();
       if (!/^[A-HJ-NP-Z]{4}$/.test(code)) return json({ error: "Ongeldige kamercode." }, 400);
       const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-      return stub.fetch("https://room/check");
+      return stub.fetch("https://room/check?id=" + encodeURIComponent(body.id || ""));
     }
     const match = url.pathname.match(/^\/api\/ws\/([A-HJ-NP-Z]{4})$/);
     if (match && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
@@ -120,12 +120,15 @@ export class FeesthalRoom {
     if (url.pathname === "/create" && request.method === "POST") {
       if (this.data) return json({ error: "Kamer bestaat al." }, 409);
       const body = await request.json();
-      this.data = { hostId: body.hostId, players: {}, chat: [] };
+      this.data = { code: body.code, hostId: body.hostId, createdAt: Date.now(), players: {}, chat: [] };
       await this.save();
-      return json({ code: this.ctx.id.toString().slice(0, 4).toUpperCase() }, 201);
+      return json({ code: this.data.code }, 201);
     }
     if (url.pathname === "/check") {
+      if (this.data && Date.now() - this.data.createdAt > 6 * 60 * 60 * 1000) { this.data = null; await this.ctx.storage.delete("data"); }
       if (!this.data) return json({ error: "Deze kamer bestaat niet (meer)." }, 404);
+      const joiningId = url.searchParams.get("id") || "";
+      if (!this.data.players[joiningId] && Object.keys(this.data.players).length >= 6) return json({ error: "Deze kamer is al vol (maximaal 6 spelers)." }, 409);
       return json({ ok: true });
     }
     if (url.pathname === "/ws") {
