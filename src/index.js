@@ -128,7 +128,7 @@ export class FeesthalRoom {
       if (this.data && Date.now() - this.data.createdAt > 6 * 60 * 60 * 1000) { this.data = null; await this.ctx.storage.delete("data"); }
       if (!this.data) return json({ error: "Deze kamer bestaat niet (meer)." }, 404);
       const joiningId = url.searchParams.get("id") || "";
-      if (!this.data.players[joiningId] && Object.keys(this.data.players).length >= 6) return json({ error: "Deze kamer is al vol (maximaal 6 spelers)." }, 409);
+      if (!this.data.players[joiningId] && Object.values(this.data.players).filter(p => p.connected).length >= 6) return json({ error: "Deze kamer is al vol (maximaal 6 spelers)." }, 409);
       return json({ ok: true });
     }
     if (url.pathname === "/ws") {
@@ -140,7 +140,7 @@ export class FeesthalRoom {
       const color = url.searchParams.get("color") || "#e8bd69";
       if (!id || !name) return new Response("Naam ontbreekt", { status: 400 });
       const existing = this.data.players[id];
-      if (!existing && Object.keys(this.data.players).length >= 6) return new Response("Kamer vol", { status: 409 });
+      if (!existing && Object.values(this.data.players).filter(p => p.connected).length >= 6) return new Response("Kamer vol", { status: 409 });
       const pair = new WebSocketPair();
       const client = pair[0], server = pair[1];
       this.ctx.acceptWebSocket(server);
