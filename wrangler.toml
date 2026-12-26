@@ -1,0 +1,11 @@
+name = "feesthal"
+main = "src/index.js"
+compatibility_date = "2026-12-27"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "FeesthalRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["FeesthalRoom"]
