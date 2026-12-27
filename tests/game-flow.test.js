@@ -101,7 +101,8 @@ test("teammodus kent individuele punten toe aan leden van het winnende team", as
 
 test("partyleader kan sfeer- en puntinstellingen voor de hele kamer opslaan", async () => {
   const { room, sockets } = await fixture();
-  await room.webSocketMessage(sockets[0], JSON.stringify({
+  assert.equal(room.data.players.p1.host, true);
+  await room.handleMessage(sockets[0], JSON.stringify({
     type: "globalSettings",
     settings: { goal: 2500, finishRule: "game", pointUnit: "munten", visualTheme: "neon", celebrations: "off" },
   }));
