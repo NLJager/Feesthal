@@ -53,6 +53,24 @@ const AVATARS=[
  {id:"racer",name:"Coureur",color:"#e17d54",skin:"#c88f70",hair:"#2b211b",shirt:"#9a3c36",hat:"#e4e6ed"}
 ];
 function avatarSvg(a){return '<svg class="portrait" viewBox="0 0 80 80" role="img" aria-label="'+a.name+'"><defs><linearGradient id="bg'+a.id+'" x2="1" y2="1"><stop stop-color="'+a.color+'"/><stop offset="1" stop-color="#292d40"/></linearGradient></defs><circle cx="40" cy="40" r="38" fill="url(#bg'+a.id+')"/><path d="M12 76Q15 54 40 54Q65 54 68 76" fill="'+a.shirt+'"/><path d="M24 33Q21 13 40 13Q60 13 57 37L53 52Q48 62 40 62Q29 61 25 49Z" fill="'+a.skin+'"/><path d="M23 35Q18 12 40 10Q62 10 58 37L53 28Q45 33 32 26L26 42Z" fill="'+a.hair+'"/><path d="M30 39h4M46 39h4" stroke="#382a2a" stroke-width="2.8" stroke-linecap="round"/><path d="M35 49Q40 53 45 49" fill="none" stroke="#8d4e4b" stroke-width="2" stroke-linecap="round"/>'+(a.id==="captain"?'<path d="M21 27L24 15L33 21L40 9L47 21L57 15L59 29Z" fill="'+a.hat+'" stroke="#8b642e" stroke-width="2"/>':a.id==="scientist"?'<path d="M20 24Q22 5 40 5Q58 5 60 24Z" fill="'+a.hat+'"/><path d="M23 25H57" stroke="#9eacbd" stroke-width="4"/>':a.id==="queen"?'<path d="M24 24L27 9L38 19L48 7L56 25Z" fill="'+a.hat+'" stroke="#8c693c" stroke-width="2"/>':a.id==="ranger"?'<path d="M16 28Q40 3 64 28L58 31H22Z" fill="'+a.hat+'"/><path d="M26 26H54" stroke="#76502e" stroke-width="3"/>':a.id==="robot"?'<rect x="22" y="12" width="36" height="42" rx="9" fill="#9eb5c9" stroke="#52647f" stroke-width="3"/><circle cx="33" cy="34" r="3" fill="#27344c"/><circle cx="47" cy="34" r="3" fill="#27344c"/>':a.id==="artist"?'<path d="M20 26Q22 8 42 9Q59 11 61 27L52 22L29 23Z" fill="'+a.hat+'"/>':a.id==="viking"?'<path d="M21 29L15 10L29 19L40 7L51 19L65 10L59 30Z" fill="'+a.hat+'" stroke="#64758c" stroke-width="2"/>':'<path d="M18 29Q20 9 40 9Q60 9 62 29L56 24H24Z" fill="'+a.hat+'"/><path d="M17 29H63" stroke="#786849" stroke-width="4"/>')+'</svg>'}
+const avatarSvgBase=avatarSvg;
+avatarSvg=function(a){
+ const details={
+  pirate:'<path d="M17 28Q40 4 63 28L57 34H23Z" fill="#262333" stroke="#e4bd70" stroke-width="2"/><circle cx="40" cy="24" r="4" fill="#f3d37e"/>',
+  astronaut:'<circle cx="40" cy="35" r="27" fill="none" stroke="#e9f2fb" stroke-width="5"/><path d="M18 34Q40 14 62 34Q40 55 18 34Z" fill="#69a9c8" opacity=".65"/>',
+  wizard:'<path d="M19 28L40 0L62 28Z" fill="#6e52a4" stroke="#d7c0ff" stroke-width="2"/><circle cx="40" cy="15" r="4" fill="#ffe58a"/>',
+  ninja:'<path d="M21 33Q40 24 59 33V43Q40 51 21 43Z" fill="#282535"/><path d="M30 38H50" stroke="#f4d7d0" stroke-width="3"/>',
+  chef:'<path d="M23 23Q17 5 31 8Q39 -2 48 8Q65 5 57 24Z" fill="#fffaf0" stroke="#d7dce5" stroke-width="2"/>',
+  rockstar:'<path d="M24 24L28 10L39 19L50 8L57 25Z" fill="#35253d" stroke="#f0c4e3" stroke-width="2"/>',
+  pilot:'<path d="M19 26Q40 8 61 26L56 31H24Z" fill="#344c69" stroke="#e2c47c" stroke-width="2"/><path d="M25 29H55" stroke="#e2c47c" stroke-width="3"/>',
+  dragon:'<path d="M22 25L14 10L31 19L40 4L49 19L66 10L58 29Z" fill="#6d9d55" stroke="#d5ed9c" stroke-width="2"/>',
+  alien:'<ellipse cx="40" cy="35" rx="18" ry="23" fill="#8bd9c4" opacity=".7"/><ellipse cx="32" cy="37" rx="4" ry="6" fill="#183d4a"/><ellipse cx="48" cy="37" rx="4" ry="6" fill="#183d4a"/>',
+  royal:'<path d="M21 27L24 9L34 20L40 5L47 20L57 9L60 28Z" fill="#f2d276" stroke="#a57a34" stroke-width="2"/>',
+  racer:'<path d="M20 25Q40 9 60 25L56 31H24Z" fill="#f0f1f5" stroke="#d25b48" stroke-width="3"/><path d="M40 14V27" stroke="#d25b48" stroke-width="4"/>'
+ };
+ return avatarSvgBase(a).replace("</svg>",(details[a.id]||"")+"</svg>");
+};
+
 let selectedAvatar="captain";const playerId=localStorage.getItem("feesthal-player-id")||crypto.randomUUID();localStorage.setItem("feesthal-player-id",playerId);let profile=null,room="",socket=null,retryTimer=null,leaving=false,state=null,currentGameSettings={},localTimer=null,answerLocked=false;
 $("avatarGrid").innerHTML=AVATARS.map(a=>'<button class="avatar-choice '+(a.id===selectedAvatar?'selected':'')+'" data-avatar="'+a.id+'">'+avatarSvg(a)+'<span>'+a.name+'</span></button>').join("");
 $("avatarGrid").addEventListener("click",e=>{const b=e.target.closest("[data-avatar]");if(!b)return;selectedAvatar=b.dataset.avatar;document.querySelectorAll(".avatar-choice").forEach(x=>x.classList.toggle("selected",x.dataset.avatar===selectedAvatar))});
