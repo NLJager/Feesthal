@@ -1,4 +1,4 @@
-import QBANK from "./vragen.json";
+import QBANK from "./vragen.json" with { type: "json" };
 
 const HTML = String.raw`<!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10121b"><title>Feesthal</title>
