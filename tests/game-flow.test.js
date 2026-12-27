@@ -435,7 +435,7 @@ test("Schat het! heeft een gevarieerde, gecontroleerde vragenbank", async () => 
 
 test("Teken & Raad heeft een grote woordenbank en herhaalt geen woord binnen een wedstrijd", async () => {
   const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
-  const block = source.match(/const DRAW_WORDS=\\[([\\s\\S]*?)\\n\\];/);
+  const block = source.match(/const DRAW_WORDS=\[([\s\S]*?)\n\];/);
   assert.ok(block, "woordenbank gevonden");
   const words = [...block[1].matchAll(/word:"([^"]+)"/g)].map(x => x[1]);
   assert.ok(words.length >= 80, "minimaal tachtig tekenwoorden");
