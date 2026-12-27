@@ -23,7 +23,10 @@ const lees = f => readFileSync(MAP + f, "utf8");
 const sh = cmd => execSync(cmd, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
 function haalBlok(tekst, naam) {
-  const m = tekst.match(new RegExp(`const ${naam}=\\[[\\s\\S]*?\\n\\];`));
+  // Alleen een echt blok aan het begin van een regel. Zonder anker matchte
+  // de regex de commentaarregel "`const HIGHER_ITEMS=[ ... ];`" in de kop
+  // van feesthal-vragen-v3.js en werd de gebouwde worker ongeldige syntax.
+  const m = tekst.match(new RegExp(`^const ${naam}=\\[[\\s\\S]*?\\n\\];`, "m"));
   if (!m) throw new Error(`Blok ${naam} niet gevonden`);
   return m[0];
 }
@@ -35,7 +38,12 @@ function kop() {
     let t = "";
     try { t = sh(`git show ${c}:${DOEL}`); } catch { continue; }
     if (t.includes("const HTML = String.raw") && t.includes("const QUESTIONS=[")) {
-      return t.slice(0, t.indexOf("const QUESTIONS=["));
+      let kopTekst = t.slice(0, t.indexOf("const QUESTIONS=["));
+      // Alles na het GEO_LOCATIONS-blok is het begin van de oude backend;
+      // dat komt opnieuw uit feesthal-backend-v2.js, dus hier afkappen.
+      const geo = kopTekst.match(/^const GEO_LOCATIONS=\[[\s\S]*?\n\];/m);
+      if (geo) kopTekst = kopTekst.slice(0, geo.index + geo[0].length) + "\n";
+      return kopTekst;
     }
   }
   throw new Error("Geen kop gevonden. Zet de HTML-pagina en GEO_LOCATIONS in src/onderdelen/00-kop.js.");
@@ -46,16 +54,16 @@ function backend() {
   const v2 = lees("feesthal-backend-v2.js").split("\nexport default{")[0];
   const v3 = lees("feesthal-vragen-v3.js");
   return v2
-    .replace(/const HIGHER_ITEMS=\[[\s\S]*?\n\];/, () => haalBlok(v3, "HIGHER_ITEMS"))
-    .replace(/const ESTIMATE_ITEMS=\[[\s\S]*?\n\];/, () => haalBlok(v3, "ESTIMATE_ITEMS"));
+    .replace(/^const HIGHER_ITEMS=\[[\s\S]*?\n\];/m, () => haalBlok(v3, "HIGHER_ITEMS"))
+    .replace(/^const ESTIMATE_ITEMS=\[[\s\S]*?\n\];/m, () => haalBlok(v3, "ESTIMATE_ITEMS"));
 }
 
-const delen = [kop().trimEnd(), backend().trimEnd(), ...VOLGORDE.map(f => lees(f).trimEnd())];
+const delen = [kop().trim(), backend().trim(), ...VOLGORDE.map(f => lees(f).trim())];
 // Fix (Muse, 2026-12-27): de kop én feesthal-feest.js bevatten allebei
 // `import QBANK ...` -> dubbele declaratie = syntaxfout. Verwijder alle
 // QBANK-importregels uit de onderdelen en zet er precies één bovenaan,
 // met JSON-importattribuut (nodig voor Node-tests).
-const zonderQbank = delen.join("\n\n").replace(/^import QBANK[^\n]*\n?/gm, "");
+const zonderQbank = delen.join("\n").replace(/^import QBANK[^\n]*\n?/gm, "");
 const tekst = 'import QBANK from "./vragen.json" with { type: "json" };\n\n' + zonderQbank + "\n";
 
 const aantal = (tekst.match(/^export default\{/gm) || []).length;
