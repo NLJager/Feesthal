@@ -183,3 +183,90 @@ test("alleen de partyleader kan Geo-raadsel voortijdig beëindigen of de volgend
   assert.equal(room.data.game.round, oldRound + 1);
   assert.equal(room.data.game.revealed, false);
 });
+
+
+async function startDrawFixture() {
+  const fixtureData = await fixture({ participants: ["p1", "p2"] });
+  await fixtureData.room.handleMessage(fixtureData.sockets[0], JSON.stringify({ type: "startGame", gameId: "draw" }));
+  return fixtureData;
+}
+
+test("Teken & Raad geeft het geheime woord alleen aan de tekenaar", async () => {
+  const { room } = await startDrawFixture();
+  const g = room.data.game;
+  assert.equal(g.id, "draw");
+  assert.equal(g.phase, "playing");
+  assert.equal(g.participants.length, 2);
+  assert.ok(g.secretWord);
+  assert.equal(room.stateMessage(g.drawerId).game.secretWord, g.secretWord);
+  const guesser = g.participants.find(id => id !== g.drawerId);
+  assert.equal(room.stateMessage(guesser).game.secretWord, undefined);
+  assert.equal(room.stateMessage(guesser).game.strokes.length, 0);
+});
+
+test("alleen de tekenaar kan geldige tekenstreken opslaan", async () => {
+  const { room, sockets } = await startDrawFixture();
+  const drawer = room.data.game.drawerId;
+  const drawerIndex = drawer === "p1" ? 0 : 1;
+  const guesserIndex = drawerIndex === 0 ? 1 : 0;
+  const stroke = { points: [[0.1, 0.2], [0.5, 0.6]], color: "#ff0000", width: 6 };
+  await room.handleMessage(sockets[guesserIndex], JSON.stringify({ type: "drawStroke", stroke }));
+  assert.equal(room.data.game.strokes.length, 0);
+  await room.handleMessage(sockets[drawerIndex], JSON.stringify({ type: "drawStroke", stroke }));
+  assert.equal(room.data.game.strokes.length, 1);
+  assert.equal(room.data.game.strokes[0].playerId, drawer);
+  await room.handleMessage(sockets[drawerIndex], JSON.stringify({ type: "drawStroke", stroke: { points: [[-1, 0], [1, 1]] } }));
+  assert.equal(room.data.game.strokes.length, 1);
+});
+
+test("goed raden geeft individuele punten en een bonus aan de tekenaar", async () => {
+  const { room, sockets, storage } = await startDrawFixture();
+  const g = room.data.game;
+  const guesser = g.participants.find(id => id !== g.drawerId);
+  const guesserSocket = sockets[guesser === "p1" ? 0 : 1];
+  await room.handleMessage(guesserSocket, JSON.stringify({ type: "drawGuess", word: g.secretWord.toUpperCase() }));
+  assert.equal(room.data.game.revealed, true);
+  assert.equal(room.data.players[guesser].score, 1000);
+  assert.equal(room.data.players[g.drawerId].score, 500);
+  assert.equal(room.data.game.results[guesser], 1000);
+  assert.equal(storage.alarm, null);
+  assert.equal(room.stateMessage(guesser).game.secretWord, g.secretWord);
+});
+
+test("fout raden verbruikt geen beurt en accenten worden genegeerd", async () => {
+  const { room, sockets } = await startDrawFixture();
+  const g = room.data.game;
+  const guesser = g.participants.find(id => id !== g.drawerId);
+  const ws = sockets[guesser === "p1" ? 0 : 1];
+  await room.handleMessage(ws, JSON.stringify({ type: "drawGuess", word: "dit is fout" }));
+  assert.equal(room.data.game.guesses[guesser], undefined);
+  await room.handleMessage(ws, JSON.stringify({ type: "drawGuess", word: g.secretWord.replace("e", "é") }));
+  assert.equal(room.data.game.guesses[guesser], true);
+  assert.equal(room.data.game.revealed, true);
+});
+
+test("Teken & Raad timer onthult het woord en de volgende ronde wisselt de tekenaar", async () => {
+  const { room, storage, sockets } = await startDrawFixture();
+  const firstDrawer = room.data.game.drawerId;
+  await room.alarm();
+  assert.equal(room.data.game.revealed, true);
+  assert.equal(storage.alarm, null);
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "nextDraw" }));
+  assert.equal(room.data.game.round, 1);
+  assert.notEqual(room.data.game.drawerId, firstDrawer);
+  assert.equal(room.data.game.revealed, false);
+  assert.ok(storage.alarm > Date.now());
+});
+
+test("alleen de partyleader kan Teken & Raad onthullen en doorgaan", async () => {
+  const { room, sockets } = await startDrawFixture();
+  await room.handleMessage(sockets[1], JSON.stringify({ type: "drawReveal" }));
+  assert.equal(room.data.game.revealed, false);
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "drawReveal" }));
+  assert.equal(room.data.game.revealed, true);
+  const round = room.data.game.round;
+  await room.handleMessage(sockets[1], JSON.stringify({ type: "nextDraw" }));
+  assert.equal(room.data.game.round, round);
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "nextDraw" }));
+  assert.equal(room.data.game.round, round + 1);
+});
