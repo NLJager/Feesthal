@@ -1,208 +1,115 @@
-const HTML = String.raw`<!doctype html>
-<html lang="nl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#11131b">
-<title>Feesthal</title>
+const HTML = String.raw\`<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10121b"><title>Feesthal</title>
 <style>
-:root{color-scheme:dark;--bg:#11131b;--panel:#1b1e2a;--panel2:#242838;--gold:#e8bd69;--muted:#a8adbd;--line:#34394c}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#25283a 0,#11131b 55%);color:#f7f5ef;font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
-main{width:min(720px,100%);margin:auto;padding:28px 18px 40px}.brand{text-align:center;margin:10px 0 28px}.brand .mark{font-size:38px}.brand h1{font-size:34px;letter-spacing:1px;margin:2px 0;color:var(--gold)}.brand p{margin:4px 0;color:var(--muted)}
-.card{background:rgba(27,30,42,.96);border:1px solid var(--line);border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 12px 35px #0003}
-h2{font-size:19px;margin:0 0 14px}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
-input,select,button{font:inherit}input,select{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:#11141e;color:#fff;outline:none}input:focus,select:focus{border-color:var(--gold)}
-button{border:0;border-radius:12px;padding:13px 16px;font-weight:700;cursor:pointer;background:var(--gold);color:#211b10;width:100%;margin-top:14px}button.secondary{background:var(--panel2);color:#f7f5ef;border:1px solid var(--line)}button:disabled{opacity:.5;cursor:not-allowed}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hidden{display:none!important}.hint,.muted{color:var(--muted);font-size:13px}.error{color:#ff9b9b;margin-top:10px;font-size:14px}
-.code{font-size:38px;font-weight:800;letter-spacing:9px;color:var(--gold);text-align:center;padding:8px}.roomhead{text-align:center}.players{display:grid;gap:8px}.player{display:flex;align-items:center;gap:10px;background:#141722;padding:11px 12px;border-radius:12px}.avatar{font-size:25px}.player .name{font-weight:650}.player .meta{font-size:12px;color:var(--muted);margin-left:auto}
-.chatlog{height:220px;overflow:auto;background:#11141e;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.msg{font-size:14px;overflow-wrap:anywhere}.msg b{color:var(--gold)}.chatrow{display:flex;gap:8px}.chatrow input{min-width:0}.chatrow button{width:84px;flex-shrink:0;margin:0;padding:10px}
-.status{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-size:13px;margin-top:10px}.score{margin-left:auto;color:var(--gold);font-weight:800}.player .tag{font-size:11px;color:var(--muted);margin-left:5px}.dot{width:8px;height:8px;border-radius:50%;background:#dfaa4f}.dot.ok{background:#68c995}
-@media(max-width:480px){main{padding:18px 12px 30px}.card{padding:16px}.grid{grid-template-columns:1fr}.brand h1{font-size:30px}}
-</style>
-</head>
-<body><main>
-<header class="brand"><div class="mark">🎉</div><h1>FEESTHAL</h1><p>Iedereen speelt mee. Waar je ook bent.</p></header>
+:root{color-scheme:dark;--bg:#10121b;--panel:#1b1f2c;--panel2:#252b3b;--gold:#edc477;--muted:#a9afbf;--line:#343b50;--green:#73d6a0;--red:#ff8f91}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#34344a 0,#171a27 42%,#0e1018 100%);color:#f8f6f0;font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}button,input,select{font:inherit}button{border:0;border-radius:13px;padding:13px 16px;font-weight:750;cursor:pointer;background:linear-gradient(135deg,#f4d18c,#d8a84f);color:#241b0c;box-shadow:0 6px 18px #0003}button.secondary{background:#292f40;color:#f8f6f0;border:1px solid #414960;box-shadow:none}button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);box-shadow:none}button:disabled{opacity:.45;cursor:not-allowed}input,select{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:#111521;color:white;outline:none}input:focus,select:focus{border-color:var(--gold)}label{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}main{max-width:900px;margin:auto;padding:20px 15px 48px}.hidden{display:none!important}.muted,.hint{color:var(--muted);font-size:13px}.brand{text-align:center;padding:22px 10px 18px}.brand-mark{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:20px;background:linear-gradient(145deg,#f7d998,#b97d31);color:#21180c;font-size:26px;box-shadow:0 10px 35px #dcae5a44}.brand h1{font-size:clamp(34px,8vw,48px);letter-spacing:5px;margin:10px 0 0;color:#f1ce8b;text-shadow:0 4px 24px #dba84a44}.brand p{margin:4px 0;color:#b8bdca}.eyebrow{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:800}.card{background:linear-gradient(145deg,#202434f5,#191d29f5);border:1px solid #343b50;border-radius:20px;padding:19px;margin:13px 0;box-shadow:0 14px 36px #0003}.card h2{font-size:18px;margin:0 0 12px}.hero{padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 0,#4a3a2a 0,#252536 54%,#1b1f2c 100%);overflow:hidden}.hero h2{font-size:25px;margin:8px 0}.hero p{color:#c3c6d0;max-width:450px;margin:8px auto 16px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.avatar-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.avatar-choice{padding:8px 5px;background:#171b27;border:1px solid #343b50;border-radius:16px;box-shadow:none;color:white}.avatar-choice.selected{border:2px solid var(--gold);background:#333042}.portrait{width:62px;height:62px;margin:auto;display:block}.avatar-choice span{display:block;font-size:11px;margin-top:4px;color:#d9dce5}.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}.roomcode{font-size:32px;font-weight:900;letter-spacing:8px;color:var(--gold);text-align:center}.status{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-size:12px;margin-top:8px}.dot{width:8px;height:8px;border-radius:50%;background:#dfaa4f}.dot.ok{background:var(--green)}.players{display:grid;gap:8px}.player{display:flex;align-items:center;gap:10px;background:#141925;padding:10px 12px;border:1px solid #2b3245;border-radius:14px}.mini-portrait{width:42px;height:42px;flex:none}.player-name{font-weight:750}.player-meta{font-size:11px;color:var(--muted);margin-left:auto}.score{color:var(--gold);font-weight:850;margin-left:8px}.tabs{display:flex;gap:7px;overflow:auto;padding:4px 0 10px}.tab{white-space:nowrap;width:auto;margin:0;padding:10px 14px;background:#242a3a;color:#c5cada;box-shadow:none}.tab.active{background:#f0c77e;color:#261c0e}.panel{display:none}.panel.active{display:block}.game-tile{display:flex;gap:13px;align-items:center;padding:14px;border-radius:16px;background:#151a27;border:1px solid #333b50;margin:10px 0}.game-art{width:64px;height:64px;flex:none;border-radius:17px;display:grid;place-items:center;background:linear-gradient(145deg,#62513c,#292a3d);font-size:28px}.game-tile h3{margin:0 0 3px;font-size:16px}.game-tile p{margin:0;color:var(--muted);font-size:12px}.game-tile button{width:auto;margin-left:auto;white-space:nowrap}.setting-section{border:1px solid #353d51;border-radius:15px;padding:14px;margin:12px 0;background:#171c29}.setting-section h3{margin:0 0 5px;color:var(--gold);font-size:15px}.setting-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.note{font-size:12px;color:var(--muted);margin-top:8px}.chatlog{height:170px;overflow:auto;background:#111521;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.msg{font-size:13px;overflow-wrap:anywhere}.msg b{color:var(--gold)}.chatrow{display:flex;gap:8px;margin-top:9px}.chatrow input{min-width:0}.chatrow button{width:78px;margin:0}.game-stage{text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 0,#4b3b2b,#1a1e2b 68%);border:1px solid #65513a;border-radius:20px}.versus{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:18px 0}.choice{padding:18px 10px;background:#151a27;border:1px solid #4a5269;border-radius:16px;box-shadow:none;color:white}.choice strong{display:block;font-size:22px;color:var(--gold);margin-top:7px}.choice.picked{border:2px solid var(--gold);background:#353044}.big-number{font-size:46px;font-weight:900;color:var(--gold)}.answer-list{display:grid;gap:7px}.team-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.team-box{background:#151a27;border:1px solid #343b50;border-radius:14px;padding:12px}.team-box h4{margin:0 0 8px;color:var(--gold)}.podium{display:flex;align-items:end;justify-content:center;gap:8px;margin:24px auto 4px;max-width:500px}.podium-col{flex:1;text-align:center}.podium-avatar{font-size:34px}.podium-step{display:grid;place-items:center;border-radius:12px 12px 0 0;background:linear-gradient(#e9c579,#9c6c32);color:#241a0c;font-weight:900;font-size:24px}.podium-col:nth-child(1) .podium-step{height:80px}.podium-col:nth-child(2) .podium-step{height:118px}.podium-col:nth-child(3) .podium-step{height:60px}.error{color:#ff9b9b;font-size:13px;margin-top:8px}@media(max-width:520px){main{padding:12px 11px 35px}.card{padding:15px}.avatar-grid{grid-template-columns:repeat(4,1fr)}.portrait{width:54px;height:54px}.field-grid,.setting-row{grid-template-columns:1fr}.actions{grid-template-columns:1fr}.game-tile{gap:9px}.game-art{width:52px;height:52px}.game-tile button{padding:10px}.roomcode{font-size:27px}.versus{gap:6px}.choice{padding:14px 6px}}
+</style></head><body><main>
+<header class="brand"><div class="brand-mark">FH</div><div class="eyebrow">De digitale spelshow</div><h1>FEESTHAL</h1><p>Maak herrie. Scoor punten. Word legendarisch.</p></header>
 <section id="setup">
- <div class="card">
-  <h2>Wie ben jij?</h2>
-  <label for="name">Jouw spelersnaam</label><input id="name" maxlength="18" placeholder="Bijvoorbeeld: De Baas" autocomplete="nickname">
-  <div class="grid">
-   <div><label for="avatar">Avatar</label><select id="avatar"><option>😎</option><option>🤠</option><option>👑</option><option>🐸</option><option>🦊</option><option>🐼</option><option>👻</option><option>🤡</option></select></div>
-   <div><label for="color">Kleur</label><select id="color"><option value="#e8bd69">Goud</option><option value="#70b7ff">Blauw</option><option value="#ef829d">Roze</option><option value="#82d6a5">Groen</option><option value="#b59aff">Paars</option><option value="#ff9d62">Oranje</option></select></div>
-  </div>
- </div>
- <div class="card"><h2>Nieuwe kamer</h2><p class="hint">Maak een kamer aan en deel de code met je vrienden.</p><button id="create">Kamer aanmaken</button></div>
- <div class="card"><h2>Meedoen met vrienden</h2><label for="roomcode">Kamercode</label><input id="roomcode" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off"><button class="secondary" id="join">Meedoen</button><div id="error" class="error"></div></div>
+ <div class="card hero"><div class="eyebrow">Welkom in de Feesthal</div><h2>Vanavond wordt er gespeeld.</h2><p>Kies je karakter, maak een kamer aan of spring bij je vrienden naar binnen. De show begint zodra jullie er klaar voor zijn.</p><div class="actions"><button id="create">✦ Nieuwe spelavond</button><button class="secondary" id="showJoin">Ik heb een kamercode</button></div></div>
+ <div class="card"><h2>Jouw karakter</h2><label for="name">Hoe noemen we jou?</label><input id="name" maxlength="18" placeholder="Spelersnaam" autocomplete="nickname"><p class="hint">Kies een karakter. De Feesthal geeft je automatisch een bijpassende kleur.</p><div class="avatar-grid" id="avatarGrid"></div><div id="error" class="error"></div></div>
+ <div class="card hidden" id="joinBox"><h2>Aansluiten bij vrienden</h2><label for="roomcode">Kamercode</label><input id="roomcode" maxlength="4" placeholder="ABCD" autocapitalize="characters"><button id="join">Meedoen met de spelavond</button></div>
 </section>
 <section id="lobby" class="hidden">
- <div class="card roomhead"><div class="muted">Jullie kamer</div><div class="code" id="code"></div><div class="hint">Deel deze code met je vrienden</div><button class="secondary" id="copy">Code kopiëren</button><div class="status"><span class="dot" id="dot"></span><span id="connection">Verbinden…</span></div></div>
- <div class="card"><h2>Spelers <span id="count" class="muted"></span></h2><div id="players" class="players"></div><p class="hint">Maximaal 6 spelers. Iedereen kan vanaf een eigen telefoon meedoen.</p></div>
- <div class="card"><h2>🏆 Klassement</h2><div id="scores" class="players"></div></div>
- <div class="card hidden" id="admin"><h2>⚙️ Partyleader-instellingen</h2><p class="hint">Alle wijzigingen worden direct met iedereen gesynchroniseerd.</p><label for="goal">Einddoel (punten)</label><input id="goal" type="number" min="10" max="100000" step="10" value="5000"><label for="timer">Speeltijd per ronde (seconden)</label><input id="timer" type="number" min="10" max="600" step="5" value="40"><label for="playmode">Spelmodus</label><select id="playmode"><option value="individual">Individueel</option><option value="teams">Teams (per spel opnieuw)</option></select><label for="teamcontrol">Teams indelen</label><select id="teamcontrol"><option value="players">Spelers kiezen zelf</option><option value="host">Partyleader deelt in</option></select><label for="gamechoice">Spelkeuze</label><select id="gamechoice"><option value="geo">Geo-raadsel</option><option value="draw">Teken &amp; Raad</option><option value="holland">Hollandse kennisquiz</option><option value="other">Ander spel (volgt)</option></select><div class="grid"><button id="saveSettings">Instellingen opslaan</button><button class="secondary" id="resetScores">Alle punten resetten</button></div><p id="adminnote" class="hint"></p></div>
- <div class="card"><h2>Groepschat</h2><div id="chatlog" class="chatlog"></div><form id="chatform" class="chatrow" style="margin-top:10px"><input id="chatinput" maxlength="240" placeholder="Typ een bericht…" autocomplete="off"><button type="submit">Stuur</button></form></div>
- <div class="card"><p class="hint" style="margin:0">De lobby is de eerste stap. De spelrondes en puntentelling worden hierna toegevoegd.</p><button class="secondary" id="leave">Kamer verlaten</button></div>
+ <div class="card hero"><div class="topbar"><span class="eyebrow">Live spelkamer</span><button class="ghost" id="leave" style="width:auto;margin:0">Verlaten</button></div><div class="roomcode" id="code"></div><p>Deel de code met je vrienden</p><button class="secondary" id="copy" style="max-width:240px">Kopieer uitnodigingscode</button><div class="status"><span class="dot" id="dot"></span><span id="connection">Verbinden…</span></div></div>
+ <div class="tabs"><button class="tab active" data-tab="home">Spelhal</button><button class="tab" data-tab="games">Spellen</button><button class="tab hidden" id="adminTab" data-tab="admin">Partyleader</button></div>
+ <section class="panel active" id="panel-home">
+  <div class="card"><div class="topbar"><h2>De spelers</h2><span id="count" class="muted"></span></div><div id="players" class="players"></div><p class="note">Iedereen die binnenkomt, verschijnt hier live. Maximaal 6 spelers.</p></div>
+  <div class="card"><div class="topbar"><h2>Klassement</h2><span class="eyebrow">Individueel</span></div><div id="scores" class="players"></div></div>
+  <div class="card"><h2>De groepschat</h2><div id="chatlog" class="chatlog"></div><form id="chatform" class="chatrow"><input id="chatinput" maxlength="240" placeholder="Stuur iets naar de groep…"><button type="submit">Stuur</button></form></div>
+ </section>
+ <section class="panel" id="panel-games"><div class="card"><div class="eyebrow">Kies jullie uitdaging</div><h2>De spellenbibliotheek</h2><p class="hint">De partyleader start een spel. De spelregels en instellingen worden per spel apart bewaard.</p><div class="game-tile"><div class="game-art">↕</div><div><h3>Hoger of Lager</h3><p>Welke van de twee heeft het hoogste getal? Iedereen speelt tegelijk.</p><span class="eyebrow">Speelbaar · eerste spel</span></div><button id="startHigher" class="hidden">Start</button></div><div class="game-tile"><div class="game-art">🌍</div><div><h3>Geo-raadsel</h3><p>Ontdek waar ter wereld je bent. In ontwikkeling.</p><span class="muted">Binnenkort</span></div></div><div class="game-tile"><div class="game-art">✎</div><div><h3>Teken &amp; Raad</h3><p>Eén tekent, de rest raadt. In ontwikkeling.</p><span class="muted">Binnenkort</span></div></div><div id="gameNotice" class="note"></div></div></section>
+ <section class="panel" id="panel-admin">
+  <div class="card"><div class="eyebrow">Alleen zichtbaar voor de host</div><h2>Partyleader-centrum</h2><p class="hint">Instellingen zijn bewust opgesplitst: algemene wedstrijdregels staan los van de instellingen per spel.</p>
+   <div class="setting-section"><h3>⚙ Algemene spelinstellingen</h3><p class="note">Gelden voor de volledige spelavond, ongeacht welk spel je start.</p><label for="goal">Einddoel per speler (punten)</label><input id="goal" type="number" min="100" max="100000" step="100" value="5000"><label for="finishRule">Wanneer eindigt de wedstrijd?</label><select id="finishRule"><option value="round">Na de lopende spelronde</option><option value="game">Na het lopende spel</option></select><button id="saveGlobal">Algemene instellingen opslaan</button></div>
+   <div class="setting-section"><h3>🎮 Instellingen per spel</h3><p class="note">Selecteer een spel. Tijd en spelvorm worden afzonderlijk opgeslagen.</p><label for="adminGame">Spel</label><select id="adminGame"><option value="higher">Hoger of Lager</option><option value="geo">Geo-raadsel</option><option value="draw">Teken &amp; Raad</option></select><div class="setting-row"><div><label for="gameTimer">Speeltijd (seconden)</label><input id="gameTimer" type="number" min="10" max="600" step="5" value="40"></div><div><label for="gameMode">Spelvorm</label><select id="gameMode"><option value="individual">Individueel</option><option value="teams">Teams</option></select></div></div><label for="teamControl">Teams indelen</label><select id="teamControl"><option value="host">Partyleader deelt teams in</option></select><div id="teamAssign" class="hidden"><p class="note">Wijs iedere speler toe aan een team voor dit spel. Geen teamscore: punten worden individueel toegekend.</p><div id="teamGrid" class="team-grid"></div><button id="saveTeams" class="secondary">Teamindeling opslaan</button></div><button id="saveGame">Instellingen voor dit spel opslaan</button></div>
+   <div class="setting-section"><h3>🏆 Klassement beheren</h3><p class="note">Reset wist alle individuele punten van deze kamer.</p><button class="secondary" id="resetScores">Alle spelerspunten resetten</button></div><div id="adminnote" class="note"></div>
+  </div>
+ </section>
+ <section id="gameView" class="hidden"><div class="card"><div class="topbar"><button class="ghost" id="backLobby" style="width:auto;margin:0">← Spelhal</button><span class="eyebrow">Live spel</span></div><div id="gameContent"></div></div></section>
 </section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let socket=null,room="",playerId=localStorage.getItem("feesthal-player-id");
-if(!playerId){playerId=crypto.randomUUID();localStorage.setItem("feesthal-player-id",playerId)}
-let profile=null,retryTimer=null,leaving=false;
-function showError(message){$("error").textContent=message}
-function setConnection(ok,text){$("dot").classList.toggle("ok",ok);$("connection").textContent=text}
-function profileData(){const name=$("name").value.trim();if(!name){showError("Vul eerst je spelersnaam in.");return null}return{name,id:playerId,avatar:$("avatar").value,color:$("color").value}}
-async function api(path,data){const res=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)});const out=await res.json().catch(()=>({error:"Ongeldig antwoord van de server."}));if(!res.ok)throw new Error(out.error||"Er ging iets mis.");return out}
-async function createRoom(){profile=profileData();if(!profile)return;showError("");$("create").disabled=true;try{const out=await api("/api/rooms",{hostId:playerId});room=out.code;enterLobby()}catch(e){showError(e.message)}finally{$("create").disabled=false}}
-async function joinRoom(){profile=profileData();if(!profile)return;const code=$("roomcode").value.trim().toUpperCase();if(!/^[A-HJ-NP-Z]{4}$/.test(code)){showError("Vul een geldige code van 4 letters in.");return}showError("");$("join").disabled=true;try{await api("/api/join",{code,id:playerId});room=code;enterLobby()}catch(e){showError(e.message)}finally{$("join").disabled=false}}
+const AVATARS=[
+ {id:"captain",name:"Kapitein",color:"#e8ad55",skin:"#d99a70",hair:"#4a3027",shirt:"#2c7186",hat:"#dca64f"},
+ {id:"scientist",name:"Professor",color:"#70b7d8",skin:"#edc09a",hair:"#eee2c9",shirt:"#526d9a",hat:"#d8e2eb"},
+ {id:"queen",name:"Koningin",color:"#d68ab4",skin:"#e5b18d",hair:"#4c243b",shirt:"#8b4773",hat:"#e4bb6a"},
+ {id:"ranger",name:"Avonturier",color:"#8cbd82",skin:"#b97850",hair:"#2b211b",shirt:"#54764d",hat:"#c68a49"},
+ {id:"robot",name:"Robot",color:"#8da6e8",skin:"#9eb5c9",hair:"#4c5b75",shirt:"#566b91",hat:"#b8d5e5"},
+ {id:"artist",name:"Kunstenaar",color:"#d99b69",skin:"#e8b99a",hair:"#8b4e35",shirt:"#b96a48",hat:"#e6c46e"},
+ {id:"viking",name:"Viking",color:"#bd9bdf",skin:"#e6c1a0",hair:"#b77a38",shirt:"#73568d",hat:"#a8b5c6"},
+ {id:"detective",name:"Detective",color:"#a3a8b7",skin:"#c88f70",hair:"#302b35",shirt:"#454a58",hat:"#d2b579"}
+];
+function avatarSvg(a){return '<svg class="portrait" viewBox="0 0 80 80" role="img" aria-label="'+a.name+'"><defs><linearGradient id="bg'+a.id+'" x2="1" y2="1"><stop stop-color="'+a.color+'"/><stop offset="1" stop-color="#292d40"/></linearGradient></defs><circle cx="40" cy="40" r="38" fill="url(#bg'+a.id+')"/><path d="M12 76Q15 54 40 54Q65 54 68 76" fill="'+a.shirt+'"/><path d="M24 33Q21 13 40 13Q60 13 57 37L53 52Q48 62 40 62Q29 61 25 49Z" fill="'+a.skin+'"/><path d="M23 35Q18 12 40 10Q62 10 58 37L53 28Q45 33 32 26L26 42Z" fill="'+a.hair+'"/><path d="M30 39h4M46 39h4" stroke="#382a2a" stroke-width="2.8" stroke-linecap="round"/><path d="M35 49Q40 53 45 49" fill="none" stroke="#8d4e4b" stroke-width="2" stroke-linecap="round"/>'+(a.id==="captain"?'<path d="M21 27L24 15L33 21L40 9L47 21L57 15L59 29Z" fill="'+a.hat+'" stroke="#8b642e" stroke-width="2"/>':a.id==="scientist"?'<path d="M20 24Q22 5 40 5Q58 5 60 24Z" fill="'+a.hat+'"/><path d="M23 25H57" stroke="#9eacbd" stroke-width="4"/>':a.id==="queen"?'<path d="M24 24L27 9L38 19L48 7L56 25Z" fill="'+a.hat+'" stroke="#8c693c" stroke-width="2"/>':a.id==="ranger"?'<path d="M16 28Q40 3 64 28L58 31H22Z" fill="'+a.hat+'"/><path d="M26 26H54" stroke="#76502e" stroke-width="3"/>':a.id==="robot"?'<rect x="22" y="12" width="36" height="42" rx="9" fill="#9eb5c9" stroke="#52647f" stroke-width="3"/><circle cx="33" cy="34" r="3" fill="#27344c"/><circle cx="47" cy="34" r="3" fill="#27344c"/>':a.id==="artist"?'<path d="M20 26Q22 8 42 9Q59 11 61 27L52 22L29 23Z" fill="'+a.hat+'"/>':a.id==="viking"?'<path d="M21 29L15 10L29 19L40 7L51 19L65 10L59 30Z" fill="'+a.hat+'" stroke="#64758c" stroke-width="2"/>':'<path d="M18 29Q20 9 40 9Q60 9 62 29L56 24H24Z" fill="'+a.hat+'"/><path d="M17 29H63" stroke="#786849" stroke-width="4"/>')+'</svg>'}
+let selectedAvatar="captain";const playerId=localStorage.getItem("feesthal-player-id")||crypto.randomUUID();localStorage.setItem("feesthal-player-id",playerId);let profile=null,room="",socket=null,retryTimer=null,leaving=false,state=null,currentGameSettings={},localTimer=null,answerLocked=false;
+$("avatarGrid").innerHTML=AVATARS.map(a=>'<button class="avatar-choice '+(a.id===selectedAvatar?'selected':'')+'" data-avatar="'+a.id+'">'+avatarSvg(a)+'<span>'+a.name+'</span></button>').join("");
+$("avatarGrid").addEventListener("click",e=>{const b=e.target.closest("[data-avatar]");if(!b)return;selectedAvatar=b.dataset.avatar;document.querySelectorAll(".avatar-choice").forEach(x=>x.classList.toggle("selected",x.dataset.avatar===selectedAvatar))});
+function profileData(){const name=$("name").value.trim();if(!name){$("error").textContent="Vul eerst je spelersnaam in.";return null}const a=AVATARS.find(x=>x.id===selectedAvatar);return{id:playerId,name,avatar:selectedAvatar,color:a.color}}
+function api(path,data){return fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)}).then(async r=>{const d=await r.json().catch(()=>({error:"Ongeldig antwoord"}));if(!r.ok)throw Error(d.error||"Er ging iets mis");return d})}
+async function createRoom(){profile=profileData();if(!profile)return;try{$("create").disabled=true;const d=await api("/api/rooms",{hostId:playerId});room=d.code;enterLobby()}catch(e){$("error").textContent=e.message}finally{$("create").disabled=false}}
+async function joinRoom(){profile=profileData();if(!profile)return;const code=$("roomcode").value.trim().toUpperCase();if(!/^[A-HJ-NP-Z]{4}$/.test(code)){$("error").textContent="Vul een geldige code van vier letters in.";return}try{$("join").disabled=true;await api("/api/join",{code,id:playerId});room=code;enterLobby()}catch(e){$("error").textContent=e.message}finally{$("join").disabled=false}}
 function enterLobby(){$("setup").classList.add("hidden");$("lobby").classList.remove("hidden");$("code").textContent=room;leaving=false;connect()}
-function connect(){clearTimeout(retryTimer);if(!room||leaving)return;setConnection(false,"Verbinden…");const url=new URL("/api/ws/"+room,location.href);url.protocol=location.protocol==="https:"?"wss:":"ws:";url.searchParams.set("id",profile.id);url.searchParams.set("name",profile.name);url.searchParams.set("avatar",profile.avatar);url.searchParams.set("color",profile.color);socket=new WebSocket(url);socket.onopen=()=>setConnection(true,"Verbonden");socket.onmessage=e=>{let data;try{data=JSON.parse(e.data)}catch{return}if(data.type==="state")renderState(data);if(data.type==="chat")addMessage(data.message);if(data.type==="notice")$("adminnote").textContent=data.text||""};socket.onerror=()=>setConnection(false,"Verbindingsprobleem");socket.onclose=e=>{if(leaving)return;setConnection(false,e.code===4001?"Kamer vol":"Verbinding verbroken — opnieuw proberen…");retryTimer=setTimeout(connect,1800)}}
-function renderState(data){const players=data.players||[];$("count").textContent="("+players.length+"/6)";$("players").innerHTML="";for(const p of players){const el=document.createElement("div");el.className="player";const av=document.createElement("span");av.className="avatar";av.textContent=p.avatar||"🙂";const nm=document.createElement("span");nm.className="name";nm.textContent=p.name;nm.style.color=p.color||"#fff";const meta=document.createElement("span");meta.className="meta";meta.textContent=p.host?"PARTYLEADER":(p.connected?"ONLINE":"OFFLINE");const score=document.createElement("span");score.className="score";score.textContent=(p.score||0)+" pt";el.append(av,nm,meta,score);$("players").append(el)}const ranked=[...players].sort((a,b)=>(b.score||0)-(a.score||0));$("scores").innerHTML="";ranked.forEach((p,i)=>{const el=document.createElement("div");el.className="player";el.textContent=["🥇 ","🥈 ","🥉 "][i]||"🏅 ";el.append(document.createTextNode(p.name+" — "+(p.score||0)+" punten"));$("scores").append(el)});const settings=data.settings||{};const me=players.find(p=>p.id===playerId);const isHost=!!(me&&me.host);$("admin").classList.toggle("hidden",!isHost);if(isHost){$("goal").value=settings.goal||5000;$("timer").value=settings.timer||40;$("playmode").value=settings.mode||"individual";$("teamcontrol").value=settings.teamControl||"players";$("gamechoice").value=settings.game||"geo"}}
-function addMessage(m){const el=document.createElement("div");el.className="msg";const b=document.createElement("b");b.textContent=m.name+": ";const span=document.createElement("span");span.textContent=m.text;el.append(b,span);$("chatlog").append(el);$("chatlog").scrollTop=$("chatlog").scrollHeight}
-$("create").onclick=createRoom;$("join").onclick=joinRoom;$("roomcode").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase());$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(room);$("copy").textContent="Gekopieerd!"}catch{$("copy").textContent=room}};
-function sendAdmin(type,payload={}){if(!socket||socket.readyState!==WebSocket.OPEN){$("adminnote").textContent="Geen verbinding met de kamer.";return}socket.send(JSON.stringify({type,...payload}))}
-$("saveSettings").onclick=()=>{const goal=Math.max(10,Math.min(100000,Number($("goal").value)||5000));const timer=Math.max(10,Math.min(600,Number($("timer").value)||40));sendAdmin("settings",{settings:{goal,timer,mode:$("playmode").value,teamControl:$("teamcontrol").value,game:$("gamechoice").value}});$("adminnote").textContent="Instellingen verstuurd."};$("resetScores").onclick=()=>{if(confirm("Weet je zeker dat je alle spelerspunten wilt resetten?"))sendAdmin("resetScores")};
-$("chatform").onsubmit=e=>{e.preventDefault();const text=$("chatinput").value.trim();if(!text||!socket||socket.readyState!==WebSocket.OPEN)return;socket.send(JSON.stringify({type:"chat",text}));$("chatinput").value=""};
-$("leave").onclick=()=>{leaving=true;clearTimeout(retryTimer);if(socket)socket.close();room="";$("lobby").classList.add("hidden");$("setup").classList.remove("hidden");$("chatlog").innerHTML="";setConnection(false,"Niet verbonden")};
-</script></body></html>`;
+function connect(){clearTimeout(retryTimer);const u=new URL("/api/ws/"+room,location.href);u.protocol="wss:";for(const [k,v] of Object.entries(profile))u.searchParams.set(k,v);socket=new WebSocket(u);socket.onopen=()=>{$("dot").classList.add("ok");$("connection").textContent="Verbonden"};socket.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.type==="state")renderState(d);if(d.type==="chat")addMessage(d.message);if(d.type==="game")renderGame(d.game);if(d.type==="notice")$("adminnote").textContent=d.text};socket.onclose=()=>{if(!leaving){$("dot").classList.remove("ok");$("connection").textContent="Verbinding herstellen…";retryTimer=setTimeout(connect,1800)}}}
+function send(type,data={}){if(socket&&socket.readyState===1)socket.send(JSON.stringify({type,...data}))}
+function renderState(d){state=d;const ps=d.players||[];$("count").textContent=ps.length+"/6";$("players").innerHTML=ps.map(p=>'<div class="player">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name" style="color:'+p.color+'">'+escapeHtml(p.name)+'</span><span class="player-meta">'+(p.host?"PARTYLEADER":p.connected?"ONLINE":"OFFLINE")+'</span><span class="score">'+(p.score||0)+' pt</span></div>').join("");const sorted=[...ps].sort((a,b)=>(b.score||0)-(a.score||0));$("scores").innerHTML=sorted.map((p,i)=>'<div class="player"><b>'+(["🥇","🥈","🥉"][i]||"🏅")+'</b>'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name">'+escapeHtml(p.name)+'</span><span class="score">'+(p.score||0)+' pt</span></div>').join("")||'<p class="hint">Nog geen spelers.</p>';const me=ps.find(p=>p.id===playerId);const host=!!(me&&me.host);$("adminTab").classList.toggle("hidden",!host);$("startHigher").classList.toggle("hidden",!host);if(host)loadAdmin(d.settings||{});if(d.game)renderGame(d.game)}
+function loadAdmin(settings){const g=settings.global||{goal:5000,finishRule:"round"},games=settings.games||{};$("goal").value=g.goal;$("finishRule").value=g.finishRule||"round";loadGameSettings()}
+function loadGameSettings(){const id=$("adminGame").value;const cfg=(state?.settings?.games||{})[id]||{timer:40,mode:"individual",teams:{}};$("gameTimer").value=cfg.timer;$("gameMode").value=cfg.mode;$("teamAssign").classList.toggle("hidden",cfg.mode!=="teams");renderTeamAssign(cfg.teams||{})}
+function renderTeamAssign(teams){const ps=state?.players||[];$("teamGrid").innerHTML=ps.map(p=>'<div class="team-box"><label>'+escapeHtml(p.name)+'</label><select data-team-player="'+p.id+'"><option value="A" '+(teams[p.id]==="A"?"selected":"")+'>Team A</option><option value="B" '+(teams[p.id]==="B"?"selected":"")+'>Team B</option></select></div>').join("")}
+function saveGameSettings(){const id=$("adminGame").value;send("gameSettings",{gameId:id,config:{timer:clamp($("gameTimer").value,10,600,40),mode:$("gameMode").value,teams:collectTeams()}});$("adminnote").textContent="Instellingen voor dit spel opgeslagen."}
+function collectTeams(){const t={};document.querySelectorAll("[data-team-player]").forEach(x=>t[x.dataset.teamPlayer]=x.value);return t}
+function renderGame(g){if(!g)return;$("gameView").classList.remove("hidden");$("panel-home").classList.add("hidden");$("panel-games").classList.add("hidden");$("panel-admin").classList.add("hidden");document.querySelector(".tabs").classList.add("hidden");if(g.id==="higher"){const q=g.question;const me=state?.players?.find(p=>p.id===playerId);const answer=g.answers?.[playerId];$("gameContent").innerHTML='<div class="eyebrow">Hoger of Lager · Ronde '+(g.round+1)+'</div><h2>Welke heeft het hoogste aantal?</h2><p class="hint">Kies A of B. Iedereen speelt tegelijk. Goed antwoord: 100 punten.</p><div class="versus"><button class="choice '+(answer==="A"?"picked":"")+'" data-answer="A" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.a.label)+'</button><div class="eyebrow">OF</div><button class="choice '+(answer==="B"?"picked":"")+'" data-answer="B" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.b.label)+'</button></div>'+(g.revealed?'<div class="game-stage"><div class="eyebrow">Het juiste antwoord</div><div class="big-number">'+q[q.correct].value+'</div><h2>'+escapeHtml(q[q.correct].label)+'</h2><p>'+escapeHtml(q.explain)+'</p><p class="eyebrow">Punten toegekend</p></div>':('<p class="hint">'+Object.keys(g.answers||{}).length+' van '+(state?.players||[]).filter(p=>p.connected).length+' spelers hebben geantwoord.</p>'))+'<div class="actions"><button id="nextRound" class="'+(me?.host?"":"hidden")+'">'+(g.revealed?"Volgende vraag":"Toon antwoord")+'</button><button class="secondary" id="endGame">Spel beëindigen</button></div>';}else return;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>send("answer",{choice:b.dataset.answer}));$("nextRound")?.addEventListener("click",()=>send(g.revealed?"nextQuestion":"reveal"));$("endGame")?.addEventListener("click",()=>send("endGame"))}
+function restoreLobby(){clearInterval(localTimer);$("gameView").classList.add("hidden");document.querySelector(".tabs").classList.remove("hidden");document.querySelectorAll(".panel").forEach(x=>x.classList.remove("hidden"));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id==="panel-home"))}
+function addMessage(m){const d=document.createElement("div");d.className="msg";const b=document.createElement("b");b.textContent=m.name+": ";const t=document.createElement("span");t.textContent=m.text;d.append(b,t);$("chatlog").append(d);$("chatlog").scrollTop=$("chatlog").scrollHeight}
+function escapeHtml(x){return String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function clamp(v,min,max,def){return Math.max(min,Math.min(max,Number(v)||def))}
+$("create").onclick=createRoom;$("showJoin").onclick=()=>$("joinBox").classList.toggle("hidden");$("join").onclick=joinRoom;$("roomcode").oninput=e=>e.target.value=e.target.value.toUpperCase();$("copy").onclick=()=>navigator.clipboard?.writeText(room);$("adminGame").onchange=loadGameSettings;$("gameMode").onchange=()=>{$("teamAssign").classList.toggle("hidden",$("gameMode").value!=="teams")};$("saveTeams").onclick=saveGameSettings;$("saveGame").onclick=saveGameSettings;$("saveGlobal").onclick=()=>send("globalSettings",{settings:{goal:clamp($("goal").value,100,100000,5000),finishRule:$("finishRule").value}});$("resetScores").onclick=()=>{if(confirm("Alle individuele punten in deze kamer wissen?"))send("resetScores")};$("startHigher").onclick=()=>send("startGame",{gameId:"higher"});$("backLobby").onclick=restoreLobby;$("leave").onclick=()=>{leaving=true;clearTimeout(retryTimer);socket?.close();$("lobby").classList.add("hidden");$("setup").classList.remove("hidden")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id==="panel-"+b.dataset.tab))});$("chatform").onsubmit=e=>{e.preventDefault();const t=$("chatinput").value.trim();if(t)send("chat",{text:t});$("chatinput").value=""};
+</script></body></html>\`;
+
+const QUESTIONS=[
+ {a:{label:"Aantal provincies in Nederland",value:12},b:{label:"Aantal dagen in een week",value:7},correct:"A",explain:"Nederland heeft 12 provincies en een week heeft 7 dagen."},
+ {a:{label:"Aantal maanden in een jaar",value:12},b:{label:"Aantal spelers in een voetbalteam op het veld",value:11},correct:"A",explain:"Een jaar telt 12 maanden; een voetbalteam start met 11 spelers op het veld."},
+ {a:{label:"Aantal letters in FEESTHAL",value:8},b:{label:"Aantal zijden van een zeshoek",value:6},correct:"A",explain:"FEESTHAL heeft 8 letters; een zeshoek heeft 6 zijden."},
+ {a:{label:"Aantal minuten in een uur",value:60},b:{label:"Aantal seconden in een minuut",value:60},correct:"A",explain:"Allebei 60: bij gelijkspel is A hier de afgesproken keuze."},
+ {a:{label:"Aantal Waddeneilanden met bewoonde dorpen in Nederland",value:5},b:{label:"Aantal vingers aan één hand",value:5},correct:"A",explain:"Dit is een gelijkspelvraag: beide aantallen zijn 5."},
+ {a:{label:"Aantal provincies in Drenthe",value:1},b:{label:"Aantal provincies in Nederland",value:12},correct:"B",explain:"Drenthe is één provincie; Nederland heeft er twaalf."}
+];
 
 export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === "/" || url.pathname === "/index.html") {
-      return new Response(HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
-    }
-    if (url.pathname === "/api/rooms" && request.method === "POST") {
-      const body = await request.json().catch(() => ({}));
-      for (let i = 0; i < 8; i++) {
-        const code = randomCode();
-        const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-        const response = await stub.fetch("https://room/create", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hostId: body.hostId, code }) });
-        if (response.status === 201) return response;
-      }
-      return json({ error: "Kon geen vrije kamer maken. Probeer opnieuw." }, 503);
-    }
-    if (url.pathname === "/api/join" && request.method === "POST") {
-      const body = await request.json().catch(() => ({}));
-      const code = String(body.code || "").toUpperCase();
-      if (!/^[A-HJ-NP-Z]{4}$/.test(code)) return json({ error: "Ongeldige kamercode." }, 400);
-      const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-      return stub.fetch("https://room/check?id=" + encodeURIComponent(body.id || ""));
-    }
-    const match = url.pathname.match(/^\/api\/ws\/([A-HJ-NP-Z]{4})$/);
-    if (match && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
-      const stub = env.ROOMS.get(env.ROOMS.idFromName(match[1]));
-      const target = new URL("https://room/ws" + url.search);
-      return stub.fetch(new Request(target, request));
-    }
-    return new Response("Not found", { status: 404 });
-  }
+ async fetch(request,env){
+  const u=new URL(request.url);
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/api/rooms"&&request.method==="POST"){const b=await request.json().catch(()=>({}));for(let i=0;i<8;i++){const code=randomCode();const stub=env.ROOMS.get(env.ROOMS.idFromName(code));const r=await stub.fetch("https://room/create",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({hostId:b.hostId,code})});if(r.status===201)return r}return json({error:"Kon geen vrije kamer maken."},503)}
+  if(u.pathname==="/api/join"&&request.method==="POST"){const b=await request.json().catch(()=>({}));const code=String(b.code||"").toUpperCase();if(!/^[A-HJ-NP-Z]{4}$/.test(code))return json({error:"Ongeldige kamercode."},400);return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch("https://room/check?id="+encodeURIComponent(b.id||""))}
+  const m=u.pathname.match(/^\/api\/ws\/([A-HJ-NP-Z]{4})$/);if(m&&request.headers.get("Upgrade")?.toLowerCase()==="websocket")return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(new URL("https://room/ws"+u.search),request));
+  return new Response("Not found",{status:404});
+ }
 };
-
-function randomCode() {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-  const bytes = new Uint8Array(4);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, b => chars[b % chars.length]).join("");
-}
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
-}
-
-export class FeesthalRoom {
-  constructor(ctx, env) {
-    this.ctx = ctx;
-    this.env = env;
-    this.data = null;
-    this.sockets = new Map();
-    this.ready = ctx.blockConcurrencyWhile(async () => {
-      this.data = await ctx.storage.get("data") || null;
-    });
-  }
-  async fetch(request) {
-    await this.ready;
-    const url = new URL(request.url);
-    if (url.pathname === "/create" && request.method === "POST") {
-      if (this.data) return json({ error: "Kamer bestaat al." }, 409);
-      const body = await request.json();
-      this.data = { code: body.code, hostId: body.hostId, createdAt: Date.now(), players: {}, chat: [], settings: { goal:5000, timer:40, mode:"individual", teamControl:"players", game:"geo" } };
-      await this.save();
-      return json({ code: this.data.code }, 201);
-    }
-    if (url.pathname === "/check") {
-      if (this.data && Date.now() - this.data.createdAt > 6 * 60 * 60 * 1000) { this.data = null; await this.ctx.storage.delete("data"); }
-      if (!this.data) return json({ error: "Deze kamer bestaat niet (meer)." }, 404);
-      const joiningId = url.searchParams.get("id") || "";
-      if (!this.data.players[joiningId] && Object.values(this.data.players).filter(p => p.connected).length >= 6) return json({ error: "Deze kamer is al vol (maximaal 6 spelers)." }, 409);
-      return json({ ok: true });
-    }
-    if (url.pathname === "/ws") {
-      if (!this.data) return new Response("Kamer bestaat niet", { status: 404 });
-      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response("WebSocket vereist", { status: 426 });
-      const id = url.searchParams.get("id") || "";
-      const name = (url.searchParams.get("name") || "").trim().slice(0, 18);
-      const avatar = url.searchParams.get("avatar") || "🙂";
-      const color = url.searchParams.get("color") || "#e8bd69";
-      if (!id || !name) return new Response("Naam ontbreekt", { status: 400 });
-      const existing = this.data.players[id];
-      if (!existing && Object.values(this.data.players).filter(p => p.connected).length >= 6) return new Response("Kamer vol", { status: 409 });
-      const pair = new WebSocketPair();
-      const client = pair[0], server = pair[1];
-      this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({ id });
-      this.sockets.set(id, server);
-      this.data.players[id] = { ...(existing || {}), id, name, avatar, color, connected: true, host: id === this.data.hostId, score: existing?.score || 0 };
-      await this.save();
-      server.send(JSON.stringify({ type: "state", players: Object.values(this.data.players), settings: this.data.settings }));
-      this.broadcast();
-      for (const message of this.data.chat) server.send(JSON.stringify({ type: "chat", message }));
-      return new Response(null, { status: 101, webSocket: client });
-    }
-    return new Response("Not found", { status: 404 });
-  }
-  async webSocketMessage(ws, message) {
-    await this.ready;
-    let payload;
-    try { payload = JSON.parse(message); } catch { return; }
-    const attachment = ws.deserializeAttachment() || {};
-    const player = this.data?.players?.[attachment.id];
-    if (!player) return;
-    if (payload.type === "settings" && player.host) { const x=payload.settings||{}; this.data.settings={goal:Math.max(10,Math.min(100000,Number(x.goal)||5000)),timer:Math.max(10,Math.min(600,Number(x.timer)||40)),mode:x.mode==="teams"?"teams":"individual",teamControl:x.teamControl==="host"?"host":"players",game:["geo","draw","holland","other"].includes(x.game)?x.game:"geo"}; await this.save(); this.broadcast(); return; }
-    if (payload.type === "resetScores" && player.host) { for (const p of Object.values(this.data.players)) p.score=0; await this.save(); this.broadcast(); return; }
-    if (payload.type !== "chat") return;
-    const text = String(payload.text || "").trim().slice(0, 240);
-    if (!text) return;
-    const entry = { id: attachment.id, name: player.name, text, at: Date.now() };
-    this.data.chat.push(entry);
-    this.data.chat = this.data.chat.slice(-40);
-    await this.save();
-    this.broadcast({ type: "chat", message: entry });
-  }
-  async webSocketClose(ws) {
-    await this.disconnect(ws);
-  }
-  async webSocketError(ws) {
-    await this.disconnect(ws);
-  }
-  async disconnect(ws) {
-    await this.ready;
-    const attachment = ws.deserializeAttachment() || {};
-    const id = attachment.id;
-    if (!id || !this.data?.players?.[id]) return;
-    if (this.sockets.get(id) === ws) {
-      this.sockets.delete(id);
-      this.data.players[id].connected = false;
-      await this.save();
-      this.broadcast();
-    }
-  }
-  async save() {
-    await this.ctx.storage.put("data", this.data);
-  }
-  broadcast(extra) {
-    const state = extra || { type: "state", players: Object.values(this.data.players), settings: this.data.settings };
-    const encoded = JSON.stringify(state);
-    for (const ws of this.ctx.getWebSockets()) {
-      try { ws.send(encoded); } catch {}
-    }
-  }
+function randomCode(){const c="ABCDEFGHJKLMNPQRSTUVWXYZ",b=new Uint8Array(4);crypto.getRandomValues(b);return Array.from(b,x=>c[x%c.length]).join("")}
+function json(d,s=200){return new Response(JSON.stringify(d),{status:s,headers:{"content-type":"application/json"}})}
+export class FeesthalRoom{
+ constructor(ctx,env){this.ctx=ctx;this.env=env;this.data=null;this.ready=ctx.blockConcurrencyWhile(async()=>{this.data=await ctx.storage.get("data")||null})}
+ async fetch(req){await this.ready;const u=new URL(req.url);
+  if(u.pathname==="/create"&&req.method==="POST"){if(this.data)return json({error:"Kamer bestaat al"},409);const b=await req.json();this.data={code:b.code,hostId:b.hostId,createdAt:Date.now(),players:{},chat:[],settings:{global:{goal:5000,finishRule:"round"},games:{higher:{timer:40,mode:"individual",teams:{}},geo:{timer:40,mode:"individual",teams:{}},draw:{timer:90,mode:"individual",teams:{}}}},game:null};await this.save();return json({code:b.code},201)}
+  if(u.pathname==="/check"){if(this.data&&Date.now()-this.data.createdAt>21600000){this.data=null;await this.ctx.storage.delete("data")}if(!this.data)return json({error:"Deze kamer bestaat niet (meer)."},404);const id=u.searchParams.get("id")||"";if(!this.data.players[id]&&Object.values(this.data.players).filter(p=>p.connected).length>=6)return json({error:"Deze kamer is vol."},409);return json({ok:true})}
+  if(u.pathname==="/ws"){if(!this.data)return new Response("Kamer bestaat niet",{status:404});const id=u.searchParams.get("id")||"",name=(u.searchParams.get("name")||"").trim().slice(0,18),avatar=u.searchParams.get("avatar")||"captain",color=u.searchParams.get("color")||"#e8ad55";if(!id||!name)return new Response("Naam ontbreekt",{status:400});const old=this.data.players[id];if(!old&&Object.values(this.data.players).filter(p=>p.connected).length>=6)return new Response("Kamer vol",{status:409});const pair=new WebSocketPair(),client=pair[0],server=pair[1];this.ctx.acceptWebSocket(server);server.serializeAttachment({id});this.data.players[id]={...(old||{}),id,name,avatar,color,connected:true,host:id===this.data.hostId,score:old?.score||0};await this.save();server.send(JSON.stringify({type:"state",players:Object.values(this.data.players),settings:this.data.settings,game:this.data.game}));this.broadcast();for(const x of this.data.chat)server.send(JSON.stringify({type:"chat",message:x}));return new Response(null,{status:101,webSocket:client})}
+  return new Response("Not found",{status:404})
+ }
+ async webSocketMessage(ws,msg){await this.ready;let p;try{p=JSON.parse(msg)}catch{return}const id=ws.deserializeAttachment()?.id,player=this.data?.players?.[id];if(!player)return;
+  if(p.type==="chat"){const text=String(p.text||"").trim().slice(0,240);if(!text)return;const m={id,name:player.name,text,at:Date.now()};this.data.chat.push(m);this.data.chat=this.data.chat.slice(-40);await this.save();this.broadcast({type:"chat",message:m});return}
+  if(!player.host)return;
+  if(p.type==="globalSettings"){const x=p.settings||{};this.data.settings.global={goal:clamp(x.goal,100,100000,5000),finishRule:x.finishRule==="game"?"game":"round"}}
+  if(p.type==="gameSettings"){const id=p.gameId;if(!["higher","geo","draw"].includes(id))return;const x=p.config||{};this.data.settings.games[id]={timer:clamp(x.timer,10,600,40),mode:x.mode==="teams"?"teams":"individual",teams:x.teams||{}}}
+  if(p.type==="resetScores"){for(const x of Object.values(this.data.players))x.score=0}
+  if(p.type==="startGame"){if(p.gameId!=="higher")return;this.data.game={id:"higher",round:0,question:QUESTIONS[0],answers:{},revealed:false,startedAt:Date.now()}}
+  if(p.type==="reveal"&&this.data.game){this.reveal()}
+  if(p.type==="nextQuestion"&&this.data.game){const n=this.data.game.round+1;if(n>=QUESTIONS.length){this.data.game=null}else{this.data.game={...this.data.game,round:n,question:QUESTIONS[n],answers:{},revealed:false,startedAt:Date.now()}}}
+  if(p.type==="endGame"){this.data.game=null}
+  await this.save();this.broadcast()
+ }
+ async reveal(){const g=this.data.game;if(!g||g.revealed)return;g.revealed=true;for(const [id,choice] of Object.entries(g.answers)){if(choice===g.question.correct&&this.data.players[id])this.data.players[id].score=(this.data.players[id].score||0)+100}}
+ async webSocketClose(ws){await this.disconnect(ws)}async webSocketError(ws){await this.disconnect(ws)}
+ async disconnect(ws){await this.ready;const id=ws.deserializeAttachment()?.id;if(id&&this.data?.players?.[id]){this.data.players[id].connected=false;await this.save();this.broadcast()}}
+ async save(){await this.ctx.storage.put("data",this.data)}
+ broadcast(extra){const d=extra||{type:"state",players:Object.values(this.data.players),settings:this.data.settings,game:this.data.game};const s=JSON.stringify(d);for(const ws of this.ctx.getWebSockets())try{ws.send(s)}catch{}}
 }
