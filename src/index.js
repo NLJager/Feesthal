@@ -188,152 +188,2007 @@ const GEO_LOCATIONS=[
  {name:"Blauwe Moskee",country:"Turkije",clue:"Een grote moskee in Istanbul heeft meerdere minaretten en blauwe tegels.",lat:41.0054,lon:28.9768},
  {name:"Tafelberg kabelbaan",country:"Zuid-Afrika",clue:"Een kabelbaan brengt bezoekers naar een vlakke berg boven Kaapstad.",lat:-33.9529,lon:18.4035}
 ];
-const QUESTIONS=[
- {a:{label:"Provincies in heel Nederland",value:12},b:{label:"Provincies in België",value:10},correct:"A",explain:"Nederland heeft 12 provincies. België heeft 10 provincies."},
- {a:{label:"Dagen in een schrikkeljaar",value:366},b:{label:"Dagen in een gewoon jaar",value:365},correct:"A",explain:"Een schrikkeljaar heeft 366 dagen; een gewoon jaar 365."},
- {a:{label:"Weken in een jaar (afgerond)",value:52},b:{label:"Maanden in een jaar",value:12},correct:"A",explain:"Een jaar heeft 52 volledige weken en nog één of twee dagen."},
- {a:{label:"Spelers van één voetbalteam op het veld",value:11},b:{label:"Spelers van één basketbalteam op het veld",value:5},correct:"A",explain:"Bij voetbal staan 11 spelers per team op het veld; bij basketbal 5."},
- {a:{label:"Zijden van een zeshoek",value:6},b:{label:"Zijden van een vijfhoek",value:5},correct:"A",explain:"Een zeshoek heeft 6 zijden; een vijfhoek heeft 5."},
- {a:{label:"Bewoonde Nederlandse Waddeneilanden",value:5},b:{label:"Seizoenen in een jaar",value:4},correct:"A",explain:"Nederland heeft vijf bewoonde Waddeneilanden en vier seizoenen."},
- {a:{label:"Letters in het Nederlandse alfabet",value:26},b:{label:"Letters in het woord FEESTHAL",value:8},correct:"A",explain:"Het Nederlandse alfabet heeft 26 letters. FEESTHAL telt 8 letters."},
- {a:{label:"Ringen in het olympische symbool",value:5},b:{label:"Spelers van één volleybalteam in het veld",value:6},correct:"B",explain:"Het olympische symbool heeft vijf ringen. Een volleybalteam staat met zes spelers in het veld."},
- {a:{label:"Een dozijn",value:12},b:{label:"Een half dozijn",value:6},correct:"A",explain:"Een dozijn is twaalf; een half dozijn is zes."},
- {a:{label:"Minuten in een uur",value:60},b:{label:"Minuten in een halfuur",value:30},correct:"A",explain:"Een uur heeft 60 minuten; een halfuur heeft 30 minuten."}
+// ============================================================
+// FEESTHAL backend v2
+// Verwijder in je bestand alles vanaf de regel `const QUESTIONS=[`
+// tot het einde en plak deze inhoud daarvoor in de plaats.
+// `const HTML` en `const GEO_LOCATIONS` blijven ongewijzigd staan.
+// ============================================================
+
+const GAME_IDS=["higher","geo","draw","estimate"];
+const ROUNDS={geo:8,estimate:8,draw:5};
+const REVEAL=new Map([["reveal","higher"],["geoReveal","geo"],["estimateReveal","estimate"],["drawReveal","draw"]]);
+const NEXT=new Map([["nextGeo","geo"],["nextEstimate","estimate"],["nextDraw","draw"]]);
+const ROOM_CODE=/^[A-HJ-NP-Z]{4}$/;
+const POINT_UNITS=["punten","munten","XP","sterren","tickets"];
+const THEMES=["royal","neon","tropical","midnight"];
+
+// Hoger of Lager: [label A, waarde A, label B, waarde B, uitleg]
+// Het juiste antwoord volgt uit de waarden. De kant (links/rechts) wordt per ronde willekeurig gekozen.
+const HIGHER_ITEMS=[
+["Eiffeltoren: hoogte (m)",330,"Big Ben-toren: hoogte (m)",96,"De Eiffeltoren is inclusief antenne 330 meter hoog. De toren van Big Ben is ongeveer 96 meter."],
+["Mount Everest: hoogte (m)",8849,"K2: hoogte (m)",8611,"Everest is de hoogste berg ter wereld. K2 is de op één na hoogste, maar nog altijd bijna 8.600 meter."],
+["Aconcagua (Andes): hoogte (m)",6961,"Mont Blanc (Alpen): hoogte (m)",4806,"De Aconcagua is de hoogste berg buiten Azië. De Mont Blanc is de hoogste van de Alpen."],
+["Diepste punt van de oceaan (m)",10935,"Hoogte van de Everest (m)",8849,"Het diepste punt van de oceaan, de Challengerdiep, ligt dieper dan de Everest hoog is."],
+["Angel Falls (Venezuela): hoogte (m)",979,"Niagara-watervallen: hoogte (m)",51,"De Angel Falls zijn de hoogste waterval ter wereld. De Niagara-watervallen zijn ongeveer 51 meter hoog, maar wel erg breed."],
+["Oppervlakte Monaco (km²)",2.02,"Oppervlakte Vaticaanstad (km²)",0.44,"Vaticaanstad is het kleinste land ter wereld. Monaco is bijna vijf keer zo groot."],
+["Hoogste punt van Nederland (m)",322,"Hoogste punt van België (m)",694,"Het Vaalserberg is 322 meter. De Signal de Botrange in België is 694 meter."],
+["Domtoren Utrecht: hoogte (m)",112,"Martinitoren Groningen: hoogte (m)",97,"De Dom is ruim 112 meter hoog. De Martinitoren is ongeveer 97 meter."],
+["Afsluitdijk: lengte (km)",32,"Zeelandbrug: lengte (km)",5,"De Afsluitdijk is ongeveer 32 kilometer lang. De Zeelandbrug is ruim 5 kilometer."],
+["Oppervlakte Nederland (km²)",41543,"Oppervlakte België (km²)",30688,"Nederland is ruim een derde groter dan België."],
+["Tanden van een volwassene",32,"Melktanden van een kind",20,"Volwassenen hebben 32 tanden. Kinderen hebben 20 melktanden."],
+["Botten van een pasgeboren baby (ongeveer)",270,"Botten van een volwassene",206,"Een baby heeft er ongeveer 270. Een deel van die botjes groeit later samen."],
+["Burj Khalifa: hoogte (m)",828,"Empire State Building: hoogte tot het dak (m)",381,"De Burj Khalifa in Dubai is 828 meter hoog. Het Empire State Building is 381 meter tot het dak."],
+["Landen in Afrika",54,"Landen in Zuid-Amerika",12,"Afrika telt 54 erkende landen. Zuid-Amerika telt er 12."],
+["Buurlanden van Duitsland",9,"Buurlanden van Nederland (over land)",2,"Duitsland grenst aan negen landen. Nederland grenst over land alleen aan Duitsland en België."],
+["Spelers per ijshockeyploeg op het ijs",6,"Spelers per basketbalploeg op het veld",5,"Ijshockey: zes spelers inclusief keeper. Basketbal: vijf spelers."],
+["Lengte officieel hockeyveld (m)",91.4,"Lengte tennisbaan (enkelspel, m)",23.8,"Een hockeyveld is ruim 91 meter lang. Een tennisbaan voor enkelspel is 23,77 meter."],
+["Hoogte van een basketbalring (cm)",305,"Hoogte van het volleybalnet voor mannen (cm)",243,"De basketbalring hangt op 3,05 meter. Het volleybalnet voor mannen hangt op 2,43 meter."],
+["Speelduur voetbalwedstrijd (min, zonder blessuretijd)",90,"Speelduur NBA-wedstrijd (min)",48,"Een voetbalwedstrijd duurt 90 minuten. Een NBA-wedstrijd duurt 48 minuten, verdeeld over vier quarters."],
+["Lengte van A4-papier (mm)",297,"Lengte van een creditcard (mm)",85.6,"Een A4 is 297 millimeter lang. Een creditcard is 85,6 millimeter."],
+["Topsnelheid Shinkansen (km/u)",320,"Topsnelheid Nederlandse intercity (km/u)",140,"De Japanse Shinkansen rijdt tot 320 kilometer per uur. Nederlandse intercity's rijden maximaal 140."],
+["Lengte blauwe vinvis (m, maximaal)",30,"Lengte Tyrannosaurus rex (m)",12,"Blauwe vinvissen worden tot ongeveer 30 meter lang. Een T. rex werd ongeveer 12 meter."],
+["Hartslag van een muis (slagen per minuut)",600,"Hartslag van een olifant (slagen per minuut)",30,"Een muis heeft een extreem snelle hartslag. Een olifant heeft er maar een paar tientallen per minuut."],
+["Lengte van de dunne darm (m)",6.5,"Lengte van de dikke darm (m)",1.5,"De dunne darm is veel langer dan de dikke darm, ook al is die breder."],
+["Snelheid van geluid in water (m/s)",1480,"Snelheid van geluid in lucht (m/s)",343,"Geluid reist in water ruim vier keer zo snel als in lucht."],
+["Smeltpunt ijzer (°C)",1538,"Kookpunt water op zeeniveau (°C)",100,"IJzer smelt bij ongeveer 1538 graden. Water kookt op zeeniveau bij 100 graden."],
+["Lengte van de Rijn (km)",1230,"Lengte van de Maas (km)",925,"De Rijn is ongeveer 1230 kilometer lang. De Maas is ongeveer 925 kilometer."],
+["Diameter van de aarde (km)",12742,"Diameter van Mars (km)",6779,"De aarde is bijna twee keer zo breed als Mars."],
+["Topsnelheid cheetah (km/u)",110,"Duikvlucht slechtvalk (km/u)",390,"Een slechtvalk haalt in een duik ruim 380 kilometer per uur."],
+["Mount Kilimanjaro: hoogte (m)",5895,"Elbroes: hoogte (m)",5642,"De Kilimanjaro is de hoogste berg van Afrika. De Elbroes in Rusland is de hoogste van Europa."],
+["Giraf: hoogte van een mannetje (m, tot de kop)",5.5,"Afrikaanse olifant: schouderhoogte (m)",3.5,"Mannelijke giraffen worden tot ongeveer 5,5 meter hoog. Olifanten worden tot ongeveer 3,5 meter aan de schouder."],
+["Afstand van Mars tot de zon (miljoen km, gemiddeld)",228,"Afstand van Venus tot de zon (miljoen km, gemiddeld)",108,"Mars staat gemiddeld ruim twee keer zo ver van de zon als Venus."]
 ];
 
-const ESTIMATE_QUESTIONS=[
- {prompt:"Hoeveel toetsen heeft een standaard piano?",answer:88,unit:"toetsen",explanation:"Een standaard piano heeft 88 toetsen: 52 witte en 36 zwarte."},
- {prompt:"Hoeveel vakjes heeft een standaard schaakbord?",answer:64,unit:"vakjes",explanation:"Een schaakbord bestaat uit 8 rijen van 8 vakjes."},
- {prompt:"Hoeveel kaarten zitten in een standaard kaartspel zonder jokers?",answer:52,unit:"kaarten",explanation:"Een standaard kaartspel heeft vier kleuren met elk dertien kaarten."},
- {prompt:"Hoeveel kilometer is de officiële afstand van een marathon?",answer:42.195,unit:"kilometer",explanation:"De officiële marathonafstand is 42 kilometer en 195 meter."},
- {prompt:"Hoeveel meter lang is een olympisch zwembad?",answer:50,unit:"meter",explanation:"Een olympisch wedstrijdbad is 50 meter lang."},
- {prompt:"Hoeveel ringen staan er in het olympische symbool?",answer:5,unit:"ringen",explanation:"Het olympische symbool bestaat uit vijf verbonden ringen."},
- {prompt:"Hoeveel stukken heeft iedere speler aan het begin van een schaakpartij?",answer:16,unit:"stukken",explanation:"Iedere speler begint met 16 stukken, waaronder acht pionnen."},
- {prompt:"Hoeveel botten heeft een volwassen mens meestal?",answer:206,unit:"botten",explanation:"Een volwassen menselijk skelet telt meestal 206 botten."},
- {prompt:"Hoeveel minuten zitten er in 24 uur?",answer:1440,unit:"minuten",explanation:"24 uur × 60 minuten is 1.440 minuten."},
- {prompt:"Hoeveel planeten telt ons zonnestelsel?",answer:8,unit:"planeten",explanation:"Volgens de huidige indeling telt ons zonnestelsel acht planeten."},
- {prompt:"Hoeveel sterren staan er op de vlag van de Europese Unie?",answer:12,unit:"sterren",explanation:"De EU-vlag heeft twaalf gouden sterren in een cirkel."},
- {prompt:"Hoeveel stippen staan er op alle zijden van een standaard dobbelsteen samen?",answer:21,unit:"stippen",explanation:"De zijden tonen 1, 2, 3, 4, 5 en 6 stippen. Samen zijn dat 21."},
- {prompt:"Hoeveel spelers staan er per team op het veld bij voetbal?",answer:11,unit:"spelers",explanation:"Een voetbalteam begint met elf spelers op het veld."},
- {prompt:"Hoeveel spelers staan er per team op het veld bij basketbal?",answer:5,unit:"spelers",explanation:"Bij basketbal spelen vijf spelers per team tegelijk op het veld."},
- {prompt:"Hoeveel spelers staan er per team op het veld bij volleybal?",answer:6,unit:"spelers",explanation:"Een volleybalteam heeft zes spelers tegelijk in het veld."},
- {prompt:"Hoeveel zichtbare vakjes heeft een standaard Rubiks kubus over alle zes vlakken samen?",answer:54,unit:"vakjes",explanation:"Elk van de zes vlakken heeft negen zichtbare vakjes: 6 × 9 = 54."},
- {prompt:"Hoeveel landen zijn lid van de Europese Unie?",answer:27,unit:"landen",explanation:"De Europese Unie bestaat uit 27 lidstaten."},
- {prompt:"Hoeveel provincies heeft Nederland?",answer:12,unit:"provincies",explanation:"Nederland heeft twaalf provincies."},
- {prompt:"Hoeveel bewoonde Waddeneilanden heeft Nederland?",answer:5,unit:"eilanden",explanation:"Texel, Vlieland, Terschelling, Ameland en Schiermonnikoog zijn bewoond."},
- {prompt:"Hoeveel seconden zitten er in één uur?",answer:3600,unit:"seconden",explanation:"60 minuten × 60 seconden is 3.600 seconden."},
- {prompt:"Hoeveel meter hoog is de Mount Everest volgens de officiële meting uit 2020?",answer:8849,unit:"meter",explanation:"De officieel vastgestelde hoogte is 8.848,86 meter, afgerond 8.849 meter."},
- {prompt:"Hoeveel kilometer is ongeveer de omtrek van de aarde rond de evenaar?",answer:40075,unit:"kilometer",explanation:"De equatoriale omtrek van de aarde is ongeveer 40.075 kilometer."},
- {prompt:"Hoeveel kilometer is de gemiddelde afstand tussen de aarde en de maan?",answer:384400,unit:"kilometer",explanation:"De gemiddelde afstand is ongeveer 384.400 kilometer."},
- {prompt:"Hoeveel kilometer per seconde is de lichtsnelheid in vacuüm, afgerond?",answer:299792,unit:"km/s",explanation:"De lichtsnelheid is exact 299.792,458 kilometer per seconde."},
- {prompt:"Hoeveel meter hoog is de Eiffeltoren inclusief antenne?",answer:330,unit:"meter",explanation:"De Eiffeltoren is inclusief antenne ongeveer 330 meter hoog."},
- {prompt:"Hoeveel meter hoog is de Burj Khalifa?",answer:828,unit:"meter",explanation:"De Burj Khalifa in Dubai is 828 meter hoog."},
- {prompt:"Hoeveel meter breed is een voetbaldoel volgens de officiële afmetingen?",answer:7.32,unit:"meter",explanation:"Een officieel voetbaldoel is 7,32 meter breed."},
- {prompt:"Hoeveel spelers heeft een rugby union-team op het veld?",answer:15,unit:"spelers",explanation:"Een rugby union-team bestaat op het veld uit vijftien spelers."},
- {prompt:"Hoeveel zijden heeft een dodecaëder?",answer:12,unit:"vlakken",explanation:"Een regelmatige dodecaëder heeft twaalf vijfhoekige vlakken."},
- {prompt:"Hoeveel letters telt het woord FEESTHAL?",answer:8,unit:"letters",explanation:"FEESTHAL bestaat uit acht letters."}
+// Schat het!: [vraag, antwoord, eenheid, uitleg]
+const ESTIMATE_ITEMS=[
+["Hoeveel toetsen heeft een standaard piano?",88,"toetsen","52 witte en 36 zwarte toetsen."],
+["Hoeveel kilometer is een officiële marathon?",42.195,"km","42 kilometer en 195 meter, al sinds 1921 de officiële afstand."],
+["Hoeveel stukken heeft elke speler aan het begin van een schaakpartij?",16,"stukken","Acht pionnen en acht stukken."],
+["Hoeveel botten heeft een volwassen mens?",206,"botten","Een volwassen skelet telt meestal 206 botten."],
+["Hoeveel stippen staan er samen op alle zes zijden van een dobbelsteen?",21,"stippen","1 + 2 + 3 + 4 + 5 + 6 = 21. Tegenoverliggende zijden tellen altijd op tot zeven."],
+["Hoeveel stickers heeft een standaard Rubik's kubus in totaal?",54,"stickers","Zes vlakken van negen stickers."],
+["Hoeveel landen zijn er in de Verenigde Naties?",193,"landen","Ook Kosovo, Taiwan en de Vaticaanstad tellen niet mee als VN-lidstaat. Er zijn 193 lidstaten."],
+["Hoeveel kilometer is de omtrek van de aarde langs de evenaar?",40075,"km","Ongeveer 40.075 kilometer."],
+["Hoeveel kilometer is de aarde gemiddeld van de maan?",384400,"km","Gemiddeld ongeveer 384.400 kilometer."],
+["Hoeveel meter breed is een officieel voetbaldoel tussen de palen?",7.32,"meter","7,32 meter."],
+["Hoeveel spelers staan er per rugbyploeg op het veld?",15,"spelers","Rugby union: vijftien spelers per team."],
+["Hoeveel vlakken heeft een dodecaëder?",12,"vlakken","Twaalf vijfhoekige vlakken."],
+["Hoeveel liter bloed heeft een volwassene ongeveer?",5,"liter","Rond de vijf liter, afhankelijk van lichaamsgewicht."],
+["Hoeveel procent van het aardoppervlak is bedekt met water?",71,"procent","Ongeveer 71 procent van de aarde is water, vooral oceaan."],
+["Hoeveel dagen duurt één omloop van Mars om de zon?",687,"dagen","Een Marsjaar duurt ruim 687 aardse dagen."],
+["Hoeveel minuten doet het zonlicht over de reis naar de aarde?",8.3,"minuten","Ongeveer acht minuten en twintig seconden."],
+["Hoeveel kilometer per uur gaat het geluid in de lucht (bij 20 graden)?",1235,"km/u","Ongeveer 343 meter per seconde, dat is circa 1235 kilometer per uur."],
+["Hoeveel kilometer is de vlieglijn Amsterdam - New York?",5860,"km","Ongeveer 5.860 kilometer in een rechte lijn over de aarde."],
+["Hoeveel kilometer is de vlieglijn Amsterdam - Tokio?",9340,"km","Ongeveer 9.340 kilometer in een rechte lijn over de aarde."],
+["Hoeveel graden Celsius is het oppervlak van de zon ongeveer?",5500,"°C","Het zichtbare oppervlak van de zon is ongeveer 5.500 graden."],
+["Bij welke temperatuur kookt water op de top van de Mount Everest (°C)?",70,"°C","Door de lage luchtdruk kookt water daar al rond de 70 graden."],
+["Hoeveel procent van een volwassen lichaam bestaat ongeveer uit water?",60,"procent","Ongeveer zestig procent van het lichaamsgewicht is water."],
+["Hoeveel km² is de Sahara ongeveer?",9200000,"km²","De Sahara is ongeveer 9,2 miljoen vierkante kilometer groot."],
+["Hoeveel uur per dag slaapt een koala ongeveer?",20,"uur","Koala's slapen meestal achttien tot twintig uur per dag."],
+["Hoeveel harten heeft een octopus?",3,"harten","Drie harten: twee voor de kieuwen en één voor de rest van het lichaam."],
+["Hoeveel tijdzones heeft Rusland?",11,"tijdzones","Rusland is het grootste land ter wereld en telt elf tijdzones."]
 ];
+const ESTIMATE_QUESTIONS=ESTIMATE_ITEMS.map(([prompt,answer,unit,explanation])=>({prompt,answer,unit,explanation}));
 
-// Dynamische Wikidata-vragen vullen de bestaande speelbare vraagbanken aan.
-for (const q of (QBANK?.higher || []).slice(0,60)) {
- if (!q?.la || !q?.lb || !Number.isFinite(Number(q.va)) || !Number.isFinite(Number(q.vb))) continue;
- const item={a:{label:String(q.la),value:Number(q.va)},b:{label:String(q.lb),value:Number(q.vb)},correct:Number(q.va)>=Number(q.vb)?"A":"B",explain:String(q.exp||"")};
- if (!QUESTIONS.some(x=>x.a?.label===item.a.label&&x.b?.label===item.b.label)) QUESTIONS.push(item);
-}
-for (const q of (QBANK?.estimate || []).slice(0,40)) {
- if (!q?.prompt || !Number.isFinite(Number(q.answer))) continue;
- if (!ESTIMATE_QUESTIONS.some(x=>x.prompt===q.prompt)) ESTIMATE_QUESTIONS.push({prompt:String(q.prompt),answer:Number(q.answer),unit:String(q.unit||""),explanation:String(q.explanation||"")});
-}
-export default {
- async fetch(request,env){
-  const u=new URL(request.url);
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
-  if(u.pathname==="/feest.js")return new Response(FEEST_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
-  if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");
-  if(u.pathname==="/api/rooms"&&request.method==="POST"){const b=await request.json().catch(()=>({}));for(let i=0;i<8;i++){const code=randomCode();const stub=env.ROOMS.get(env.ROOMS.idFromName(code));const r=await stub.fetch("https://room/create",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({hostId:b.hostId,code})});if(r.status===201)return r}return json({error:"Kon geen vrije kamer maken."},503)}
-  if(u.pathname==="/api/join"&&request.method==="POST"){const b=await request.json().catch(()=>({}));const code=String(b.code||"").toUpperCase();if(!/^[A-HJ-NP-Z]{4}$/.test(code))return json({error:"Ongeldige kamercode."},400);return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch("https://room/check?id="+encodeURIComponent(b.id||""))}
-  const m=u.pathname.match(/^\/api\/ws\/([A-HJ-NP-Z]{4})$/);if(m&&request.headers.get("Upgrade")?.toLowerCase()==="websocket")return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(new URL("https://room/ws"+u.search),request));
-  return new Response("Not found",{status:404});
- }
-};
-function shuffleGeo(a){const out=a.slice();for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
-function geoContinent(country){const map={"Frankrijk":"Europa","Italië":"Europa","Verenigde Staten":"Noord-Amerika","India":"Azië","Australië":"Oceanië","Brazilië":"Zuid-Amerika","Spanje":"Europa","Verenigd Koninkrijk":"Europa","Peru":"Zuid-Amerika","Japan":"Azië","Duitsland":"Europa","België":"Europa","Griekenland":"Europa","Verenigde Arabische Emiraten":"Azië","Nederland":"Europa","Zuid-Afrika":"Afrika","Jordanië":"Azië","Cambodja":"Azië","China":"Azië","Egypte":"Afrika","Turkije":"Azië","Canada":"Noord-Amerika","Mexico":"Noord-Amerika","Chili":"Zuid-Amerika","IJsland":"Europa","Singapore":"Azië","Maleisië":"Azië","Zwitserland":"Europa","Tsjechië":"Europa","Rusland":"Europa/Azië","Tanzania":"Afrika"};return map[country]||"de wereld"}
-function normalizeWord(v){return String(v||"").trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
 const DRAW_WORDS=[
- {word:"fiets",category:"Vervoer"},{word:"vuurtoren",category:"Gebouwen"},{word:"olifant",category:"Dieren"},{word:"achtbaan",category:"Pretpark"},{word:"pannenkoek",category:"Eten"},{word:"vliegtuig",category:"Vervoer"},{word:"paraplu",category:"Voorwerpen"},{word:"kasteel",category:"Gebouwen"},{word:"ijsbeer",category:"Dieren"},{word:"gitaar",category:"Muziek"},{word:"regenboog",category:"Natuur"},{word:"sneeuwpop",category:"Winter"},{word:"brandweerauto",category:"Vervoer"},{word:"hamburger",category:"Eten"},{word:"ruimteraket",category:"Ruimte"},{word:"tandarts",category:"Beroepen"},{word:"achtarmige octopus",category:"Dieren"},{word:"voetbalstadion",category:"Sport"},{word:"verkeerslicht",category:"Straat"},{word:"draaimolen",category:"Pretpark"},{word:"schatkist",category:"Avontuur"},{word:"zonnebloem",category:"Natuur"},{word:"saxofoon",category:"Muziek"},{word:"wasmachine",category:"Voorwerpen"},{word:"sinterklaas",category:"Feest"},{word:"duikboot",category:"Vervoer"},{word:"luchtballon",category:"Vervoer"},{word:"krokodil",category:"Dieren"},{word:"pinguïn",category:"Dieren"},{word:"giraf",category:"Dieren"},{word:"kangoeroe",category:"Dieren"},{word:"schildpad",category:"Dieren"},{word:"flamingo",category:"Dieren"},{word:"vulkaan",category:"Natuur"},{word:"waterval",category:"Natuur"},{word:"windmolen",category:"Gebouwen"},{word:"telescoop",category:"Ruimte"},{word:"kompas",category:"Avontuur"},{word:"trampoline",category:"Sport"},{word:"koffiezetapparaat",category:"Voorwerpen"},{word:"stofzuiger",category:"Voorwerpen"},{word:"microfoon",category:"Muziek"},{word:"camera",category:"Voorwerpen"},{word:"kroon",category:"Voorwerpen"},{word:"ridder",category:"Personages"},{word:"spook",category:"Personages"},{word:"robot",category:"Techniek"},{word:"vampier",category:"Personages"},{word:"superheld",category:"Personages"},{word:"sneeuwvlok",category:"Winter"},{word:"kerstboom",category:"Feest"},{word:"paasei",category:"Feest"},{word:"verjaardagstaart",category:"Eten"},{word:"ijsje",category:"Eten"},{word:"pizza",category:"Eten"},{word:"stroopwafel",category:"Eten"},{word:"frikandel",category:"Eten"},{word:"patat",category:"Eten"},{word:"sushi",category:"Eten"},{word:"watermeloen",category:"Eten"},{word:"ananas",category:"Eten"},{word:"aardbei",category:"Eten"},{word:"broodrooster",category:"Voorwerpen"},{word:"koffer",category:"Voorwerpen"},{word:"parachute",category:"Avontuur"},{word:"duikbril",category:"Sport"},{word:"surfplank",category:"Sport"},{word:"racefiets",category:"Vervoer"},{word:"tractor",category:"Vervoer"},{word:"graafmachine",category:"Vervoer"},{word:"brandblusser",category:"Voorwerpen"},{word:"verrekijker",category:"Avontuur"},{word:"schaats",category:"Sport"},{word:"skateboard",category:"Sport"},{word:"trompet",category:"Muziek"},{word:"viool",category:"Muziek"},{word:"drumstel",category:"Muziek"},{word:"maanlander",category:"Ruimte"},{word:"satelliet",category:"Ruimte"},{word:"raket",category:"Ruimte"},{word:"dinosaurus",category:"Dieren"},{word:"neushoorn",category:"Dieren"},{word:"pauw",category:"Dieren"},{word:"bijenkorf",category:"Natuur"},{word:"kameleon",category:"Dieren"},{word:"zaklamp",category:"Voorwerpen"},{word:"brandweerhelm",category:"Voorwerpen"},{word:"sneeuwscooter",category:"Vervoer"},{word:"duizendpoot",category:"Dieren"}
+{word:"fiets",category:"Vervoer"},{word:"vuurtoren",category:"Gebouwen"},{word:"olifant",category:"Dieren"},{word:"achtbaan",category:"Pretpark"},{word:"pannenkoek",category:"Eten"},{word:"vliegtuig",category:"Vervoer"},{word:"paraplu",category:"Voorwerpen"},{word:"kasteel",category:"Gebouwen"},{word:"ijsbeer",category:"Dieren"},{word:"gitaar",category:"Muziek"},{word:"regenboog",category:"Natuur"},{word:"sneeuwpop",category:"Winter"},{word:"brandweerauto",category:"Vervoer"},{word:"hamburger",category:"Eten"},{word:"ruimteraket",category:"Ruimte"},{word:"tandarts",category:"Beroepen"},{word:"achtarmige octopus",category:"Dieren"},{word:"voetbalstadion",category:"Sport"},{word:"verkeerslicht",category:"Straat"},{word:"draaimolen",category:"Pretpark"},{word:"schatkist",category:"Avontuur"},{word:"zonnebloem",category:"Natuur"},{word:"saxofoon",category:"Muziek"},{word:"wasmachine",category:"Voorwerpen"},{word:"sinterklaas",category:"Feest"},{word:"duikboot",category:"Vervoer"},{word:"luchtballon",category:"Vervoer"},{word:"krokodil",category:"Dieren"},{word:"pinguïn",category:"Dieren"},{word:"giraf",category:"Dieren"},{word:"kangoeroe",category:"Dieren"},{word:"schildpad",category:"Dieren"},{word:"flamingo",category:"Dieren"},{word:"vulkaan",category:"Natuur"},{word:"waterval",category:"Natuur"},{word:"windmolen",category:"Gebouwen"},{word:"telescoop",category:"Ruimte"},{word:"kompas",category:"Avontuur"},{word:"trampoline",category:"Sport"},{word:"koffiezetapparaat",category:"Voorwerpen"},{word:"stofzuiger",category:"Voorwerpen"},{word:"microfoon",category:"Muziek"},{word:"camera",category:"Voorwerpen"},{word:"kroon",category:"Voorwerpen"},{word:"ridder",category:"Personages"},{word:"spook",category:"Personages"},{word:"robot",category:"Techniek"},{word:"vampier",category:"Personages"},{word:"superheld",category:"Personages"},{word:"sneeuwvlok",category:"Winter"},{word:"kerstboom",category:"Feest"},{word:"paasei",category:"Feest"},{word:"verjaardagstaart",category:"Eten"},{word:"ijsje",category:"Eten"},{word:"pizza",category:"Eten"},{word:"stroopwafel",category:"Eten"},{word:"frikandel",category:"Eten"},{word:"patat",category:"Eten"},{word:"sushi",category:"Eten"},{word:"watermeloen",category:"Eten"},{word:"ananas",category:"Eten"},{word:"aardbei",category:"Eten"},{word:"broodrooster",category:"Voorwerpen"},{word:"koffer",category:"Voorwerpen"},{word:"parachute",category:"Avontuur"},{word:"duikbril",category:"Sport"},{word:"surfplank",category:"Sport"},{word:"racefiets",category:"Vervoer"},{word:"tractor",category:"Vervoer"},{word:"graafmachine",category:"Vervoer"},{word:"brandblusser",category:"Voorwerpen"},{word:"verrekijker",category:"Avontuur"},{word:"schaats",category:"Sport"},{word:"skateboard",category:"Sport"},{word:"trompet",category:"Muziek"},{word:"viool",category:"Muziek"},{word:"drumstel",category:"Muziek"},{word:"maanlander",category:"Ruimte"},{word:"satelliet",category:"Ruimte"},{word:"raket",category:"Ruimte"},{word:"dinosaurus",category:"Dieren"},{word:"neushoorn",category:"Dieren"},{word:"pauw",category:"Dieren"},{word:"bijenkorf",category:"Natuur"},{word:"kameleon",category:"Dieren"},{word:"zaklamp",category:"Voorwerpen"},{word:"brandweerhelm",category:"Voorwerpen"},{word:"sneeuwscooter",category:"Vervoer"},{word:"duizendpoot",category:"Dieren"}
 ];
 
+function defaultSettings(){
+ const games={};
+ for(const id of GAME_IDS)games[id]={timer:id==="draw"?90:40,mode:"individual",teams:{}};
+ return{global:{goal:1500,finishRule:"round",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games};
+}
+function mergeSettings(s){
+ const d=defaultSettings(),o=s||{};
+ d.global={...d.global,...(o.global||{})};
+ for(const id of GAME_IDS)d.games[id]={...d.games[id],...(o.games?.[id]||{})};
+ return d;
+}
+function shuffle(a){const o=a.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o}
+function makeHigher([la,va,lb,vb,explain]){
+ const L={label:la,value:va},R={label:lb,value:vb};
+ const [a,b]=Math.random()<.5?[L,R]:[R,L];
+ return{a,b,correct:a.value>b.value?"A":"B",explain};
+}
+function geoContinent(country){
+ const map={"Frankrijk":"Europa","Italië":"Europa","Verenigde Staten":"Noord-Amerika","India":"Azië","Australië":"Oceanië","Brazilië":"Zuid-Amerika","Spanje":"Europa","Verenigd Koninkrijk":"Europa","Peru":"Zuid-Amerika","Japan":"Azië","Duitsland":"Europa","België":"Europa","Griekenland":"Europa","Verenigde Arabische Emiraten":"Azië","Nederland":"Europa","Zuid-Afrika":"Afrika","Jordanië":"Azië","Cambodja":"Azië","China":"Azië","Egypte":"Afrika","Turkije":"Azië","Canada":"Noord-Amerika","Mexico":"Noord-Amerika","Chili":"Zuid-Amerika","IJsland":"Europa","Singapore":"Azië","Maleisië":"Azië","Zwitserland":"Europa","Tsjechië":"Europa","Rusland":"Europa/Azië","Tanzania":"Afrika"};
+ return map[country]||"de wereld";
+}
+function distKm(a,b){
+ const R=6371,t=x=>x*Math.PI/180;
+ const dLat=t(b.lat-a.lat),dLon=t(b.lon-a.lon);
+ const h=Math.sin(dLat/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dLon/2)**2;
+ return 2*R*Math.asin(Math.sqrt(h));
+}
+function normalizeWord(v){return String(v||"").trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
 function randomCode(){const c="ABCDEFGHJKLMNPQRSTUVWXYZ",b=new Uint8Array(4);crypto.getRandomValues(b);return Array.from(b,x=>c[x%c.length]).join("")}
 function json(d,s=200){return new Response(JSON.stringify(d),{status:s,headers:{"content-type":"application/json"}})}
 function clamp(v,min,max,def){return Math.max(min,Math.min(max,Number(v)||def))}
+
 export class FeesthalRoom{
- constructor(ctx,env){this.ctx=ctx;this.env=env;this.data=null;this.commandQueue=Promise.resolve();this.ready=ctx.blockConcurrencyWhile(async()=>{this.data=await ctx.storage.get("data")||null;if(this.data&&!this.data.settings?.global){const old=this.data.settings||{};this.data.settings={global:{goal:old.goal||5000,finishRule:"round",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games:{higher:{timer:old.timer||40,mode:old.mode==="teams"?"teams":"individual",teams:{}},geo:{timer:40,mode:"individual",teams:{}},draw:{timer:90,mode:"individual",teams:{}},estimate:{timer:40,mode:"individual",teams:{}}}};await ctx.storage.put("data",this.data)}})}
- async fetch(req){await this.ready;const u=new URL(req.url);
-  if(u.pathname==="/lb-add"&&req.method==="POST"){const body=await req.json().catch(()=>({}));const rows=Array.isArray(body.rows)?body.rows:[];await this.ctx.blockConcurrencyWhile(async()=>{const lb=(await this.ctx.storage.get("alltime"))||{};for(const row of rows){if(!row?.id)continue;const id=String(row.id).slice(0,100),old=lb[id]||{name:"",pts:0};lb[id]={name:String(row.name||old.name||"Speler").slice(0,18),pts:(Number(old.pts)||0)+Math.max(0,Number(row.pts)||0)}}await this.ctx.storage.put("alltime",lb)});return json({ok:true})}
-  if(u.pathname==="/lb-get"){const lb=(await this.ctx.storage.get("alltime"))||{};return json({top:Object.values(lb).sort((a,b)=>(b.pts||0)-(a.pts||0)).slice(0,15)})}
-  if(u.pathname==="/create"&&req.method==="POST"){if(this.data)return json({error:"Kamer bestaat al"},409);const b=await req.json();this.data={code:b.code,hostId:b.hostId,createdAt:Date.now(),players:{},chat:[],settings:{global:{goal:5000,finishRule:"round",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games:{higher:{timer:40,mode:"individual",teams:{}},geo:{timer:40,mode:"individual",teams:{}},draw:{timer:90,mode:"individual",teams:{}},estimate:{timer:40,mode:"individual",teams:{}}}},game:null,gameStarted:false};await this.save();return json({code:b.code},201)}
-  if(u.pathname==="/check"){if(this.data&&Date.now()-this.data.createdAt>21600000){this.data=null;await this.ctx.storage.delete("data")}if(!this.data)return json({error:"Deze kamer bestaat niet (meer)."},404);const id=u.searchParams.get("id")||"";if(!this.data.players[id]&&Object.values(this.data.players).filter(p=>p.connected).length>=6)return json({error:"Deze kamer is vol."},409);return json({ok:true})}
-  if(u.pathname==="/ws"){if(!this.data)return new Response("Kamer bestaat niet",{status:404});const id=u.searchParams.get("id")||"",name=(u.searchParams.get("name")||"").trim().slice(0,18),avatar=u.searchParams.get("avatar")||"captain",color=u.searchParams.get("color")||"#e8ad55";if(!id||!name)return new Response("Naam ontbreekt",{status:400});const old=this.data.players[id];if(!old&&Object.values(this.data.players).filter(p=>p.connected).length>=6)return new Response("Kamer vol",{status:409});const pair=new WebSocketPair(),client=pair[0],server=pair[1];this.ctx.acceptWebSocket(server);server.serializeAttachment({id});this.data.players[id]={...(old||{}),id,name,avatar,color,connected:true,host:id===this.data.hostId,score:old?.score||0};await this.save();server.send(JSON.stringify(this.stateMessage(id)));this.broadcast();for(const x of this.data.chat)server.send(JSON.stringify({type:"chat",message:x}));return new Response(null,{status:101,webSocket:client})}
-  return new Response("Not found",{status:404})
+ constructor(ctx,env){
+  this.ctx=ctx;this.env=env;this.data=null;this.strokes=[];this.queue=Promise.resolve();
+  this.ready=ctx.blockConcurrencyWhile(async()=>{
+   this.data=(await ctx.storage.get("data"))||null;
+   if(this.data)this.data.settings=mergeSettings(this.data.settings);
+  });
  }
- webSocketMessage(ws,msg){this.commandQueue=this.commandQueue.then(()=>this.handleMessage(ws,msg)).catch(error=>{try{ws.send(JSON.stringify({type:"error",message:"De actie kon niet worden verwerkt. Probeer opnieuw."}))}catch{};});return this.commandQueue}
- async handleMessage(ws,msg){await this.ready;let p;try{p=JSON.parse(msg)}catch{return}const id=ws.deserializeAttachment()?.id,player=this.data?.players?.[id];if(!player)return;
-  if(p.type==="chat"){const text=String(p.text||"").trim().slice(0,240);if(!text)return;const m={id,name:player.name,text,at:Date.now()};this.data.chat.push(m);this.data.chat=this.data.chat.slice(-40);await this.save();this.broadcast({type:"chat",message:m});return}
-  if(p.type==="ready"&&this.data.game?.id==="higher"&&this.data.game.phase==="briefing"){this.data.game.ready ||= {};this.data.game.ready[id]=true;const active=Object.values(this.data.players).filter(x=>x.connected);if(active.length&&active.every(x=>this.data.game.ready[x.id]))await this.beginHigherRound();await this.save();this.broadcast();return}
-  if(p.type==="answer"&&this.data.game?.id==="higher"&&this.data.game.phase==="playing"&&!this.data.game.revealed&&(p.choice==="A"||p.choice==="B")){const g=this.data.game;const participants=Array.isArray(g.participants)?g.participants:Object.values(this.data.players).filter(x=>x.connected).map(x=>x.id);if(!participants.includes(id)||g.answers[id])return;g.answers[id]=p.choice;if(participants.length&&participants.every(playerId=>Object.prototype.hasOwnProperty.call(g.answers,playerId))){await this.ctx.storage.deleteAlarm();this.reveal()}await this.save();this.broadcast();try{ws.send(JSON.stringify({type:"ack",action:"answer",status:"accepted",message:"Antwoord ontvangen."}))}catch{};return}
-  if(p.type==="geoAnswer"&&this.data.game?.id==="geo"&&this.data.game.phase==="playing"&&!this.data.game.revealed){const g=this.data.game;if(!g.participants?.includes(id)||g.rawPoints?.[id]>0)return;const stage=Number(g.clueStage)||0;const answer=String(p.answer||"").slice(0,100);if(!g.question.options.includes(answer))return;g.guesses||={};g.guesses[id]||={};if(g.guesses[id][stage]){try{ws.send(JSON.stringify({type:"ack",action:"geoAnswer",status:"rejected",message:"Je hebt deze aanwijzing al gebruikt. Wacht op de volgende hint."}))}catch{};return}const correct=normalizeWord(answer)===normalizeWord(g.location.name);g.guesses[id][stage]={answer,correct};if(correct){const points=[1000,700,400][stage]||400;g.rawPoints||={};g.rawPoints[id]=points}await this.save();if(correct&&g.participants.every(pid=>g.rawPoints?.[pid]>0)){await this.ctx.storage.deleteAlarm();this.revealGeo()}await this.save();this.broadcast();try{ws.send(JSON.stringify({type:"ack",action:"geoAnswer",status:"accepted",message:correct?"Goed gevonden! Je antwoord is juist.":"Niet goed. Bij de volgende aanwijzing krijg je een nieuwe kans."}))}catch{};return}
-  if(p.type==="estimateAnswer"&&this.data.game?.id==="estimate"&&this.data.game.phase==="playing"&&!this.data.game.revealed){const g=this.data.game;if(!g.participants?.includes(id)||Object.prototype.hasOwnProperty.call(g.guesses||{},id))return;const rawValue=String(p.value??"").trim();const value=Number(rawValue.replace(",", "."));if(!rawValue||!Number.isFinite(value)||value<0||value>1000000000){try{ws.send(JSON.stringify({type:"ack",action:"estimateAnswer",status:"rejected",message:"Vul een geldig getal tussen 0 en 1.000.000.000 in."}))}catch{};return}g.guesses[id]=Math.round(value*100)/100;if(g.participants.every(pid=>Object.prototype.hasOwnProperty.call(g.guesses,pid))){await this.ctx.storage.deleteAlarm();this.revealEstimate()}await this.save();this.broadcast();try{ws.send(JSON.stringify({type:"ack",action:"estimateAnswer",status:"accepted",message:"Je schatting is vastgelegd."}))}catch{};return}
-  if(p.type==="drawGuess"&&this.data.game?.id==="draw"&&this.data.game.phase==="playing"&&!this.data.game.revealed){const g=this.data.game;const guess=normalizeWord(p.word);if(!g.guessers?.includes(id)||g.guesses?.[id])return;if(guess&&guess===normalizeWord(g.secretWord)){const place=Object.keys(g.guesses||{}).length;const points=Math.max(300,1000-place*200);g.guesses[id]=true;g.results||={};g.results[id]=points;this.data.players[id].score=(this.data.players[id].score||0)+points;if(!g.drawerRewarded){const cfg=this.data.settings.games.draw||{};const drawerTeam=cfg.teams?.[g.drawerId]||"A";const rewarded=cfg.mode==="teams"?g.participants.filter(pid=>(cfg.teams?.[pid]||"A")===drawerTeam):[g.drawerId];for(const pid of rewarded)if(this.data.players[pid])this.data.players[pid].score=(this.data.players[pid].score||0)+500;g.drawerRewarded=true}const guessers=g.guessers||g.participants.filter(pid=>pid!==g.drawerId);if(guessers.every(pid=>g.guesses[pid])){await this.ctx.storage.deleteAlarm();this.revealDraw()}await this.save();this.broadcast();try{ws.send(JSON.stringify({type:"ack",action:"drawGuess",status:"accepted",message:"Goed geraden! Je verdient "+points+" punten."}))}catch{};return}try{ws.send(JSON.stringify({type:"ack",action:"drawGuess",status:"rejected",message:"Nog niet goed. Probeer nog eens!"}))}catch{};return}
-  if(p.type==="drawStroke"&&this.data.game?.id==="draw"&&this.data.game.phase==="playing"&&!this.data.game.revealed){const g=this.data.game,st=p.stroke;if(id!==g.drawerId||!st||!Array.isArray(st.points)||st.points.length<2||st.points.length>120||g.strokes.length>=500)return;const color=/^#[0-9a-fA-F]{6}$/.test(st.color||"")?st.color:"#ffffff";const points=st.points.filter(pt=>Array.isArray(pt)&&pt.length===2&&Number.isFinite(pt[0])&&Number.isFinite(pt[1])&&pt[0]>=0&&pt[0]<=1&&pt[1]>=0&&pt[1]<=1);if(points.length<2)return;const clean={playerId:id,color,width:Math.max(1,Math.min(18,Number(st.width)||4)),points};g.strokes.push(clean);await this.save();this.broadcast({type:"drawStroke",stroke:clean});return}
-  if(p.type==="drawClear"&&this.data.game?.id==="draw"&&this.data.game.phase==="playing"&&id===this.data.game.drawerId){this.data.game.strokes=[];await this.save();this.broadcast({type:"drawClear"});return}
-  if(p.type==="drawUndo"&&this.data.game?.id==="draw"&&this.data.game.phase==="playing"&&id===this.data.game.drawerId){this.data.game.strokes.pop();await this.save();this.broadcast();return}
-  if(p.type==="globalSettings"){if(!player.host)return;const x=p.settings||{};this.data.settings.global={...this.data.settings.global,goal:clamp(x.goal,100,100000,5000),finishRule:x.finishRule==="game"?"game":"round",pointUnit:["punten","munten","XP","sterren","tickets"].includes(x.pointUnit)?x.pointUnit:"punten",visualTheme:["royal","neon","tropical","midnight"].includes(x.visualTheme)?x.visualTheme:"royal",celebrations:x.celebrations==="off"?"off":"on"};await this.save();this.broadcast();return}
-  if(p.type==="vote"&&this.data.game?.id==="podium"){if(!["higher","geo","draw","estimate"].includes(p.gameId))return;this.data.game.votes||={};this.data.game.votes[id]=p.gameId;await this.save();this.broadcast();const live=Object.values(this.data.players).filter(x=>x.connected).map(x=>x.id);if(live.length&&live.every(pid=>this.data.game?.votes?.[pid])){await this.startVotedGame();await this.save();this.broadcast()}return}
-  if(p.type==="voteStart"&&this.data.game?.id==="podium"&&player.host){await this.startVotedGame();await this.save();this.broadcast();return}
-  if(!player.host)return;
-  if(p.type==="gameSettings"){const id=p.gameId;if(!["higher","geo","draw"].includes(id))return;const x=p.config||{};this.data.settings.games[id]={timer:clamp(x.timer,10,600,40),mode:x.mode==="teams"?"teams":"individual",teams:x.teams||{}}}
-  if(p.type==="resetScores"){for(const x of Object.values(this.data.players))x.score=0}
-  if(p.type==="startGame"){if(!["higher","geo","draw","estimate"].includes(p.gameId))return;if(Object.values(this.data.players).filter(x=>x.connected).length<2){try{ws.send(JSON.stringify({type:"error",message:"Er moeten minimaal twee spelers verbonden zijn om te starten."}))}catch{};return}this.data.gameStarted=true;await this.ctx.storage.deleteAlarm();if(p.gameId==="higher"){const order=this.makeHigherOrder();this.data.game={id:"higher",phase:"briefing",round:0,order,question:QUESTIONS[order[0]],answers:{},ready:{},revealed:false,startedAt:null,endsAt:null};this.rememberQuestion(this.higherKey(this.data.game.question))}else if(p.gameId==="geo"){this.startGeoRound(0);await this.ctx.storage.setAlarm(this.data.game.nextClueAt)}else if(p.gameId==="draw"){this.startDrawRound(0);await this.ctx.storage.setAlarm(this.data.game.endsAt)}else{this.startEstimateRound(0);await this.ctx.storage.setAlarm(this.data.game.endsAt)}}
-  if(p.type==="reveal"&&this.data.game?.phase==="playing"){const g=this.data.game;const participants=Array.isArray(g.participants)?g.participants:Object.values(this.data.players).filter(x=>x.connected).map(x=>x.id);if(!participants.length||!participants.every(pid=>Object.prototype.hasOwnProperty.call(g.answers||{},pid)))return;await this.ctx.storage.deleteAlarm();this.reveal()}
-  if(p.type==="geoReveal"&&this.data.game?.id==="geo"&&this.data.game.phase==="playing"&&player.host){await this.ctx.storage.deleteAlarm();this.revealGeo();await this.save();this.broadcast();return}
-  if(p.type==="nextGeo"&&this.data.game?.id==="geo"&&this.data.game.revealed&&player.host){const n=this.data.game.round+1;if(n>=8){this.makePodium()}else{this.startGeoRound(n);await this.ctx.storage.setAlarm(this.data.game.nextClueAt)}await this.save();this.broadcast();return}
-  if(p.type==="estimateReveal"&&this.data.game?.id==="estimate"&&this.data.game.phase==="playing"&&player.host){await this.ctx.storage.deleteAlarm();this.revealEstimate();await this.save();this.broadcast();return}
-  if(p.type==="nextEstimate"&&this.data.game?.id==="estimate"&&this.data.game.revealed&&player.host){const n=this.data.game.round+1;if(n>=8)this.makePodium();else{this.startEstimateRound(n);await this.ctx.storage.setAlarm(this.data.game.endsAt)}await this.save();this.broadcast();return}
-  if(p.type==="drawReveal"&&this.data.game?.id==="draw"&&this.data.game.phase==="playing"&&player.host){await this.ctx.storage.deleteAlarm();this.revealDraw();await this.save();this.broadcast();return}
-  if(p.type==="nextDraw"&&this.data.game?.id==="draw"&&this.data.game.revealed&&player.host){const n=this.data.game.round+1;if(n>=5)this.makePodium();else{this.startDrawRound(n);await this.ctx.storage.setAlarm(this.data.game.endsAt)}await this.save();this.broadcast();return}
-  if(p.type==="nextQuestion"&&this.data.game?.id==="higher"){const old=this.data.game,n=old.round+1,order=old.order||QUESTIONS.map((_,i)=>i);if(n>=order.length){await this.ctx.storage.deleteAlarm();const goal=this.data.settings.global.goal;if(Object.values(this.data.players).some(x=>(x.score||0)>=goal))this.makePodium();else this.data.game=null}else{const question=QUESTIONS[order[n]];this.data.game={...old,phase:"playing",round:n,question,answers:{},participants:Object.values(this.data.players).filter(x=>x.connected).map(x=>x.id),ready:{},revealed:false,startedAt:Date.now(),endsAt:Date.now()+this.data.settings.games.higher.timer*1000};this.rememberQuestion(this.higherKey(question));await this.ctx.storage.setAlarm(this.data.game.endsAt)}}
-  if(p.type==="endGame"){this.data.game=null;await this.ctx.storage.deleteAlarm()}
-  if(p.type==="continue"&&this.data.game?.id==="podium"){this.data.game=null}
-  await this.save();this.broadcast()
+
+ async fetch(req){
+  await this.ready;
+  const u=new URL(req.url);
+  if(this.data&&Date.now()-this.data.createdAt>21600000){this.data=null;this.strokes=[];await this.ctx.storage.delete("data")}
+  if(u.pathname==="/create"&&req.method==="POST"){
+   if(this.data)return json({error:"Kamer bestaat al"},409);
+   const b=await req.json();
+   this.data={code:b.code,hostId:String(b.hostId||""),createdAt:Date.now(),players:{},chat:[],settings:defaultSettings(),game:null,gameStarted:false};
+   await this.save();
+   return json({code:b.code},201);
+  }
+  if(u.pathname==="/check"){
+   if(!this.data)return json({error:"Deze kamer bestaat niet (meer)."},404);
+   const id=u.searchParams.get("id")||"";
+   if(!this.data.players[id]&&this.connectedIds().length>=6)return json({error:"Deze kamer is vol."},409);
+   return json({ok:true});
+  }
+  if(u.pathname==="/ws"){
+   if(!this.data)return new Response("Kamer bestaat niet",{status:404});
+   const q=u.searchParams,id=(q.get("id")||"").slice(0,64);
+   const name=(q.get("name")||"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,18);
+   const avatar=/^[a-z]{3,16}$/.test(q.get("avatar")||"")?q.get("avatar"):"captain";
+   const color=/^#[0-9a-fA-F]{6}$/.test(q.get("color")||"")?q.get("color"):"#e8ad55";
+   if(!id||!name)return new Response("Naam ontbreekt",{status:400});
+   if(!this.data.players[id]&&this.connectedIds().length>=6)return new Response("Kamer vol",{status:409});
+   const pair=new WebSocketPair(),client=pair[0],server=pair[1];
+   this.ctx.acceptWebSocket(server);
+   server.serializeAttachment({id});
+   const old=this.data.players[id]||{};
+   this.data.players[id]={...old,id,name,avatar,color,connected:true,host:id===this.data.hostId,score:old.score||0};
+   await this.save();
+   this.broadcast();
+   for(const m of this.data.chat)server.send(JSON.stringify({type:"chat",message:m}));
+   return new Response(null,{status:101,webSocket:client});
+  }
+  return new Response("Not found",{status:404});
  }
- async beginHigherRound(){const g=this.data.game;if(!g||g.id!=="higher"||g.phase!=="briefing")return;const cfg=this.data.settings.games.higher;g.phase="playing";g.answers={};g.participants=Object.values(this.data.players).filter(x=>x.connected).map(x=>x.id);g.startedAt=Date.now();g.endsAt=g.startedAt+cfg.timer*1000;await this.ctx.storage.setAlarm(g.endsAt)}
- startEstimateRound(round){const cfg=this.data.settings.games.estimate||{timer:40,mode:"individual",teams:{}};const used=this.data.game?.id==="estimate"?(this.data.game.order||[]):[];let order=used.slice();if(!order.length){const history=new Set((this.data.questionHistory||[]).slice(-30)),fresh=[],older=[];for(let i=0;i<ESTIMATE_QUESTIONS.length;i++)(history.has("estimate:"+ESTIMATE_QUESTIONS[i].prompt)?older:fresh).push(i);order=shuffleGeo(fresh).concat(shuffleGeo(older))}const question=ESTIMATE_QUESTIONS[order[round]];this.rememberQuestion("estimate:"+question.prompt);const startedAt=Date.now();this.data.game={id:"estimate",phase:"playing",round,order,question:{prompt:question.prompt,unit:question.unit},answer:question.answer,explanation:question.explanation,participants:Object.values(this.data.players).filter(x=>x.connected).map(x=>x.id),guesses:{},rawPoints:{},results:{},revealed:false,startedAt,endsAt:startedAt+clamp(cfg.timer,10,600,40)*1000}}
- revealEstimate(){const g=this.data.game;if(!g||g.id!=="estimate"||g.revealed)return;g.revealed=true;g.results={};const cfg=this.data.settings.games.estimate||{mode:"individual",teams:{}};const personal={};for(const id of g.participants||[]){const guess=g.guesses?.[id];const difference=guess==null?null:Math.abs(guess-g.answer);const error=guess==null?1:Math.min(1,difference/Math.max(1,Math.abs(g.answer)));const points=guess==null?0:Math.max(0,Math.round(1000*(1-error)));personal[id]=points;g.results[id]={guess:guess??null,difference,errorPercent:Math.round(error*10000)/100,points}}if(cfg.mode==="teams"){const groups={};for(const id of g.participants||[]){const team=cfg.teams?.[id]||"A";(groups[team]||=[]).push(id)}for(const members of Object.values(groups)){const earned=Math.round(members.reduce((sum,id)=>sum+(personal[id]||0),0)/Math.max(1,members.length));for(const id of members){if(this.data.players[id])this.data.players[id].score=(this.data.players[id].score||0)+earned;g.results[id]={...(g.results[id]||{}),points:earned,teamAverage:true}}}}else{for(const id of g.participants||[]){if(this.data.players[id])this.data.players[id].score=(this.data.players[id].score||0)+(personal[id]||0)}}}
- startDrawRound(round){const cfg=this.data.settings.games.draw||{timer:90,mode:"individual",teams:{}};const participants=Object.values(this.data.players).filter(x=>x.connected).map(x=>x.id);let drawerId,guessers;if(cfg.mode==="teams"){let drawerTeam=round%2===0?"A":"B";let members=participants.filter(pid=>(cfg.teams?.[pid]||"A")===drawerTeam);if(!members.length){drawerTeam=drawerTeam==="A"?"B":"A";members=participants.filter(pid=>(cfg.teams?.[pid]||"A")===drawerTeam)}drawerId=members[round%Math.max(1,members.length)];guessers=participants.filter(pid=>pid!==drawerId&&(cfg.teams?.[pid]||"A")!==drawerTeam);if(!guessers.length)guessers=participants.filter(pid=>pid!==drawerId)}else{drawerId=participants[round%Math.max(1,participants.length)];guessers=participants.filter(pid=>pid!==drawerId)}let usedWords=this.data.game?.id==="draw"?(this.data.game.usedWords||[]):[];let pool=DRAW_WORDS.filter(x=>!usedWords.includes(x.word));if(!pool.length){usedWords=[];pool=DRAW_WORDS.slice()}const word=pool[crypto.getRandomValues(new Uint32Array(1))[0]%pool.length];usedWords=[...usedWords,word.word];this.data.game={id:"draw",phase:"playing",round,drawerId,guessers,secretWord:word.word,category:word.category,usedWords,participants,guesses:{},results:{},drawerRewarded:false,strokes:[],revealed:false,startedAt:Date.now(),endsAt:Date.now()+clamp(cfg.timer,10,600,90)*1000}}
- revealDraw(){const g=this.data.game;if(!g||g.id!=="draw"||g.revealed)return;g.revealed=true}
- startGeoRound(round){const cfg=this.data.settings.games.geo||{timer:40};const used=this.data.game?.id==="geo"?(this.data.game.order||[]):[];let order=used.slice();if(!order.length){order=Array.from({length:GEO_LOCATIONS.length},(_,i)=>i);for(let i=order.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[order[i],order[j]]=[order[j],order[i]]}}const locationIndex=order[round];const target=GEO_LOCATIONS[locationIndex];const startedAt=Date.now(),endsAt=startedAt+clamp(cfg.timer,10,600,40)*1000;const continent=geoContinent(target.country);const distractors=GEO_LOCATIONS.filter(x=>x.name!==target.name).map(x=>x.name);const options=shuffleGeo([target.name,...shuffleGeo(distractors).slice(0,3)]);this.data.game={id:"geo",phase:"playing",round,order,locationIndex,location:{...target},question:{clues:["Deze plek ligt op het continent "+continent+".","Je zoekt in "+target.country+".",target.clue],options},participants:Object.values(this.data.players).filter(x=>x.connected).map(x=>x.id),guesses:{},rawPoints:{},results:{},clueStage:0,revealed:false,startedAt,endsAt,nextClueAt:startedAt+Math.ceil((endsAt-startedAt)/3)}}
- revealGeo(){const g=this.data.game;if(!g||g.id!=="geo"||g.revealed)return;g.revealed=true;g.results={};const cfg=this.data.settings.games.geo||{mode:"individual",teams:{}};const personal={};for(const id of g.participants||[]){const points=g.rawPoints?.[id]||0;personal[id]=points;const attempts=g.guesses?.[id]||{};const winningStage=Object.keys(attempts).find(k=>attempts[k]?.correct);g.results[id]={points,correct:points>0,stage:winningStage==null?null:Number(winningStage)+1}}if(cfg.mode==="teams"){const groups={};for(const id of g.participants||[]){const team=cfg.teams?.[id]||"A";(groups[team]||=[]).push(id)}for(const members of Object.values(groups)){const earned=Math.round(members.reduce((sum,id)=>sum+(personal[id]||0),0)/Math.max(1,members.length));for(const id of members){if(this.data.players[id])this.data.players[id].score=(this.data.players[id].score||0)+earned;g.results[id]={...(g.results[id]||{}),points:earned,teamAverage:true}}}}else{for(const id of g.participants||[]){const points=personal[id]||0;if(this.data.players[id])this.data.players[id].score=(this.data.players[id].score||0)+points}}}
- reveal(){const g=this.data.game;if(!g||g.revealed)return;g.revealed=true;const cfg=this.data.settings.games[g.id]||{mode:"individual",teams:{}};if(cfg.mode==="teams"){const groups={};for(const p of Object.values(this.data.players)){const team=cfg.teams?.[p.id]||"A";(groups[team]||=[]).push(p)}for(const members of Object.values(groups)){const votes=members.map(p=>g.answers[p.id]).filter(Boolean);if(!votes.length)continue;const a=votes.filter(x=>x==="A").length,b=votes.filter(x=>x==="B").length;const winningVote=a===b?null:(a>b?"A":"B");if(winningVote===g.question.correct)for(const p of members)p.score=(p.score||0)+100}}else{for(const [id,choice] of Object.entries(g.answers)){if(choice===g.question.correct&&this.data.players[id])this.data.players[id].score=(this.data.players[id].score||0)+100}}const goal=this.data.settings.global.goal;if(this.data.settings.global.finishRule==="round"&&Object.values(this.data.players).some(x=>(x.score||0)>=goal))this.makePodium()}
- higherKey(q){return "higher:"+String(q?.a?.label||"")+"|"+String(q?.b?.label||"")}
- makeHigherOrder(){const history=new Set((this.data.questionHistory||[]).slice(-30)),fresh=[],older=[];for(let i=0;i<QUESTIONS.length;i++)(history.has(this.higherKey(QUESTIONS[i]))?older:fresh).push(i);return shuffleGeo(fresh).concat(shuffleGeo(older))}
- rememberQuestion(key){this.data.questionHistory=[...(this.data.questionHistory||[]),key].slice(-100)}
- announce(text){const m={id:"feesthal",name:"Feesthal",text,at:Date.now()};this.data.chat=[...(this.data.chat||[]),m].slice(-40);this.broadcast({type:"chat",message:m})}
- async startVotedGame(){const g=this.data.game;if(g?.id!=="podium")return;const live=Object.values(this.data.players).filter(x=>x.connected);if(live.length<2){this.announce("Er moeten minimaal twee spelers verbonden zijn.");return}const tally={};for(const pid of live.map(x=>x.id)){const v=g.votes?.[pid];if(v)tally[v]=(tally[v]||0)+1}const best=Math.max(0,...Object.values(tally)),tied=Object.keys(tally).filter(k=>tally[k]===best),pool=tied.length?tied:["higher","geo","draw","estimate"],pick=pool[Math.floor(Math.random()*pool.length)];this.data.gameStarted=true;await this.ctx.storage.deleteAlarm();if(pick==="higher"){const order=this.makeHigherOrder();this.data.game={id:"higher",phase:"briefing",round:0,order,question:QUESTIONS[order[0]],answers:{},ready:{},revealed:false,startedAt:null,endsAt:null};this.rememberQuestion(this.higherKey(this.data.game.question))}else if(pick==="geo"){this.startGeoRound(0);await this.ctx.storage.setAlarm(this.data.game.nextClueAt)}else if(pick==="draw"){this.startDrawRound(0);await this.ctx.storage.setAlarm(this.data.game.endsAt)}else{this.startEstimateRound(0);await this.ctx.storage.setAlarm(this.data.game.endsAt)}const labels={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!"};this.announce("Volgend spel: "+labels[pick])}
- recordAlltime(){if(!this.env?.ROOMS)return;const rows=[];for(const p of Object.values(this.data.players||{})){const delta=(p.score||0)-(p.credited||0);if(delta>0)rows.push({id:p.id,name:p.name,pts:delta});p.credited=p.score||0}if(rows.length){const job=this.env.ROOMS.get(this.env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-add",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({rows})}).catch(()=>{});if(typeof this.ctx.waitUntil==="function")this.ctx.waitUntil(job)}}
- makePodium(){const ranking=Object.values(this.data.players).sort((a,b)=>(b.score||0)-(a.score||0));this.data.game={id:"podium",ranking,votes:{}};this.recordAlltime()}
- async alarm(){await this.ready;if(this.data?.game?.id==="higher"&&this.data.game.phase==="playing"&&!this.data.game.revealed){await this.ctx.storage.deleteAlarm();this.reveal();await this.save();this.broadcast()}else if(this.data?.game?.id==="geo"&&this.data.game.phase==="playing"&&!this.data.game.revealed){const g=this.data.game;if(Date.now()>=g.endsAt){await this.ctx.storage.deleteAlarm();this.revealGeo();await this.save();this.broadcast()}else{const stage=Math.min(2,(Number(g.clueStage)||0)+1);g.clueStage=stage;this.broadcast();const duration=g.endsAt-g.startedAt;const next=stage<2?g.startedAt+Math.ceil(duration*(stage+1)/3):g.endsAt;g.nextClueAt=next;await this.save();await this.ctx.storage.setAlarm(next)}}else if(this.data?.game?.id==="draw"&&this.data.game.phase==="playing"&&!this.data.game.revealed){await this.ctx.storage.deleteAlarm();this.revealDraw();await this.save();this.broadcast()}else if(this.data?.game?.id==="estimate"&&this.data.game.phase==="playing"&&!this.data.game.revealed){await this.ctx.storage.deleteAlarm();this.revealEstimate();await this.save();this.broadcast()}}
- async webSocketClose(ws){await this.disconnect(ws)}async webSocketError(ws){await this.disconnect(ws)}
- async disconnect(ws){await this.ready;const id=ws.deserializeAttachment()?.id;if(id&&this.data?.players?.[id]){this.data.players[id].connected=false;if(id===this.data.hostId){const next=Object.values(this.data.players).find(x=>x.connected);if(next){this.data.hostId=next.id;for(const p of Object.values(this.data.players))p.host=p.id===next.id;this.announce(next.name+" is nu partyleider.")}}if(this.data.game?.id==="higher"&&this.data.game.phase==="briefing"){const active=Object.values(this.data.players).filter(x=>x.connected);if(active.length&&active.every(x=>this.data.game.ready?.[x.id]))await this.beginHigherRound()}await this.save();this.broadcast()}}
+
+ webSocketMessage(ws,msg){
+  this.queue=this.queue.then(()=>this.handle(ws,String(msg))).catch(()=>{try{ws.send(JSON.stringify({type:"error",message:"De actie kon niet worden verwerkt. Probeer opnieuw."}))}catch{}});
+  return this.queue;
+ }
+ webSocketClose(ws){this.queue=this.queue.then(()=>this.leave(ws)).catch(()=>{});return this.queue}
+ webSocketError(ws){return this.webSocketClose(ws)}
+ alarm(){this.queue=this.queue.then(()=>this.onAlarm()).catch(()=>{});return this.queue}
+
+ async handle(ws,raw){
+  await this.ready;
+  let p;try{p=JSON.parse(raw)}catch{return}
+  const id=ws.deserializeAttachment()?.id,me=this.data?.players?.[id];
+  if(!me)return;
+  const g=this.data.game;
+  const send=o=>{try{ws.send(JSON.stringify(o))}catch{}};
+  const ack=(action,message)=>send({type:"ack",action,status:"accepted",message});
+  const fail=message=>send({type:"error",message});
+
+  if(p.type==="chat"){
+   const text=String(p.text||"").trim().slice(0,240);
+   if(!text)return;
+   const m={id,name:me.name,text,at:Date.now()};
+   this.data.chat=[...this.data.chat,m].slice(-40);
+   await this.save();
+   this.broadcast({type:"chat",message:m});
+   return;
+  }
+
+  if(p.type==="drawStroke"){
+   if(g?.id!=="draw"||g.phase!=="playing"||g.revealed||id!==g.drawerId||this.strokes.length>=150)return;
+   const st=p.stroke||{};
+   const pts=(Array.isArray(st.points)?st.points.slice(0,400):[]).filter(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(n=>Number.isFinite(n)&&n>=0&&n<=1));
+   if(pts.length<2)return;
+   const stroke={playerId:id,color:/^#[0-9a-fA-F]{6}$/.test(st.color||"")?st.color:"#202331",width:clamp(st.width,1,18,4),points:pts};
+   this.strokes.push(stroke);
+   this.broadcast({type:"drawStroke",stroke});
+   return;
+  }
+  if(p.type==="drawClear"&&g?.id==="draw"&&g.phase==="playing"&&!g.revealed&&id===g.drawerId){this.strokes=[];this.broadcast({type:"drawClear"});return}
+  if(p.type==="drawUndo"&&g?.id==="draw"&&g.phase==="playing"&&!g.revealed&&id===g.drawerId){this.strokes.pop();this.broadcast();return}
+
+  if(p.type==="ready"){
+   if(g?.id!=="higher"||g.phase!=="briefing")return;
+   g.ready[id]=true;
+   if(this.allConnectedReady(g))this.beginHigher();
+   return this.commit();
+  }
+
+  if(p.type==="answer"){
+   if(g?.id!=="higher"||g.phase!=="playing"||g.revealed||!["A","B"].includes(p.choice))return;
+   if(!g.participants.includes(id))return fail("Je doet pas mee aan deze ronde.");
+   if(g.answers[id])return;
+   g.answers[id]=p.choice;
+   ack("answer","Antwoord ontvangen.");
+   await this.autoReveal();
+   return this.commit();
+  }
+
+  if(p.type==="geoAnswer"){
+   if(g?.id!=="geo"||g.phase!=="playing"||g.revealed||!g.participants.includes(id)||g.rawPoints[id]>0)return;
+   const stage=g.clueStage,answer=String(p.answer||"").slice(0,100);
+   if(!g.question.options.includes(answer))return;
+   g.guesses[id]=g.guesses[id]||{};
+   if(g.guesses[id][stage])return fail("Je hebt deze aanwijzing al gebruikt. Wacht op de volgende.");
+   const correct=normalizeWord(answer)===normalizeWord(g.location.name);
+   g.guesses[id][stage]={answer,correct};
+   if(correct)g.rawPoints[id]=[1000,700,400][stage];
+   ack("geoAnswer",correct?"Goed gevonden!":"Niet goed. Bij de volgende aanwijzing krijg je een nieuwe kans.");
+   await this.autoReveal();
+   return this.commit();
+  }
+
+  if(p.type==="estimateAnswer"){
+   if(g?.id!=="estimate"||g.phase!=="playing"||g.revealed||!g.participants.includes(id)||id in g.guesses)return;
+   const raw=String(p.value??"").trim(),v=Number(raw);
+   if(!raw||!Number.isFinite(v)||v<0||v>1e9)return fail("Vul een geldig getal tussen 0 en 1.000.000.000 in.");
+   g.guesses[id]=Math.round(v*100)/100;
+   ack("estimateAnswer","Je schatting is vastgelegd.");
+   await this.autoReveal();
+   return this.commit();
+  }
+
+  if(p.type==="drawGuess"){
+   if(g?.id!=="draw"||g.phase!=="playing"||g.revealed||!g.guessers.includes(id)||g.guesses[id])return;
+   const word=normalizeWord(p.word);
+   if(!word)return;
+   if(word!==normalizeWord(g.secretWord)){send({type:"ack",action:"drawGuess",status:"rejected",message:"Nog niet goed. Probeer nog eens!"});return}
+   const pts=Math.max(300,1000-Object.keys(g.guesses).length*200);
+   g.guesses[id]=true;g.results[id]=pts;
+   this.addScore(id,pts);this.addScore(g.drawerId,200);
+   ack("drawGuess","Goed geraden! Je verdient "+pts+" punten.");
+   await this.autoReveal();
+   return this.commit();
+  }
+
+  if(!me.host)return;
+
+  if(p.type==="globalSettings"){
+   const x=p.settings||{},gl=this.data.settings.global;
+   this.data.settings.global={goal:clamp(x.goal,100,100000,gl.goal),finishRule:x.finishRule==="game"?"game":"round",pointUnit:POINT_UNITS.includes(x.pointUnit)?x.pointUnit:"punten",visualTheme:THEMES.includes(x.visualTheme)?x.visualTheme:"royal",celebrations:x.celebrations==="off"?"off":"on"};
+   return this.commit();
+  }
+  if(p.type==="gameSettings"){
+   if(!GAME_IDS.includes(p.gameId))return;
+   const x=p.config||{};
+   this.data.settings.games[p.gameId]={timer:clamp(x.timer,10,600,p.gameId==="draw"?90:40),mode:x.mode==="teams"?"teams":"individual",teams:this.cleanTeams(x.teams)};
+   return this.commit();
+  }
+  if(p.type==="resetScores"){for(const x of Object.values(this.data.players))x.score=0;return this.commit()}
+  if(p.type==="startGame"){
+   if(!GAME_IDS.includes(p.gameId))return;
+   if(g&&g.id!=="podium")return fail("Er loopt al een spel. Beëindig het eerst.");
+   if(this.connectedIds().length<2)return fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");
+   this.data.gameStarted=true;
+   if(p.gameId==="higher")this.startHigher();
+   else if(p.gameId==="geo")this.startGeo(0,shuffle(GEO_LOCATIONS.map((_,i)=>i)));
+   else if(p.gameId==="draw")this.startDraw(0,null);
+   else this.startEstimate(0,shuffle(ESTIMATE_QUESTIONS.map((_,i)=>i)));
+   return this.commit();
+  }
+  if(p.type==="endGame"){if(this.goalReached())this.makePodium();else this.data.game=null;return this.commit()}
+  if(p.type==="continue"){if(g?.id==="podium")this.data.game=null;return this.commit()}
+  if(p.type==="nextQuestion"){
+   if(g?.id!=="higher"||!g.revealed)return;
+   if(g.round+1>=g.deck.length)this.makePodium();else this.setHigherRound(g.round+1);
+   return this.commit();
+  }
+  if(REVEAL.has(p.type)){
+   if(g?.id===REVEAL.get(p.type)&&g.phase==="playing"&&!g.revealed)await this.revealCurrent();
+   return this.commit();
+  }
+  if(NEXT.has(p.type)){
+   const gid=NEXT.get(p.type);
+   if(g?.id!==gid||!g.revealed)return;
+   const n=g.round+1;
+   if(n>=ROUNDS[gid])this.makePodium();
+   else if(gid==="geo")this.startGeo(n,g.order);
+   else if(gid==="estimate")this.startEstimate(n,g.order);
+   else this.startDraw(n,g);
+   return this.commit();
+  }
+ }
+
+ async leave(ws){
+  await this.ready;
+  const id=ws.deserializeAttachment()?.id;
+  const pl=this.data?.players?.[id];if(!pl)return;
+  if(!this.ctx.getWebSockets().some(s=>s!==ws&&s.deserializeAttachment()?.id===id))pl.connected=false;
+  const g=this.data.game;
+  if(g?.id==="higher"&&g.phase==="briefing"&&this.allConnectedReady(g))this.beginHigher();
+  await this.autoReveal();
+  return this.commit();
+ }
+
+ async onAlarm(){
+  await this.ready;
+  const g=this.data?.game;
+  if(!g||g.revealed||g.phase!=="playing")return;
+  if(g.id==="geo"&&Date.now()<g.endsAt){
+   g.clueStage=Math.min(2,g.clueStage+1);
+   const d=g.endsAt-g.startedAt;
+   g.nextClueAt=g.clueStage<2?g.startedAt+Math.ceil(d*(g.clueStage+1)/3):g.endsAt;
+  }else await this.revealCurrent();
+  return this.commit();
+ }
+
+ async commit(){await this.syncAlarm();await this.save();this.broadcast()}
+ async syncAlarm(){
+  const g=this.data.game;
+  if(g&&g.phase==="playing"&&!g.revealed)await this.ctx.storage.setAlarm(g.id==="geo"?g.nextClueAt:g.endsAt);
+  else await this.ctx.storage.deleteAlarm();
+ }
  async save(){await this.ctx.storage.put("data",this.data)}
- stateMessage(viewerId){let game=this.data.game?structuredClone(this.data.game):null;if(game?.id==="geo"&&!game.revealed){const ownGuess=game.guesses?.[viewerId];delete game.location;delete game.locationIndex;delete game.results;delete game.rawPoints;game.clueStage=Math.max(0,Math.min(2,Number(game.clueStage)||0));game.question.clues=game.question.clues.slice(0,game.clueStage+1);game.guesses=ownGuess?{[viewerId]:ownGuess}:{}}if(game?.id==="estimate"&&!game.revealed){const ownGuess=game.guesses?.[viewerId];delete game.answer;delete game.explanation;delete game.results;delete game.rawPoints;game.guesses=ownGuess!=null?{[viewerId]:ownGuess}:{}}if(game?.id==="draw"&&!game.revealed&&viewerId!==game.drawerId)delete game.secretWord;return{type:"state",players:Object.values(this.data.players),settings:this.data.settings,game,gameStarted:!!this.data.gameStarted}}
- broadcast(extra){for(const ws of this.ctx.getWebSockets())try{const id=ws.deserializeAttachment()?.id;ws.send(JSON.stringify(extra||this.stateMessage(id)))}catch{}}
+ connectedIds(){return Object.values(this.data.players).filter(p=>p.connected).map(p=>p.id)}
+ allConnectedReady(g){const live=this.connectedIds();return live.length>0&&live.every(x=>g.ready[x])}
+ timer(id){return clamp(this.data.settings.games[id]?.timer,10,600,id==="draw"?90:40)}
+ goalReached(){return Object.values(this.data.players).some(p=>(p.score||0)>=this.data.settings.global.goal)}
+ addScore(pid,pts){const p=this.data.players[pid];if(p)p.score=(p.score||0)+pts}
+ cleanTeams(t){const out={};for(const[k,v]of Object.entries(t||{}))if(this.data.players[k]&&(v==="A"||v==="B"))out[k]=v;return out}
+ makePodium(){
+  this.data.game={id:"podium",ranking:Object.values(this.data.players).sort((a,b)=>(b.score||0)-(a.score||0)).map(({id,name,avatar,color,score})=>({id,name,avatar,color,score:score||0}))};
+ }
+
+ broadcast(extra){
+  for(const ws of this.ctx.getWebSockets()){
+   try{ws.send(JSON.stringify(extra??this.stateMessage(ws.deserializeAttachment()?.id)))}catch{}
+  }
+ }
+ stateMessage(viewerId){
+  const g=this.data.game?structuredClone(this.data.game):null;
+  if(g){
+   delete g.usedWords;delete g.order;
+   if(g.id==="higher"){
+    delete g.deck;
+    if(!g.revealed){delete g.question.correct;delete g.question.explain}
+   }
+   if(g.id==="geo"&&!g.revealed){
+    const own=g.guesses[viewerId];
+    delete g.location;delete g.rawPoints;delete g.results;
+    g.question.clues=g.question.clues.slice(0,g.clueStage+1);
+    g.guesses=own?{[viewerId]:own}:{};
+   }
+   if(g.id==="estimate"&&!g.revealed){
+    const own=g.guesses[viewerId];
+    delete g.answer;delete g.explanation;
+    g.guesses=own!=null?{[viewerId]:own}:{};
+   }
+   if(g.id==="draw"){
+    if(!g.revealed&&viewerId!==g.drawerId)delete g.secretWord;
+    g.strokes=this.strokes;
+   }
+  }
+  return{type:"state",players:Object.values(this.data.players),settings:this.data.settings,game:g,gameStarted:!!this.data.gameStarted};
+ }
+
+ // ---------- Hoger of Lager ----------
+ startHigher(){
+  const deck=shuffle(HIGHER_ITEMS.map((_,i)=>i));
+  this.data.game={id:"higher",phase:"briefing",round:0,deck,question:makeHigher(HIGHER_ITEMS[deck[0]]),answers:{},ready:{},participants:[],revealed:false,startedAt:null,endsAt:null};
+ }
+ beginHigher(){
+  const g=this.data.game;
+  g.phase="playing";g.participants=this.connectedIds();g.answers={};
+  g.startedAt=Date.now();g.endsAt=g.startedAt+this.timer("higher")*1000;
+ }
+ setHigherRound(n){
+  const g=this.data.game,startedAt=Date.now();
+  this.data.game={...g,phase:"playing",round:n,question:makeHigher(HIGHER_ITEMS[g.deck[n]]),answers:{},participants:this.connectedIds(),revealed:false,startedAt,endsAt:startedAt+this.timer("higher")*1000};
+ }
+ revealHigher(){
+  const g=this.data.game,cfg=this.data.settings.games.higher;
+  g.revealed=true;
+  if(cfg.mode==="teams"){
+   const teams={};
+   for(const pid of g.participants){(teams[cfg.teams?.[pid]||"A"]||=[]).push(pid)}
+   for(const members of Object.values(teams)){
+    const a=members.filter(x=>g.answers[x]==="A").length,b=members.filter(x=>g.answers[x]==="B").length;
+    if(a!==b&&(a>b?"A":"B")===g.question.correct)for(const pid of members)this.addScore(pid,100);
+   }
+  }else for(const pid of g.participants)if(g.answers[pid]===g.question.correct)this.addScore(pid,100);
+ }
+
+ // ---------- Wereldraadsel ----------
+ startGeo(round,order){
+  const target=GEO_LOCATIONS[order[round]];
+  const startedAt=Date.now(),endsAt=startedAt+this.timer("geo")*1000;
+  this.data.game={id:"geo",phase:"playing",round,order,location:{...target},
+   question:{clues:[`Deze plek ligt op het continent ${geoContinent(target.country)}.`,`Je zoekt in ${target.country}.`,target.clue],options:this.geoOptions(target)},
+   participants:this.connectedIds(),guesses:{},rawPoints:{},results:{},clueStage:0,revealed:false,startedAt,endsAt,
+   nextClueAt:startedAt+Math.ceil((endsAt-startedAt)/3)};
+ }
+ geoOptions(t){
+  const cont=geoContinent(t.country);
+  const far=GEO_LOCATIONS.filter(x=>x.name!==t.name&&distKm(x,t)>80);
+  const near=shuffle(far.filter(x=>geoContinent(x.country)===cont));
+  const rest=shuffle(far.filter(x=>geoContinent(x.country)!==cont));
+  return shuffle([t.name,...[...near.slice(0,2),...rest].slice(0,3).map(x=>x.name)]);
+ }
+ revealGeo(){
+  const g=this.data.game;
+  g.revealed=true;g.results={};
+  const personal={};
+  for(const pid of g.participants){
+   const pts=g.rawPoints[pid]||0,att=g.guesses[pid]||{};
+   const win=Object.keys(att).find(k=>att[k]?.correct);
+   personal[pid]=pts;
+   g.results[pid]={points:pts,correct:pts>0,stage:win==null?null:Number(win)+1};
+  }
+  this.award(g,personal,this.data.settings.games.geo);
+ }
+
+ // ---------- Schat het! ----------
+ startEstimate(round,order){
+  const q=ESTIMATE_QUESTIONS[order[round]],startedAt=Date.now();
+  this.data.game={id:"estimate",phase:"playing",round,order,question:{prompt:q.prompt,unit:q.unit},answer:q.answer,explanation:q.explanation,
+   participants:this.connectedIds(),guesses:{},results:{},revealed:false,startedAt,endsAt:startedAt+this.timer("estimate")*1000};
+ }
+ revealEstimate(){
+  const g=this.data.game;
+  g.revealed=true;g.results={};
+  const personal={};
+  for(const pid of g.participants){
+   const guess=g.guesses[pid]??null,diff=guess==null?null:Math.abs(guess-g.answer);
+   const err=guess==null?1:Math.min(1,diff/Math.max(1,Math.abs(g.answer)));
+   const pts=guess==null?0:Math.round(1000*(1-err));
+   personal[pid]=pts;
+   g.results[pid]={guess,difference:diff,errorPercent:Math.round(err*10000)/100,points:pts};
+  }
+  this.award(g,personal,this.data.settings.games.estimate);
+ }
+
+ // ---------- Teken & Raad ----------
+ startDraw(round,prev){
+  const cfg=this.data.settings.games.draw,ids=this.connectedIds();
+  let drawerId,guessers;
+  if(cfg.mode==="teams"){
+   const team=pid=>cfg.teams?.[pid]||"A",side=round%2===0?"A":"B";
+   const cands=ids.filter(x=>team(x)===side),choices=cands.length?cands:ids;
+   drawerId=choices[Math.floor(round/2)%choices.length];
+   guessers=ids.filter(x=>team(x)!==side&&x!==drawerId);
+  }else{
+   drawerId=ids[round%ids.length];
+   guessers=ids.filter(x=>x!==drawerId);
+  }
+  let used=prev?.usedWords||[];
+  let words=DRAW_WORDS.filter(w=>!used.includes(w.word));
+  if(!words.length){used=[];words=DRAW_WORDS}
+  const w=words[Math.floor(Math.random()*words.length)];
+  const startedAt=Date.now();
+  this.strokes=[];
+  this.data.game={id:"draw",phase:"playing",round,drawerId,guessers,secretWord:w.word,category:w.category,usedWords:[...used,w.word],
+   participants:ids,guesses:{},results:{},revealed:false,startedAt,endsAt:startedAt+this.timer("draw")*1000};
+ }
+
+ // ---------- Gedeeld ----------
+ award(g,personal,cfg){
+  if(cfg.mode==="teams"){
+   const teams={};
+   for(const pid of g.participants){(teams[cfg.teams?.[pid]||"A"]||=[]).push(pid)}
+   for(const members of Object.values(teams)){
+    const earned=Math.round(members.reduce((s,pid)=>s+(personal[pid]||0),0)/members.length);
+    for(const pid of members){this.addScore(pid,earned);g.results[pid]={...g.results[pid],points:earned,teamAverage:true}}
+   }
+  }else for(const pid of g.participants){
+   this.addScore(pid,personal[pid]||0);
+   g.results[pid]={...g.results[pid],points:personal[pid]||0};
+  }
+ }
+ async autoReveal(){
+  const g=this.data.game;
+  if(!g||g.revealed||g.phase!=="playing")return;
+  let pool,done;
+  if(g.id==="higher"){pool=g.participants;done=x=>x in g.answers}
+  else if(g.id==="estimate"){pool=g.participants;done=x=>x in g.guesses}
+  else if(g.id==="geo"){pool=g.participants;done=x=>g.rawPoints[x]>0}
+  else if(g.id==="draw"){pool=g.guessers;done=x=>!!g.guesses[x]}
+  else return;
+  const live=pool.filter(x=>this.data.players[x]?.connected);
+  if(live.length&&live.every(done))await this.revealCurrent();
+ }
+ async revealCurrent(){
+  const g=this.data.game;
+  if(!g||g.revealed)return;
+  if(g.id==="higher")this.revealHigher();
+  else if(g.id==="estimate")this.revealEstimate();
+  else if(g.id==="geo")this.revealGeo();
+  else if(g.id==="draw")g.revealed=true;
+  if(this.data.settings.global.finishRule==="round"&&this.goalReached())this.makePodium();
+ }
 }
- 
-// Feestlaag: laatste ronde dubbel, combo's, badges en aankondigingen.
-function feestRoundTotal(g){if(g.id==="higher")return(g.order||QUESTIONS.map((_,i)=>i)).length;if(g.id==="geo"||g.id==="estimate")return 8;if(g.id==="draw")return 5;return 0}
-function feestSuccess(g){const out={};if(g.id==="higher"){for(const id of g.participants||[])out[id]=g.answers?.[id]===g.question?.correct;return out}if(g.id==="geo"){for(const id of g.participants||[])out[id]=!!g.results?.[id]?.correct;return out}if(g.id==="draw"){for(const id of g.guessers||[])out[id]=!!g.guesses?.[id];return out}return null}
-function feestApplyBonuses(room,g,before){const msgs=[],last=g.round+1>=feestRoundTotal(g),gains={};for(const id of Object.keys(room.data.players||{}))gains[id]=(room.data.players[id].score||0)-(before[id]||0);if(last){if(g.id==="draw"){for(const[id,pts]of Object.entries(g.results||{}))if(Number(pts)>0&&room.data.players[id]){room.data.players[id].score+=Number(pts);gains[id]=(gains[id]||0)+Number(pts)}if(g.drawerRewarded){const cfg=room.data.settings.games.draw||{},team=cfg.teams?.[g.drawerId]||"A",rewarded=cfg.mode==="teams"?(g.participants||[]).filter(pid=>(cfg.teams?.[pid]||"A")===team):[g.drawerId];for(const id of rewarded)if(room.data.players[id]){room.data.players[id].score+=500;gains[id]=(gains[id]||0)+500}}}else{for(const id of g.participants||[]){const pts=Math.max(0,gains[id]||0);if(pts){room.data.players[id].score+=pts;gains[id]=pts*2}}}msgs.push("⭐ Dubbele punten in de laatste ronde!")}const success=feestSuccess(g);if(success){room.data.streaks=room.data.streaks||{};for(const[id,ok]of Object.entries(success)){if(!ok){room.data.streaks[id]=0;continue}const n=(room.data.streaks[id]||0)+1;room.data.streaks[id]=n;if(n>=3){const bonus=Math.min(500,(n-2)*100);if(room.data.players[id]){room.data.players[id].score=(room.data.players[id].score||0)+bonus;room.data.players[id].maxCombo=Math.max(room.data.players[id].maxCombo||0,n)}msgs.push("🔥 "+(room.data.players[id]?.name||"Speler")+": combo x"+n+" (+"+bonus+")")}}}const best=Math.max(0,...Object.values(gains));if(best>0)for(const[id,pts]of Object.entries(gains))if(pts===best&&room.data.players[id])room.data.players[id].wins=(room.data.players[id].wins||0)+1;if(msgs.length)room.announce(msgs.join("  ·  "));if(room.data.game?.id==="podium"){room.data.game.ranking=Object.values(room.data.players).sort((a,b)=>(b.score||0)-(a.score||0));room.recordAlltime()}}
-for(const method of ["reveal","revealGeo","revealEstimate","revealDraw"]){const base=FeesthalRoom.prototype[method];FeesthalRoom.prototype[method]=function(...args){const g=this.data?.game;if(!g||g.revealed)return base.apply(this,args);const before={};for(const id of Object.keys(this.data.players||{}))before[id]=this.data.players[id].score||0;const result=base.apply(this,args);if(g.revealed)feestApplyBonuses(this,g,before);return result}}
-const baseAlarm=FeesthalRoom.prototype.alarm;FeesthalRoom.prototype.alarm=async function(){try{return await baseAlarm.call(this)}catch(err){console.error("Feesthal alarmfout",err);const g=this.data?.game;if(g&&g.phase==="playing"&&!g.revealed){g.revealed=true;this.announce("Er ging iets mis met deze ronde. De partyleider kan verdergaan.");await this.save();this.broadcast()}}}
-function feestClient(){const style=document.createElement("style");style.textContent=":root{--gold:#f2a04b}.brand-mark{background:linear-gradient(145deg,#ffd08a,#e47b28)}.brand h1{color:#ffc078}.feest-votes{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}.feest-votes button{padding:10px 6px;font-size:12px;background:#303040;color:#fff;border:1px solid #6b563d;box-shadow:none}.feest-votes button.picked{border:2px solid #ffb35d;background:#55391f}.feest-toast{position:fixed;z-index:90;top:65px;left:50%;transform:translateX(-50%);background:#292331;border:1px solid #f2a04b;color:#fff;border-radius:14px;padding:10px 15px;max-width:92vw;text-align:center;box-shadow:0 8px 26px #0008;pointer-events:none}.feest-badges{margin-top:14px}.feest-canvas{position:fixed;inset:0;pointer-events:none;z-index:80}";document.head.append(style);let selected=null,confettiRunning=false;const baseMessage=addMessage;addMessage=function(m){baseMessage(m);if(m?.name==="Feesthal"&&Date.now()-(m.at||0)<7000){const t=document.createElement("div");t.className="feest-toast";t.textContent=m.text;document.body.append(t);setTimeout(()=>t.remove(),3400)}};const card=document.createElement("div");card.className="card";card.innerHTML='<div class="topbar"><h2>Alltime-klassement</h2><span class="eyebrow">Alle spelavonden</span></div><div id="feestLb" class="players"><p class="hint">Laden…</p></div>';$("panel-home")?.append(card);function refresh(){fetch("/api/lb").then(r=>r.json()).then(d=>{$("feestLb").innerHTML=(d.top||[]).map((p,i)=>'<div class="player"><b>'+(i+1)+'.</b><span class="player-name">'+escapeHtml(p.name)+'</span><span class="score">'+Number(p.pts||0).toLocaleString("nl-NL")+' '+escapeHtml(pointUnit())+'</span></div>').join("")||'<p class="hint">Er zijn nog geen alltime-scores.</p>'}).catch(()=>{if($("feestLb"))$("feestLb").innerHTML='<p class="hint">Klassement tijdelijk niet beschikbaar.</p>'})}refresh();setInterval(refresh,20000);function showConfetti(){if(confettiRunning)return;confettiRunning=true;const c=document.createElement("canvas");c.className="feest-canvas";c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio;document.body.append(c);const x=c.getContext("2d"),bits=Array.from({length:110},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,v:2+Math.random()*5,w:4+Math.random()*7,a:Math.random()*6.28,spin:(Math.random()-.5)*.2}));let frame=0;function draw(){x.clearRect(0,0,c.width,c.height);for(const b of bits){b.y+=b.v*devicePixelRatio;b.x+=Math.sin(b.y/45)*1.5*devicePixelRatio;b.a+=b.spin;x.save();x.translate(b.x,b.y);x.rotate(b.a);x.fillStyle=["#f2a04b","#f8d58d","#e77a45","#fff0cf","#a7d6a5"][Math.floor(Math.random()*5)];x.fillRect(-b.w,b.w,b.w*2,b.w*2);x.restore()}if(++frame<150)requestAnimationFrame(draw);else{c.remove();confettiRunning=false}}draw()}function addVotes(g){$("feestVotes")?.remove();const box=$("gameContent");if(!box)return;const me=state?.players?.find(p=>p.id===playerId),votes=g.votes||{},counts={};Object.values(votes).forEach(v=>counts[v]=(counts[v]||0)+1);const games=[["higher","↕ Hoger of Lager"],["geo","🌍 Wereldraadsel"],["draw","✎ Teken & Raad"],["estimate","🎯 Schat het!"]];const el=document.createElement("div");el.id="feestVotes";el.innerHTML='<div class="eyebrow" style="margin-top:15px">Stem op het volgende spel</div><div class="feest-votes">'+games.map(([id,name])=>'<button type="button" data-game="'+id+'" class="'+(selected===id?"picked":"")+'">'+name+(counts[id]?" · "+counts[id]:"")+'</button>').join("")+'</div>'+(me?.host?'<button id="feestVoteStart" class="secondary" style="width:100%;margin-top:8px">Start het winnende spel</button>':"");box.append(el);el.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>{selected=b.dataset.game;send("vote",{gameId:selected})});$("feestVoteStart")?.addEventListener("click",()=>send("voteStart"))}function badges(){const box=$("gameContent");if(!box)return;$("feestBadges")?.remove();const lines=(state?.players||[]).filter(p=>p.wins||p.maxCombo>=3).map(p=>'<div class="player"><span class="player-name">'+escapeHtml(p.name)+'</span><span class="player-meta">'+(p.wins?'🏆 '+p.wins+'× rondewinnaar ':'')+(p.maxCombo>=3?'🔥 combo ×'+p.maxCombo:'')+'</span></div>');if(!lines.length)return;const el=document.createElement("div");el.id="feestBadges";el.className="feest-badges";el.innerHTML='<div class="eyebrow">Badges</div><div class="players">'+lines.join("")+'</div>';box.append(el)}const baseGame=renderGame;renderGame=function(g){baseGame(g);if(g?.id==="podium"){addVotes(g);badges();showConfetti()}else selected=null}}
+// ============================================================
+// FEESTHAL – modus "Waar ligt dit?" (360° foto + wereldkaart)
+// Plak dit blok in feesthal-backend-v2.js DIRECT NA de sluitende } van
+// `export class FeesthalRoom{...}` en vóór `export default{`.
+// ============================================================
+
+// Startpunten voor de zoektocht naar 360°-foto's op Wikimedia Commons.
+const PANO_SEEDS=[
+[52.3731,4.8922,"Amsterdam"],[51.9244,4.4777,"Rotterdam"],[52.0907,5.1214,"Utrecht"],[48.8566,2.3522,"Parijs"],[41.9028,12.4964,"Rome"],[45.4371,12.3326,"Venetië"],[41.3874,2.1686,"Barcelona"],[51.5072,-0.1276,"Londen"],[52.5200,13.4050,"Berlijn"],[50.0755,14.4378,"Praag"],[48.2082,16.3738,"Wenen"],[41.0082,28.9784,"Istanbul"],[35.6762,139.6503,"Tokio"],[35.0116,135.7681,"Kyoto"],[40.7128,-74.0060,"New York"],[37.7749,-122.4194,"San Francisco"],[-33.8688,151.2093,"Sydney"],[1.3521,103.8198,"Singapore"],[55.7558,37.6173,"Moskou"],[-22.9068,-43.1729,"Rio de Janeiro"],[59.9139,10.7522,"Oslo"],[59.3293,18.0686,"Stockholm"],[38.7223,-9.1393,"Lissabon"],[37.9838,23.7275,"Athene"],[25.2048,55.2708,"Dubai"],[-33.9249,18.4241,"Kaapstad"]
+];
+
+function cleanText(s){return String(s||"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim().slice(0,120)}
+
+// Zoekt n 360°-foto's (equirectangulair, 2:1) bij de startpunten. Geen API-sleutel nodig.
+async function fetchPanoDeck(n){
+ const api=params=>fetch("https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({format:"json",origin:"*",...params}),{headers:{"User-Agent":"FeesthalGame/1.0 (party game)"}}).then(r=>r.json()).catch(()=>({}));
+ const out=[],seen=new Set();
+ for(const seed of shuffle(PANO_SEEDS).slice(0,14)){
+  if(out.length>=n)break;
+  const geo=await api({action:"query",list:"geosearch",gscoord:seed[0]+"|"+seed[1],gsradius:"10000",gsnamespace:"6",gslimit:"50"});
+  const hits=(geo.query?.geosearch||[]).filter(h=>/\.jpe?g$/i.test(h.title)&&!seen.has(h.title));
+  if(!hits.length)continue;
+  const info=await api({action:"query",prop:"imageinfo",iiprop:"url|size|extmetadata",iiurlwidth:"2048",titles:hits.slice(0,50).map(h=>h.title).join("|")});
+  const byTitle={};
+  for(const pg of Object.values(info.query?.pages||{}))byTitle[pg.title]=pg.imageinfo?.[0];
+  for(const h of shuffle(hits)){
+   const ii=byTitle[h.title];
+   if(!ii?.thumburl||!ii.width||!ii.height||ii.width<2000)continue;
+   const ratio=ii.width/ii.height;
+   if(ratio<1.95||ratio>2.05)continue;
+   seen.add(h.title);
+   const meta=ii.extmetadata||{};
+   out.push({img:ii.thumburl,lat:h.lat,lon:h.lon,name:h.title.replace(/^File:/,"").replace(/\.\w+$/,"").replace(/_/g," "),credit:cleanText(meta.Artist?.value)||"Onbekende fotograaf",creditUrl:ii.descriptionurl,license:cleanText(meta.LicenseShortName?.value)});
+   if(out.length>=n)break;
+  }
+ }
+ return shuffle(out);
+}
+
+// Server-methoden voor de nieuwe modus. Geheime antwoorden blijven in geheugen, niet in de opslag.
+Object.assign(FeesthalRoom.prototype,{
+ async panoMessage(p,id,me,fail){
+  const g=this.data.game;
+  if(!this.pano)this.pano={deck:[],answer:null,guesses:{}};
+  if(p.type==="startGame"&&p.gameId==="pano"){
+   if(!me.host)return false;
+   if(g&&g.id!=="podium"){fail("Er loopt al een spel. Beëindig het eerst.");return true}
+   if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
+   const deck=await fetchPanoDeck(ROUNDS.pano);
+   if(deck.length<ROUNDS.pano){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
+   this.data.gameStarted=true;
+   this.pano={deck,answer:null,guesses:{}};
+   this.panoSetRound(0);
+   return true;
+  }
+  if(p.type==="panoGuess"){
+   if(g?.id!=="pano"||g.phase!=="playing"||g.revealed||!g.participants.includes(id)||g.guesses[id])return true;
+   const lat=Number(p.lat),lon=Number(p.lng);
+   if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return true;
+   this.pano.guesses[id]={lat,lon};
+   g.guesses[id]=true;
+   await this.autoReveal();
+   return true;
+  }
+  if(!me.host)return false;
+  if(p.type==="panoReveal"){
+   if(g?.id==="pano"&&g.phase==="playing"&&!g.revealed)await this.revealCurrent();
+   return true;
+  }
+  if(p.type==="nextPano"){
+   if(g?.id==="pano"&&g.revealed){
+    if(g.round+1>=ROUNDS.pano)this.makePodium();
+    else this.panoSetRound(g.round+1);
+   }
+   return true;
+  }
+  return false;
+ },
+ panoSetRound(n){
+  const item=this.pano.deck[n];
+  this.pano.answer=item;this.pano.guesses={};
+  const startedAt=Date.now();
+  this.data.game={id:"pano",phase:"playing",round:n,current:{img:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
+ },
+ revealPano(){
+  const g=this.data.game,a=this.pano?.answer;
+  g.revealed=true;g.results={};
+  if(!a)return;
+  g.answer={lat:a.lat,lon:a.lon,name:a.name,credit:a.credit,creditUrl:a.creditUrl,license:a.license};
+  const personal={};
+  for(const pid of g.participants){
+   const gs=this.pano.guesses[pid],km=gs?distKm(gs,a):null;
+   const pts=gs?Math.round(1000*Math.exp(-km/1500)):0;
+   personal[pid]=pts;
+   g.results[pid]={km:km==null?null:Math.round(km),lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts};
+  }
+  this.award(g,personal,this.data.settings.games.pano);
+ }
+});
+
+// ---------- Browserkant: draait in de pagina via /pano.js ----------
+function panoClient(){
+ const LIBS=[
+  ["css","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"],
+  ["js","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"],
+  ["css","https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"],
+  ["js","https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"]
+ ];
+ const loads={};
+ const loadLib=(kind,src)=>loads[src]||(loads[src]=new Promise((res,rej)=>{
+  const el=document.createElement(kind==="css"?"link":"script");
+  if(kind==="css"){el.rel="stylesheet";el.href=src}else el.src=src;
+  el.onload=res;el.onerror=()=>rej(new Error("Kon niet laden: "+src));
+  document.head.appendChild(el);
+ }));
+ const loadAll=()=>Promise.all(LIBS.map(([k,s])=>loadLib(k,s)));
+ let P=null;
+
+ // Knop in de spellenlijst en optie in het admin-paneel
+ const tile=document.createElement("div");
+ tile.className="game-tile";
+ tile.innerHTML=`<div class="game-art">🌐</div><div><h3>Waar ligt dit?</h3><p>Je krijgt een echte 360°-foto. Kijk rond en zet je pin op de wereldkaart. Hoe dichter je zit, hoe meer punten.</p><span class="eyebrow">Speelbaar · 360° + wereldkaart</span></div><button id="startPano" class="hidden">Start</button>`;
+ $("gameNotice").before(tile);
+ $("startPano").onclick=()=>send("startGame",{gameId:"pano"});
+ $("adminGame").add(new Option("Waar ligt dit? (360°)","pano"));
+
+ // Bestaande render-functies uitbreiden (de HTML roept ze op naam aan)
+ const baseState=renderState;
+ renderState=function(d){
+  baseState(d);
+  if(!d.game)panoStop();
+  const me=(d.players||[]).find(p=>p.id===playerId);
+  $("startPano").classList.toggle("hidden",!(me&&me.host));
+ };
+ const baseGame=renderGame;
+ renderGame=function(g){
+  if(g&&g.id==="pano")showPano(g);
+  else{panoStop();baseGame(g)}
+ };
+
+ function panoStop(){
+  if(!P)return;
+  clearInterval(P.clock);
+  try{P.viewer&&P.viewer.destroy()}catch(e){}
+  try{P.map&&P.map.remove()}catch(e){}
+  P=null;
+ }
+
+ function showPano(g){
+  const me=state?.players?.find(p=>p.id===playerId);
+  $("roomInvite").classList.add("hidden");
+  $("roomCodeFooter").classList.remove("hidden");$("codeFooter").textContent=room;
+  $("gameView").classList.remove("hidden");
+  ["panel-home","panel-games","panel-admin"].forEach(id=>$(id).classList.add("hidden"));
+  document.querySelector(".tabs").classList.add("hidden");
+  const key=g.startedAt+":"+g.round;
+  if(!P||P.key!==key){
+   panoStop();
+   P={key,g,viewer:null,map:null,marker:null,pin:null,layers:[],clock:null,revealDrawn:false};
+   $("gameContent").innerHTML=`
+    <div class="eyebrow">Waar ligt dit? · Ronde ${g.round+1} / ${ROUNDS.pano}</div>
+    <div class="live-score">Jouw score <strong>${me?.score||0}</strong> ${escapeHtml(pointUnit())}</div>
+    <div id="panoView" style="width:100%;height:min(52vh,440px);border-radius:16px;overflow:hidden;background:#0c0e15"></div>
+    <p class="hint" style="margin:10px 0 6px">Sleep om rond te kijken. Zet daarna je pin op de kaart.</p>
+    <div id="panoMap" style="width:100%;height:min(44vh,380px);border-radius:16px;overflow:hidden"></div>
+    <div id="panoStatus" class="hint" style="margin-top:10px"></div>
+    <div id="panoActions" class="actions" style="margin-top:8px"></div>
+    <p id="panoClock" class="eyebrow"></p>
+    <div id="panoResults" class="players"></div>
+    <div id="panoCredit" class="note"></div>`;
+   const k=key;
+   P.clock=setInterval(()=>{
+    const el=$("panoClock");if(!el||!P)return;
+    const cur=P.g;
+    el.textContent=cur.revealed?"":"Nog "+Math.max(0,Math.ceil((cur.endsAt-Date.now())/1000))+" seconden";
+   },1000);
+   loadAll().then(()=>{if(P&&P.key===k)initRound()}).catch(err=>{const el=$("panoStatus");if(el)el.textContent=err.message});
+  }
+  P.g=g;
+  paint(g,me);
+ }
+
+ function initRound(){
+  const g=P.g;
+  P.viewer=pannellum.viewer("panoView",{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:50,maxHfov:120,compass:false,showFullscreenCtrl:false});
+  P.map=L.map("panoMap",{minZoom:1,worldCopyJump:true}).setView([20,0],2);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"}).addTo(P.map);
+  P.map.on("click",e=>{if(!P.g.revealed&&!P.g.guesses?.[playerId])setPin(e.latlng)});
+  setTimeout(()=>{if(P&&P.map)P.map.invalidateSize()},60);
+  if(P.g.revealed)drawReveal(P.g);
+ }
+
+ function setPin(ll){
+  P.pin=ll;
+  if(P.marker)P.marker.setLatLng(ll);
+  else P.marker=L.circleMarker(ll,{radius:8,color:"#6fc3ff",fillColor:"#6fc3ff",fillOpacity:.9,weight:2}).addTo(P.map);
+  paint(P.g,state?.players?.find(p=>p.id===playerId));
+ }
+
+ function drawReveal(g){
+  P.revealDrawn=true;
+  const a=g.answer;if(!a||!P.map)return;
+  const pts=[[a.lat,a.lon]];
+  P.layers.push(L.circleMarker([a.lat,a.lon],{radius:10,color:"#edc477",fillColor:"#edc477",fillOpacity:1,weight:2}).addTo(P.map).bindTooltip("Hier is de foto gemaakt"));
+  for(const r of Object.values(g.results||{})){
+   if(r.lat==null)continue;
+   pts.push([r.lat,r.lon]);
+   P.layers.push(L.polyline([[r.lat,r.lon],[a.lat,a.lon]],{color:"#ff8f91",weight:2,dashArray:"6 6"}).addTo(P.map));
+   P.layers.push(L.circleMarker([r.lat,r.lon],{radius:7,color:"#6fc3ff",fillColor:"#6fc3ff",fillOpacity:.9}).addTo(P.map));
+  }
+  P.map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:6});
+ }
+
+ function paint(g,me){
+  const st=$("panoStatus"),acts=$("panoActions");
+  if(!st||!acts||!P)return;
+  const locked=!!g.guesses?.[playerId];
+  if(g.revealed){
+   st.textContent="";
+   acts.innerHTML=me?.host
+    ?`<button id="panoNext">${g.round+1>=ROUNDS.pano?"Afronden":"Volgende locatie"}</button><button id="panoEnd" class="secondary">Spel beëindigen</button>`
+    :'<span class="hint">Wachten op de partyleader…</span>';
+   if(P.map&&!P.revealDrawn)drawReveal(g);
+   renderReveal(g);
+  }else{
+   st.textContent=locked?"✓ Je pin staat vast. Wachten op de anderen.":(P.pin?"Bevestig je pin, of klik nog eens om hem te verplaatsen.":"Klik op de kaart om je pin te zetten.");
+   acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig mijn pin</button>`)
+    +(me?.host?'<button id="panoRevealHost" class="secondary">Onthul nu</button>':"");
+  }
+  $("panoSubmit")?.addEventListener("click",()=>{if(P.pin)send("panoGuess",{lat:P.pin.lat,lng:P.pin.lng})});
+  $("panoRevealHost")?.addEventListener("click",()=>send("panoReveal"));
+  $("panoNext")?.addEventListener("click",()=>send("nextPano"));
+  $("panoEnd")?.addEventListener("click",()=>send("endGame"));
+ }
+
+ function renderReveal(g){
+  const a=g.answer||{};
+  $("panoResults").innerHTML=Object.entries(g.results||{}).sort((x,y)=>y[1].points-x[1].points).map(([pid,r])=>{
+   const pl=state?.players?.find(x=>x.id===pid);
+   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}</span><span class="score">${r.points} ${escapeHtml(pointUnit())}</span></div>`;
+  }).join("")||'<p class="hint">Geen pins geplaatst.</p>';
+  $("panoCredit").innerHTML=a.name
+   ?`Locatie: <strong>${escapeHtml(a.name)}</strong><br>Foto: ${escapeHtml(a.credit||"")}${a.license?" · "+escapeHtml(a.license):""} · <a href="${escapeHtml(a.creditUrl||"#")}" target="_blank" rel="noopener">bekijk op Wikimedia Commons ↗</a>`
+   :"";
+  const clock=$("panoClock");if(clock)clock.textContent="";
+ }
+}
+const PANO_JS="("+panoClient.toString()+")();";
+// ============================================================
+// FEESTHAL spellen v4: vijf nieuwe spellen
+// Plak dit blok direct na de sluitende } van `class FeesthalRoom`,
+// vóór `export default{`. De wijzigingen in de rest van de backend
+// staan in het antwoord.
+// ============================================================
+
+const EXTRA={rekenen:{rounds:8,timer:15},stroop:{rounds:8,timer:10},spreuk:{rounds:8,timer:20},quiz:{rounds:8,timer:20},reflex:{rounds:5,timer:8}};
+const EXTRA_IDS=Object.keys(EXTRA);
+const norm=v=>String(v).trim().toLowerCase();
+const xrnd=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
+
+// Spreekwoorden: [begin, afmaking]
+const SPREUK=[
+["Hoge bomen vangen veel","wind"],
+["Rome is niet in één dag","gebouwd"],
+["Wie A zegt, moet ook","B zeggen"],
+["Beter een vogel in de hand dan","tien in de lucht"],
+["Als de kat van huis is,","dansen de muizen op tafel"],
+["Eigen haard is","goud waard"],
+["Morgen is er ook nog","een dag"],
+["Kleine kinderen, kleine zorgen; grote kinderen,","grote zorgen"],
+["Een appel valt niet ver van de","boom"],
+["Wie de schoen past,","trekke hem aan"],
+["Doe maar gewoon, dan doe je","al gek genoeg"],
+["Dat is koren op zijn","molen"],
+["Geen rook zonder","vuur"],
+["Hoe meer haast,","hoe minder spoed"],
+["Met de deur in huis","vallen"],
+["De kat uit de boom","kijken"],
+["Alle wegen leiden naar","Rome"]
+];
+
+// Weetjes-quiz: [vraag, goed antwoord, fout, fout, fout]
+const QUIZ=[
+["Welke rivier stroomt door Parijs?","De Seine","De Rijn","De Loire","De Maas"],
+["Hoeveel spelers staan er per team op het veld bij voetbal?","11","9","10","12"],
+["Welk metaal is bij kamertemperatuur vloeibaar?","Kwik","IJzer","Koper","Zilver"],
+["In welk jaar viel de Berlijnse Muur?","1989","1961","1975","1991"],
+["Wat is de hoofdstad van Australië?","Canberra","Sydney","Melbourne","Perth"],
+["Welk dier is het snelste landdier?","De cheetah","De leeuw","De struisvogel","Het paard"],
+["Welke kleur krijg je als je blauw en geel mengt?","Groen","Paars","Oranje","Bruin"],
+["Wat is de chemische formule van water?","H₂O","CO₂","NaCl","O₂"],
+["In welke plaats ligt het pretpark de Efteling?","Kaatsheuvel","Eindhoven","Tilburg","Breda"],
+["Wie schreef het dagboek 'Het Achterhuis'?","Anne Frank","Multatuli","Harry Mulisch","Jan de Hartog"],
+["Welk zoogdier kan echt vliegen?","De vleermuis","De egel","De mol","Het konijn"],
+["Welk land is het grootste ter wereld qua oppervlakte?","Rusland","Canada","China","De Verenigde Staten"],
+["Welk element heeft het scheikundige symbool Fe?","IJzer","Fosfor","Fluor","Zilver"],
+["Wat is de hoofdstad van Canada?","Ottawa","Toronto","Montréal","Vancouver"],
+["Welke sport speel je met een shuttle?","Badminton","Tennis","Squash","Tafeltennis"],
+["In welk jaar werd de euro als rekeneenheid ingevoerd?","1999","1992","2002","2005"],
+["Welke oceaan is de grootste?","De Stille Oceaan","De Atlantische Oceaan","De Indische Oceaan","De Noordelijke IJszee"],
+["Hoeveel harten heeft een kikker?","3","2","4","1"]
+];
+
+// Maakt één ronde. Het antwoord gaat alleen naar het geheugen van de server.
+function xMake(id,n,deck){
+ if(id==="rekenen"){
+  const hard=n>=4,op=["+","−","×"][xrnd(0,2)];
+  let a,b,r;
+  if(op==="+"){a=xrnd(10,hard?199:99);b=xrnd(10,hard?199:99);r=a+b}
+  else if(op==="−"){a=xrnd(20,hard?300:99);b=xrnd(1,a);r=a-b}
+  else{a=xrnd(2,hard?19:12);b=xrnd(2,hard?19:12);r=a*b}
+  return{prompt:`${a} ${op} ${b} = ?`,answer:String(r)};
+ }
+ if(id==="stroop"){
+  const names=["rood","blauw","groen","geel"],word=names[xrnd(0,3)];
+  let ink;do{ink=names[xrnd(0,3)]}while(ink===word);
+  return{prompt:"Welke kleur heeft de tekst? Niet het woord zelf.",word,ink,options:names,answer:ink};
+ }
+ if(id==="spreuk"){
+  const s=SPREUK[deck[n%deck.length]],wrong=shuffle(SPREUK.filter(x=>x!==s).map(x=>x[1])).slice(0,3);
+  return{prompt:s[0]+" …",options:shuffle([s[1],...wrong]),answer:s[1]};
+ }
+ if(id==="quiz"){
+  const q=QUIZ[deck[n%deck.length]];
+  return{prompt:q[0],options:shuffle(q.slice(1)),answer:q[1]};
+ }
+ return{prompt:"Klik zodra het groen wordt!",answer:null};
+}
+
+Object.assign(FeesthalRoom.prototype,{
+ async extraMessage(p,id,me,fail){
+  const g=this.data.game,live=EXTRA_IDS.includes(g?.id);
+  if(!this.extra)this.extra={deck:[],answer:null,answers:{},times:{},clicks:{},early:{}};
+  if(p.type==="startGame"&&EXTRA_IDS.includes(p.gameId)){
+   if(!me.host)return false;
+   if(g&&g.id!=="podium"){fail("Er loopt al een spel. Beëindig het eerst.");return true}
+   if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
+   this.data.gameStarted=true;
+   this.extra={deck:shuffle(p.gameId==="spreuk"?SPREUK.map((_,i)=>i):p.gameId==="quiz"?QUIZ.map((_,i)=>i):[0]),answer:null,answers:{},times:{},clicks:{},early:{}};
+   this.extraRound(p.gameId,0);
+   return true;
+  }
+  if(p.type==="xAnswer"){
+   if(!live||g.revealed||!g.participants.includes(id)||g.guesses[id])return true;
+   const v=String(p.value??"").trim().slice(0,40);
+   if(!v)return true;
+   this.extra.answers[id]=v;this.extra.times[id]=Date.now();g.guesses[id]=true;
+   await this.autoReveal();
+   return true;
+  }
+  if(p.type==="xClick"){
+   if(g?.id!=="reflex"||g.revealed||!g.participants.includes(id)||g.guesses[id])return true;
+   if(g.goAt==null)g.early[id]=true;
+   else this.extra.clicks[id]=Date.now()-g.goAt;
+   g.guesses[id]=true;
+   await this.autoReveal();
+   return true;
+  }
+  if(!me.host)return false;
+  if(p.type==="xReveal"){if(live&&!g.revealed)await this.revealCurrent();return true}
+  if(p.type==="xNext"){
+   if(live&&g.revealed){if(g.round+1>=EXTRA[g.id].rounds)this.makePodium();else this.extraRound(g.id,g.round+1)}
+   return true;
+  }
+  return false;
+ },
+ extraRound(id,n){
+  const cfg=EXTRA[id],r=xMake(id,n,this.extra.deck||[]);
+  const startedAt=Date.now();
+  this.extra={...this.extra,answer:r.answer,answers:{},times:{},clicks:{},early:{}};
+  const end=id==="reflex"?startedAt+2000+Math.random()*4000:startedAt+cfg.timer*1000;
+  this.data.game={id,phase:"playing",round:n,total:cfg.rounds,prompt:r.prompt,options:r.options||null,word:r.word||null,ink:r.ink||null,goAt:null,participants:this.connectedIds(),guesses:{},early:{},results:{},revealed:false,startedAt,endsAt:end};
+ },
+ extraReveal(){
+  const g=this.data.game;
+  // Reflex: eerst de wachttijd, daarna het groene signaal met een klikvenster.
+  if(g.id==="reflex"&&g.goAt==null){g.goAt=Date.now();g.endsAt=g.goAt+6000;return}
+  g.revealed=true;
+  const personal={};g.results={};
+  if(g.id==="reflex"){
+   const order=Object.keys(this.extra.clicks).sort((a,b)=>this.extra.clicks[a]-this.extra.clicks[b]);
+   for(const pid of g.participants){
+    const r=order.indexOf(pid),pts=r<0?0:([1000,800,600,400,200,100][r]??100);
+    personal[pid]=pts;
+    g.results[pid]={ms:this.extra.clicks[pid]??null,early:!!g.early[pid],points:pts};
+   }
+  }else{
+   const ans=this.extra.answer;
+   for(const pid of g.participants){
+    const v=this.extra.answers[pid],ok=v!=null&&ans!=null&&norm(v)===norm(ans);
+    const pts=ok?Math.max(100,Math.round(1000*(1-(this.extra.times[pid]-g.startedAt)/(EXTRA[g.id].timer*1000)))):0;
+    personal[pid]=pts;
+    g.results[pid]={value:v??null,correct:ok,points:pts};
+   }
+   g.answer=ans??null;
+  }
+  this.award(g,personal,this.data.settings.games[g.id]);
+ }
+});
+
+// ---------- Browserkant: wordt geladen via /extras.js ----------
+function extrasClient(){
+ const GAMES=[
+  {id:"rekenen",name:"Snelrekenen",icon:"➗",desc:"Reken zo snel mogelijk uit. Hoe sneller goed, hoe meer punten.",tag:"Speelbaar · 8 rondes"},
+  {id:"stroop",name:"Kleurenkwis",icon:"🎨",desc:"Welke kleur heeft de tekst? Let op de kleur, niet op het woord.",tag:"Speelbaar · 8 rondes"},
+  {id:"spreuk",name:"Spreekwoorden",icon:"📜",desc:"Maak het Nederlandse spreekwoord af voordat de tijd op is.",tag:"Speelbaar · 8 rondes"},
+  {id:"quiz",name:"Weetjes-quiz",icon:"🧠",desc:"Vier antwoorden, één goed. Wie snel is, scoort meer.",tag:"Speelbaar · 8 rondes"},
+  {id:"reflex",name:"Wachten op groen",icon:"🚦",desc:"Wacht op het groene signaal en klik meteen. Te vroeg? Dan ben je uit.",tag:"Speelbaar · 5 rondes"}
+ ];
+ const COLORS={rood:"#ff5a5f",blauw:"#4da3ff",groen:"#5fd39a",geel:"#f5d04a"};
+ const info=id=>GAMES.find(x=>x.id===id);
+ let X=null;
+
+ GAMES.forEach(x=>{
+  const t=document.createElement("div");
+  t.className="game-tile";
+  t.innerHTML=`<div class="game-art">${x.icon}</div><div><h3>${x.name}</h3><p>${x.desc}</p><span class="eyebrow">${x.tag}</span></div><button id="start_${x.id}" class="hidden">Start</button>`;
+  $("gameNotice").before(t);
+  $("start_"+x.id).onclick=()=>send("startGame",{gameId:x.id});
+  $("adminGame").add(new Option(x.name,x.id));
+ });
+
+ const baseState=renderState;
+ renderState=function(d){
+  baseState(d);
+  if(!d.game)stopX();
+  const me=(d.players||[]).find(p=>p.id===playerId);
+  GAMES.forEach(x=>$("start_"+x.id).classList.toggle("hidden",!(me&&me.host)));
+ };
+ const baseGame=renderGame;
+ renderGame=function(g){
+  if(g&&info(g.id))showX(g);
+  else{stopX();baseGame(g)}
+ };
+
+ function stopX(){if(!X)return;clearInterval(X.clock);X=null}
+
+ function tick(){
+  const el=$("xClock");if(!el||!X)return;
+  const g=X.g;
+  if(g.revealed||(g.id==="reflex"&&!g.goAt)){el.textContent="";return}
+  el.textContent="Nog "+Math.max(0,Math.ceil((g.endsAt-Date.now())/1000))+" s";
+ }
+
+ function showX(g){
+  const me=state?.players?.find(p=>p.id===playerId);
+  $("roomInvite").classList.add("hidden");
+  $("roomCodeFooter").classList.remove("hidden");$("codeFooter").textContent=room;
+  $("gameView").classList.remove("hidden");
+  ["panel-home","panel-games","panel-admin"].forEach(i=>$(i).classList.add("hidden"));
+  document.querySelector(".tabs").classList.add("hidden");
+  const key=g.id+":"+g.startedAt;
+  if(!X||X.key!==key){
+   stopX();
+   X={key,g,pick:null,sig:"",clock:setInterval(tick,250)};
+   $("gameContent").innerHTML='<div id="xBox"></div>';
+  }
+  X.g=g;
+  // Alleen de box opnieuw opbouwen als er echt iets verandert, zodat getypte tekst blijft staan.
+  const sig=[g.startedAt,g.revealed,g.goAt,X.pick,!!g.early?.[playerId]].join("|");
+  if(sig!==X.sig){X.sig=sig;$("xBox").innerHTML=html(g,me);bind(g,!!me?.host)}
+  tick();
+ }
+
+ function results(g){
+  return Object.entries(g.results||{}).sort((a,b)=>b[1].points-a[1].points).map(([pid,r])=>{
+   const pl=state?.players?.find(x=>x.id===pid);
+   const detail=g.id==="reflex"?(r.early?"Te vroeg":r.ms==null?"Geen klik":r.ms+" ms"):(r.value==null?"Geen antwoord":(r.correct?"✓ ":"✗ ")+escapeHtml(r.value));
+   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${detail}</span><span class="score">${r.points} ${escapeHtml(pointUnit())}</span></div>`;
+  }).join("")||'<p class="hint">Geen antwoorden.</p>';
+ }
+
+ function html(g,me){
+  const I=info(g.id),host=!!me?.host,early=!!g.early?.[playerId],mine=X.pick;
+  let body="";
+  if(g.id==="reflex"){
+   if(!g.goAt)body='<div style="background:#6b1d26;padding:48px 16px;border-radius:20px;text-align:center"><h2>Wacht op groen…</h2><p class="hint">Niet klikken, dan ben je uit.</p></div>';
+   else if(g.revealed)body="";
+   else if(early)body='<div class="game-stage"><h2>Te vroeg!</h2><p class="hint">Wacht op de volgende ronde.</p></div>';
+   else body=`<button id="xGo" ${mine?"disabled":""} style="width:100%;min-height:200px;font-size:30px;background:linear-gradient(145deg,#2fbf71,#17794a);color:#fff">${mine?"✓ Geklikt":"KLIK!"}</button>`;
+  }else if(g.id==="rekenen"){
+   body=`<h2 style="font-size:36px;margin:18px 0">${escapeHtml(g.prompt)}</h2>`
+    +(g.revealed?"":mine?`<p class="hint">✓ Verstuurd: ${escapeHtml(mine)}</p>`:`<form id="xForm" class="chatrow"><input id="xInput" inputmode="numeric" placeholder="Jouw antwoord…" autocomplete="off"><button type="submit">Stuur</button></form>`);
+  }else{
+   body=(g.id==="stroop"?`<div style="font-size:52px;font-weight:900;color:${COLORS[g.ink]};margin:14px 0">${escapeHtml(g.word)}</div>`:"")
+    +`<h2 style="margin:8px 0 14px">${escapeHtml(g.prompt)}</h2><div class="geo-choices">`
+    +(g.options||[]).map(o=>{
+      const cls=g.revealed?(o===g.answer?"correct":mine===o?"incorrect":""):(mine===o?"picked":"");
+      return `<button class="choice geo-choice ${cls}" data-v="${escapeHtml(o)}" ${g.revealed||mine?"disabled":""}>${escapeHtml(o)}</button>`;
+    }).join("")+"</div>";
+  }
+  const reveal=g.revealed?`<p class="eyebrow" style="margin-top:12px">${g.id==="reflex"?"Uitslag":"Het juiste antwoord: "+escapeHtml(String(g.answer??"—"))}</p><div class="players">${results(g)}</div>`:"";
+  const btns=host
+   ?(g.revealed?`<button id="xNext">${g.round+1>=g.total?"Afronden":"Volgende ronde"}</button><button id="xEnd" class="secondary">Spel beëindigen</button>`:`<button id="xReveal" class="secondary">Onthul nu</button>`)
+   :(g.revealed?"":'<p class="hint">Wachten op de partyleader…</p>');
+  return `<div class="eyebrow">${escapeHtml(I.name)} · Ronde ${g.round+1} / ${g.total}</div>
+   <div class="live-score">Jouw score <strong>${me?.score||0}</strong> ${escapeHtml(pointUnit())}</div>
+   ${body}<p id="xClock" class="eyebrow"></p>${reveal}<div class="actions" style="margin-top:10px">${btns}</div>`;
+ }
+
+ function bind(g,host){
+  document.querySelectorAll("#xBox [data-v]").forEach(b=>b.onclick=()=>{X.pick=b.dataset.v;send("xAnswer",{value:b.dataset.v})});
+  const f=$("xForm");
+  if(f)f.onsubmit=e=>{e.preventDefault();const v=$("xInput").value.trim();if(!v)return;X.pick=v;send("xAnswer",{value:v})};
+  $("xGo")?.addEventListener("click",()=>{X.pick="go";send("xClick",{})});
+  $("xReveal")?.addEventListener("click",()=>send("xReveal"));
+  $("xNext")?.addEventListener("click",()=>send("xNext"));
+  $("xEnd")?.addEventListener("click",()=>send("endGame"));
+ }
+}
+const EXTRA_JS="("+extrasClient.toString()+")();";
+// ============================================================
+// FEESTHAL telefoon-layout + extra's (alleen browserkant)
+// 1. Plak dit bestand vóór `export default{` in feesthal-backend-v2.js
+//    (je kunt het ook na de extras-blokken plakken).
+// 2. In `export default`, vervang de regel met HTML.replace("</body>", ...) door:
+//    HTML.replace("</body>",'<script src="/pano.js"></script><script src="/extras.js"></script><script src="/telefoon.js"></script></body>')
+// 3. Voeg daaronder toe:
+//    if(u.pathname==="/telefoon.js")return new Response(TELEFOON_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
+// ============================================================
+
+function telefoonClient(){
+ const CSS=`
+ #codeBar,#reactBar{display:none}
+ body[data-ingame]{overflow:hidden;overscroll-behavior:none}
+ body[data-ingame] header.brand,body[data-ingame] #lobby>.card.hero,body[data-ingame] .tabs{display:none}
+ body[data-ingame] main{height:100vh;height:100dvh;max-width:none;margin:0;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px));box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+ body[data-ingame] #codeBar{display:flex}
+ body[data-ingame] #reactBar{display:flex}
+ body[data-ingame] #lobby{flex:1;min-height:0;display:flex;flex-direction:column}
+ body[data-ingame] #gameView{flex:1;min-height:0;display:flex;flex-direction:column}
+ body[data-ingame] #gameView>.card{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:10px 12px;overflow:hidden}
+ body[data-ingame] #gameView .topbar{margin:0 0 4px}
+ body[data-ingame] #backLobby{padding:6px 10px;font-size:13px}
+ body[data-ingame] #gameContent{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+ body[data-ingame] #gameContent>*{flex-shrink:1;min-height:0}
+ body[data-ingame] h2{font-size:clamp(18px,5.4vw,26px);margin:4px 0}
+ body[data-ingame] .live-score{margin:0 auto 4px;padding:5px 12px;font-size:13px}
+ body[data-ingame] .big-number{font-size:clamp(28px,9vw,40px);margin:0}
+ body[data-ingame] .game-stage{padding:10px;margin:0}
+ body[data-ingame] .hint,body[data-ingame] .note,body[data-ingame] .eyebrow{margin:2px 0;font-size:12px}
+ body[data-ingame] .choice,body[data-ingame] .geo-choice{min-height:0;padding:10px 6px;font-size:clamp(14px,4.2vw,16px)}
+ body[data-ingame] .geo-choices{margin:4px 0;gap:8px}
+ body[data-ingame] .actions{margin:4px 0 0!important;gap:8px}
+ body[data-ingame] .actions button{padding:10px 8px}
+ body[data-ingame] .players{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:hidden;margin:0}
+ body[data-ingame] .player{padding:5px 8px;gap:6px;min-width:0}
+ body[data-ingame] .player-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ body[data-ingame] .player-meta{font-size:11px;white-space:nowrap}
+ body[data-ingame] #panoView,body[data-ingame] #panoMap{height:auto!important;flex:1 1 0;min-height:110px}
+ body[data-ingame] #drawCanvas{height:auto!important;flex:1 1 0;min-height:140px;margin:0!important}
+ body[data-ingame] #xBox{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+ body[data-ingame] #xBox>*{flex-shrink:1}
+ body[data-ingame] #xGo{flex:1;min-height:0!important}
+ body[data-ingame] #xBox .geo-choices{grid-template-columns:1fr 1fr}
+ #codeBar{align-items:center;justify-content:space-between;gap:8px;background:#1b1f2c;border:1px solid #343b50;border-radius:14px;padding:6px 10px;margin-bottom:6px;flex:none;font-size:13px;color:#dfe2ea}
+ #cbCode{all:unset;cursor:pointer;font-weight:800;letter-spacing:2px;color:#f1ce8b;white-space:nowrap}
+ #cbTop{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a9afbf;font-size:12px}
+ #reactBar{gap:6px;flex:none;margin-top:6px}
+ #reactBar button{flex:1;width:auto;padding:8px 0;font-size:20px;border-radius:12px;background:#252b3b;color:#fff;box-shadow:none;border:1px solid #343b50}
+ .fz{position:fixed;bottom:110px;font-size:34px;pointer-events:none;z-index:50;animation:fz 1.8s ease-out forwards}
+ @keyframes fz{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-45vh) scale(1.3);opacity:0}}
+ body[data-effects="off"] .fz{display:none}
+ `;
+ const st=document.createElement("style");
+ st.textContent=CSS;
+ document.head.appendChild(st);
+
+ // 1. Joincode direct onder de titel, niet onderaan
+ $("setup").firstElementChild.after($("joinBox"));
+
+ // 2. Spelcode altijd bovenaan tijdens het spel (tik om te kopiëren)
+ const bar=document.createElement("div");
+ bar.id="codeBar";
+ bar.innerHTML='<button id="cbCode" type="button">Code <span id="cbNum"></span> ⧉</button><span id="cbTop"></span>';
+ document.querySelector("main").prepend(bar);
+ $("cbCode").onclick=()=>navigator.clipboard?.writeText(room);
+
+ // 3. Emoji-reacties onderaan het spel. Ze gaan als chatbericht, dus er is geen serverwijziging nodig.
+ const EMO=["👏","🔥","😂","😮","💀"];
+ const react=document.createElement("div");
+ react.id="reactBar";
+ react.innerHTML=EMO.map(e=>`<button type="button" data-em="${e}">${e}</button>`).join("");
+ react.onclick=ev=>{const b=ev.target.closest("[data-em]");if(b)send("chat",{text:b.dataset.em})};
+ $("gameView").after(react);
+
+ function floatEmo(e){
+  if(!document.body.hasAttribute("data-ingame"))return;
+  const s=document.createElement("span");
+  s.className="fz";
+  s.textContent=e;
+  s.style.left=(8+Math.random()*78)+"%";
+  document.body.appendChild(s);
+  setTimeout(()=>s.remove(),1900);
+ }
+ // Oude berichten (bij het verbinden) niet opnieuw laten zweven: alleen berichten van de laatste 5 seconden
+ const baseAdd=addMessage;
+ addMessage=function(m){
+  baseAdd(m);
+  const t=String(m.text||"").trim();
+  if(EMO.includes(t)&&Date.now()-(m.at||0)<5000)floatEmo(t);
+ };
+
+ // 4. Elke 400 ms: ingame-status, code, top 2 en voortgang
+ function sync(){
+  const ingame=!$("gameView").classList.contains("hidden")&&!$("lobby").classList.contains("hidden");
+  document.body.toggleAttribute("data-ingame",ingame);
+  if(!ingame)return;
+  const num=$("cbNum");
+  if(num.textContent!==room)num.textContent=room;
+  const ps=(state?.players||[]).slice().sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,2);
+  let txt=ps.map((p,i)=>["🥇","🥈"][i]+" "+p.name+" "+(p.score||0)).join("  ·  ");
+  const g=state?.game;
+  // Voortgang alleen tonen waar de server alle antwoorden doorgeeft (geen wereldraadsel of schat-het)
+  if(g&&g.phase==="playing"&&g.participants&&!g.revealed&&!["geo","estimate"].includes(g.id)){
+   const total=(g.guessers||g.participants).length;
+   const done=Object.keys(g.answers||g.guesses||{}).length;
+   txt+="  ·  "+done+"/"+total+" klaar";
+  }
+  const top=$("cbTop");
+  if(top.textContent!==txt)top.textContent=txt;
+ }
+ setInterval(sync,400);
+ sync();
+}
+const TELEFOON_JS="("+telefoonClient.toString()+")();";
+// ============================================================
+// FEESTHAL meer: dubbele punten, combo's, stemmen, aankondigingen
+// 1. Plak dit blok NA de extras-blokken en vóór `export default{`.
+//    De server-onderdelen zijn wrappers op de class (geen andere wijzigingen nodig).
+// 2. In `export default`, voeg aan de HTML-injectie toe: <script src="/meer.js"></script>
+//    (direct na /telefoon.js).
+// 3. Voeg de route toe:
+//    if(u.pathname==="/meer.js")return new Response(MEER_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
+// ============================================================
+
+const MEER_NAMES={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"Waar ligt dit?",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen"};
+const MEER_IDS=Object.keys(MEER_NAMES);
+
+// Aantal rondes van het huidige spel
+function meerTotal(g){
+ if(g.id==="higher")return g.deck.length;
+ if(g.id==="draw")return ROUNDS.draw;
+ if(g.id==="geo"||g.id==="estimate")return ROUNDS[g.id];
+ if(g.id==="pano")return ROUNDS.pano;
+ return EXTRA[g.id]?.rounds||1;
+}
+
+// Wie heeft deze ronde goed geantwoord? null = dit spel telt niet mee voor combo's.
+function meerSuccess(g){
+ const out={};
+ if(g.id==="higher")for(const pid of g.participants)out[pid]=g.answers[pid]===g.question.correct;
+ else if(g.id==="draw")for(const pid of g.guessers)out[pid]=!!g.guesses[pid];
+ else if(g.id==="geo"||(EXTRA_IDS.includes(g.id)&&g.id!=="reflex"))for(const pid of g.participants)out[pid]=!!g.results?.[pid]?.correct;
+ else return null;
+ return out;
+}
+
+FeesthalRoom.prototype.meerSay=function(text){
+ const m={id:"feesthal",name:"Feesthal",text,at:Date.now()};
+ this.data.chat=[...this.data.chat,m].slice(-40);
+ this.broadcast({type:"chat",message:m});
+};
+
+// Dubbele punten in de laatste ronde + combo's (3+ goed op rij: bonus +100 per extra ronde, max 500)
+const meerBaseReveal=FeesthalRoom.prototype.revealCurrent;
+FeesthalRoom.prototype.revealCurrent=async function(){
+ const g=this.data.game;
+ if(!g||g.revealed)return meerBaseReveal.call(this);
+ if(g.round===0)this.meerStreak={};
+ const before={};
+ for(const pid of Object.keys(this.data.players))before[pid]=this.data.players[pid].score||0;
+ await meerBaseReveal.call(this);
+ if(!g.revealed)return;
+ const msgs=[];
+ if(g.round+1>=meerTotal(g)){
+  for(const pid of Object.keys(this.data.players)){
+   const gained=(this.data.players[pid].score||0)-before[pid];
+   if(gained>0)this.addScore(pid,gained);
+  }
+  msgs.push("⭐ Dubbele punten in de laatste ronde!");
+ }
+ const sc=meerSuccess(g);
+ if(sc){
+  this.meerStreak=this.meerStreak||{};
+  for(const pid of Object.keys(sc)){
+   if(!sc[pid]){this.meerStreak[pid]=0;continue}
+   const n=(this.meerStreak[pid]||0)+1;
+   this.meerStreak[pid]=n;
+   if(n>=3){
+    const bonus=Math.min(500,(n-2)*100);
+    this.addScore(pid,bonus);
+    msgs.push(`🔥 ${this.data.players[pid]?.name||"Speler"}: combo x${n} (+${bonus})`);
+   }
+  }
+ }
+ if(msgs.length)this.meerSay(msgs.join("  ·  "));
+};
+
+// Podium: stemmen op het volgende spel
+const meerBasePodium=FeesthalRoom.prototype.makePodium;
+FeesthalRoom.prototype.makePodium=function(){
+ const prev=this.data.game?.id;
+ if(prev&&prev!=="podium")this.meerLast=prev;
+ meerBasePodium.call(this);
+ this.votes={};
+ this.data.game.votes={};
+};
+
+FeesthalRoom.prototype.meerTally=function(){
+ const t={};
+ for(const pid of this.connectedIds()){
+  const v=this.votes?.[pid];
+  if(v)t[v]=(t[v]||0)+1;
+ }
+ return t;
+};
+
+FeesthalRoom.prototype.meerStart=async function(){
+ if(this.connectedIds().length<2){this.meerSay("Er moeten minimaal twee spelers verbonden zijn.");return}
+ const t=this.meerTally(),vals=Object.values(t),best=vals.length?Math.max(...vals):0;
+ const top=best?Object.keys(t).filter(k=>t[k]===best):[this.meerLast||"quiz"];
+ const pick=top[Math.floor(Math.random()*top.length)];
+ const host=Object.values(this.data.players).find(p=>p.host)||Object.values(this.data.players)[0];
+ const fail=m=>this.meerSay(m);
+ this.data.gameStarted=true;
+ if(pick==="higher")this.startHigher();
+ else if(pick==="geo")this.startGeo(0,shuffle(GEO_LOCATIONS.map((_,i)=>i)));
+ else if(pick==="draw")this.startDraw(0,null);
+ else if(pick==="estimate")this.startEstimate(0,shuffle(ESTIMATE_QUESTIONS.map((_,i)=>i)));
+ else if(pick==="pano")await this.panoMessage({type:"startGame",gameId:"pano"},host.id,host,fail);
+ else await this.extraMessage({type:"startGame",gameId:pick},host.id,host,fail);
+ this.votes={};
+ if(this.data.game?.id===pick)this.meerSay("Volgend spel: "+MEER_NAMES[pick]);
+};
+
+FeesthalRoom.prototype.meerMessage=async function(p,ws){
+ const id=ws.deserializeAttachment()?.id,me=this.data.players[id],g=this.data.game;
+ if(!me||g?.id!=="podium")return;
+ if(!this.votes)this.votes={};
+ if(p.type==="vote"){
+  if(!MEER_IDS.includes(p.gameId))return;
+  this.votes[id]=p.gameId;
+  g.votes=this.meerTally();
+  const live=this.connectedIds();
+  if(live.length&&live.every(x=>this.votes[x]))await this.meerStart();
+  return this.commit();
+ }
+ if(p.type==="voteStart"){
+  if(!me.host)return;
+  await this.meerStart();
+  return this.commit();
+ }
+};
+
+const meerBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ await this.ready;
+ let p=null;
+ try{p=JSON.parse(raw)}catch{}
+ if(p&&(p.type==="vote"||p.type==="voteStart"))return this.meerMessage(p,ws);
+ return meerBaseHandle.call(this,ws,raw);
+};
+
+// ---------- Browserkant: wordt geladen via /meer.js ----------
+function meerClient(){
+ const MEER=[
+  {id:"higher",name:"Hoger of Lager",icon:"↕"},
+  {id:"geo",name:"Wereldraadsel",icon:"🌍"},
+  {id:"draw",name:"Teken & Raad",icon:"✎"},
+  {id:"estimate",name:"Schat het!",icon:"🎯"},
+  {id:"pano",name:"Waar ligt dit?",icon:"🌐"},
+  {id:"rekenen",name:"Snelrekenen",icon:"➗"},
+  {id:"stroop",name:"Kleurenkwis",icon:"🎨"},
+  {id:"spreuk",name:"Spreekwoorden",icon:"📜"},
+  {id:"quiz",name:"Weetjes-quiz",icon:"🧠"},
+  {id:"reflex",name:"Wachten op groen",icon:"🚦"}
+ ];
+ let MV=null;
+
+ const st=document.createElement("style");
+ st.textContent=`
+ .meer-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+ .meer-grid button{width:100%;padding:8px 6px;font-size:12px;border-radius:10px;background:#252b3b;color:#f8f6f0;box-shadow:none;border:1px solid #414960}
+ .meer-grid .picked{border:2px solid #edc477}
+ .meer-toast{position:fixed;top:62px;left:50%;transform:translateX(-50%);background:#252b3b;border:1px solid #edc477;color:#f8f6f0;border-radius:14px;padding:8px 14px;font-size:14px;z-index:60;max-width:92vw;text-align:center;box-shadow:0 8px 24px #0006;pointer-events:none;animation:meerT 3.4s ease forwards}
+ @keyframes meerT{0%{opacity:0}8%{opacity:1}85%{opacity:1}100%{opacity:0}}
+ `;
+ document.head.appendChild(st);
+
+ function toast(text){
+  const t=document.createElement("div");
+  t.className="meer-toast";
+  t.textContent=text;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),3500);
+ }
+ // Aankondigingen van de server (naam "Feesthal") als toast. Oude berichten bij het verbinden negeren.
+ const baseAdd=addMessage;
+ addMessage=function(m){
+  baseAdd(m);
+  if(m.name==="Feesthal"&&Date.now()-(m.at||0)<6000)toast(m.text);
+ };
+
+ function addVote(g){
+  $("meerVote")?.remove();
+  const box=$("gameContent");
+  if(!box)return;
+  const me=state?.players?.find(p=>p.id===playerId),counts=g.votes||{};
+  const w=document.createElement("div");
+  w.id="meerVote";
+  w.innerHTML=`<div class="eyebrow" style="margin-top:8px">Stem op het volgende spel</div><div class="meer-grid">`
+   +MEER.map(x=>`<button type="button" data-vote="${x.id}" class="${MV===x.id?"picked":""}">${x.icon} ${x.name}${counts[x.id]?" · "+counts[x.id]:""}</button>`).join("")
+   +`</div>`+(me?.host?'<button type="button" id="voteStart" class="secondary" style="width:100%;margin-top:6px">Start het winnende spel nu</button>':"");
+  box.appendChild(w);
+  w.querySelectorAll("[data-vote]").forEach(b=>b.onclick=()=>{MV=b.dataset.vote;send("vote",{gameId:MV})});
+  $("voteStart")?.addEventListener("click",()=>send("voteStart"));
+ }
+
+ const base=renderGame;
+ renderGame=function(g){
+  base(g);
+  if(g&&g.id==="podium")addVote(g);
+  else MV=null;
+ };
+}
+const MEER_JS="("+meerClient.toString()+")();";
+// ============================================================
+// FEESTHAL alles: moeilijkheid, badges, alltime-klassement, geluid, meer vragen
+// 1. Plak dit blok NA feesthal-meer.js en vóór `export default{`.
+// 2. Voeg aan de HTML-injectie toe: <script src="/alles.js"></script> (na /meer.js).
+// 3. Voeg in `export default` twee routes toe:
+//    if(u.pathname==="/alles.js")return new Response(ALLES_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
+//    if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");
+// ============================================================
+
+// ---------- Meer vragen (toegevoegd aan de bestaande banken) ----------
+QUIZ.push(
+["Hoe heet de hoofdstad van Japan?","Tokio","Osaka","Kyoto","Nagoya"],
+["Hoeveel procent van de lucht bestaat ongeveer uit zuurstof?","21 procent","78 procent","50 procent","10 procent"],
+["Welke planeet staat het dichtst bij de zon?","Mercurius","Venus","Mars","Aarde"],
+["Wie schilderde De Nachtwacht?","Rembrandt","Vermeer","Van Gogh","Frans Hals"],
+["Hoeveel zijden heeft een achthoek?","8","6","7","10"],
+["Welke kleuren heeft de Nederlandse vlag van boven naar beneden?","Rood, wit, blauw","Blauw, wit, rood","Rood, geel, blauw","Oranje, wit, blauw"],
+["Welk getokkeld instrument heeft zes snaren?","Gitaar","Viool","Cello","Harp"],
+["Wat is de grootste ster in ons zonnestelsel?","De zon","Sirius","Betelgeuze","De maan"],
+["Wie schreef de roman 'Max Havelaar'?","Multatuli","Vondel","Gorter","Hooft"],
+["In welk jaar werd het Koninkrijk der Nederlanden gesticht?","1815","1848","1900","1945"],
+["Welk land won het WK voetbal in 2010?","Spanje","Nederland","Duitsland","Brazilië"],
+["Welk is het hoogste gebergte van Europa?","De Alpen","De Pyreneeën","De Karpaten","De Apennijnen"],
+["Welk dier met een zwart-witte vacht eet vooral bamboe?","De reuzenpanda","De koala","De luiaard","De wasbeer"],
+["Hoeveel is 12 × 12?","144","124","132","121"],
+["Welke vitamine maakt je lichaam aan door zonlicht?","Vitamine D","Vitamine C","Vitamine A","Vitamine B12"],
+["Welk orgaan pompt het bloed door het lichaam?","Het hart","De lever","De longen","De nieren"],
+["Hoeveel kleuren heeft een klassieke regenboog?","7","6","5","8"]
+);
+SPREUK.push(
+["Oost west,","thuis best"],
+["Een goed begin is het halve","werk"],
+["Lege vaten klinken het","hardst"],
+["Ieder voor zich en God voor","ons allen"],
+["Wie zoekt,","die vindt"],
+["Men moet het ijzer smeden","terwijl het heet is"],
+["Ochtendstond","heeft goud in de mond"],
+["Vele handen maken","licht werk"]
+);
+
+// ---------- Moeilijkheid ----------
+let MEER_DIFF="normaal";
+const DIFF_FACTOR={makkelijk:1.4,normaal:1,moeilijk:0.7};
+FeesthalRoom.prototype.meerFactor=function(){return DIFF_FACTOR[this.data.difficulty]||1};
+
+// Alle speltijden (ook geo, draw, estimate en Hoger of Lager) via deze wrapper
+const allesBaseTimer=FeesthalRoom.prototype.timer;
+FeesthalRoom.prototype.timer=function(id){return Math.max(5,Math.round(allesBaseTimer.call(this,id)*this.meerFactor()))};
+
+// Rekenopgaven per moeilijkheid
+function meerRekenen(n,diff){
+ const easy=diff==="makkelijk",hard=diff==="moeilijk"||(diff!=="makkelijk"&&n>=4);
+ const op=["+","−","×"][xrnd(0,2)];
+ const hi=easy?30:hard?199:99,mul=easy?10:hard?19:12;
+ let a,b,r;
+ if(op==="+"){a=xrnd(easy?5:10,hi);b=xrnd(easy?5:10,hi);r=a+b}
+ else if(op==="−"){a=xrnd(easy?10:20,hard?300:99);b=xrnd(1,a);r=a-b}
+ else{a=xrnd(2,mul);b=xrnd(2,mul);r=a*b}
+ return{prompt:`${a} ${op} ${b} = ?`,answer:String(r)};
+}
+
+// Extra-spellen: rekenopgaven en tijd per moeilijkheid
+const allesBaseExtra=FeesthalRoom.prototype.extraRound;
+FeesthalRoom.prototype.extraRound=function(id,n){
+ MEER_DIFF=this.data.difficulty||"normaal";
+ allesBaseExtra.call(this,id,n);
+ const g=this.data.game;
+ if(!g||g.id!==id)return;
+ if(id==="rekenen"){const r=meerRekenen(n,MEER_DIFF);this.extra.answer=r.answer;g.prompt=r.prompt}
+ const f=this.meerFactor();
+ if(f!==1)g.endsAt=g.startedAt+(g.endsAt-g.startedAt)*f;
+};
+
+// Moeilijkheid meesturen in de status, zodat de admin-keuze klopt
+const allesBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=allesBaseState.call(this,viewerId);
+ m.difficulty=this.data.difficulty||"normaal";
+ return m;
+};
+
+// ---------- Badges: rondewinnaar en langste combo ----------
+const allesBaseRC=FeesthalRoom.prototype.revealCurrent;
+FeesthalRoom.prototype.revealCurrent=async function(){
+ const g=this.data.game;
+ if(!g||g.revealed)return allesBaseRC.call(this);
+ const before={};
+ for(const pid of Object.keys(this.data.players))before[pid]=this.data.players[pid].score||0;
+ await allesBaseRC.call(this);
+ if(!g.revealed)return;
+ let best=0,ids=[];
+ for(const pid of Object.keys(this.data.players)){
+  const p=this.data.players[pid],gain=(p.score||0)-before[pid];
+  if(gain>best){best=gain;ids=[pid]}
+  else if(gain>0&&gain===best)ids.push(pid);
+  const n=this.meerStreak?.[pid]||0;
+  if(n>(p.maxCombo||0))p.maxCombo=n;
+ }
+ for(const pid of ids)this.data.players[pid].wins=(this.data.players[pid].wins||0)+1;
+};
+
+// ---------- Alltime-klassement: aparte opslag, bijgewerkt bij elk podium ----------
+const allesBasePodium=FeesthalRoom.prototype.makePodium;
+FeesthalRoom.prototype.makePodium=function(){
+ allesBasePodium.call(this);
+ const rows=[];
+ for(const p of Object.values(this.data.players)){
+  const delta=(p.score||0)-(p.credited||0);
+  if(delta>0)rows.push({id:p.id,name:p.name,pts:delta});
+  p.credited=p.score||0;
+ }
+ if(rows.length&&this.env?.ROOMS){
+  this.ctx.waitUntil(this.env.ROOMS.get(this.env.ROOMS.idFromName("GLOBAL"))
+   .fetch("https://room/lb-add",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({rows})}).catch(()=>{}));
+ }
+};
+
+// Routes op het GLOBAL-object: /lb-add (schrijven) en /lb-get (top 15)
+const allesBaseFetch=FeesthalRoom.prototype.fetch;
+FeesthalRoom.prototype.fetch=async function(req){
+ const u=new URL(req.url);
+ if(u.pathname==="/lb-add"&&req.method==="POST"){
+  const body=await req.json().catch(()=>({}));
+  const rows=Array.isArray(body.rows)?body.rows:[];
+  await this.ctx.blockConcurrencyWhile(async()=>{
+   const lb=(await this.ctx.storage.get("lb"))||{};
+   for(const r of rows){
+    if(!r||!r.id)continue;
+    const e=lb[r.id]||{name:"",pts:0};
+    lb[r.id]={name:String(r.name||e.name).slice(0,18),pts:e.pts+Math.max(0,Number(r.pts)||0)};
+   }
+   await this.ctx.storage.put("lb",lb);
+  });
+  return json({ok:true});
+ }
+ if(u.pathname==="/lb-get"){
+  const lb=(await this.ctx.storage.get("lb"))||{};
+  return json({top:Object.values(lb).sort((a,b)=>b.pts-a.pts).slice(0,15)});
+ }
+ return allesBaseFetch.call(this,req);
+};
+
+// ---------- Berichten: moeilijkheid instellen (alleen host) ----------
+const allesBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ let p=null;
+ try{p=JSON.parse(raw)}catch{}
+ if(p&&p.type==="difficulty"){
+  await this.ready;
+  const id=ws.deserializeAttachment()?.id,me=this.data.players[id];
+  if(me?.host&&["makkelijk","normaal","moeilijk"].includes(p.value)){
+   this.data.difficulty=p.value;
+   await this.save();
+   this.broadcast();
+  }
+  return;
+ }
+ return allesBaseHandle.call(this,ws,raw);
+};
+
+// ---------- Browserkant: wordt geladen via /alles.js ----------
+function allesClient(){
+ const st=document.createElement("style");
+ st.textContent="#cbSnd{all:unset;cursor:pointer;font-size:16px;padding:0 4px}";
+ document.head.appendChild(st);
+
+ // Geluid met Web Audio: geen bestanden nodig
+ let AC=null,muted=localStorage.getItem("feesthal-mute")==="1";
+ const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC};
+ document.addEventListener("pointerdown",()=>{const c=ac();if(c&&c.state!=="running")c.resume()});
+ function beep(f,dur,delay,vol,type){
+  const c=ac();if(!c||muted)return;
+  const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+delay;
+  o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(c.destination);
+  o.start(t);o.stop(t+dur+0.02);
+ }
+ const SFX={
+  round:()=>{beep(660,.1,0,.06,"sine");beep(880,.14,.12,.06,"sine")},
+  reveal:()=>{beep(520,.12,0,.06,"triangle");beep(390,.18,.12,.06,"triangle")},
+  good:()=>{beep(784,.1,0,.06,"sine");beep(988,.16,.1,.06,"sine")},
+  combo:()=>{[523,659,784,1047].forEach((f,i)=>beep(f,.12,i*.09,.07,"triangle"))},
+  podium:()=>{[523,659,784,1047,784,1047].forEach((f,i)=>beep(f,.16,i*.13,.07,"triangle"))}
+ };
+
+ // Geluidsknop in de codebalk
+ const cb=$("codeBar");
+ if(cb){
+  const b=document.createElement("button");
+  b.id="cbSnd";b.type="button";b.textContent=muted?"🔇":"🔊";
+  b.onclick=()=>{muted=!muted;localStorage.setItem("feesthal-mute",muted?"1":"0");b.textContent=muted?"🔇":"🔊"};
+  cb.append(b);
+ }
+
+ // Moeilijkheid in de admin
+ const card=document.querySelector("#panel-admin .card");
+ if(card){
+  const sec=document.createElement("div");
+  sec.className="setting-section";
+  sec.innerHTML='<h3>🧭 Moeilijkheid</h3><p class="note">Geldt voor alle spellen met tijd of rekenwerk.</p><select id="diffSel"><option value="makkelijk">Makkelijk: meer tijd</option><option value="normaal">Normaal</option><option value="moeilijk">Moeilijk: minder tijd, zwaarder rekenen</option></select>';
+  card.append(sec);
+  $("diffSel").onchange=()=>send("difficulty",{value:$("diffSel").value});
+ }
+
+ // Alltime-klassement in de lobby
+ const lb=document.createElement("div");
+ lb.className="card";
+ lb.innerHTML='<div class="topbar"><h2>Alltime klassement</h2><span class="eyebrow">Alle avonden</span></div><div id="lbList" class="players"><p class="hint">Laden…</p></div>';
+ $("panel-home").append(lb);
+ function refreshLB(){
+  fetch("/api/lb").then(r=>r.json()).then(d=>{
+   $("lbList").innerHTML=(d.top||[]).map((x,i)=>`<div class="player"><b>${i+1}</b><span class="player-name">${escapeHtml(x.name)}</span><span class="score">${x.pts} ${escapeHtml(pointUnit())}</span></div>`).join("")||'<p class="hint">Nog geen scores.</p>';
+  }).catch(()=>{});
+ }
+ refreshLB();
+ setInterval(refreshLB,20000);
+
+ // Badges op het podium
+ function addBadges(){
+  const box=$("gameContent");
+  if(!box)return;
+  $("allesBadges")?.remove();
+  const lines=[];
+  for(const p of state?.players||[]){
+   const b=[];
+   if(p.wins)b.push(`🏆 ${p.wins}× rondewinnaar`);
+   if((p.maxCombo||0)>=3)b.push(`🔥 combo ×${p.maxCombo}`);
+   if(b.length)lines.push(`<div class="player"><span class="player-name">${escapeHtml(p.name)}</span><span class="player-meta">${b.join(" · ")}</span></div>`);
+  }
+  if(!lines.length)return;
+  const d=document.createElement("div");
+  d.id="allesBadges";
+  d.innerHTML=`<div class="eyebrow" style="margin-top:8px">Badges</div><div class="players">${lines.join("")}</div>`;
+  box.appendChild(d);
+ }
+
+ // Geluid bij rondes, onthullingen en het podium
+ let lastRound="",lastRev=false,lastPodium=false;
+ const baseState=renderState;
+ renderState=function(d){
+  baseState(d);
+  const sel=$("diffSel");
+  if(sel&&d.difficulty&&document.activeElement!==sel)sel.value=d.difficulty;
+ };
+ const baseGame=renderGame;
+ renderGame=function(g){
+  baseGame(g);
+  if(!g)return;
+  if(g.id==="podium"){
+   addBadges();
+   if(!lastPodium){lastPodium=true;SFX.podium();refreshLB()}
+   return;
+  }
+  lastPodium=false;
+  const rk=g.id+":"+g.startedAt+":"+g.round;
+  if(rk!==lastRound){lastRound=rk;lastRev=false;SFX.round()}
+  if(g.revealed&&!lastRev){lastRev=true;SFX.reveal()}
+ };
+
+ // Aankondigingen van de server: geluid bij combo's en dubbele punten
+ const baseAdd=addMessage;
+ addMessage=function(m){
+  baseAdd(m);
+  if(m.name==="Feesthal"&&Date.now()-(m.at||0)<6000){
+   if(/combo/.test(m.text))SFX.combo();
+   else if(/Dubbele/.test(m.text))SFX.good();
+  }
+ };
+}
+const ALLES_JS="("+allesClient.toString()+")();";
+// ============================================================
+// FEESTHAL reparatieronde
+// Plak dit blok NA feesthal-alles.js en vóór `export default{`.
+// Er zijn geen route- of injectiewijzigingen nodig.
+// ============================================================
+
+// ---------- Inhoud ----------
+{
+ // "Hoogste gebergte van Europa" is de Kaukasus (Elbroes), niet de Alpen. Vraag aangepast.
+ const i=QUIZ.findIndex(q=>q[0].startsWith("Welk is het hoogste gebergte"));
+ if(i>=0)QUIZ[i]=["Welk gebergte bevat de Mont Blanc, de hoogste berg van West-Europa?","De Alpen","De Pyreneeën","De Karpaten","De Apennijnen"];
+ // Dubbelzinnige namen van locaties duidelijker maken
+ for(const x of GEO_LOCATIONS){
+  if(x.name==="Grote Markt")x.name="Grote Markt Groningen";
+  if(x.name==="De Nachtwacht-locatie")x.name="Rijksmuseum (De Nachtwacht)";
+ }
+}
+
+// ---------- 1. Tijdelijke staat bewaren ----------
+// Antwoorden, pano-locaties, combo's en stemmen stonden alleen in het geheugen.
+// Een Durable Object kan tussendoor uit het geheugen worden gehaald; dan was die informatie weg.
+// Nu wordt ze meegeschreven in data.secret. Die sleutel zit niet in de status naar de spelers.
+function fixRestore(room){
+ if(room._fixRestored||!room.data)return;
+ room._fixRestored=true;
+ const s=room.data.secret||{};
+ room.extra=s.extra||null;
+ room.pano=s.pano||null;
+ room.meerStreak=s.streak||{};
+ room.votes=s.votes||{};
+}
+const fixBaseSave=FeesthalRoom.prototype.save;
+FeesthalRoom.prototype.save=async function(){
+ if(this.data&&this._fixRestored)this.data.secret={extra:this.extra||null,pano:this.pano||null,streak:this.meerStreak||{},votes:this.votes||{}};
+ return fixBaseSave.call(this);
+};
+
+const fixBaseFetch=FeesthalRoom.prototype.fetch;
+FeesthalRoom.prototype.fetch=async function(req){
+ await this.ready;
+ fixRestore(this);
+ return fixBaseFetch.call(this,req);
+};
+
+// ---------- 2. Berichten: kleinere tekenlijnen, chat afremmen ----------
+// Tekenlijnen met veel decimalen maakten elke statusupdate zwaar. Nu max. 120 punten, 3 decimalen.
+const fixBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ await this.ready;
+ fixRestore(this);
+ let p=null;
+ try{p=JSON.parse(raw)}catch{}
+ if(p?.type==="drawStroke"&&Array.isArray(p.stroke?.points)){
+  p.stroke.points=p.stroke.points.slice(0,120).map(pt=>Array.isArray(pt)?pt.map(n=>Math.round(Number(n)*1000)/1000):pt);
+  raw=JSON.stringify(p);
+ }
+ // Maximaal één chatbericht of reactie per 350 ms per speler
+ if(p?.type==="chat"){
+  const id=ws.deserializeAttachment()?.id,now=Date.now();
+  this.fixLast=this.fixLast||{};
+  if(now-(this.fixLast[id]||0)<350)return;
+  this.fixLast[id]=now;
+ }
+ return fixBaseHandle.call(this,ws,raw);
+};
+
+// ---------- 3. Alarm: een fout mag het spel niet blijvend vastzetten ----------
+// Als de alarmfunctie een fout gooide, werd het alarm niet opnieuw gezet. Het spel bleef dan hangen.
+const fixBaseAlarm=FeesthalRoom.prototype.onAlarm;
+FeesthalRoom.prototype.onAlarm=async function(){
+ await this.ready;
+ fixRestore(this);
+ try{
+  await fixBaseAlarm.call(this);
+ }catch(err){
+  console.error("Feesthal alarmfout:",err);
+  const g=this.data?.game;
+  if(g&&g.phase==="playing"&&!g.revealed){
+   g.revealed=true;
+   g.results=g.results||{};
+   this.meerSay("Er ging iets mis met deze ronde. De partyleider kan verdergaan.");
+  }
+  await this.commit();
+ }
+};
+
+// ---------- 4. Partyleider: als de host weg is, neemt de eerstvolgende speler het over ----------
+// Zonder dit kon niemand het spel meer verder zetten als de host de verbinding verloor.
+const fixBaseLeave=FeesthalRoom.prototype.leave;
+FeesthalRoom.prototype.leave=async function(ws){
+ await this.ready;
+ fixRestore(this);
+ await fixBaseLeave.call(this,ws);
+ const d=this.data;
+ if(!d||d.players[d.hostId]?.connected)return;
+ const next=this.connectedIds()[0];
+ if(!next)return;
+ d.hostId=next;
+ for(const p of Object.values(d.players))p.host=p.id===next;
+ this.meerSay(`${d.players[next].name} is nu partyleider.`);
+ await this.commit();
+};
+
+// ---------- 5. Rekenen: "012" en "12,0" tellen als 12 ----------
+const fixBaseER=FeesthalRoom.prototype.extraReveal;
+FeesthalRoom.prototype.extraReveal=function(){
+ const ans=this.extra?.answer;
+ if(this.data.game?.id!=="reflex"&&ans!=null&&!isNaN(Number(ans))){
+  for(const pid of Object.keys(this.extra.answers||{})){
+   const v=String(this.extra.answers[pid]).trim().replace(",",".");
+   if(v!==""&&!isNaN(Number(v)))this.extra.answers[pid]=String(Number(v));
+  }
+ }
+ return fixBaseER.call(this);
+};
+// ============================================================
+// FEESTHAL feest: vragenbank, herhalingsbewaking, valuta, competitie, oranje thema
+// 1. Zet vragen.json naast je worker-bestand (maak die met maak-vragen.mjs).
+//    Heb je die nog niet? Maak dan een bestand met: {"quiz":[],"estimate":[],"higher":[]}
+// 2. Plak dit blok NA feesthal-fix.js en vóór `export default{`.
+//    De import hieronder mag op topniveau midden in het bestand staan.
+// 3. Injectie: voeg <script src="/feest.js"></script> toe na /alles.js.
+// 4. Route in export default:
+//    if(u.pathname==="/feest.js")return new Response(FEEST_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
+// ============================================================
+
+// (import QBANK staat al bovenaan het bestand; dubbele import verwijderd bij assemblage)
+
+const CUR_KEYS=["punten","EUR","USD","GBP","JPY","bitter","stroop","pinda"];
+const FEEST={quiz:QBANK.quiz||[],estimate:QBANK.estimate||[],higher:QBANK.higher||[]};
+QUIZ.push(...FEEST.quiz.map(x=>[x.q,x.a,...x.w]));
+ESTIMATE_QUESTIONS.push(...FEEST.estimate.map(x=>({prompt:x.prompt,answer:x.answer,unit:x.unit,explanation:x.explanation})));
+HIGHER_ITEMS.push(...FEEST.higher.map(x=>[x.la,x.va,x.lb,x.vb,x.exp]));
+
+// ---------- Herhaling: per kamer onthouden welke vragen al gespeeld zijn ----------
+// Per soort maximaal 2000 bijgehouden. Daarna begint de lijst opnieuw, maar pas na 2000 verschillende vragen.
+FeesthalRoom.prototype.markUsed=function(kind,idx){
+ if(idx==null||idx<0)return;
+ const d=this.data.played||(this.data.played={});
+ const a=d[kind]||(d[kind]=[]);
+ if(!a.includes(idx))a.push(idx);
+ if(a.length>2000)a.splice(0,a.length-2000);
+};
+FeesthalRoom.prototype.unusedFirst=function(kind,pool){
+ const used=new Set(this.data.played?.[kind]||[]);
+ return [...shuffle(pool.filter(i=>!used.has(i))),...shuffle(pool.filter(i=>used.has(i)))];
+};
+
+// Wikikennis: Hoger of Lager gebruikt 20 vergelijkingen per spel, nog niet gespeeld eerst
+const fBaseStartHigher=FeesthalRoom.prototype.startHigher;
+FeesthalRoom.prototype.startHigher=function(){
+ fBaseStartHigher.call(this);
+ const g=this.data.game;
+ g.deck=this.unusedFirst("higher",HIGHER_ITEMS.map((_,i)=>i)).slice(0,20);
+ g.question=makeHigher(HIGHER_ITEMS[g.deck[0]]);
+ this.markUsed("higher",g.deck[0]);
+};
+const fBaseSetHigher=FeesthalRoom.prototype.setHigherRound;
+FeesthalRoom.prototype.setHigherRound=function(n){
+ fBaseSetHigher.call(this,n);
+ this.markUsed("higher",this.data.game.deck[n]);
+};
+
+// Schat het! en Wereldraadsel: eerst de nog niet gespeelde vragen
+const fBaseStartEst=FeesthalRoom.prototype.startEstimate;
+FeesthalRoom.prototype.startEstimate=function(round,order){
+ const o=round===0?this.unusedFirst("estimate",order):order;
+ fBaseStartEst.call(this,round,o);
+ this.markUsed("estimate",o[round]);
+};
+const fBaseGeo=FeesthalRoom.prototype.startGeo;
+FeesthalRoom.prototype.startGeo=function(round,order){
+ const o=round===0?this.unusedFirst("geo",order):order;
+ fBaseGeo.call(this,round,o);
+ this.markUsed("geo",o[round]);
+};
+
+// Teken & Raad: woorden die al in de kamer gespeeld zijn, uitsluiten
+const fBaseDraw=FeesthalRoom.prototype.startDraw;
+FeesthalRoom.prototype.startDraw=function(round,prev){
+ const played=(this.data.played?.draw||[]).map(i=>DRAW_WORDS[i]?.word).filter(Boolean);
+ fBaseDraw.call(this,round,{usedWords:[...(prev?.usedWords||[]),...played]});
+ this.markUsed("draw",DRAW_WORDS.findIndex(x=>x.word===this.data.game.secretWord));
+};
+
+// Weetjes-quiz en Spreekwoorden: elke ronde een nog niet gespeelde vraag
+const fBaseExtra=FeesthalRoom.prototype.extraRound;
+FeesthalRoom.prototype.extraRound=function(id,n){
+ fBaseExtra.call(this,id,n);
+ const g=this.data.game;
+ if(!g||g.id!==id)return;
+ if(id==="quiz"){
+  const idx=this.unusedFirst("quiz",QUIZ.map((_,i)=>i))[0];
+  const q=QUIZ[idx];
+  g.prompt=q[0];
+  g.options=shuffle(q.slice(1));
+  this.extra.answer=q[1];
+  this.markUsed("quiz",idx);
+ }
+ if(id==="spreuk"){
+  const idx=this.unusedFirst("spreuk",SPREUK.map((_,i)=>i))[0];
+  const s=SPREUK[idx];
+  g.prompt=s[0]+" …";
+  g.options=shuffle([s[1],...shuffle(SPREUK.filter(x=>x!==s).map(x=>x[1])).slice(0,3)]);
+  this.extra.answer=s[1];
+  this.markUsed("spreuk",idx);
+ }
+};
+
+// ---------- Competitie: wie leidt, en een "Oei" bij een grote ronde ----------
+const fBaseRC=FeesthalRoom.prototype.revealCurrent;
+FeesthalRoom.prototype.revealCurrent=async function(){
+ const g=this.data.game;
+ if(!g||g.revealed)return fBaseRC.call(this);
+ const leader=()=>{let best=null;for(const p of Object.values(this.data.players)){if((p.score||0)>0&&(!best||(p.score||0)>(best.score||0)))best=p}return best};
+ const before=leader(),snap={};
+ for(const pid of Object.keys(this.data.players))snap[pid]=this.data.players[pid].score||0;
+ await fBaseRC.call(this);
+ const after=leader();
+ if(after&&before&&after.id!==before.id)this.meerSay(`🏁 ${after.name} neemt de leiding over van ${before.name}!`);
+ else if(after&&!before)this.meerSay(`🏁 ${after.name} staat aan de leiding!`);
+ for(const pid of Object.keys(this.data.players)){
+  const gain=(this.data.players[pid].score||0)-(snap[pid]||0);
+  if(gain>=1000)this.meerSay(`💥 Oei! ${this.data.players[pid].name} scoort +${gain} in één ronde!`);
+ }
+};
+
+// ---------- Valuta: alleen weergave, de punten blijven gelijk ----------
+const fBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=fBaseState.call(this,viewerId);
+ m.currency=this.data.currency||"punten";
+ return m;
+};
+const fBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ let p=null;
+ try{p=JSON.parse(raw)}catch{}
+ if(p?.type==="currency"){
+  await this.ready;
+  const id=ws.deserializeAttachment()?.id;
+  if(this.data?.players?.[id]?.host&&CUR_KEYS.includes(p.value)){
+   this.data.currency=p.value;
+   await this.save();
+   this.broadcast();
+  }
+  return;
+ }
+ return fBaseHandle.call(this,ws,raw);
+};
+
+// ---------- Browserkant: wordt geladen via /feest.js ----------
+function feestClient(){
+ const CUR={
+  punten:{p:"",s:"",rate:1,dec:0},
+  EUR:{p:"€ ",s:"",rate:0.01,dec:2},
+  USD:{p:"$ ",s:"",rate:0.01,dec:2},
+  GBP:{p:"£ ",s:"",rate:0.01,dec:2},
+  JPY:{p:"¥ ",s:"",rate:1,dec:0},
+  bitter:{p:"",s:" bitterballen 🟤",rate:0.01,dec:0,floor:true},
+  stroop:{p:"",s:" stroopwafels 🧇",rate:0.002,dec:0,floor:true},
+  pinda:{p:"",s:" zakjes pinda's 🥜",rate:0.05,dec:0,floor:true}
+ };
+ const basePU=pointUnit;
+ pointUnit=function(){return state?.currency&&state.currency!=="punten"?"":basePU()};
+ const fmt=n=>{
+  const c=CUR[state?.currency];
+  if(!c||state.currency==="punten")return String(n);
+  let v=n*c.rate;
+  if(c.floor)v=Math.floor(v);
+  return c.p+v.toLocaleString("nl-NL",{minimumFractionDigits:c.dec,maximumFractionDigits:c.dec})+c.s;
+ };
+ // Scores in de pagina omzetten naar de gekozen valuta (elke 300 ms, dus ook na herbouw van het scherm)
+ function convert(){
+  if(!state?.currency||state.currency==="punten")return;
+  document.querySelectorAll(".score,.live-score strong,.podium-points").forEach(el=>{
+   const m=el.textContent.match(/^\s*(-?\d+)/);
+   if(m)el.textContent=fmt(Number(m[1]));
+  });
+ }
+ setInterval(convert,300);
+
+ // Oranje Nederlands thema
+ const st=document.createElement("style");
+ st.textContent=`
+ :root{--gold:#ff7a00}
+ body{background:radial-gradient(ellipse at 50% -10%,#ff8c1a 0,#7a2f00 40%,#1b0c02 100%)!important}
+ button{background:linear-gradient(135deg,#ff9f2e,#e85d04)!important;color:#1b0c02!important}
+ button.secondary,button.ghost{background:#3a2412!important;color:#ffe6c7!important;border:1px solid #7a4b1f!important}
+ .brand h1{color:#ffb35c!important;text-shadow:0 4px 24px #ff7a0066!important}
+ .brand-mark{background:linear-gradient(145deg,#ffb35c,#e85d04)!important}
+ .card{border-color:#5a3418!important}
+ .hero{background:radial-gradient(ellipse at 50% 0,#8a3d00 0,#3a1d08 60%,#24130a 100%)!important}
+ .tab.active{background:#ff9f2e!important}
+ input:focus,select:focus{border-color:#ff9f2e!important}
+ #cbCode{color:#ffb35c!important}
+ .rain{position:fixed;top:-40px;font-size:24px;z-index:70;pointer-events:none;animation:feestFall 3.5s linear forwards}
+ @keyframes feestFall{to{transform:translateY(110vh) rotate(360deg)}}
+ body[data-effects="off"] .rain{display:none}
+ `;
+ document.head.appendChild(st);
+ const h1=document.querySelector(".brand h1");
+ if(h1&&!h1.dataset.nl){h1.dataset.nl="1";h1.textContent="🇳🇱 "+h1.textContent}
+
+ // Valuta kiezen in de admin
+ const card=document.querySelector("#panel-admin .card");
+ if(card){
+  const sec=document.createElement("div");
+  sec.className="setting-section";
+  sec.innerHTML='<h3>💶 Valuta van de punten</h3><p class="note">Alleen weergave: de punten zelf veranderen niet.</p><select id="curSel"><option value="punten">Punten</option><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option><option value="GBP">Pond (£)</option><option value="JPY">Yen (¥)</option><option value="bitter">Bitterballen 🟤</option><option value="stroop">Stroopwafels 🧇</option><option value="pinda">Zakjes pinda\'s 🥜</option></select>';
+  card.append(sec);
+  $("curSel").onchange=()=>send("currency",{value:$("curSel").value});
+ }
+
+ // Confetti-regen op het podium
+ function rain(){
+  const emo=["🧡","🎉","🇳🇱","🎊","🟠","✨"];
+  for(let i=0;i<36;i++){
+   const s=document.createElement("span");
+   s.className="rain";
+   s.textContent=emo[i%emo.length];
+   s.style.left=Math.random()*96+"%";
+   s.style.animationDelay=Math.random()*1.5+"s";
+   document.body.appendChild(s);
+   setTimeout(()=>s.remove(),6000);
+  }
+ }
+ const bState=renderState;
+ renderState=function(d){
+  bState(d);
+  const s=$("curSel");
+  if(s&&d.currency&&document.activeElement!==s)s.value=d.currency;
+ };
+ let pod=false;
+ const bGame=renderGame;
+ renderGame=function(g){
+  bGame(g);
+  if(g?.id==="podium"){if(!pod){pod=true;rain()}}
+  else pod=false;
+ };
+ convert();
+}
 const FEEST_JS="("+feestClient.toString()+")();";
+// ============================================================
+// FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
+// Geen andere `export default` in het bestand.
+// ============================================================
+
+function jsResponse(src){return new Response(src,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}})}
+
+export default{
+ async fetch(request,env){
+  const u=new URL(request.url);
+
+  // Pagina met alle client-scripts, in deze volgorde
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace("</body>",'<script src="/pano.js"></script><script src="/extras.js"></script><script src="/telefoon.js"></script><script src="/meer.js"></script><script src="/alles.js"></script><script src="/feest.js"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+
+  if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
+  if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
+  if(u.pathname==="/telefoon.js")return jsResponse(TELEFOON_JS);
+  if(u.pathname==="/meer.js")return jsResponse(MEER_JS);
+  if(u.pathname==="/alles.js")return jsResponse(ALLES_JS);
+  if(u.pathname==="/feest.js")return jsResponse(FEEST_JS);
+
+  // Alltime-klassement (aparte opslag)
+  if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");
+
+  if(u.pathname==="/api/rooms"&&request.method==="POST"){
+   const b=await request.json().catch(()=>({}));
+   const hostId=String(b.hostId||"").slice(0,64);
+   if(!hostId)return json({error:"Ontbrekende speler-id."},400);
+   for(let i=0;i<8;i++){
+    const code=randomCode();
+    const r=await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch("https://room/create",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({hostId,code})});
+    if(r.status===201)return r;
+   }
+   return json({error:"Kon geen vrije kamer maken."},503);
+  }
+  if(u.pathname==="/api/join"&&request.method==="POST"){
+   const b=await request.json().catch(()=>({}));
+   const code=String(b.code||"").toUpperCase();
+   if(!ROOM_CODE.test(code))return json({error:"Ongeldige kamercode."},400);
+   return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch("https://room/check?id="+encodeURIComponent(String(b.id||"").slice(0,64)));
+  }
+  const m=u.pathname.match(/^\/api\/ws\/([A-HJ-NP-Z]{4})$/);
+  if(m&&request.headers.get("Upgrade")?.toLowerCase()==="websocket")return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(new URL("https://room/ws"+u.search),request));
+
+  return new Response("Not found",{status:404});
+ }
+};
