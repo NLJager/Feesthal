@@ -121,6 +121,7 @@ export default {
 };
 function randomCode(){const c="ABCDEFGHJKLMNPQRSTUVWXYZ",b=new Uint8Array(4);crypto.getRandomValues(b);return Array.from(b,x=>c[x%c.length]).join("")}
 function json(d,s=200){return new Response(JSON.stringify(d),{status:s,headers:{"content-type":"application/json"}})}
+function clamp(v,min,max,def){return Math.max(min,Math.min(max,Number(v)||def))}
 export class FeesthalRoom{
  constructor(ctx,env){this.ctx=ctx;this.env=env;this.data=null;this.commandQueue=Promise.resolve();this.ready=ctx.blockConcurrencyWhile(async()=>{this.data=await ctx.storage.get("data")||null;if(this.data&&!this.data.settings?.global){const old=this.data.settings||{};this.data.settings={global:{goal:old.goal||5000,finishRule:"round",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games:{higher:{timer:old.timer||40,mode:old.mode==="teams"?"teams":"individual",teams:{}},geo:{timer:40,mode:"individual",teams:{}},draw:{timer:90,mode:"individual",teams:{}}}};await ctx.storage.put("data",this.data)}})}
  async fetch(req){await this.ready;const u=new URL(req.url);
