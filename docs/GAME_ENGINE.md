@@ -41,3 +41,20 @@ For each game, add tests for:
 - Host-only controls and the transition to the next round.
 
 Run locally with `npm test` (Node.js 22 or newer).
+
+
+## Implemented game notes
+
+### Geo-raadsel
+- The room snapshots connected participants at round start.
+- The target coordinates and location name are server-only until reveal. Each player receives only their own submitted pin while the round is active.
+- Guesses are latitude/longitude values validated by the server.
+- Distance uses the haversine formula; a correct-location guess earns up to 5,000 points with exponential distance decay.
+- In team mode, each team member receives the rounded average of the individual distance scores for that team. The score is still added to each player's personal total.
+
+### Teken & Raad
+- The drawer alone receives the secret word in personalized room state messages.
+- Drawing strokes are validated, stored in the room and broadcast to all connected players. Reconnecting clients receive the stored drawing.
+- In individual mode, the drawer rotates between players. In team mode, drawing alternates between teams; the opposing team guesses.
+- Correct guesses are checked server-side. Guessers receive individual points; the drawer receives an individual bonus after the first correct guess.
+- The round ends when all eligible guessers have solved the word or the server timer expires.
