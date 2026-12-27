@@ -460,3 +460,13 @@ test("Teken & Raad geeft de tekenbonus in teammodus aan alle tekenende teamleden
   assert.equal(room.data.players.p1.score, 500);
   assert.equal(room.data.players.p2.score, 500);
 });
+
+test("Wikidata-vragenbank vult Hoger of Lager aan en kiest zonder herhaling", async () => {
+  const { room, sockets } = await fixture();
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "startGame", gameId: "higher" }));
+  const order = room.data.game.order;
+  assert.ok(order.length >= 50, "de gegenereerde vergelijkingsvragen zijn geladen");
+  assert.equal(new Set(order).size, order.length, "een spelrondevolgorde bevat geen dubbele vraagindex");
+  assert.ok(room.data.questionHistory?.length);
+  assert.ok(room.data.game.question.a.label);
+});
