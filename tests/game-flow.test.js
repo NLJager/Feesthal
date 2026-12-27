@@ -133,7 +133,7 @@ test("Geo-raadsel start met dezelfde verborgen locatiehint en een serveralarm", 
 });
 
 test("Geo-raadsel onthult pas na alle gokken en kent afstandspunten individueel toe", async () => {
-  const { room, sockets } = await startGeoFixture();
+  const { room, sockets, storage } = await startGeoFixture();
   const target = room.data.game.location;
   await room.handleMessage(sockets[0], JSON.stringify({ type: "geoGuess", lat: target.lat, lon: target.lon }));
   assert.equal(room.data.game.revealed, false);
