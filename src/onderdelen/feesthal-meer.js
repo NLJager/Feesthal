@@ -13,7 +13,7 @@ const MEER_IDS=Object.keys(MEER_NAMES);
 
 // Aantal rondes van het huidige spel
 function meerTotal(g){
- if(g.id==="higher")return g.deck.length;
+ if(g.id==="higher")return g.deck?.length||8;
  if(g.id==="draw")return ROUNDS.draw;
  if(g.id==="geo"||g.id==="estimate")return ROUNDS[g.id];
  if(g.id==="pano")return ROUNDS.pano;
@@ -32,7 +32,7 @@ function meerSuccess(g){
 
 FeesthalRoom.prototype.meerSay=function(text){
  const m={id:"feesthal",name:"Feesthal",text,at:Date.now()};
- this.data.chat=[...this.data.chat,m].slice(-40);
+ this.data.chat=[...(this.data.chat||[]),m].slice(-40);
  this.broadcast({type:"chat",message:m});
 };
 
