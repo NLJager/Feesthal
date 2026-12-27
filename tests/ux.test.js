@@ -11,11 +11,11 @@ async function haal(pad) {
   return res.text();
 }
 
-test("pagina laadt ux.js met nieuwe versie, verbeter.js als laatste", async () => {
+test("pagina laadt ux.js met nieuwe versie, selectie en features als laatste", async () => {
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/ux.js?v=20261227h"));
+  assert.ok(pagina.includes("/ux.js?v=20261227i"));
   assert.ok(pagina.indexOf("/ux.js") > pagina.indexOf("/zaterdag.js"), "ux na zaterdag");
-  assert.ok(pagina.indexOf("/verbeter.js") > pagina.indexOf("/ux.js"), "verbeter als laatste");
+  assert.ok(pagina.indexOf("/verbeter.js") > pagina.indexOf("/ux.js"), "verbeter na ux");
   const js = await haal("/ux.js");
   assert.ok(js.startsWith("var __name="));
   assert.doesNotThrow(() => new Script(js));
