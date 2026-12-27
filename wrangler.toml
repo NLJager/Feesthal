@@ -1,6 +1,6 @@
 name = "feesthal"
 main = "src/index.js"
-compatibility_date = "2026-12-27"
+compatibility_date = "2026-12-26"
 
 [[durable_objects.bindings]]
 name = "ROOMS"
