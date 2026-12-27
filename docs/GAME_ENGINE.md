@@ -45,12 +45,12 @@ Run locally with `npm test` (Node.js 22 or newer).
 
 ## Implemented game notes
 
-### Geo-raadsel
-- The room snapshots connected participants at round start.
-- The target coordinates and location name are server-only until reveal. Each player receives only their own submitted pin while the round is active.
-- Guesses are latitude/longitude values validated by the server.
-- Distance uses the haversine formula; a correct-location guess earns up to 5,000 points with exponential distance decay.
-- In team mode, each team member receives the rounded average of the individual distance scores for that team. The score is still added to each player's personal total.
+### Wereldraadsel
+- Each round selects one hidden landmark or place from the location bank and offers four shuffled answer choices.
+- Three clues are released in sequence by Durable Object alarms: continent, country, then a descriptive clue.
+- Each player gets one attempt per clue stage. A wrong answer unlocks a fresh attempt at the next clue; a correct answer locks that player for the round.
+- Correct answers earn 1,000 / 700 / 400 points depending on the clue stage. The hidden answer and location details are not sent to clients until reveal.
+- In team mode, the average of each team member’s earned points is credited individually to every team member.
 
 ### Teken & Raad
 - The drawer alone receives the secret word in personalized room state messages.
