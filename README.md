@@ -30,3 +30,7 @@ Mobiele multiplayer partygame voor 2–6 spelers. Gehost op Cloudflare Workers m
 - De teamindeling en spelinstellingen zijn per spel afzonderlijk.
 - Iedere speler houdt één persoonlijke totaalscore.
 - De partyleader kan de punten van alle spelers tegelijk resetten.
+
+## Tests
+
+Run automated multiplayer game-flow tests with `npm test` (Node.js 22+). New games must follow [the game-engine contract](docs/GAME_ENGINE.md).
