@@ -166,7 +166,7 @@ export default {
   return new Response("Not found",{status:404});
  }
 };
-function normalizeWord(v){return String(v||"").trim().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
+function normalizeWord(v){return String(v||"").trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
 const DRAW_WORDS=[
  {word:"fiets",category:"Vervoer"},{word:"vuurtoren",category:"Gebouwen"},{word:"olifant",category:"Dieren"},{word:"achtbaan",category:"Pretpark"},{word:"pannenkoek",category:"Eten"},{word:"vliegtuig",category:"Vervoer"},{word:"paraplu",category:"Voorwerpen"},{word:"kasteel",category:"Gebouwen"},{word:"ijsbeer",category:"Dieren"},{word:"gitaar",category:"Muziek"},{word:"regenboog",category:"Natuur"},{word:"sneeuwpop",category:"Winter"},{word:"brandweerauto",category:"Vervoer"},{word:"hamburger",category:"Eten"},{word:"ruimteraket",category:"Ruimte"},{word:"tandarts",category:"Beroepen"},{word:"achtarmige octopus",category:"Dieren"},{word:"voetbalstadion",category:"Sport"},{word:"verkeerslicht",category:"Straat"},{word:"draaimolen",category:"Pretpark"},{word:"schatkist",category:"Avontuur"},{word:"zonnebloem",category:"Natuur"},{word:"saxofoon",category:"Muziek"},{word:"wasmachine",category:"Voorwerpen"},{word:"sinterklaas",category:"Feest"}
 ];
