@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Script } from "node:vm";
 import { FeesthalRoom } from "../src/index.js";
 
 class FakeStorage {
@@ -298,4 +300,14 @@ test("Teken & Raad teammodus laat teams om beurten tekenen en kent punten indivi
   await room.handleMessage(sockets[0], JSON.stringify({ type: "drawReveal" }));
   await room.handleMessage(sockets[0], JSON.stringify({ type: "nextDraw" }));
   assert.equal(room.data.game.drawerId, "p1");
+});
+
+
+test("de volledige browsercode in de HTML-template is syntactisch geldig", async () => {
+  const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  const html = source.match(/const HTML = String.raw`([\\s\\S]*?)`;;?\\s*const GEO_LOCATIONS/);
+  assert.ok(html, "HTML-template gevonden");
+  const scripts = [...html[1].matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+  assert.equal(scripts.length, 1, "één inline browserscript gevonden");
+  assert.doesNotThrow(() => new Script(scripts[0][1]));
 });
