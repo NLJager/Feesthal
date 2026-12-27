@@ -67,8 +67,9 @@ FeesthalRoom.prototype.extraRound=function(id,n){
  const g=this.data.game;
  if(!g||g.id!==id)return;
  if(id==="rekenen"){const r=meerRekenen(n,MEER_DIFF);this.extra.answer=r.answer;g.prompt=r.prompt}
- const f=this.meerFactor();
- if(f!==1)g.endsAt=g.startedAt+(g.endsAt-g.startedAt)*f;
+ // Geen extra tijdscaling hier: extraRound gebruikt this.timer(id) en die
+ // wrapper past de moeilijkheidsfactor al toe. Dubbel schalen maakte
+ // makkelijk 1,96x en moeilijk 0,49x zo lang.
 };
 
 // Moeilijkheid meesturen in de status, zodat de admin-keuze klopt
@@ -147,7 +148,7 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  try{p=JSON.parse(raw)}catch{}
  if(p&&p.type==="difficulty"){
   await this.ready;
-  const id=ws.deserializeAttachment()?.id,me=this.data.players[id];
+  const id=ws.deserializeAttachment()?.id,me=this.data?.players?.[id];
   if(me?.host&&["makkelijk","normaal","moeilijk"].includes(p.value)){
    this.data.difficulty=p.value;
    await this.save();

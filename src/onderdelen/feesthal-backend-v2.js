@@ -6,7 +6,11 @@
 // ============================================================
 
 const GAME_IDS=["higher","geo","draw","estimate"];
-const ROUNDS={geo:8,estimate:8,draw:5};
+// Alle tien spellen: instellingen (timer/modus/teams) bestaan voor elk spel,
+// ook voor pano en de extra-spellen die via panoMessage/extraMessage starten.
+const ALL_GAME_IDS=["higher","geo","draw","estimate","pano","rekenen","stroop","spreuk","quiz","reflex"];
+const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:40,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8};
+const ROUNDS={geo:8,estimate:8,draw:5,pano:5};
 const REVEAL=new Map([["reveal","higher"],["geoReveal","geo"],["estimateReveal","estimate"],["drawReveal","draw"]]);
 const NEXT=new Map([["nextGeo","geo"],["nextEstimate","estimate"],["nextDraw","draw"]]);
 const ROOM_CODE=/^[A-HJ-NP-Z]{4}$/;
@@ -68,13 +72,13 @@ const DRAW_WORDS=[
 
 function defaultSettings(){
  const games={};
- for(const id of GAME_IDS)games[id]={timer:id==="draw"?90:40,mode:"individual",teams:{}};
+ for(const id of ALL_GAME_IDS)games[id]={timer:DEFAULT_TIMERS[id],mode:"individual",teams:{}};
  return{global:{goal:1500,finishRule:"round",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games};
 }
 function mergeSettings(s){
  const d=defaultSettings(),o=s||{};
  d.global={...d.global,...(o.global||{})};
- for(const id of GAME_IDS)d.games[id]={...d.games[id],...(o.games?.[id]||{})};
+ for(const id of ALL_GAME_IDS)d.games[id]={...d.games[id],...(o.games?.[id]||{})};
  return d;
 }
 function shuffle(a){const o=a.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o}
@@ -115,6 +119,7 @@ export class FeesthalRoom{
    if(this.data)return json({error:"Kamer bestaat al"},409);
    const b=await req.json();
    this.data={code:b.code,hostId:String(b.hostId||""),createdAt:Date.now(),players:{},chat:[],settings:defaultSettings(),game:null,gameStarted:false};
+   this.strokes=[];this.extra=null;this.pano=null;this.meerStreak={};this.votes={};
    await this.save();
    return json({code:b.code},201);
   }
@@ -236,11 +241,19 @@ export class FeesthalRoom{
    if(word!==normalizeWord(g.secretWord)){send({type:"ack",action:"drawGuess",status:"rejected",message:"Nog niet goed. Probeer nog eens!"});return}
    const pts=Math.max(300,1000-Object.keys(g.guesses).length*200);
    g.guesses[id]=true;g.results[id]=pts;
-   this.addScore(id,pts);this.addScore(g.drawerId,200);
+   // Punten pas bij de onthulling bijschrijven (zoals alle andere spellen),
+   // anders missen dubbele punten/combo/badge deze ronde.
+   g.drawerBonus=(g.drawerBonus||0)+200;
    ack("drawGuess","Goed geraden! Je verdient "+pts+" punten.");
    await this.autoReveal();
    return this.commit();
   }
+
+  // Waar ligt dit? en de vijf extra-spellen leven in latere onderdelen.
+  // Zonder deze doorverwijzing werden hun berichten stil genegeerd en
+  // konden die zes spellen helemaal niet starten.
+  if(typeof this.panoMessage==="function"&&await this.panoMessage(p,id,me,fail))return this.commit();
+  if(typeof this.extraMessage==="function"&&await this.extraMessage(p,id,me,fail))return this.commit();
 
   if(!me.host)return;
 
@@ -250,16 +263,17 @@ export class FeesthalRoom{
    return this.commit();
   }
   if(p.type==="gameSettings"){
-   if(!GAME_IDS.includes(p.gameId))return;
+   if(!ALL_GAME_IDS.includes(p.gameId))return;
    const x=p.config||{};
-   this.data.settings.games[p.gameId]={timer:clamp(x.timer,10,600,p.gameId==="draw"?90:40),mode:x.mode==="teams"?"teams":"individual",teams:this.cleanTeams(x.teams)};
+   this.data.settings.games[p.gameId]={timer:clamp(x.timer,5,600,DEFAULT_TIMERS[p.gameId]||40),mode:x.mode==="teams"?"teams":"individual",teams:this.cleanTeams(x.teams)};
    return this.commit();
   }
-  if(p.type==="resetScores"){for(const x of Object.values(this.data.players))x.score=0;return this.commit()}
+  if(p.type==="resetScores"){for(const x of Object.values(this.data.players)){x.score=0;x.credited=0}return this.commit()}
   if(p.type==="startGame"){
    if(!GAME_IDS.includes(p.gameId))return;
    if(g&&g.id!=="podium")return fail("Er loopt al een spel. Beëindig het eerst.");
    if(this.connectedIds().length<2)return fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");
+   this.freshStartIfNeeded();
    this.data.gameStarted=true;
    if(p.gameId==="higher")this.startHigher();
    else if(p.gameId==="geo")this.startGeo(0,shuffle(GEO_LOCATIONS.map((_,i)=>i)));
@@ -271,7 +285,7 @@ export class FeesthalRoom{
   if(p.type==="continue"){if(g?.id==="podium")this.data.game=null;return this.commit()}
   if(p.type==="nextQuestion"){
    if(g?.id!=="higher"||!g.revealed)return;
-   if(g.round+1>=g.deck.length)this.makePodium();else this.setHigherRound(g.round+1);
+   if(this.goalDone()||g.round+1>=g.deck.length)this.makePodium();else this.setHigherRound(g.round+1);
    return this.commit();
   }
   if(REVEAL.has(p.type)){
@@ -282,7 +296,7 @@ export class FeesthalRoom{
    const gid=NEXT.get(p.type);
    if(g?.id!==gid||!g.revealed)return;
    const n=g.round+1;
-   if(n>=ROUNDS[gid])this.makePodium();
+   if(this.goalDone()||n>=ROUNDS[gid])this.makePodium();
    else if(gid==="geo")this.startGeo(n,g.order);
    else if(gid==="estimate")this.startEstimate(n,g.order);
    else this.startDraw(n,g);
@@ -322,8 +336,15 @@ export class FeesthalRoom{
  async save(){await this.ctx.storage.put("data",this.data)}
  connectedIds(){return Object.values(this.data.players).filter(p=>p.connected).map(p=>p.id)}
  allConnectedReady(g){const live=this.connectedIds();return live.length>0&&live.every(x=>g.ready[x])}
- timer(id){return clamp(this.data.settings.games[id]?.timer,10,600,id==="draw"?90:40)}
+ timer(id){return clamp(this.data.settings.games[id]?.timer,5,600,DEFAULT_TIMERS[id]||40)}
  goalReached(){return Object.values(this.data.players).some(p=>(p.score||0)>=this.data.settings.global.goal)}
+ goalDone(){return this.data.settings.global.finishRule==="round"&&this.goalReached()}
+ // Nieuw spel vanaf het podium terwijl het doel al bereikt was: scores
+ // resetten, anders eindigt elk volgend spel na de eerste ronde opnieuw.
+ freshStartIfNeeded(){
+  if(this.data.game?.id!=="podium"||!this.goalReached())return;
+  for(const x of Object.values(this.data.players)){x.score=0;x.credited=0}
+ }
  addScore(pid,pts){const p=this.data.players[pid];if(p)p.score=(p.score||0)+pts}
  cleanTeams(t){const out={};for(const[k,v]of Object.entries(t||{}))if(this.data.players[k]&&(v==="A"||v==="B"))out[k]=v;return out}
  makePodium(){
@@ -458,11 +479,20 @@ export class FeesthalRoom{
   const startedAt=Date.now();
   this.strokes=[];
   this.data.game={id:"draw",phase:"playing",round,drawerId,guessers,secretWord:w.word,category:w.category,usedWords:[...used,w.word],
-   participants:ids,guesses:{},results:{},revealed:false,startedAt,endsAt:startedAt+this.timer("draw")*1000};
+   participants:ids,guesses:{},results:{},drawerBonus:0,scored:false,revealed:false,startedAt,endsAt:startedAt+this.timer("draw")*1000};
+ }
+
+ revealDraw(){
+  const g=this.data.game;
+  g.revealed=true;
+  if(g.scored)return;
+  g.scored=true;
+  for(const [pid,pts] of Object.entries(g.results||{}))this.addScore(pid,pts);
+  if(g.drawerBonus)this.addScore(g.drawerId,g.drawerBonus);
  }
 
  // ---------- Gedeeld ----------
- award(g,personal,cfg){
+ award(g,personal,cfg={}){
   if(cfg.mode==="teams"){
    const teams={};
    for(const pid of g.participants){(teams[cfg.teams?.[pid]||"A"]||=[]).push(pid)}
@@ -481,8 +511,9 @@ export class FeesthalRoom{
   let pool,done;
   if(g.id==="higher"){pool=g.participants;done=x=>x in g.answers}
   else if(g.id==="estimate"){pool=g.participants;done=x=>x in g.guesses}
-  else if(g.id==="geo"){pool=g.participants;done=x=>g.rawPoints[x]>0}
+  else if(g.id==="geo"){pool=g.participants;done=x=>g.rawPoints[x]>0||!!g.guesses[x]?.[2]}
   else if(g.id==="draw"){pool=g.guessers;done=x=>!!g.guesses[x]}
+  else if(g.id==="pano"||["rekenen","stroop","spreuk","quiz","reflex"].includes(g.id)){pool=g.participants;done=x=>!!g.guesses[x]}
   else return;
   const live=pool.filter(x=>this.data.players[x]?.connected);
   if(live.length&&live.every(done))await this.revealCurrent();
@@ -493,8 +524,12 @@ export class FeesthalRoom{
   if(g.id==="higher")this.revealHigher();
   else if(g.id==="estimate")this.revealEstimate();
   else if(g.id==="geo")this.revealGeo();
-  else if(g.id==="draw")g.revealed=true;
-  if(this.data.settings.global.finishRule==="round"&&this.goalReached())this.makePodium();
+  else if(g.id==="draw")this.revealDraw();
+  else if(g.id==="pano")this.revealPano();
+  else if(typeof this.extraReveal==="function")this.extraReveal();
+  // Doel bereikt? Dan volgt het podium pas als de host na de onthulling
+  // op "volgende" drukt (goalDone in de next-handlers), zodat spelers
+  // eerst de uitslag en alle bonuspunten zien.
  }
 }
 

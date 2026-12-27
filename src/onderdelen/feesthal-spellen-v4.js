@@ -87,6 +87,7 @@ Object.assign(FeesthalRoom.prototype,{
    if(!me.host)return false;
    if(g&&g.id!=="podium"){fail("Er loopt al een spel. Beëindig het eerst.");return true}
    if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
+   this.freshStartIfNeeded();
    this.data.gameStarted=true;
    this.extra={deck:shuffle(p.gameId==="spreuk"?SPREUK.map((_,i)=>i):p.gameId==="quiz"?QUIZ.map((_,i)=>i):[0]),answer:null,answers:{},times:{},clicks:{},early:{}};
    this.extraRound(p.gameId,0);
@@ -111,7 +112,7 @@ Object.assign(FeesthalRoom.prototype,{
   if(!me.host)return false;
   if(p.type==="xReveal"){if(live&&!g.revealed)await this.revealCurrent();return true}
   if(p.type==="xNext"){
-   if(live&&g.revealed){if(g.round+1>=EXTRA[g.id].rounds)this.makePodium();else this.extraRound(g.id,g.round+1)}
+   if(live&&g.revealed){if(this.goalDone()||g.round+1>=EXTRA[g.id].rounds)this.makePodium();else this.extraRound(g.id,g.round+1)}
    return true;
   }
   return false;
@@ -120,13 +121,14 @@ Object.assign(FeesthalRoom.prototype,{
   const cfg=EXTRA[id],r=xMake(id,n,this.extra.deck||[]);
   const startedAt=Date.now();
   this.extra={...this.extra,answer:r.answer,answers:{},times:{},clicks:{},early:{}};
-  const end=id==="reflex"?startedAt+2000+Math.random()*4000:startedAt+cfg.timer*1000;
+  const end=id==="reflex"?startedAt+2000+Math.random()*4000:startedAt+this.timer(id)*1000;
   this.data.game={id,phase:"playing",round:n,total:cfg.rounds,prompt:r.prompt,options:r.options||null,word:r.word||null,ink:r.ink||null,goAt:null,participants:this.connectedIds(),guesses:{},early:{},results:{},revealed:false,startedAt,endsAt:end};
  },
  extraReveal(){
   const g=this.data.game;
   // Reflex: eerst de wachttijd, daarna het groene signaal met een klikvenster.
-  if(g.id==="reflex"&&g.goAt==null){g.goAt=Date.now();g.endsAt=g.goAt+6000;return}
+  // Heeft iedereen al te vroeg geklikt, dan is er niets meer te wachten.
+  if(g.id==="reflex"&&g.goAt==null&&!g.participants.every(pid=>g.early[pid])){g.goAt=Date.now();g.endsAt=g.goAt+6000;return}
   g.revealed=true;
   const personal={};g.results={};
   if(g.id==="reflex"){
@@ -140,7 +142,8 @@ Object.assign(FeesthalRoom.prototype,{
    const ans=this.extra.answer;
    for(const pid of g.participants){
     const v=this.extra.answers[pid],ok=v!=null&&ans!=null&&norm(v)===norm(ans);
-    const pts=ok?Math.max(100,Math.round(1000*(1-(this.extra.times[pid]-g.startedAt)/(EXTRA[g.id].timer*1000)))):0;
+    const duur=Math.max(1,g.endsAt-g.startedAt);
+    const pts=ok?Math.max(100,Math.min(1000,Math.round(1000*(1-(this.extra.times[pid]-g.startedAt)/duur)))):0;
     personal[pid]=pts;
     g.results[pid]={value:v??null,correct:ok,points:pts};
    }
@@ -226,9 +229,9 @@ function extrasClient(){
   const I=info(g.id),host=!!me?.host,early=!!g.early?.[playerId],mine=X.pick;
   let body="";
   if(g.id==="reflex"){
-   if(!g.goAt)body='<div style="background:#6b1d26;padding:48px 16px;border-radius:20px;text-align:center"><h2>Wacht op groen…</h2><p class="hint">Niet klikken, dan ben je uit.</p></div>';
-   else if(g.revealed)body="";
+   if(g.revealed)body="";
    else if(early)body='<div class="game-stage"><h2>Te vroeg!</h2><p class="hint">Wacht op de volgende ronde.</p></div>';
+   else if(!g.goAt)body='<button id="xWait" style="width:100%;min-height:200px;background:linear-gradient(145deg,#8c2432,#6b1d26);color:#fff;border-radius:20px"><span style="font-size:26px;font-weight:900">Wacht op groen…</span><br><span class="hint">Niet klikken, dan ben je uit.</span></button>';
    else body=`<button id="xGo" ${mine?"disabled":""} style="width:100%;min-height:200px;font-size:30px;background:linear-gradient(145deg,#2fbf71,#17794a);color:#fff">${mine?"✓ Geklikt":"KLIK!"}</button>`;
   }else if(g.id==="rekenen"){
    body=`<h2 style="font-size:36px;margin:18px 0">${escapeHtml(g.prompt)}</h2>`
@@ -255,6 +258,7 @@ function extrasClient(){
   const f=$("xForm");
   if(f)f.onsubmit=e=>{e.preventDefault();const v=$("xInput").value.trim();if(!v)return;X.pick=v;send("xAnswer",{value:v})};
   $("xGo")?.addEventListener("click",()=>{X.pick="go";send("xClick",{})});
+  $("xWait")?.addEventListener("click",()=>{X.pick="early";send("xClick",{})});
   $("xReveal")?.addEventListener("click",()=>send("xReveal"));
   $("xNext")?.addEventListener("click",()=>send("xNext"));
   $("xEnd")?.addEventListener("click",()=>send("endGame"));

@@ -159,7 +159,9 @@ function feestClient(){
  function convert(){
   if(!state?.currency||state.currency==="punten")return;
   document.querySelectorAll(".score,.live-score strong,.podium-points").forEach(el=>{
-   const m=el.textContent.match(/^\s*(-?\d+)/);
+   // Alleen kale punten omzetten. Anders zet de volgende tick de eigen
+   // output ("10 bitterballen") opnieuw om en zakt alles naar 0.
+   const m=el.textContent.match(/^\s*(-?\d+)\s*(punten|munten|XP|sterren|tickets)?\s*$/);
    if(m)el.textContent=fmt(Number(m[1]));
   });
  }

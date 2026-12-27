@@ -48,6 +48,7 @@ Object.assign(FeesthalRoom.prototype,{
    if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
    const deck=await fetchPanoDeck(ROUNDS.pano);
    if(deck.length<ROUNDS.pano){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
+   this.freshStartIfNeeded();
    this.data.gameStarted=true;
    this.pano={deck,answer:null,guesses:{}};
    this.panoSetRound(0);
@@ -69,7 +70,7 @@ Object.assign(FeesthalRoom.prototype,{
   }
   if(p.type==="nextPano"){
    if(g?.id==="pano"&&g.revealed){
-    if(g.round+1>=ROUNDS.pano)this.makePodium();
+    if(this.goalDone()||g.round+1>=ROUNDS.pano)this.makePodium();
     else this.panoSetRound(g.round+1);
    }
    return true;
@@ -80,7 +81,7 @@ Object.assign(FeesthalRoom.prototype,{
   const item=this.pano.deck[n];
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
-  this.data.game={id:"pano",phase:"playing",round:n,current:{img:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
+  this.data.game={id:"pano",phase:"playing",round:n,total:ROUNDS.pano,current:{img:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
@@ -158,7 +159,7 @@ function panoClient(){
    panoStop();
    P={key,g,viewer:null,map:null,marker:null,pin:null,layers:[],clock:null,revealDrawn:false};
    $("gameContent").innerHTML=`
-    <div class="eyebrow">Waar ligt dit? · Ronde ${g.round+1} / ${ROUNDS.pano}</div>
+    <div class="eyebrow">Waar ligt dit? · Ronde ${g.round+1} / ${g.total||5}</div>
     <div class="live-score">Jouw score <strong>${me?.score||0}</strong> ${escapeHtml(pointUnit())}</div>
     <div id="panoView" style="width:100%;height:min(52vh,440px);border-radius:16px;overflow:hidden;background:#0c0e15"></div>
     <p class="hint" style="margin:10px 0 6px">Sleep om rond te kijken. Zet daarna je pin op de kaart.</p>
@@ -218,7 +219,7 @@ function panoClient(){
   if(g.revealed){
    st.textContent="";
    acts.innerHTML=me?.host
-    ?`<button id="panoNext">${g.round+1>=ROUNDS.pano?"Afronden":"Volgende locatie"}</button><button id="panoEnd" class="secondary">Spel beëindigen</button>`
+    ?`<button id="panoNext">${g.round+1>=(g.total||5)?"Afronden":"Volgende locatie"}</button><button id="panoEnd" class="secondary">Spel beëindigen</button>`
     :'<span class="hint">Wachten op de partyleader…</span>';
    if(P.map&&!P.revealDrawn)drawReveal(g);
    renderReveal(g);

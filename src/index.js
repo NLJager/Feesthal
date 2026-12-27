@@ -1,5 +1,6 @@
 import QBANK from "./vragen.json" with { type: "json" };
 
+
 const HTML = String.raw`<!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10121b"><title>Feesthal</title>
 <style>
@@ -196,7 +197,11 @@ const GEO_LOCATIONS=[
 // ============================================================
 
 const GAME_IDS=["higher","geo","draw","estimate"];
-const ROUNDS={geo:8,estimate:8,draw:5};
+// Alle tien spellen: instellingen (timer/modus/teams) bestaan voor elk spel,
+// ook voor pano en de extra-spellen die via panoMessage/extraMessage starten.
+const ALL_GAME_IDS=["higher","geo","draw","estimate","pano","rekenen","stroop","spreuk","quiz","reflex"];
+const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:40,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8};
+const ROUNDS={geo:8,estimate:8,draw:5,pano:5};
 const REVEAL=new Map([["reveal","higher"],["geoReveal","geo"],["estimateReveal","estimate"],["drawReveal","draw"]]);
 const NEXT=new Map([["nextGeo","geo"],["nextEstimate","estimate"],["nextDraw","draw"]]);
 const ROOM_CODE=/^[A-HJ-NP-Z]{4}$/;
@@ -277,13 +282,13 @@ const DRAW_WORDS=[
 
 function defaultSettings(){
  const games={};
- for(const id of GAME_IDS)games[id]={timer:id==="draw"?90:40,mode:"individual",teams:{}};
+ for(const id of ALL_GAME_IDS)games[id]={timer:DEFAULT_TIMERS[id],mode:"individual",teams:{}};
  return{global:{goal:1500,finishRule:"round",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games};
 }
 function mergeSettings(s){
  const d=defaultSettings(),o=s||{};
  d.global={...d.global,...(o.global||{})};
- for(const id of GAME_IDS)d.games[id]={...d.games[id],...(o.games?.[id]||{})};
+ for(const id of ALL_GAME_IDS)d.games[id]={...d.games[id],...(o.games?.[id]||{})};
  return d;
 }
 function shuffle(a){const o=a.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o}
@@ -324,6 +329,7 @@ export class FeesthalRoom{
    if(this.data)return json({error:"Kamer bestaat al"},409);
    const b=await req.json();
    this.data={code:b.code,hostId:String(b.hostId||""),createdAt:Date.now(),players:{},chat:[],settings:defaultSettings(),game:null,gameStarted:false};
+   this.strokes=[];this.extra=null;this.pano=null;this.meerStreak={};this.votes={};
    await this.save();
    return json({code:b.code},201);
   }
@@ -445,11 +451,19 @@ export class FeesthalRoom{
    if(word!==normalizeWord(g.secretWord)){send({type:"ack",action:"drawGuess",status:"rejected",message:"Nog niet goed. Probeer nog eens!"});return}
    const pts=Math.max(300,1000-Object.keys(g.guesses).length*200);
    g.guesses[id]=true;g.results[id]=pts;
-   this.addScore(id,pts);this.addScore(g.drawerId,200);
+   // Punten pas bij de onthulling bijschrijven (zoals alle andere spellen),
+   // anders missen dubbele punten/combo/badge deze ronde.
+   g.drawerBonus=(g.drawerBonus||0)+200;
    ack("drawGuess","Goed geraden! Je verdient "+pts+" punten.");
    await this.autoReveal();
    return this.commit();
   }
+
+  // Waar ligt dit? en de vijf extra-spellen leven in latere onderdelen.
+  // Zonder deze doorverwijzing werden hun berichten stil genegeerd en
+  // konden die zes spellen helemaal niet starten.
+  if(typeof this.panoMessage==="function"&&await this.panoMessage(p,id,me,fail))return this.commit();
+  if(typeof this.extraMessage==="function"&&await this.extraMessage(p,id,me,fail))return this.commit();
 
   if(!me.host)return;
 
@@ -459,16 +473,17 @@ export class FeesthalRoom{
    return this.commit();
   }
   if(p.type==="gameSettings"){
-   if(!GAME_IDS.includes(p.gameId))return;
+   if(!ALL_GAME_IDS.includes(p.gameId))return;
    const x=p.config||{};
-   this.data.settings.games[p.gameId]={timer:clamp(x.timer,10,600,p.gameId==="draw"?90:40),mode:x.mode==="teams"?"teams":"individual",teams:this.cleanTeams(x.teams)};
+   this.data.settings.games[p.gameId]={timer:clamp(x.timer,5,600,DEFAULT_TIMERS[p.gameId]||40),mode:x.mode==="teams"?"teams":"individual",teams:this.cleanTeams(x.teams)};
    return this.commit();
   }
-  if(p.type==="resetScores"){for(const x of Object.values(this.data.players))x.score=0;return this.commit()}
+  if(p.type==="resetScores"){for(const x of Object.values(this.data.players)){x.score=0;x.credited=0}return this.commit()}
   if(p.type==="startGame"){
    if(!GAME_IDS.includes(p.gameId))return;
    if(g&&g.id!=="podium")return fail("Er loopt al een spel. Beëindig het eerst.");
    if(this.connectedIds().length<2)return fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");
+   this.freshStartIfNeeded();
    this.data.gameStarted=true;
    if(p.gameId==="higher")this.startHigher();
    else if(p.gameId==="geo")this.startGeo(0,shuffle(GEO_LOCATIONS.map((_,i)=>i)));
@@ -480,7 +495,7 @@ export class FeesthalRoom{
   if(p.type==="continue"){if(g?.id==="podium")this.data.game=null;return this.commit()}
   if(p.type==="nextQuestion"){
    if(g?.id!=="higher"||!g.revealed)return;
-   if(g.round+1>=g.deck.length)this.makePodium();else this.setHigherRound(g.round+1);
+   if(this.goalDone()||g.round+1>=g.deck.length)this.makePodium();else this.setHigherRound(g.round+1);
    return this.commit();
   }
   if(REVEAL.has(p.type)){
@@ -491,7 +506,7 @@ export class FeesthalRoom{
    const gid=NEXT.get(p.type);
    if(g?.id!==gid||!g.revealed)return;
    const n=g.round+1;
-   if(n>=ROUNDS[gid])this.makePodium();
+   if(this.goalDone()||n>=ROUNDS[gid])this.makePodium();
    else if(gid==="geo")this.startGeo(n,g.order);
    else if(gid==="estimate")this.startEstimate(n,g.order);
    else this.startDraw(n,g);
@@ -531,8 +546,15 @@ export class FeesthalRoom{
  async save(){await this.ctx.storage.put("data",this.data)}
  connectedIds(){return Object.values(this.data.players).filter(p=>p.connected).map(p=>p.id)}
  allConnectedReady(g){const live=this.connectedIds();return live.length>0&&live.every(x=>g.ready[x])}
- timer(id){return clamp(this.data.settings.games[id]?.timer,10,600,id==="draw"?90:40)}
+ timer(id){return clamp(this.data.settings.games[id]?.timer,5,600,DEFAULT_TIMERS[id]||40)}
  goalReached(){return Object.values(this.data.players).some(p=>(p.score||0)>=this.data.settings.global.goal)}
+ goalDone(){return this.data.settings.global.finishRule==="round"&&this.goalReached()}
+ // Nieuw spel vanaf het podium terwijl het doel al bereikt was: scores
+ // resetten, anders eindigt elk volgend spel na de eerste ronde opnieuw.
+ freshStartIfNeeded(){
+  if(this.data.game?.id!=="podium"||!this.goalReached())return;
+  for(const x of Object.values(this.data.players)){x.score=0;x.credited=0}
+ }
  addScore(pid,pts){const p=this.data.players[pid];if(p)p.score=(p.score||0)+pts}
  cleanTeams(t){const out={};for(const[k,v]of Object.entries(t||{}))if(this.data.players[k]&&(v==="A"||v==="B"))out[k]=v;return out}
  makePodium(){
@@ -667,11 +689,20 @@ export class FeesthalRoom{
   const startedAt=Date.now();
   this.strokes=[];
   this.data.game={id:"draw",phase:"playing",round,drawerId,guessers,secretWord:w.word,category:w.category,usedWords:[...used,w.word],
-   participants:ids,guesses:{},results:{},revealed:false,startedAt,endsAt:startedAt+this.timer("draw")*1000};
+   participants:ids,guesses:{},results:{},drawerBonus:0,scored:false,revealed:false,startedAt,endsAt:startedAt+this.timer("draw")*1000};
+ }
+
+ revealDraw(){
+  const g=this.data.game;
+  g.revealed=true;
+  if(g.scored)return;
+  g.scored=true;
+  for(const [pid,pts] of Object.entries(g.results||{}))this.addScore(pid,pts);
+  if(g.drawerBonus)this.addScore(g.drawerId,g.drawerBonus);
  }
 
  // ---------- Gedeeld ----------
- award(g,personal,cfg){
+ award(g,personal,cfg={}){
   if(cfg.mode==="teams"){
    const teams={};
    for(const pid of g.participants){(teams[cfg.teams?.[pid]||"A"]||=[]).push(pid)}
@@ -690,8 +721,9 @@ export class FeesthalRoom{
   let pool,done;
   if(g.id==="higher"){pool=g.participants;done=x=>x in g.answers}
   else if(g.id==="estimate"){pool=g.participants;done=x=>x in g.guesses}
-  else if(g.id==="geo"){pool=g.participants;done=x=>g.rawPoints[x]>0}
+  else if(g.id==="geo"){pool=g.participants;done=x=>g.rawPoints[x]>0||!!g.guesses[x]?.[2]}
   else if(g.id==="draw"){pool=g.guessers;done=x=>!!g.guesses[x]}
+  else if(g.id==="pano"||["rekenen","stroop","spreuk","quiz","reflex"].includes(g.id)){pool=g.participants;done=x=>!!g.guesses[x]}
   else return;
   const live=pool.filter(x=>this.data.players[x]?.connected);
   if(live.length&&live.every(done))await this.revealCurrent();
@@ -702,8 +734,12 @@ export class FeesthalRoom{
   if(g.id==="higher")this.revealHigher();
   else if(g.id==="estimate")this.revealEstimate();
   else if(g.id==="geo")this.revealGeo();
-  else if(g.id==="draw")g.revealed=true;
-  if(this.data.settings.global.finishRule==="round"&&this.goalReached())this.makePodium();
+  else if(g.id==="draw")this.revealDraw();
+  else if(g.id==="pano")this.revealPano();
+  else if(typeof this.extraReveal==="function")this.extraReveal();
+  // Doel bereikt? Dan volgt het podium pas als de host na de onthulling
+  // op "volgende" drukt (goalDone in de next-handlers), zodat spelers
+  // eerst de uitslag en alle bonuspunten zien.
  }
 }
 // ============================================================
@@ -756,6 +792,7 @@ Object.assign(FeesthalRoom.prototype,{
    if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
    const deck=await fetchPanoDeck(ROUNDS.pano);
    if(deck.length<ROUNDS.pano){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
+   this.freshStartIfNeeded();
    this.data.gameStarted=true;
    this.pano={deck,answer:null,guesses:{}};
    this.panoSetRound(0);
@@ -777,7 +814,7 @@ Object.assign(FeesthalRoom.prototype,{
   }
   if(p.type==="nextPano"){
    if(g?.id==="pano"&&g.revealed){
-    if(g.round+1>=ROUNDS.pano)this.makePodium();
+    if(this.goalDone()||g.round+1>=ROUNDS.pano)this.makePodium();
     else this.panoSetRound(g.round+1);
    }
    return true;
@@ -788,7 +825,7 @@ Object.assign(FeesthalRoom.prototype,{
   const item=this.pano.deck[n];
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
-  this.data.game={id:"pano",phase:"playing",round:n,current:{img:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
+  this.data.game={id:"pano",phase:"playing",round:n,total:ROUNDS.pano,current:{img:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
@@ -866,7 +903,7 @@ function panoClient(){
    panoStop();
    P={key,g,viewer:null,map:null,marker:null,pin:null,layers:[],clock:null,revealDrawn:false};
    $("gameContent").innerHTML=`
-    <div class="eyebrow">Waar ligt dit? · Ronde ${g.round+1} / ${ROUNDS.pano}</div>
+    <div class="eyebrow">Waar ligt dit? · Ronde ${g.round+1} / ${g.total||5}</div>
     <div class="live-score">Jouw score <strong>${me?.score||0}</strong> ${escapeHtml(pointUnit())}</div>
     <div id="panoView" style="width:100%;height:min(52vh,440px);border-radius:16px;overflow:hidden;background:#0c0e15"></div>
     <p class="hint" style="margin:10px 0 6px">Sleep om rond te kijken. Zet daarna je pin op de kaart.</p>
@@ -926,7 +963,7 @@ function panoClient(){
   if(g.revealed){
    st.textContent="";
    acts.innerHTML=me?.host
-    ?`<button id="panoNext">${g.round+1>=ROUNDS.pano?"Afronden":"Volgende locatie"}</button><button id="panoEnd" class="secondary">Spel beëindigen</button>`
+    ?`<button id="panoNext">${g.round+1>=(g.total||5)?"Afronden":"Volgende locatie"}</button><button id="panoEnd" class="secondary">Spel beëindigen</button>`
     :'<span class="hint">Wachten op de partyleader…</span>';
    if(P.map&&!P.revealDrawn)drawReveal(g);
    renderReveal(g);
@@ -1043,6 +1080,7 @@ Object.assign(FeesthalRoom.prototype,{
    if(!me.host)return false;
    if(g&&g.id!=="podium"){fail("Er loopt al een spel. Beëindig het eerst.");return true}
    if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
+   this.freshStartIfNeeded();
    this.data.gameStarted=true;
    this.extra={deck:shuffle(p.gameId==="spreuk"?SPREUK.map((_,i)=>i):p.gameId==="quiz"?QUIZ.map((_,i)=>i):[0]),answer:null,answers:{},times:{},clicks:{},early:{}};
    this.extraRound(p.gameId,0);
@@ -1067,7 +1105,7 @@ Object.assign(FeesthalRoom.prototype,{
   if(!me.host)return false;
   if(p.type==="xReveal"){if(live&&!g.revealed)await this.revealCurrent();return true}
   if(p.type==="xNext"){
-   if(live&&g.revealed){if(g.round+1>=EXTRA[g.id].rounds)this.makePodium();else this.extraRound(g.id,g.round+1)}
+   if(live&&g.revealed){if(this.goalDone()||g.round+1>=EXTRA[g.id].rounds)this.makePodium();else this.extraRound(g.id,g.round+1)}
    return true;
   }
   return false;
@@ -1076,13 +1114,14 @@ Object.assign(FeesthalRoom.prototype,{
   const cfg=EXTRA[id],r=xMake(id,n,this.extra.deck||[]);
   const startedAt=Date.now();
   this.extra={...this.extra,answer:r.answer,answers:{},times:{},clicks:{},early:{}};
-  const end=id==="reflex"?startedAt+2000+Math.random()*4000:startedAt+cfg.timer*1000;
+  const end=id==="reflex"?startedAt+2000+Math.random()*4000:startedAt+this.timer(id)*1000;
   this.data.game={id,phase:"playing",round:n,total:cfg.rounds,prompt:r.prompt,options:r.options||null,word:r.word||null,ink:r.ink||null,goAt:null,participants:this.connectedIds(),guesses:{},early:{},results:{},revealed:false,startedAt,endsAt:end};
  },
  extraReveal(){
   const g=this.data.game;
   // Reflex: eerst de wachttijd, daarna het groene signaal met een klikvenster.
-  if(g.id==="reflex"&&g.goAt==null){g.goAt=Date.now();g.endsAt=g.goAt+6000;return}
+  // Heeft iedereen al te vroeg geklikt, dan is er niets meer te wachten.
+  if(g.id==="reflex"&&g.goAt==null&&!g.participants.every(pid=>g.early[pid])){g.goAt=Date.now();g.endsAt=g.goAt+6000;return}
   g.revealed=true;
   const personal={};g.results={};
   if(g.id==="reflex"){
@@ -1096,7 +1135,8 @@ Object.assign(FeesthalRoom.prototype,{
    const ans=this.extra.answer;
    for(const pid of g.participants){
     const v=this.extra.answers[pid],ok=v!=null&&ans!=null&&norm(v)===norm(ans);
-    const pts=ok?Math.max(100,Math.round(1000*(1-(this.extra.times[pid]-g.startedAt)/(EXTRA[g.id].timer*1000)))):0;
+    const duur=Math.max(1,g.endsAt-g.startedAt);
+    const pts=ok?Math.max(100,Math.min(1000,Math.round(1000*(1-(this.extra.times[pid]-g.startedAt)/duur)))):0;
     personal[pid]=pts;
     g.results[pid]={value:v??null,correct:ok,points:pts};
    }
@@ -1182,9 +1222,9 @@ function extrasClient(){
   const I=info(g.id),host=!!me?.host,early=!!g.early?.[playerId],mine=X.pick;
   let body="";
   if(g.id==="reflex"){
-   if(!g.goAt)body='<div style="background:#6b1d26;padding:48px 16px;border-radius:20px;text-align:center"><h2>Wacht op groen…</h2><p class="hint">Niet klikken, dan ben je uit.</p></div>';
-   else if(g.revealed)body="";
+   if(g.revealed)body="";
    else if(early)body='<div class="game-stage"><h2>Te vroeg!</h2><p class="hint">Wacht op de volgende ronde.</p></div>';
+   else if(!g.goAt)body='<button id="xWait" style="width:100%;min-height:200px;background:linear-gradient(145deg,#8c2432,#6b1d26);color:#fff;border-radius:20px"><span style="font-size:26px;font-weight:900">Wacht op groen…</span><br><span class="hint">Niet klikken, dan ben je uit.</span></button>';
    else body=`<button id="xGo" ${mine?"disabled":""} style="width:100%;min-height:200px;font-size:30px;background:linear-gradient(145deg,#2fbf71,#17794a);color:#fff">${mine?"✓ Geklikt":"KLIK!"}</button>`;
   }else if(g.id==="rekenen"){
    body=`<h2 style="font-size:36px;margin:18px 0">${escapeHtml(g.prompt)}</h2>`
@@ -1211,6 +1251,7 @@ function extrasClient(){
   const f=$("xForm");
   if(f)f.onsubmit=e=>{e.preventDefault();const v=$("xInput").value.trim();if(!v)return;X.pick=v;send("xAnswer",{value:v})};
   $("xGo")?.addEventListener("click",()=>{X.pick="go";send("xClick",{})});
+  $("xWait")?.addEventListener("click",()=>{X.pick="early";send("xClick",{})});
   $("xReveal")?.addEventListener("click",()=>send("xReveal"));
   $("xNext")?.addEventListener("click",()=>send("xNext"));
   $("xEnd")?.addEventListener("click",()=>send("endGame"));
@@ -1331,6 +1372,14 @@ function telefoonClient(){
   const top=$("cbTop");
   if(top.textContent!==txt)top.textContent=txt;
  }
+ // "← Spelhal" was alleen lokaal: de volgende statusupdate zette je zo
+ // weer in het spel. De host beëindigt er nu echt het spel mee (naar de
+ // lobby, of naar het podium als het doel bereikt is).
+ $("backLobby").onclick=()=>{
+  const me=(state?.players||[]).find(p=>p.id===playerId);
+  if(state?.game&&me?.host)send("endGame");
+  else restoreLobby();
+ };
  setInterval(sync,400);
  sync();
 }
@@ -1385,11 +1434,12 @@ FeesthalRoom.prototype.revealCurrent=async function(){
  if(!g.revealed)return;
  const msgs=[];
  if(g.round+1>=meerTotal(g)){
+  let any=false;
   for(const pid of Object.keys(this.data.players)){
    const gained=(this.data.players[pid].score||0)-before[pid];
-   if(gained>0)this.addScore(pid,gained);
+   if(gained>0){this.addScore(pid,gained);any=true}
   }
-  msgs.push("⭐ Dubbele punten in de laatste ronde!");
+  if(any)msgs.push("⭐ Dubbele punten in de laatste ronde!");
  }
  const sc=meerSuccess(g);
  if(sc){
@@ -1434,6 +1484,9 @@ FeesthalRoom.prototype.meerStart=async function(){
  const pick=top[Math.floor(Math.random()*top.length)];
  const host=Object.values(this.data.players).find(p=>p.host)||Object.values(this.data.players)[0];
  const fail=m=>this.meerSay(m);
+ // Pano/extra doen freshStartIfNeeded zelf (na geslaagde start);
+ // de vier directe spellen hebben het hier nodig.
+ if(["higher","geo","draw","estimate"].includes(pick))this.freshStartIfNeeded();
  this.data.gameStarted=true;
  if(pick==="higher")this.startHigher();
  else if(pick==="geo")this.startGeo(0,shuffle(GEO_LOCATIONS.map((_,i)=>i)));
@@ -1605,8 +1658,9 @@ FeesthalRoom.prototype.extraRound=function(id,n){
  const g=this.data.game;
  if(!g||g.id!==id)return;
  if(id==="rekenen"){const r=meerRekenen(n,MEER_DIFF);this.extra.answer=r.answer;g.prompt=r.prompt}
- const f=this.meerFactor();
- if(f!==1)g.endsAt=g.startedAt+(g.endsAt-g.startedAt)*f;
+ // Geen extra tijdscaling hier: extraRound gebruikt this.timer(id) en die
+ // wrapper past de moeilijkheidsfactor al toe. Dubbel schalen maakte
+ // makkelijk 1,96x en moeilijk 0,49x zo lang.
 };
 
 // Moeilijkheid meesturen in de status, zodat de admin-keuze klopt
@@ -1685,7 +1739,7 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  try{p=JSON.parse(raw)}catch{}
  if(p&&p.type==="difficulty"){
   await this.ready;
-  const id=ws.deserializeAttachment()?.id,me=this.data.players[id];
+  const id=ws.deserializeAttachment()?.id,me=this.data?.players?.[id];
   if(me?.host&&["makkelijk","normaal","moeilijk"].includes(p.value)){
    this.data.difficulty=p.value;
    await this.save();
@@ -1933,7 +1987,6 @@ FeesthalRoom.prototype.extraReveal=function(){
 //    if(u.pathname==="/feest.js")return new Response(FEEST_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
 // ============================================================
 
-// (import QBANK staat al bovenaan het bestand; dubbele import verwijderd bij assemblage)
 
 const CUR_KEYS=["punten","EUR","USD","GBP","JPY","bitter","stroop","pinda"];
 const FEEST={quiz:QBANK.quiz||[],estimate:QBANK.estimate||[],higher:QBANK.higher||[]};
@@ -2083,7 +2136,9 @@ function feestClient(){
  function convert(){
   if(!state?.currency||state.currency==="punten")return;
   document.querySelectorAll(".score,.live-score strong,.podium-points").forEach(el=>{
-   const m=el.textContent.match(/^\s*(-?\d+)/);
+   // Alleen kale punten omzetten. Anders zet de volgende tick de eigen
+   // output ("10 bitterballen") opnieuw om en zakt alles naar 0.
+   const m=el.textContent.match(/^\s*(-?\d+)\s*(punten|munten|XP|sterren|tickets)?\s*$/);
    if(m)el.textContent=fmt(Number(m[1]));
   });
  }
@@ -2178,7 +2233,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261227d"></script><script src="/extras.js?v=20261227d"></script><script src="/telefoon.js?v=20261227d"></script><script src="/meer.js?v=20261227d"></script><script src="/alles.js?v=20261227d"></script><script src="/feest.js?v=20261227d"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261227e"></script><script src="/extras.js?v=20261227e"></script><script src="/telefoon.js?v=20261227e"></script><script src="/meer.js?v=20261227e"></script><script src="/alles.js?v=20261227e"></script><script src="/feest.js?v=20261227e"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);

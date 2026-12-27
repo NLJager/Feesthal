@@ -112,6 +112,14 @@ function telefoonClient(){
   const top=$("cbTop");
   if(top.textContent!==txt)top.textContent=txt;
  }
+ // "← Spelhal" was alleen lokaal: de volgende statusupdate zette je zo
+ // weer in het spel. De host beëindigt er nu echt het spel mee (naar de
+ // lobby, of naar het podium als het doel bereikt is).
+ $("backLobby").onclick=()=>{
+  const me=(state?.players||[]).find(p=>p.id===playerId);
+  if(state?.game&&me?.host)send("endGame");
+  else restoreLobby();
+ };
  setInterval(sync,400);
  sync();
 }

@@ -48,11 +48,12 @@ FeesthalRoom.prototype.revealCurrent=async function(){
  if(!g.revealed)return;
  const msgs=[];
  if(g.round+1>=meerTotal(g)){
+  let any=false;
   for(const pid of Object.keys(this.data.players)){
    const gained=(this.data.players[pid].score||0)-before[pid];
-   if(gained>0)this.addScore(pid,gained);
+   if(gained>0){this.addScore(pid,gained);any=true}
   }
-  msgs.push("⭐ Dubbele punten in de laatste ronde!");
+  if(any)msgs.push("⭐ Dubbele punten in de laatste ronde!");
  }
  const sc=meerSuccess(g);
  if(sc){
@@ -97,6 +98,9 @@ FeesthalRoom.prototype.meerStart=async function(){
  const pick=top[Math.floor(Math.random()*top.length)];
  const host=Object.values(this.data.players).find(p=>p.host)||Object.values(this.data.players)[0];
  const fail=m=>this.meerSay(m);
+ // Pano/extra doen freshStartIfNeeded zelf (na geslaagde start);
+ // de vier directe spellen hebben het hier nodig.
+ if(["higher","geo","draw","estimate"].includes(pick))this.freshStartIfNeeded();
  this.data.gameStarted=true;
  if(pick==="higher")this.startHigher();
  else if(pick==="geo")this.startGeo(0,shuffle(GEO_LOCATIONS.map((_,i)=>i)));
