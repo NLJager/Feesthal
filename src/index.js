@@ -2161,14 +2161,19 @@ const FEEST_JS="("+feestClient.toString()+")();";
 // Geen andere `export default` in het bestand.
 // ============================================================
 
-function jsResponse(src){return new Response(src,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}})}
+// Cloudflare/esbuild (keepNames) zet __name(...)-aanroepen in de client-functies,
+// maar de helper zelf staat alleen in de worker-bundle. Zonder deze regel crasht
+// elk client-script direct met "ReferenceError: __name is not defined" en ziet de
+// speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
+const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
+function jsResponse(src){return new Response(CLIENT_HELPER+src,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}})}
 
 export default{
  async fetch(request,env){
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261227b"></script><script src="/extras.js?v=20261227b"></script><script src="/telefoon.js?v=20261227b"></script><script src="/meer.js?v=20261227b"></script><script src="/alles.js?v=20261227b"></script><script src="/feest.js?v=20261227b"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261227c"></script><script src="/extras.js?v=20261227c"></script><script src="/telefoon.js?v=20261227c"></script><script src="/meer.js?v=20261227c"></script><script src="/alles.js?v=20261227c"></script><script src="/feest.js?v=20261227c"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
