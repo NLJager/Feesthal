@@ -230,8 +230,8 @@ async function startEstimateFixture({ mode = "individual", teams = { p1: "A", p2
   await fixtureData.room.handleMessage(fixtureData.sockets[0], JSON.stringify({ type: "startGame", gameId: "estimate" }));
   return fixtureData;
 }
-async function startDrawFixture({ mode = "individual", teams = { p1: "A", p2: "B" } } = {}) {
-  const fixtureData = await fixture({ participants: ["p1", "p2"] });
+async function startDrawFixture({ mode = "individual", teams = { p1: "A", p2: "B" }, participants = ["p1", "p2"] } = {}) {
+  const fixtureData = await fixture({ participants });
   fixtureData.room.data.settings.games.draw = { timer: 90, mode, teams };
   await fixtureData.room.handleMessage(fixtureData.sockets[0], JSON.stringify({ type: "startGame", gameId: "draw" }));
   return fixtureData;
@@ -448,4 +448,15 @@ test("Teken & Raad heeft een grote woordenbank en herhaalt geen woord binnen een
     used.push(room.data.game.secretWord);
   }
   assert.equal(new Set(used).size, 5, "geen herhaling binnen vijf rondes");
+});
+
+
+test("Teken & Raad geeft de tekenbonus in teammodus aan alle tekenende teamleden persoonlijk", async () => {
+  const { room, sockets } = await startDrawFixture({ mode: "teams", participants: ["p1", "p2", "p3"], teams: { p1: "A", p2: "A", p3: "B" } });
+  const g = room.data.game;
+  assert.equal(g.drawerId, "p1");
+  await room.handleMessage(sockets[2], JSON.stringify({ type: "drawGuess", word: g.secretWord }));
+  assert.equal(room.data.players.p3.score, 1000);
+  assert.equal(room.data.players.p1.score, 500);
+  assert.equal(room.data.players.p2.score, 500);
 });
