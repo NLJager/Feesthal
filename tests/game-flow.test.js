@@ -187,8 +187,9 @@ test("alleen de partyleader kan Geo-raadsel voortijdig beëindigen of de volgend
 });
 
 
-async function startDrawFixture() {
+async function startDrawFixture({ mode = "individual", teams = { p1: "A", p2: "B" } } = {}) {
   const fixtureData = await fixture({ participants: ["p1", "p2"] });
+  fixtureData.room.data.settings.games.draw = { timer: 90, mode, teams };
   await fixtureData.room.handleMessage(fixtureData.sockets[0], JSON.stringify({ type: "startGame", gameId: "draw" }));
   return fixtureData;
 }
@@ -271,4 +272,30 @@ test("alleen de partyleader kan Teken & Raad onthullen en doorgaan", async () =>
   assert.equal(room.data.game.round, round);
   await room.handleMessage(sockets[0], JSON.stringify({ type: "nextDraw" }));
   assert.equal(room.data.game.round, round + 1);
+});
+
+
+test("Geo-raadsel teammodus verdeelt het teamgemiddelde als individuele spelerspunten", async () => {
+  const { room, sockets } = await startGeoFixture();
+  room.data.settings.games.geo = { timer: 40, mode: "teams", teams: { p1: "A", p2: "A" } };
+  const target = room.data.game.location;
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoGuess", lat: target.lat, lon: target.lon }));
+  await room.handleMessage(sockets[1], JSON.stringify({ type: "geoGuess", lat: target.lat + 1, lon: target.lon }));
+  assert.equal(room.data.game.revealed, true);
+  assert.equal(room.data.players.p1.score, room.data.players.p2.score);
+  assert.equal(room.data.game.results.p1.points, room.data.game.results.p2.points);
+  assert.equal(room.data.game.results.p1.teamAverage, true);
+});
+
+test("Teken & Raad teammodus laat teams om beurten tekenen en kent punten individueel toe", async () => {
+  const { room, sockets } = await startDrawFixture({ mode: "teams" });
+  assert.equal(room.data.game.drawerId, "p1");
+  assert.deepEqual(room.data.game.guessers, ["p2"]);
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "drawReveal" }));
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "nextDraw" }));
+  assert.equal(room.data.game.drawerId, "p2");
+  assert.deepEqual(room.data.game.guessers, ["p1"]);
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "drawReveal" }));
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "nextDraw" }));
+  assert.equal(room.data.game.drawerId, "p1");
 });
