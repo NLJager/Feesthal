@@ -315,6 +315,8 @@ test("de volledige browsercode in de HTML-template is syntactisch geldig", async
 
 test("een spel kan niet starten met slechts één verbonden speler", async () => {
   const { room, sockets } = await fixture({ participants: ["p1"] });
+  room.data.game = null;
+  room.data.gameStarted = false;
   await room.handleMessage(sockets[0], JSON.stringify({ type: "startGame", gameId: "geo" }));
   assert.equal(room.data.game, null);
   assert.equal(room.data.gameStarted, false);
