@@ -224,6 +224,12 @@ test("alleen de partyleader kan Wereldraadsel voortijdig beëindigen of de volge
 });
 
 
+async function startEstimateFixture({ mode = "individual", teams = { p1: "A", p2: "B" } } = {}) {
+  const fixtureData = await fixture({ participants: ["p1", "p2"] });
+  fixtureData.room.data.settings.games.estimate = { timer: 40, mode, teams };
+  await fixtureData.room.handleMessage(fixtureData.sockets[0], JSON.stringify({ type: "startGame", gameId: "estimate" }));
+  return fixtureData;
+}
 async function startDrawFixture({ mode = "individual", teams = { p1: "A", p2: "B" } } = {}) {
   const fixtureData = await fixture({ participants: ["p1", "p2"] });
   fixtureData.room.data.settings.games.draw = { timer: 90, mode, teams };
@@ -344,4 +350,65 @@ test("een spel kan niet starten met slechts één verbonden speler", async () =>
   assert.equal(room.data.game, null);
   assert.equal(room.data.gameStarted, false);
   assert.equal(sockets[0].sent.at(-1).type, "error");
+});
+
+
+test("Schat het! verbergt het juiste antwoord en de schattingen van andere spelers", async () => {
+  const { room } = await startEstimateFixture();
+  const g = room.data.game;
+  assert.equal(g.id, "estimate");
+  assert.ok(g.question.prompt);
+  assert.ok(g.question.unit);
+  assert.equal(room.stateMessage("p1").game.answer, undefined);
+  assert.equal(room.stateMessage("p1").game.explanation, undefined);
+  assert.deepEqual(room.stateMessage("p2").game.guesses, {});
+  assert.ok(g.answer > 0);
+});
+
+test("Schat het! kent punten toe op basis van de afwijking", async () => {
+  const { room, sockets, storage } = await startEstimateFixture();
+  const answer = room.data.game.answer;
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "estimateAnswer", value: answer }));
+  assert.equal(room.data.game.revealed, false);
+  assert.equal(room.stateMessage("p2").game.guesses.p1, undefined);
+  await room.handleMessage(sockets[1], JSON.stringify({ type: "estimateAnswer", value: answer / 2 }));
+  assert.equal(room.data.game.revealed, true);
+  assert.equal(room.data.game.results.p1.points, 1000);
+  assert.equal(room.data.game.results.p2.points, 500);
+  assert.equal(room.data.players.p1.score, 1000);
+  assert.equal(room.data.players.p2.score, 500);
+  assert.equal(storage.alarm, null);
+  assert.equal(room.stateMessage("p1").game.answer, answer);
+});
+
+test("Schat het! weigert ongeldige en dubbele schattingen", async () => {
+  const { room, sockets } = await startEstimateFixture();
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "estimateAnswer", value: -1 }));
+  assert.equal(room.data.game.guesses.p1, undefined);
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "estimateAnswer", value: 12 }));
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "estimateAnswer", value: 999 }));
+  assert.equal(room.data.game.guesses.p1, 12);
+  assert.equal(room.data.game.revealed, false);
+});
+
+test("Schat het! verdeelt in teammodus het gemiddelde als persoonlijke punten", async () => {
+  const { room, sockets } = await startEstimateFixture({ mode: "teams", teams: { p1: "A", p2: "A" } });
+  const answer = room.data.game.answer;
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "estimateAnswer", value: answer }));
+  await room.handleMessage(sockets[1], JSON.stringify({ type: "estimateAnswer", value: answer / 2 }));
+  assert.equal(room.data.players.p1.score, 750);
+  assert.equal(room.data.players.p2.score, 750);
+  assert.equal(room.data.game.results.p1.teamAverage, true);
+});
+
+test("Schat het! timer onthult het antwoord als iemand niet instuurt", async () => {
+  const { room, sockets, storage } = await startEstimateFixture();
+  const answer = room.data.game.answer;
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "estimateAnswer", value: answer }));
+  room.data.game.endsAt = Date.now() - 1;
+  await room.alarm();
+  assert.equal(room.data.game.revealed, true);
+  assert.equal(room.data.game.results.p1.points, 1000);
+  assert.equal(room.data.game.results.p2.points, 0);
+  assert.equal(storage.alarm, null);
 });
