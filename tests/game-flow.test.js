@@ -412,3 +412,22 @@ test("Schat het! timer onthult het antwoord als iemand niet instuurt", async () 
   assert.equal(room.data.game.results.p2.points, 0);
   assert.equal(storage.alarm, null);
 });
+
+
+test("Wereldraadsel heeft een grote locatiebank zonder dubbele namen", async () => {
+  const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  const block = source.match(/const GEO_LOCATIONS=\\[([\\s\\S]*?)\\n\\];/);
+  assert.ok(block, "locatiebank gevonden");
+  const names = [...block[1].matchAll(/\\{name:"([^"]+)"/g)].map(x => x[1]);
+  assert.ok(names.length >= 50, "minimaal vijftig locaties");
+  assert.equal(new Set(names).size, names.length, "alle locatienamen zijn uniek");
+});
+
+test("Schat het! heeft een gevarieerde, gecontroleerde vragenbank", async () => {
+  const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  const block = source.match(/const ESTIMATE_QUESTIONS=\\[([\\s\\S]*?)\\n\\];/);
+  assert.ok(block, "schattingsvragen gevonden");
+  const prompts = [...block[1].matchAll(/prompt:"([^"]+)"/g)].map(x => x[1]);
+  assert.ok(prompts.length >= 30, "minimaal dertig schattingsvragen");
+  assert.equal(new Set(prompts).size, prompts.length, "geen dubbele vragen");
+});
