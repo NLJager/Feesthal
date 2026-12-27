@@ -116,65 +116,103 @@ test("partyleader kan sfeer- en puntinstellingen voor de hele kamer opslaan", as
 });
 
 
-async function startGeoFixture() {
+async function startGeoFixture({ mode = "individual", teams = { p1: "A", p2: "B" } } = {}) {
   const fixtureData = await fixture({ participants: ["p1", "p2"] });
+  fixtureData.room.data.settings.games.geo = { timer: 60, mode, teams };
   await fixtureData.room.handleMessage(fixtureData.sockets[0], JSON.stringify({ type: "startGame", gameId: "geo" }));
   return fixtureData;
 }
 
-test("Geo-raadsel start met dezelfde verborgen locatiehint en een serveralarm", async () => {
+test("Wereldraadsel start met vier opties, drie verborgen hints en een serveralarm", async () => {
   const { room, storage } = await startGeoFixture();
-  assert.equal(room.data.game.id, "geo");
-  assert.equal(room.data.game.phase, "playing");
-  assert.equal(room.data.game.participants.length, 2);
+  const g = room.data.game;
+  assert.equal(g.id, "geo");
+  assert.equal(g.phase, "playing");
+  assert.equal(g.participants.length, 2);
+  assert.equal(g.question.options.length, 4);
+  assert.ok(g.question.options.includes(g.location.name));
+  assert.equal(new Set(g.question.options).size, 4);
   assert.ok(storage.alarm > Date.now());
-  const publicGame = room.stateMessage().game;
-  assert.ok(publicGame.question.clue);
+  const publicGame = room.stateMessage("p1").game;
+  assert.equal(publicGame.question.clues.length, 1);
   assert.equal(publicGame.location, undefined);
   assert.equal(publicGame.locationIndex, undefined);
+  assert.equal(publicGame.rawPoints, undefined);
+  assert.equal(room.stateMessage("p2").game.guesses.p1, undefined);
 });
 
-test("Geo-raadsel onthult pas na alle gokken en kent afstandspunten individueel toe", async () => {
+test("Wereldraadsel geeft meer punten voor een vroeg goed antwoord en onthult na alle juiste antwoorden", async () => {
   const { room, sockets, storage } = await startGeoFixture();
-  const target = room.data.game.location;
-  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoGuess", lat: target.lat, lon: target.lon }));
+  const target = room.data.game.location.name;
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoAnswer", answer: target }));
   assert.equal(room.data.game.revealed, false);
   assert.equal(room.data.players.p1.score, 0);
-  assert.deepEqual(room.stateMessage().game.guesses, {});
-  assert.deepEqual(room.stateMessage("p1").game.guesses.p1, { lat: target.lat, lon: target.lon });
-  assert.equal(room.stateMessage("p2").game.guesses.p1, undefined);
-  await room.handleMessage(sockets[1], JSON.stringify({ type: "geoGuess", lat: target.lat + 1, lon: target.lon }));
+  assert.equal(room.data.game.rawPoints.p1, 1000);
+  await room.handleMessage(sockets[1], JSON.stringify({ type: "geoAnswer", answer: target }));
   assert.equal(room.data.game.revealed, true);
-  assert.equal(room.data.players.p1.score, 5000);
-  assert.ok(room.data.players.p2.score > 0 && room.data.players.p2.score < 5000);
-  assert.equal(room.data.game.results.p1.distanceKm, 0);
-  assert.equal(room.data.game.results.p1.points, 5000);
+  assert.equal(room.data.players.p1.score, 1000);
+  assert.equal(room.data.players.p2.score, 1000);
+  assert.equal(room.data.game.results.p1.stage, 1);
+  assert.equal(room.data.game.results.p1.points, 1000);
   assert.equal(storage.alarm, null);
-  assert.equal(room.stateMessage().game.location.name, target.name);
+  assert.equal(room.stateMessage().game.location.name, target);
 });
 
-test("Geo-raadsel weigert ongeldige en dubbele locatiegokken", async () => {
+test("Wereldraadsel laat na een fout antwoord pas bij de volgende hint opnieuw proberen", async () => {
   const { room, sockets } = await startGeoFixture();
-  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoGuess", lat: 100, lon: 0 }));
-  assert.equal(room.data.game.guesses.p1, undefined);
-  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoGuess", lat: 0, lon: 0 }));
-  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoGuess", lat: 1, lon: 1 }));
-  assert.deepEqual(room.data.game.guesses.p1, { lat: 0, lon: 0 });
-  assert.equal(room.data.game.revealed, false);
+  const g = room.data.game, target = g.location.name;
+  const wrong = g.question.options.find(x => x !== target);
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoAnswer", answer: wrong }));
+  assert.equal(g.guesses.p1[0].correct, false);
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoAnswer", answer: target }));
+  assert.equal(g.guesses.p1[0].answer, wrong);
+  assert.equal(g.rawPoints.p1, undefined);
+  g.startedAt = Date.now() - Math.ceil((g.endsAt - g.startedAt) / 3) - 5;
+  await room.alarm();
+  assert.equal(room.stateMessage("p1").game.question.clues.length, 2);
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoAnswer", answer: target }));
+  assert.equal(g.rawPoints.p1, 700);
+  assert.equal(g.guesses.p1[1].correct, true);
 });
 
-test("Geo-raadsel timer onthult de locatie als niet iedereen gokt", async () => {
-  const { room, sockets, storage } = await startGeoFixture();
-  const target = room.data.game.location;
-  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoGuess", lat: target.lat, lon: target.lon }));
+test("Wereldraadsel geeft op latere aanwijzingen minder punten", async () => {
+  const { room, sockets } = await startGeoFixture();
+  const g = room.data.game, target = g.location.name;
+  g.startedAt = Date.now() - Math.ceil((g.endsAt - g.startedAt) / 3) - 5;
   await room.alarm();
-  assert.equal(room.data.game.revealed, true);
-  assert.equal(room.data.players.p1.score, 5000);
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoAnswer", answer: target }));
+  assert.equal(g.rawPoints.p1, 700);
+  g.startedAt = Date.now() - Math.ceil((g.endsAt - g.startedAt) * 2 / 3) - 5;
+  await room.alarm();
+  assert.equal(room.stateMessage("p1").game.question.clues.length, 3);
+  await room.handleMessage(sockets[1], JSON.stringify({ type: "geoAnswer", answer: target }));
+  assert.equal(g.rawPoints.p2, 400);
+});
+
+test("Wereldraadsel timer onthult de locatie en geeft geen punten aan spelers zonder goed antwoord", async () => {
+  const { room, storage } = await startGeoFixture();
+  const g = room.data.game;
+  g.startedAt = Date.now() - (g.endsAt - g.startedAt) - 1000;
+  await room.alarm();
+  assert.equal(g.revealed, true);
+  assert.equal(room.data.players.p1.score, 0);
   assert.equal(room.data.players.p2.score, 0);
+  assert.equal(g.results.p1.correct, false);
   assert.equal(storage.alarm, null);
 });
 
-test("alleen de partyleader kan Geo-raadsel voortijdig beëindigen of de volgende ronde starten", async () => {
+test("Wereldraadsel teammodus verdeelt de gemiddelde individuele score", async () => {
+  const { room, sockets } = await startGeoFixture({ mode: "teams", teams: { p1: "A", p2: "A" } });
+  const g = room.data.game, target = g.location.name;
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "geoAnswer", answer: target }));
+  await room.handleMessage(sockets[1], JSON.stringify({ type: "geoAnswer", answer: target }));
+  assert.equal(g.revealed, true);
+  assert.equal(room.data.players.p1.score, 1000);
+  assert.equal(room.data.players.p2.score, 1000);
+  assert.equal(g.results.p1.teamAverage, true);
+});
+
+test("alleen de partyleader kan Wereldraadsel voortijdig beëindigen of de volgende ronde starten", async () => {
   const { room, sockets } = await startGeoFixture();
   await room.handleMessage(sockets[1], JSON.stringify({ type: "geoReveal" }));
   assert.equal(room.data.game.revealed, false);
