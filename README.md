@@ -18,7 +18,6 @@ Mobiele multiplayer partygame voor 2–6 spelers. Gehost op Cloudflare Workers m
 
 ## In ontwikkeling
 - Geo-raadsel uitbreiden met panorama-/straatbeeldlocaties en meer locaties.
-- Teamvarianten voor Geo-raadsel en Teken & Raad.
 - Taalkeuze met volledige vertalingen, meer spellen, toernooien, audio en uitgebreidere finale-presentatie.
 
 ## Techniek
