@@ -311,3 +311,12 @@ test("de volledige browsercode in de HTML-template is syntactisch geldig", async
   assert.equal(scripts.length, 1, "één inline browserscript gevonden");
   assert.doesNotThrow(() => new Script(scripts[0][1]));
 });
+
+
+test("een spel kan niet starten met slechts één verbonden speler", async () => {
+  const { room, sockets } = await fixture({ participants: ["p1"] });
+  await room.handleMessage(sockets[0], JSON.stringify({ type: "startGame", gameId: "geo" }));
+  assert.equal(room.data.game, null);
+  assert.equal(room.data.gameStarted, false);
+  assert.equal(sockets[0].sent.at(-1).type, "error");
+});
