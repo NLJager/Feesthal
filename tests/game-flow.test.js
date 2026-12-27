@@ -139,6 +139,8 @@ test("Geo-raadsel onthult pas na alle gokken en kent afstandspunten individueel 
   assert.equal(room.data.game.revealed, false);
   assert.equal(room.data.players.p1.score, 0);
   assert.deepEqual(room.stateMessage().game.guesses, {});
+  assert.deepEqual(room.stateMessage("p1").game.guesses.p1, { lat: target.lat, lon: target.lon });
+  assert.equal(room.stateMessage("p2").game.guesses.p1, undefined);
   await room.handleMessage(sockets[1], JSON.stringify({ type: "geoGuess", lat: target.lat + 1, lon: target.lon }));
   assert.equal(room.data.game.revealed, true);
   assert.equal(room.data.players.p1.score, 5000);
