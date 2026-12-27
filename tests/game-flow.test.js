@@ -305,9 +305,9 @@ test("Teken & Raad teammodus laat teams om beurten tekenen en kent punten indivi
 
 test("de volledige browsercode in de HTML-template is syntactisch geldig", async () => {
   const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
-  const html = source.match(/const HTML = String.raw`([\\s\\S]*?)`;;?\\s*const GEO_LOCATIONS/);
+  const html = source.match(/const HTML = String.raw`([\s\S]*?)`;\s*const GEO_LOCATIONS/);
   assert.ok(html, "HTML-template gevonden");
-  const scripts = [...html[1].matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+  const scripts = [...html[1].matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 1, "één inline browserscript gevonden");
   assert.doesNotThrow(() => new Script(scripts[0][1]));
 });
