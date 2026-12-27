@@ -10,7 +10,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace("</body>",'<script src="/pano.js"></script><script src="/extras.js"></script><script src="/telefoon.js"></script><script src="/meer.js"></script><script src="/alles.js"></script><script src="/feest.js"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261227b"></script><script src="/extras.js?v=20261227b"></script><script src="/telefoon.js?v=20261227b"></script><script src="/meer.js?v=20261227b"></script><script src="/alles.js?v=20261227b"></script><script src="/feest.js?v=20261227b"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);

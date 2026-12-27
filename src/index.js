@@ -2107,6 +2107,15 @@ function feestClient(){
  document.head.appendChild(st);
  const h1=document.querySelector(".brand h1");
  if(h1&&!h1.dataset.nl){h1.dataset.nl="1";h1.textContent="🇳🇱 "+h1.textContent}
+ // Zichtbaar versiebewijs op het startscherm: nieuwe spellen staan pas in de lobby,
+ // dus zonder dit lijkt de startpagina op de oude versie.
+ if(h1&&!document.querySelector("#versieBadge")){
+  const badge=document.createElement("div");
+  badge.id="versieBadge";
+  badge.textContent="✨ Nieuwe versie: 10 spellen! Nieuw: Waar ligt dit? (360°), Snelrekenen, Kleurenkwis, Spreekwoorden, Weetjes-quiz en Wachten op groen. Maak een kamer om ze te zien.";
+  badge.style.cssText="margin:12px auto 0;max-width:520px;padding:12px 16px;border-radius:16px;background:linear-gradient(135deg,#ff9f2e,#e85d04);color:#1b0c02;font-weight:800;line-height:1.45;box-shadow:0 10px 30px #ff7a0055";
+  h1.parentElement.appendChild(badge);
+ }
 
  // Valuta kiezen in de admin
  const card=document.querySelector("#panel-admin .card");
@@ -2159,7 +2168,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace("</body>",'<script src="/pano.js"></script><script src="/extras.js"></script><script src="/telefoon.js"></script><script src="/meer.js"></script><script src="/alles.js"></script><script src="/feest.js"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261227b"></script><script src="/extras.js?v=20261227b"></script><script src="/telefoon.js?v=20261227b"></script><script src="/meer.js?v=20261227b"></script><script src="/alles.js?v=20261227b"></script><script src="/feest.js?v=20261227b"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
