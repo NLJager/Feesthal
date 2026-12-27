@@ -58,3 +58,11 @@ Run locally with `npm test` (Node.js 22 or newer).
 - In individual mode, the drawer rotates between players. In team mode, drawing alternates between teams; the opposing team guesses.
 - Correct guesses are checked server-side. Guessers receive individual points; the drawer receives an individual bonus after the first correct guess.
 - The round ends when all eligible guessers have solved the word or the server timer expires.
+
+
+### Schat het!
+- Eight rounds are selected without repeating questions within a match.
+- The answer and explanation remain server-side until the round is revealed.
+- Each connected participant can submit one finite non-negative estimate per round; the server rejects invalid and duplicate submissions.
+- Accuracy score is based on relative error: exact is 1,000 points, and the score decreases linearly to zero at an error of 100% or more.
+- Team mode credits each member individually with the rounded average of their team's estimate scores.
