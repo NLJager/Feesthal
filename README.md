@@ -1,25 +1,29 @@
 # Feesthal
 
-Een mobiele multiplayer partygame voor 2–6 spelers. De eerste versie bevat de realtime lobby, kamercodes, spelerslijst en groepschat.
+Een mobiele multiplayer partygame voor 2–6 spelers.
 
 ## Techniek
-
-- Cloudflare Worker voor de website en API.
+- Cloudflare Worker voor website en API.
 - Durable Objects + WebSockets voor realtime kamers.
-- Geen lokale server op de telefoon en geen accounts voor spelers.
+- Geen lokale server op een telefoon.
 - Kamers verlopen na zes uur.
 
-## Deployen via Cloudflare
+## Huidige basis
+- Kamers aanmaken en deelnemen met vierlettercode.
+- Realtime spelerslijst en groepschat.
+- Opnieuw verbinden met dezelfde browseridentiteit.
+- Individueel klassement en persoonlijke totaalscores.
+- Partyleader-instellingen voor einddoel, rondetimer, spelmodus, teamindeling en spelkeuze.
+- Scores in één handeling resetten.
+- Teammodus is per spelronde optioneel; teamscores bestaan niet. De score blijft individueel.
 
-1. Open Cloudflare Dashboard: https://dash.cloudflare.com/
-2. Ga naar **Workers & Pages** → **Create application**.
-3. Kies **GitHub** en autoriseer Cloudflare als daarom wordt gevraagd.
-4. Selecteer repository **NLJager/Feesthal** en branch **main**.
-5. Controleer dat de root directory leeg is (repository-root) en dat de deploy command `npx wrangler deploy` is.
-6. Kies **Save and Deploy**.
+## Ontwerpafspraken
+- Spelers kiezen per teamronde zelf hun teamgenoten of de partyleader deelt de teams in.
+- Teams worden na iedere ronde opnieuw samengesteld.
+- De timer is per spel instelbaar (standaard 40 seconden waar passend).
+- Bij het bereiken van het einddoel wordt de huidige ronde afgemaakt; daarna volgt een spectaculaire top-3-finale.
+- De eerste spellen worden Geo-raadsel en Teken & Raad.
+- De overige spellen en de volledige finale-/toernooilogica worden in vervolgstappen gebouwd.
 
-De Worker heet `feesthal`, zoals ingesteld in `wrangler.toml`. Na deployment geeft Cloudflare een `workers.dev`-adres.
-
-## Status
-
-Dit is de eerste multiplayerbasis, nog geen volledige spelbundel. Test eerst kamer aanmaken, meedoen vanaf een tweede telefoon op een ander netwerk, reconnect en groepschat. Daarna bouwen we de spellen, scores, toernooien en QR-uitnodiging verder uit.
+## Deployen
+Cloudflare Workers & Pages is gekoppeld aan de GitHub-repository. De deploy command is `npx wrangler deploy`. Na een commit start Cloudflare automatisch een nieuwe deployment.
