@@ -115,7 +115,7 @@ export class FeesthalRoom{
  makePodium(){const ranking=Object.values(this.data.players).sort((a,b)=>(b.score||0)-(a.score||0));this.data.game={id:"podium",ranking}}
  async alarm(){await this.ready;if(this.data?.game?.id==="higher"&&this.data.game.phase==="playing"&&!this.data.game.revealed){this.reveal();await this.save();this.broadcast()}}
  async webSocketClose(ws){await this.disconnect(ws)}async webSocketError(ws){await this.disconnect(ws)}
- async disconnect(ws){await this.ready;const id=ws.deserializeAttachment()?.id;if(id&&this.data?.players?.[id]){this.data.players[id].connected=false;await this.save();this.broadcast()}}
+ async disconnect(ws){await this.ready;const id=ws.deserializeAttachment()?.id;if(id&&this.data?.players?.[id]){this.data.players[id].connected=false;if(this.data.game?.id==="higher"&&this.data.game.phase==="briefing"){const active=Object.values(this.data.players).filter(x=>x.connected);if(active.length&&active.every(x=>this.data.game.ready?.[x.id]))await this.beginHigherRound()}await this.save();this.broadcast()}}
  async save(){await this.ctx.storage.put("data",this.data)}
  broadcast(extra){const d=extra||{type:"state",players:Object.values(this.data.players),settings:this.data.settings,game:this.data.game};const s=JSON.stringify(d);for(const ws of this.ctx.getWebSockets())try{ws.send(s)}catch{}}
 }
