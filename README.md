@@ -12,11 +12,13 @@ Mobiele multiplayer partygame voor 2–6 spelers. Gehost op Cloudflare Workers m
 - Teamindeling uitsluitend door de partyleader; teams zijn per spelronde opnieuw in te delen.
 - Geen teamscore: bij teamspel worden punten individueel aan teamleden toegekend volgens de spelprestatie.
 - Individuele score-reset.
-- Eerste speelbare spel: Hoger of Lager, met gelijktijdige antwoorden, automatische timer, automatische onthulling, punten en einddoelpodium.
+- Hoger of Lager: gelijktijdige antwoorden, servergestuurde timer, automatische onthulling en individuele punten.
+- Geo-raadsel: wereldkaart op basis van OpenStreetMap, locatiehints, persoonlijke kaartpins, afstandsberekening op de server, maximaal 5.000 punten per ronde en acht rondes. De juiste locatie blijft verborgen tot de onthulling.
+- Teken & Raad: gedeeld live tekenbord, tekenbeurt rouleert per ronde, geheime woorden zijn alleen zichtbaar voor de tekenaar, realtime streken, automatische woordcontrole, individuele raadpunten en tekenaarbonus.
 
 ## In ontwikkeling
-- Geo-raadsel met kaart/panorama's en afstandsscore.
-- Teken & Raad met gedeeld tekenvlak en beurtrotatie.
+- Geo-raadsel uitbreiden met panorama-/straatbeeldlocaties en meer locaties.
+- Teamvarianten voor Geo-raadsel en Teken & Raad.
 - Taalkeuze met volledige vertalingen, meer spellen, toernooien, audio en uitgebreidere finale-presentatie.
 
 ## Techniek
