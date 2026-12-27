@@ -1,4 +1,4 @@
-const HTML = String.raw\`<!doctype html>
+const HTML = String.raw`<!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10121b"><title>Feesthal</title>
 <style>
 :root{color-scheme:dark;--bg:#10121b;--panel:#1b1f2c;--panel2:#252b3b;--gold:#edc477;--muted:#a9afbf;--line:#343b50;--green:#73d6a0;--red:#ff8f91}
@@ -64,7 +64,7 @@ function addMessage(m){const d=document.createElement("div");d.className="msg";c
 function escapeHtml(x){return String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function clamp(v,min,max,def){return Math.max(min,Math.min(max,Number(v)||def))}
 $("create").onclick=createRoom;$("showJoin").onclick=()=>$("joinBox").classList.toggle("hidden");$("join").onclick=joinRoom;$("roomcode").oninput=e=>e.target.value=e.target.value.toUpperCase();$("copy").onclick=()=>navigator.clipboard?.writeText(room);$("adminGame").onchange=loadGameSettings;$("gameMode").onchange=()=>{$("teamAssign").classList.toggle("hidden",$("gameMode").value!=="teams")};$("saveTeams").onclick=saveGameSettings;$("saveGame").onclick=saveGameSettings;$("saveGlobal").onclick=()=>send("globalSettings",{settings:{goal:clamp($("goal").value,100,100000,5000),finishRule:$("finishRule").value}});$("resetScores").onclick=()=>{if(confirm("Alle individuele punten in deze kamer wissen?"))send("resetScores")};$("startHigher").onclick=()=>send("startGame",{gameId:"higher"});$("backLobby").onclick=restoreLobby;$("leave").onclick=()=>{leaving=true;clearTimeout(retryTimer);socket?.close();$("lobby").classList.add("hidden");$("setup").classList.remove("hidden")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id==="panel-"+b.dataset.tab))});$("chatform").onsubmit=e=>{e.preventDefault();const t=$("chatinput").value.trim();if(t)send("chat",{text:t});$("chatinput").value=""};
-</script></body></html>\`;
+</script></body></html>`;
 
 const QUESTIONS=[
  {a:{label:"Aantal provincies in Nederland",value:12},b:{label:"Aantal dagen in een week",value:7},correct:"A",explain:"Nederland heeft 12 provincies en een week heeft 7 dagen."},
