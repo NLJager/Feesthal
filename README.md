@@ -1,29 +1,32 @@
 # Feesthal
 
-Een mobiele multiplayer partygame voor 2–6 spelers.
+Mobiele multiplayer partygame voor 2–6 spelers. Gehost op Cloudflare Workers met Durable Objects en WebSockets; spelers hebben geen lokale server of account nodig.
+
+## Nu aanwezig
+- Realtime kamers met vierlettercode, spelerslijst, groepschat en reconnect.
+- Nieuwe startpagina met karakterkeuze en automatisch bijpassende kleur.
+- Acht geïllustreerde vector-karakters in één consistente stijl (geen emoji-avatarselectie).
+- Spelhal, spellenbibliotheek, klassement en apart partyleader-centrum.
+- Algemene wedstrijdinstellingen (individueel einddoel en eindmoment).
+- Instellingen per spel (speeltijd, individueel of teams).
+- Teamindeling uitsluitend door de partyleader; teams zijn per spelronde opnieuw in te delen.
+- Geen teamscore: bij teamspel worden punten individueel aan teamleden toegekend volgens de spelprestatie.
+- Individuele score-reset.
+- Eerste speelbare spel: Hoger of Lager, met gelijktijdige antwoorden, automatische timer, automatische onthulling, punten en einddoelpodium.
+
+## In ontwikkeling
+- Geo-raadsel met kaart/panorama's en afstandsscore.
+- Teken & Raad met gedeeld tekenvlak en beurtrotatie.
+- Meer spellen, toernooien, audio/animaties en uitgebreidere finale-presentatie.
 
 ## Techniek
-- Cloudflare Worker voor website en API.
-- Durable Objects + WebSockets voor realtime kamers.
-- Geen lokale server op een telefoon.
+- Cloudflare Worker serveert website en API.
+- Durable Objects + WebSockets beheren realtime kamers en wedstrijdstatus.
 - Kamers verlopen na zes uur.
+- Configuratie staat in `wrangler.toml`; deployment via `npx wrangler deploy`.
 
-## Huidige basis
-- Kamers aanmaken en deelnemen met vierlettercode.
-- Realtime spelerslijst en groepschat.
-- Opnieuw verbinden met dezelfde browseridentiteit.
-- Individueel klassement en persoonlijke totaalscores.
-- Partyleader-instellingen voor einddoel, rondetimer, spelmodus, teamindeling en spelkeuze.
-- Scores in één handeling resetten.
-- Teammodus is per spelronde optioneel; teamscores bestaan niet. De score blijft individueel.
-
-## Ontwerpafspraken
-- Spelers kiezen per teamronde zelf hun teamgenoten of de partyleader deelt de teams in.
-- Teams worden na iedere ronde opnieuw samengesteld.
-- De timer is per spel instelbaar (standaard 40 seconden waar passend).
-- Bij het bereiken van het einddoel wordt de huidige ronde afgemaakt; daarna volgt een spectaculaire top-3-finale.
-- De eerste spellen worden Geo-raadsel en Teken & Raad.
-- De overige spellen en de volledige finale-/toernooilogica worden in vervolgstappen gebouwd.
-
-## Deployen
-Cloudflare Workers & Pages is gekoppeld aan de GitHub-repository. De deploy command is `npx wrangler deploy`. Na een commit start Cloudflare automatisch een nieuwe deployment.
+## Ontwerpregels
+- Partyleader beheert de wedstrijd en deelt bij teammodus de spelers in.
+- De teamindeling en spelinstellingen zijn per spel afzonderlijk.
+- Iedere speler houdt één persoonlijke totaalscore.
+- De partyleader kan de punten van alle spelers tegelijk resetten.
