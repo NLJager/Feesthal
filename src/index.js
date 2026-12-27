@@ -144,6 +144,38 @@ const GEO_LOCATIONS=[
  {name:"Tafelberg",country:"Zuid-Afrika",clue:"Een berg met een opvallend vlakke top kijkt uit over een oceaanstad.",lat:-33.9628,lon:18.4098},
  {name:"Petra",country:"Jordanië",clue:"Een eeuwenoude stad met gevels die rechtstreeks uit roze rots zijn gehouwen.",lat:30.3285,lon:35.4444},
  {name:"Angkor Wat",country:"Cambodja",clue:"Een enorm tempelcomplex met lotusvormige torens.",lat:13.4125,lon:103.8670}
+,
+ {name:"De Grote Muur",country:"China",clue:"Een eeuwenlang verdedigingswerk slingert over heuvels en bergkammen.",lat:40.4319,lon:116.5704},
+ {name:"Verboden Stad",country:"China",clue:"Eeuwenlang mochten gewone inwoners dit enorme keizerlijke paleis niet betreden.",lat:39.9163,lon:116.3972},
+ {name:"Piramides van Gizeh",country:"Egypte",clue:"Drie enorme stenen bouwwerken bewaken een oud koninklijk plateau.",lat:29.9792,lon:31.1342},
+ {name:"Stonehenge",country:"Verenigd Koninkrijk",clue:"Een prehistorische cirkel van enorme stenen staat op een open vlakte.",lat:51.1789,lon:-1.8262},
+ {name:"Scheve Toren van Pisa",country:"Italië",clue:"Een witte klokkentoren staat opvallend uit het lood op een plein.",lat:43.7230,lon:10.3966},
+ {name:"Hagia Sophia",country:"Turkije",clue:"Dit monument in Istanbul was ooit kerk, later moskee en museum.",lat:41.0086,lon:28.9802},
+ {name:"Neuschwanstein",country:"Duitsland",clue:"Een sprookjesachtig kasteel staat op een rots boven een Beiers dal.",lat:47.5576,lon:10.7498},
+ {name:"Mont Saint-Michel",country:"Frankrijk",clue:"Een middeleeuwse abdij ligt op een rotsachtig getijdeneiland.",lat:48.6361,lon:-1.5115},
+ {name:"Paleis van Versailles",country:"Frankrijk",clue:"Een gigantisch koninklijk paleis staat bekend om zijn Spiegelzaal en tuinen.",lat:48.8049,lon:2.1204},
+ {name:"CN Tower",country:"Canada",clue:"Een hoge communicatietoren domineert de skyline van Toronto.",lat:43.6426,lon:-79.3871},
+ {name:"Niagarawatervallen",country:"Canada",clue:"Een enorme waterval trekt de grens tussen twee Noord-Amerikaanse landen.",lat:43.0828,lon:-79.0742},
+ {name:"Chichén Itzá",country:"Mexico",clue:"Een trappiramide van de Maya's staat op het schiereiland Yucatán.",lat:20.6843,lon:-88.5678},
+ {name:"Moai van Paaseiland",country:"Chili",clue:"Reusachtige stenen gezichten kijken vanaf een afgelegen eiland over de oceaan.",lat:-27.1127,lon:-109.3497},
+ {name:"Hallgrímskirkja",country:"IJsland",clue:"Een kerk met een opvallende getrapte gevel torent boven Reykjavik uit.",lat:64.1417,lon:-21.9266},
+ {name:"Marina Bay Sands",country:"Singapore",clue:"Drie wolkenkrabbers dragen samen een lang dakterras in de vorm van een schip.",lat:1.2834,lon:103.8607},
+ {name:"Petronas Towers",country:"Maleisië",clue:"Twee glanzende torens zijn verbonden door een hoge luchtbrug.",lat:3.1579,lon:101.7116},
+ {name:"Matterhorn",country:"Zwitserland",clue:"Een beroemde bergtop heeft de vorm van een scherpe piramide.",lat:45.9763,lon:7.6586},
+ {name:"Burcht van Praag",country:"Tsjechië",clue:"Een enorm kasteelcomplex kijkt uit over de rivier de Moldau.",lat:50.0909,lon:14.4005},
+ {name:"Rode Plein",country:"Rusland",clue:"Een beroemd plein ligt direct naast het Kremlin in Moskou.",lat:55.7539,lon:37.6208},
+ {name:"Kilimanjaro",country:"Tanzania",clue:"De hoogste vrijstaande berg van Afrika heeft een besneeuwde top.",lat:-3.0674,lon:37.3556},
+ {name:"Great Barrier Reef",country:"Australië",clue:"Een enorm onderwatergebied bestaat uit duizenden koraalriffen.",lat:-18.2871,lon:147.6992},
+ {name:"Space Needle",country:"Verenigde Staten",clue:"Een futuristische uitkijktoren werd gebouwd voor een wereldtentoonstelling.",lat:47.6205,lon:-122.3493},
+ {name:"Mount Rushmore",country:"Verenigde Staten",clue:"Vier Amerikaanse presidenten zijn uitgehouwen in een bergwand.",lat:43.8791,lon:-103.4591},
+ {name:"Anne Frank Huis",country:"Nederland",clue:"In dit Amsterdamse huis dook een Joods meisje onder en schreef haar dagboek.",lat:52.3752,lon:4.8840},
+ {name:"Kinderdijk",country:"Nederland",clue:"Een rij historische molens staat langs watergangen in een polderlandschap.",lat:51.8833,lon:4.6333},
+ {name:"Hunebed D27",country:"Nederland",clue:"Een prehistorisch grafmonument van enorme zwerfkeien ligt bij Borger in Drenthe.",lat:52.9236,lon:6.7958},
+ {name:"Drents Museum",country:"Nederland",clue:"Dit museum in Assen staat bekend om archeologie en de veenlijken.",lat:52.9958,lon:6.5652},
+ {name:"Domtoren",country:"Nederland",clue:"De hoogste kerktoren van Nederland staat midden in een historische stad.",lat:52.0907,lon:5.1214},
+ {name:"Charlesbrug",country:"Tsjechië",clue:"Een historische stenen brug met beelden overspant de Moldau.",lat:50.0865,lon:14.4114},
+ {name:"Blue Mosque",country:"Turkije",clue:"Een grote moskee in Istanbul heeft meerdere minaretten en blauwe tegels.",lat:41.0054,lon:28.9768},
+ {name:"Tafelberg kabelbaan",country:"Zuid-Afrika",clue:"Een kabelbaan brengt bezoekers naar een vlakke berg boven Kaapstad.",lat:-33.9529,lon:18.4035}
 ];
 const QUESTIONS=[
  {a:{label:"Provincies in heel Nederland",value:12},b:{label:"Provincies in België",value:10},correct:"A",explain:"Nederland heeft 12 provincies. België heeft 10 provincies."},
@@ -169,7 +201,7 @@ export default {
  }
 };
 function shuffleGeo(a){const out=a.slice();for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
-function geoContinent(country){const map={"Frankrijk":"Europa","Italië":"Europa","Verenigde Staten":"Noord-Amerika","India":"Azië","Australië":"Oceanië","Brazilië":"Zuid-Amerika","Spanje":"Europa","Verenigd Koninkrijk":"Europa","Peru":"Zuid-Amerika","Japan":"Azië","Duitsland":"Europa","België":"Europa","Griekenland":"Europa","Verenigde Arabische Emiraten":"Azië","Nederland":"Europa","Zuid-Afrika":"Afrika","Jordanië":"Azië","Cambodja":"Azië"};return map[country]||"de wereld"}
+function geoContinent(country){const map={"Frankrijk":"Europa","Italië":"Europa","Verenigde Staten":"Noord-Amerika","India":"Azië","Australië":"Oceanië","Brazilië":"Zuid-Amerika","Spanje":"Europa","Verenigd Koninkrijk":"Europa","Peru":"Zuid-Amerika","Japan":"Azië","Duitsland":"Europa","België":"Europa","Griekenland":"Europa","Verenigde Arabische Emiraten":"Azië","Nederland":"Europa","Zuid-Afrika":"Afrika","Jordanië":"Azië","Cambodja":"Azië","China":"Azië","Egypte":"Afrika","Turkije":"Azië","Canada":"Noord-Amerika","Mexico":"Noord-Amerika","Chili":"Zuid-Amerika","IJsland":"Europa","Singapore":"Azië","Maleisië":"Azië","Zwitserland":"Europa","Tsjechië":"Europa","Rusland":"Europa/Azië","Tanzania":"Afrika"};return map[country]||"de wereld"}
 function normalizeWord(v){return String(v||"").trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
 const DRAW_WORDS=[
  {word:"fiets",category:"Vervoer"},{word:"vuurtoren",category:"Gebouwen"},{word:"olifant",category:"Dieren"},{word:"achtbaan",category:"Pretpark"},{word:"pannenkoek",category:"Eten"},{word:"vliegtuig",category:"Vervoer"},{word:"paraplu",category:"Voorwerpen"},{word:"kasteel",category:"Gebouwen"},{word:"ijsbeer",category:"Dieren"},{word:"gitaar",category:"Muziek"},{word:"regenboog",category:"Natuur"},{word:"sneeuwpop",category:"Winter"},{word:"brandweerauto",category:"Vervoer"},{word:"hamburger",category:"Eten"},{word:"ruimteraket",category:"Ruimte"},{word:"tandarts",category:"Beroepen"},{word:"achtarmige octopus",category:"Dieren"},{word:"voetbalstadion",category:"Sport"},{word:"verkeerslicht",category:"Straat"},{word:"draaimolen",category:"Pretpark"},{word:"schatkist",category:"Avontuur"},{word:"zonnebloem",category:"Natuur"},{word:"saxofoon",category:"Muziek"},{word:"wasmachine",category:"Voorwerpen"},{word:"sinterklaas",category:"Feest"}
