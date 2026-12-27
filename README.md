@@ -14,10 +14,10 @@ Mobiele multiplayer partygame voor 2–6 spelers. Gehost op Cloudflare Workers m
 - Individuele score-reset.
 - Hoger of Lager: gelijktijdige antwoorden, servergestuurde timer, automatische onthulling en individuele punten.
 - Wereldraadsel: een eigen quiz-/mysteriespel, nadrukkelijk geen kaartpin- of Street View-kloon. Iedere locatie heeft drie trapsgewijs vrijgegeven aanwijzingen en vier antwoordopties. Een vroeg goed antwoord levert 1.000 punten op; bij hint twee 700 en bij hint drie 400. De oplossing en kaartlink verschijnen pas na afloop. Acht rondes, individueel of teams.
-- Teken & Raad: gedeeld live tekenbord, tekenbeurt rouleert per ronde, geheime woorden zijn alleen zichtbaar voor de tekenaar, realtime streken, automatische woordcontrole, individuele raadpunten en tekenaarbonus.
+- Teken & Raad: gedeeld live tekenbord, tekenbeurt rouleert per ronde, geheime woorden zijn alleen zichtbaar voor de tekenaar, realtime streken, automatische woordcontrole, individuele raadpunten en tekenaarbonus.\n- Schat het!: gelijktijdige numerieke schattingen, dertig zorgvuldig geformuleerde vragen, nauwkeurigheidsscore, timer, individuele of teammodus en acht rondes.
 
 ## In ontwikkeling
-- Wereldraadsel uitbreiden met meer locaties, themarondes en moeilijkheidsgraden.
+- Wereldraadsel uitbreiden met themarondes en moeilijkheidsgraden.\n- Schat het! uitbreiden met categorieën en moeilijkheidsniveaus.
 - Taalkeuze met volledige vertalingen, meer spellen, toernooien, audio en uitgebreidere finale-presentatie.
 
 ## Techniek
