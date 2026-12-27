@@ -431,3 +431,21 @@ test("Schat het! heeft een gevarieerde, gecontroleerde vragenbank", async () => 
   assert.ok(prompts.length >= 30, "minimaal dertig schattingsvragen");
   assert.equal(new Set(prompts).size, prompts.length, "geen dubbele vragen");
 });
+
+
+test("Teken & Raad heeft een grote woordenbank en herhaalt geen woord binnen een wedstrijd", async () => {
+  const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  const block = source.match(/const DRAW_WORDS=\\[([\\s\\S]*?)\\n\\];/);
+  assert.ok(block, "woordenbank gevonden");
+  const words = [...block[1].matchAll(/word:"([^"]+)"/g)].map(x => x[1]);
+  assert.ok(words.length >= 80, "minimaal tachtig tekenwoorden");
+  assert.equal(new Set(words).size, words.length, "alle woorden zijn uniek");
+  const { room, sockets } = await startDrawFixture();
+  const used = [room.data.game.secretWord];
+  for (let i = 1; i < 5; i++) {
+    await room.handleMessage(sockets[0], JSON.stringify({ type: "drawReveal" }));
+    await room.handleMessage(sockets[0], JSON.stringify({ type: "nextDraw" }));
+    used.push(room.data.game.secretWord);
+  }
+  assert.equal(new Set(used).size, 5, "geen herhaling binnen vijf rondes");
+});
