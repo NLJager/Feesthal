@@ -5,9 +5,9 @@ Mobiele multiplayer partygame voor 2–6 spelers. Gehost op Cloudflare Workers m
 ## Nu aanwezig
 - Realtime kamers met vierlettercode, spelerslijst, groepschat en reconnect.
 - Nieuwe startpagina met karakterkeuze en automatisch bijpassende kleur.
-- Acht geïllustreerde vector-karakters in één consistente stijl (geen emoji-avatarselectie).
+- Twintig geïllustreerde karakters in één consistente vectorstijl, met extra details per karakter.
 - Spelhal, spellenbibliotheek, klassement en apart partyleader-centrum.
-- Algemene wedstrijdinstellingen (individueel einddoel en eindmoment).
+- Algemene wedstrijdinstellingen (individueel einddoel, eindmoment en puntnaam: punten, munten, XP, sterren of tickets).\n- Vier gedeelde visuele thema’s en een schakelaar voor animaties.
 - Instellingen per spel (speeltijd, individueel of teams).
 - Teamindeling uitsluitend door de partyleader; teams zijn per spelronde opnieuw in te delen.
 - Geen teamscore: bij teamspel worden punten individueel aan teamleden toegekend volgens de spelprestatie.
@@ -17,7 +17,7 @@ Mobiele multiplayer partygame voor 2–6 spelers. Gehost op Cloudflare Workers m
 ## In ontwikkeling
 - Geo-raadsel met kaart/panorama's en afstandsscore.
 - Teken & Raad met gedeeld tekenvlak en beurtrotatie.
-- Meer spellen, toernooien, audio/animaties en uitgebreidere finale-presentatie.
+- Taalkeuze met volledige vertalingen, meer spellen, toernooien, audio en uitgebreidere finale-presentatie.
 
 ## Techniek
 - Cloudflare Worker serveert website en API.
