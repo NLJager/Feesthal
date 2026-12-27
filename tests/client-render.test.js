@@ -1,0 +1,153 @@
+// Voert de echte browserscripts uit (basis-inline + alle zes client-scripts
+// zoals de worker ze serveert) tegen een minimale DOM-stub en rendert elk
+// spel. Vangt client-crashes zoals ongedefinieerde variabelen in een
+// renderer, die de server-tests niet zien.
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import worker from "../src/index.js";
+
+class El {
+  constructor(tag = "div") {
+    this.tagName = tag.toUpperCase(); this.children = []; this.style = {};
+    this.dataset = {}; this.textContent = ""; this.value = ""; this.className = "";
+    this.parentElement = null; this.scrollTop = 0; this.scrollHeight = 0;
+    this.width = 300; this.height = 150;
+    const set = new Set();
+    this.classList = {
+      add: (...c) => c.forEach(x => set.add(x)),
+      remove: (...c) => c.forEach(x => set.delete(x)),
+      toggle: (c, force) => { if (force === undefined ? !set.has(c) : force) set.add(c); else set.delete(c); },
+      contains: c => set.has(c),
+    };
+  }
+  get firstElementChild() { return this.children[0] || new El(); }
+  set innerHTML(v) { this._html = String(v); }
+  get innerHTML() { return this._html || ""; }
+  append(...els) { els.forEach(e => this.appendChild(e)); }
+  appendChild(e) { if (e && typeof e === "object") { e.parentElement = this; this.children.push(e); } return e; }
+  prepend(e) { this.appendChild(e); }
+  after(e) { this.parentElement?.appendChild(e); }
+  before(e) { this.parentElement?.appendChild(e); }
+  remove() {}
+  add() {} // select.add(option)
+  addEventListener() {}
+  querySelector() { return new El(); }
+  querySelectorAll() { return []; }
+  getContext() {
+    return new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
+  }
+  getBoundingClientRect() { return { left: 0, top: 0, width: 300, height: 150 }; }
+  setPointerCapture() {}
+  closest() { return null; }
+}
+
+async function laadClient() {
+  const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response('{"top":[]}') }) } };
+  const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
+  const inline = pagina.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const scripts = [inline];
+  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest"]) {
+    scripts.push(await (await worker.fetch(new Request(`https://x/${naam}.js`), env)).text());
+  }
+  const registry = new Map();
+  const el = id => { if (!registry.has(id)) registry.set(id, new El()); return registry.get(id); };
+  // Elementen die de scripts met parentElement/after/before gebruiken
+  el("setup").appendChild(new El());
+  el("gameNotice").parentElement = new El();
+  el("gameView").parentElement = new El();
+  const document = {
+    getElementById: el,
+    createElement: tag => new El(tag),
+    querySelector: sel => sel === ".brand h1" ? Object.assign(new El("h1"), { parentElement: new El() }) : new El(),
+    querySelectorAll: () => [],
+    head: new El("head"), body: new El("body"), activeElement: null,
+    addEventListener() {},
+  };
+  document.body.dataset = {};
+  document.body.toggleAttribute = () => {};
+  const store = new Map([["feesthal-player-id", "p1"]]);
+  const sandbox = {
+    document, console, URL, URLSearchParams, Option: class { constructor(t, v) { this.text = t; this.value = v; } },
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
+    location: { href: "https://x/", search: "" },
+    navigator: {},
+    crypto: { randomUUID: () => "p1", getRandomValues: a => a },
+    fetch: async () => ({ ok: true, json: async () => ({ top: [] }) }),
+    WebSocket: class { },
+    setInterval: () => 1, clearInterval: () => {},
+    setTimeout: (fn) => { const t = setTimeout(fn, 0); t.unref?.(); return t; },
+    clearTimeout: () => {},
+    requestAnimationFrame: fn => fn(),
+    devicePixelRatio: 1,
+    innerWidth: 400, innerHeight: 800,
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  for (const src of scripts) vm.runInContext(src, sandbox);
+  return sandbox;
+}
+
+const spelers = [
+  { id: "p1", name: "Frank", avatar: "captain", color: "#111111", connected: true, host: true, score: 1200, wins: 2, maxCombo: 4 },
+  { id: "p2", name: "Gast", avatar: "pirate", color: "#222222", connected: true, host: false, score: 300 },
+];
+const nu = Date.now();
+const spellen = {
+  higherBriefing: { id: "higher", phase: "briefing", round: 0, ready: {}, participants: ["p1", "p2"], answers: {}, revealed: false,
+    question: { a: { label: "A", value: 10 }, b: { label: "B", value: 5 } } },
+  higher: { id: "higher", phase: "playing", round: 0, participants: ["p1", "p2"], answers: {}, revealed: false,
+    startedAt: nu, endsAt: nu + 40000, question: { a: { label: "A", value: 10 }, b: { label: "B", value: 5 } } },
+  higherOnthuld: { id: "higher", phase: "playing", round: 0, participants: ["p1", "p2"], answers: { p1: "A" }, revealed: true,
+    startedAt: nu, endsAt: nu, question: { a: { label: "A", value: 10 }, b: { label: "B", value: 5 }, correct: "A", explain: "A is hoger" } },
+  geo: { id: "geo", phase: "playing", round: 0, participants: ["p1", "p2"], guesses: {}, revealed: false, clueStage: 0,
+    startedAt: nu, endsAt: nu + 40000, question: { clues: ["hint"], options: ["Eiffeltoren", "Big Ben", "Colosseum", "Sagrada"] } },
+  draw: { id: "draw", phase: "playing", round: 0, drawerId: "p1", guessers: ["p2"], participants: ["p1", "p2"],
+    secretWord: "fiets", category: "Vervoer", guesses: {}, results: {}, strokes: [], revealed: false, startedAt: nu, endsAt: nu + 90000 },
+  estimate: { id: "estimate", phase: "playing", round: 0, participants: ["p1", "p2"], guesses: {}, results: {}, revealed: false,
+    startedAt: nu, endsAt: nu + 40000, question: { prompt: "Hoeveel?", unit: "stuks" } },
+  pano: { id: "pano", phase: "playing", round: 0, total: 5, current: { img: "https://example.com/p.jpg" },
+    guesses: {}, results: {}, revealed: false, participants: ["p1", "p2"], startedAt: nu, endsAt: nu + 40000 },
+  panoOnthuld: { id: "pano", phase: "playing", round: 4, total: 5, current: { img: "https://example.com/p.jpg" },
+    guesses: { p1: true }, revealed: true, participants: ["p1", "p2"], startedAt: nu, endsAt: nu,
+    answer: { lat: 52.37, lon: 4.89, name: "Amsterdam", credit: "Test", license: "CC BY", creditUrl: "https://example.com" },
+    results: { p1: { km: 3, lat: 52.37, lon: 4.89, points: 998 }, p2: { km: null, lat: null, lon: null, points: 0 } } },
+  rekenen: { id: "rekenen", phase: "playing", round: 0, total: 8, prompt: "12 + 30 = ?", options: null,
+    participants: ["p1", "p2"], guesses: {}, early: {}, results: {}, revealed: false, startedAt: nu, endsAt: nu + 15000 },
+  stroop: { id: "stroop", phase: "playing", round: 0, total: 8, prompt: "Welke kleur?", word: "rood", ink: "blauw",
+    options: ["rood", "blauw", "groen", "geel"], participants: ["p1", "p2"], guesses: {}, early: {}, results: {},
+    revealed: false, startedAt: nu, endsAt: nu + 10000 },
+  spreuk: { id: "spreuk", phase: "playing", round: 0, total: 8, prompt: "Hoge bomen vangen veel …",
+    options: ["wind", "regen", "zon", "sneeuw"], participants: ["p1", "p2"], guesses: {}, early: {}, results: {},
+    revealed: false, startedAt: nu, endsAt: nu + 20000 },
+  quiz: { id: "quiz", phase: "playing", round: 0, total: 8, prompt: "Hoofdstad van Frankrijk?",
+    options: ["Parijs", "Lyon", "Nice", "Lille"], participants: ["p1", "p2"], guesses: {}, early: {}, results: {},
+    revealed: false, startedAt: nu, endsAt: nu + 20000 },
+  quizOnthuld: { id: "quiz", phase: "playing", round: 7, total: 8, prompt: "Hoofdstad?", answer: "Parijs",
+    options: ["Parijs", "Lyon"], participants: ["p1", "p2"], guesses: { p1: true, p2: true }, early: {},
+    results: { p1: { value: "Parijs", correct: true, points: 900 }, p2: { value: "Lyon", correct: false, points: 0 } },
+    revealed: true, startedAt: nu, endsAt: nu },
+  reflexWacht: { id: "reflex", phase: "playing", round: 0, total: 5, prompt: "Klik zodra het groen wordt!", goAt: null,
+    participants: ["p1", "p2"], guesses: {}, early: {}, results: {}, revealed: false, startedAt: nu, endsAt: nu + 4000 },
+  reflexGroen: { id: "reflex", phase: "playing", round: 0, total: 5, prompt: "Klik!", goAt: nu,
+    participants: ["p1", "p2"], guesses: {}, early: {}, results: {}, revealed: false, startedAt: nu, endsAt: nu + 6000 },
+  podium: { id: "podium", votes: { quiz: 1 }, ranking: spelers.map(({ id, name, avatar, color, score }) => ({ id, name, avatar, color, score })) },
+};
+
+test("alle client-scripts laden en elk spel rendert zonder crash", async () => {
+  const client = await laadClient();
+  assert.equal(typeof client.renderState, "function");
+  const basis = {
+    type: "state", players: spelers, gameStarted: true, difficulty: "normaal", currency: "punten",
+    settings: { global: { goal: 5000, finishRule: "round", pointUnit: "punten", visualTheme: "royal", celebrations: "on" }, games: {} },
+  };
+  // Lobby eerst
+  assert.doesNotThrow(() => client.renderState({ ...basis, game: null, gameStarted: false }), "lobby rendert");
+  for (const [naam, game] of Object.entries(spellen)) {
+    assert.doesNotThrow(() => client.renderState({ ...basis, game }), `${naam} rendert`);
+  }
+  // Chat/reactie/aankondiging
+  assert.doesNotThrow(() => client.addMessage({ id: "p2", name: "Gast", text: "🔥", at: Date.now() }));
+  assert.doesNotThrow(() => client.addMessage({ id: "feesthal", name: "Feesthal", text: "🔥 Frank: combo x3 (+100)", at: Date.now() }));
+});
