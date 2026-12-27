@@ -167,7 +167,9 @@ test("Wereldraadsel laat na een fout antwoord pas bij de volgende hint opnieuw p
   await room.handleMessage(sockets[0], JSON.stringify({ type: "geoAnswer", answer: target }));
   assert.equal(g.guesses.p1[0].answer, wrong);
   assert.equal(g.rawPoints.p1, undefined);
-  g.startedAt = Date.now() - Math.ceil((g.endsAt - g.startedAt) / 3) - 5;
+  const duration = g.endsAt - g.startedAt;
+  g.startedAt = Date.now() - Math.ceil(duration / 3) - 5;
+  g.endsAt = g.startedAt + duration;
   await room.alarm();
   assert.equal(room.stateMessage("p1").game.question.clues.length, 2);
   await room.handleMessage(sockets[0], JSON.stringify({ type: "geoAnswer", answer: target }));
@@ -178,11 +180,14 @@ test("Wereldraadsel laat na een fout antwoord pas bij de volgende hint opnieuw p
 test("Wereldraadsel geeft op latere aanwijzingen minder punten", async () => {
   const { room, sockets } = await startGeoFixture();
   const g = room.data.game, target = g.location.name;
-  g.startedAt = Date.now() - Math.ceil((g.endsAt - g.startedAt) / 3) - 5;
+  const duration = g.endsAt - g.startedAt;
+  g.startedAt = Date.now() - Math.ceil(duration / 3) - 5;
+  g.endsAt = g.startedAt + duration;
   await room.alarm();
   await room.handleMessage(sockets[0], JSON.stringify({ type: "geoAnswer", answer: target }));
   assert.equal(g.rawPoints.p1, 700);
-  g.startedAt = Date.now() - Math.ceil((g.endsAt - g.startedAt) * 2 / 3) - 5;
+  g.startedAt = Date.now() - Math.ceil(duration * 2 / 3) - 5;
+  g.endsAt = g.startedAt + duration;
   await room.alarm();
   assert.equal(room.stateMessage("p1").game.question.clues.length, 3);
   await room.handleMessage(sockets[1], JSON.stringify({ type: "geoAnswer", answer: target }));
