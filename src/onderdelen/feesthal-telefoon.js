@@ -11,6 +11,8 @@
 function telefoonClient(){
  const CSS=`
  #codeBar,#reactBar{display:none}
+ body[data-inroom] #codeBar{display:flex}
+ body[data-inroom] #reactBar{display:flex;position:sticky;bottom:8px;z-index:40;background:#1b1f2cee;border-radius:14px;padding:6px}
  body[data-ingame]{overflow:hidden;overscroll-behavior:none}
  body[data-ingame] header.brand,body[data-ingame] #lobby>.card.hero,body[data-ingame] .tabs{display:none}
  body[data-ingame] main{height:100vh;height:100dvh;max-width:none;margin:0;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px));box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
@@ -74,7 +76,6 @@ function telefoonClient(){
  $("gameView").after(react);
 
  function floatEmo(e){
-  if(!document.body.hasAttribute("data-ingame"))return;
   const s=document.createElement("span");
   s.className="fz";
   s.textContent=e;
@@ -92,9 +93,11 @@ function telefoonClient(){
 
  // 4. Elke 400 ms: ingame-status, code, top 2 en voortgang
  function sync(){
-  const ingame=!$("gameView").classList.contains("hidden")&&!$("lobby").classList.contains("hidden");
+  const inroom=!$("lobby").classList.contains("hidden");
+  const ingame=inroom&&!$("gameView").classList.contains("hidden");
+  document.body.toggleAttribute("data-inroom",inroom);
   document.body.toggleAttribute("data-ingame",ingame);
-  if(!ingame)return;
+  if(!inroom)return;
   const num=$("cbNum");
   if(num.textContent!==room)num.textContent=room;
   const ps=(state?.players||[]).slice().sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,2);

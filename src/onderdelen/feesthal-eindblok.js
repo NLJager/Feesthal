@@ -15,7 +15,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261227c"></script><script src="/extras.js?v=20261227c"></script><script src="/telefoon.js?v=20261227c"></script><script src="/meer.js?v=20261227c"></script><script src="/alles.js?v=20261227c"></script><script src="/feest.js?v=20261227c"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261227d"></script><script src="/extras.js?v=20261227d"></script><script src="/telefoon.js?v=20261227d"></script><script src="/meer.js?v=20261227d"></script><script src="/alles.js?v=20261227d"></script><script src="/feest.js?v=20261227d"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);

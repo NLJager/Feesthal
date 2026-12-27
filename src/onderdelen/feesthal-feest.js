@@ -173,6 +173,8 @@ function feestClient(){
  button{background:linear-gradient(135deg,#ff9f2e,#e85d04)!important;color:#1b0c02!important}
  button.secondary,button.ghost{background:#3a2412!important;color:#ffe6c7!important;border:1px solid #7a4b1f!important}
  .brand h1{color:#ffb35c!important;text-shadow:0 4px 24px #ff7a0066!important}
+ .brand .eyebrow{color:#fff!important;text-shadow:0 1px 8px #000a!important}
+ .brand p{color:#ffe6c7!important;text-shadow:0 1px 8px #000a!important}
  .brand-mark{background:linear-gradient(145deg,#ffb35c,#e85d04)!important}
  .card{border-color:#5a3418!important}
  .hero{background:radial-gradient(ellipse at 50% 0,#8a3d00 0,#3a1d08 60%,#24130a 100%)!important}
