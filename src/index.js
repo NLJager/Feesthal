@@ -152,7 +152,7 @@ export class FeesthalRoom {
       this.sockets.set(id, server);
       this.data.players[id] = { ...(existing || {}), id, name, avatar, color, connected: true, host: id === this.data.hostId, score: existing?.score || 0 };
       await this.save();
-      server.send(JSON.stringify({ type: "state", players: Object.values(this.data.players) }));
+      server.send(JSON.stringify({ type: "state", players: Object.values(this.data.players), settings: this.data.settings }));
       this.broadcast();
       for (const message of this.data.chat) server.send(JSON.stringify({ type: "chat", message }));
       return new Response(null, { status: 101, webSocket: client });
@@ -199,7 +199,7 @@ export class FeesthalRoom {
     await this.ctx.storage.put("data", this.data);
   }
   broadcast(extra) {
-    const state = extra || { type: "state", players: Object.values(this.data.players) };
+    const state = extra || { type: "state", players: Object.values(this.data.players), settings: this.data.settings };
     const encoded = JSON.stringify(state);
     for (const ws of this.ctx.getWebSockets()) {
       try { ws.send(encoded); } catch {}
