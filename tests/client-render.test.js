@@ -50,7 +50,7 @@ async function laadClient() {
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   const inline = pagina.match(/<script>([\s\S]*?)<\/script>/)[1];
   const scripts = [inline];
-  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux"]) {
+  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter"]) {
     scripts.push(await (await worker.fetch(new Request(`https://x/${naam}.js`), env)).text());
   }
   const registry = new Map();

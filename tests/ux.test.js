@@ -11,17 +11,18 @@ async function haal(pad) {
   return res.text();
 }
 
-test("pagina laadt ux.js als laatste script met nieuwe versie", async () => {
+test("pagina laadt ux.js met nieuwe versie, verbeter.js als laatste", async () => {
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/ux.js?v=20261227g"));
+  assert.ok(pagina.includes("/ux.js?v=20261227h"));
   assert.ok(pagina.indexOf("/ux.js") > pagina.indexOf("/zaterdag.js"), "ux na zaterdag");
+  assert.ok(pagina.indexOf("/verbeter.js") > pagina.indexOf("/ux.js"), "verbeter als laatste");
   const js = await haal("/ux.js");
   assert.ok(js.startsWith("var __name="));
   assert.doesNotThrow(() => new Script(js));
 });
 
 test("geen 'Nieuwe versie'-badge meer in de client-scripts", async () => {
-  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux"]) {
+  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter"]) {
     const js = await haal(`/${naam}.js`);
     assert.ok(!js.includes("Nieuwe versie:"), `${naam}.js heeft geen versie-badge`);
     assert.ok(!js.includes("versieBadge\"") || naam === "ux", `${naam}.js maakt geen badge`);

@@ -10,9 +10,11 @@ Live: https://feesthal.franklankhorst123.workers.dev/
 
 1. Open de link op je telefoon, kies je naam en karakter, tik op
    **✦ Start een nieuwe spelavond**. Je krijgt een code van vier letters.
-2. Vrienden openen dezelfde link, kiezen naam/karakter en vullen de code in
-   (het codeveld staat meteen op het startscherm). Halverwege aansluiten kan
-   altijd: je kijkt de lopende ronde mee en doet vanaf de volgende ronde mee.
+2. Vrienden scannen de **QR-code** in de lobby, openen de gedeelde
+   **join-link** (`?kamer=CODE`, delen kan via de deelknop of WhatsApp) of
+   vullen de code in. Naam al bekend? Dan zitten ze meteen in de lobby.
+   Halverwege aansluiten kan altijd: je kijkt de lopende ronde mee
+   (👀-banner, invoer uit) en doet vanaf de volgende ronde mee.
 3. In de lobby staat bovenaan de **🌙 Zaterdagavond-kaart**. Kies als
    partyleader *Kort* (3 spellen), *Klassiek* (5) of *Marathon* (7). De
    Feesthal zet een gevarieerde reeks klaar, houdt tussenstanden bij en eindigt
@@ -23,7 +25,14 @@ Live: https://feesthal.franklankhorst123.workers.dev/
    **⏸️ Pauze** — de klok staat stil en niemand verliest punten.
 5. Iedereen kan bij **🎨 Uiterlijk** (onderin) eigen karakter, kleur, thema,
    geluid en animaties instellen. Dat geldt alleen voor de eigen telefoon.
-6. Als partyleader regel je bij **👑 Partyleader** de wedstrijd (einddoel),
+6. Tijdens een spel ziet iedereen hoeveel spelers klaar zijn en op wie er
+   nog gewacht wordt, met een timerbalk. Na de onthulling gaat het spel na
+   15 seconden vanzelf door (de partyleader kan versnellen of blijven
+   hangen). De partyleader kan ook **+30s** geven, een **ronde overslaan**,
+   iemand **uit de kamer zetten** (🚪) of het partyleaderschap
+   **overdragen** (👑) via de spelerslijst, en **rustige timers** (1,5×
+   tijd) aanzetten bij de instellingen.
+7. Als partyleader regel je bij **👑 Partyleader** de wedstrijd (einddoel),
    per spel de speeltijd/teams en het klassement. Puntnaam, valuta en
    moeilijkheid staan bij 🎨 Uiterlijk onder "Voor iedereen aan tafel".
    Alles slaat automatisch op.

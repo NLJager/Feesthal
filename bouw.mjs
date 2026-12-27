@@ -1,10 +1,11 @@
 // bouw.mjs
 // Zet het spel samen tot src/index.js uit de onderdelen in src/onderdelen/.
-// De kop (HTML-pagina en GEO_LOCATIONS) komt uit:
-//   1. src/onderdelen/00-kop.js, als dat bestand bestaat; anders
-//   2. de eerste versie van src/index.js in de git-geschiedenis.
+// De kop (HTML-pagina en GEO_LOCATIONS) staat in
+// src/onderdelen/00-kop.js. Bouwen is daarmee reproduceerbaar:
+// geen git-geschiedenis nodig en geen stille terugval op een
+// oude kop (dat kromp de worker ooit van 3485 naar 3364 regels
+// en liet alle 51 geo-locaties verdwijnen).
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { execSync } from "node:child_process";
 
 const DOEL = "src/index.js";
 const MAP = "src/onderdelen/";
@@ -18,11 +19,11 @@ const VOLGORDE = [
   "feesthal-feest.js",
   "feesthal-zaterdag.js",
   "feesthal-ux.js",
+  "feesthal-verbeter.js",
   "feesthal-eindblok.js",
 ];
 
 const lees = f => readFileSync(MAP + f, "utf8");
-const sh = cmd => execSync(cmd, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
 function haalBlok(tekst, naam) {
   // Alleen een echt blok aan het begin van een regel. Zonder anker matchte
@@ -34,21 +35,12 @@ function haalBlok(tekst, naam) {
 }
 
 function kop() {
-  if (existsSync(MAP + "00-kop.js")) return lees("00-kop.js");
-  const commits = sh(`git rev-list --reverse HEAD -- ${DOEL}`).trim().split("\n").filter(Boolean);
-  for (const c of commits) {
-    let t = "";
-    try { t = sh(`git show ${c}:${DOEL}`); } catch { continue; }
-    if (t.includes("const HTML = String.raw") && t.includes("const QUESTIONS=[")) {
-      let kopTekst = t.slice(0, t.indexOf("const QUESTIONS=["));
-      // Alles na het GEO_LOCATIONS-blok is het begin van de oude backend;
-      // dat komt opnieuw uit feesthal-backend-v2.js, dus hier afkappen.
-      const geo = kopTekst.match(/^const GEO_LOCATIONS=\[[\s\S]*?\n\];/m);
-      if (geo) kopTekst = kopTekst.slice(0, geo.index + geo[0].length) + "\n";
-      return kopTekst;
-    }
-  }
-  throw new Error("Geen kop gevonden. Zet de HTML-pagina en GEO_LOCATIONS in src/onderdelen/00-kop.js.");
+  if (!existsSync(MAP + "00-kop.js"))
+    throw new Error("src/onderdelen/00-kop.js ontbreekt: daarin staan de HTML-pagina en GEO_LOCATIONS. Zonder dat bestand is bouwen niet reproduceerbaar.");
+  const tekst = lees("00-kop.js");
+  if (!tekst.includes("const HTML = String.raw") || !tekst.includes("const GEO_LOCATIONS=["))
+    throw new Error("00-kop.js mist de HTML-pagina of GEO_LOCATIONS.");
+  return tekst;
 }
 
 // Backend: zonder het oude export default-blok, met de vragenblokken uit v3
@@ -66,7 +58,7 @@ const delen = [kop().trim(), backend().trim(), ...VOLGORDE.map(f => lees(f).trim
 // QBANK-importregels uit de onderdelen en zet er precies één bovenaan,
 // met JSON-importattribuut (nodig voor Node-tests).
 const zonderQbank = delen.join("\n").replace(/^import QBANK[^\n]*\n?/gm, "");
-const tekst = 'import QBANK from "./vragen.json" with { type: "json" };\n\n' + zonderQbank + "\n";
+const tekst = 'import QBANK from "./vragen.json" with { type: "json" };\n\n\n' + zonderQbank + "\n";
 
 const aantal = (tekst.match(/^export default\{/gm) || []).length;
 if (aantal !== 1) throw new Error(`"export default{" komt ${aantal}x voor, verwacht 1`);

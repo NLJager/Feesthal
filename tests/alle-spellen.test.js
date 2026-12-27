@@ -193,7 +193,7 @@ test("timer onthult elk spel als een speler niet antwoordt", async () => {
     if (id === "higher") { await k.send(k.s1, { type: "ready" }); await k.send(k.s2, { type: "ready" }); }
     await k.room.alarm();
     assert.equal(k.room.data.game.revealed, true, `${id} timer-onthulling`);
-    assert.equal(k.ctx.storage.alarm, null, `${id} alarm uit na onthulling`);
+    assert.equal(k.ctx.storage.alarm, k.room.data.game.autoNextAt, `${id} auto-doorgaan-alarm na onthulling`);
   }
   // geo: alarm geeft eerst hints, na eindtijd onthulling
   const k = await maakKamer();
@@ -480,9 +480,9 @@ test("reflex: iedereen te vroeg onthult direct", async () => {
 test("worker serveert pagina en alle client-scripts met __name-helper en nieuwe versie", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux"]) {
-    assert.ok(pagina.includes(`/${naam}.js?v=20261227g`), `${naam}.js met nieuwe versie in pagina`);
-    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261227g`), env);
+  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter"]) {
+    assert.ok(pagina.includes(`/${naam}.js?v=20261227h`), `${naam}.js met nieuwe versie in pagina`);
+    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261227h`), env);
     assert.equal(res.status, 200);
     const js = await res.text();
     assert.ok(js.startsWith("var __name="), `${naam}.js heeft __name-helper`);

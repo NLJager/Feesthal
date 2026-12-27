@@ -75,7 +75,7 @@ test("laatste antwoord onthult de vraag en kent punten toe", async () => {
   assert.equal(room.data.game.revealed, true);
   assert.equal(room.data.players.p1.score, 100);
   assert.equal(room.data.players.p2.score, 0);
-  assert.equal(storage.alarm, null);
+  assert.equal(storage.alarm, room.data.game.autoNextAt, "auto-doorgaan-alarm na onthulling");
   for (const socket of sockets) {
     const latest = socket.sent.filter(x => x.type === "state").at(-1);
     assert.equal(latest.game.revealed, true);
@@ -161,7 +161,7 @@ test("Wereldraadsel geeft meer punten voor een vroeg goed antwoord en onthult na
   assert.equal(room.data.players.p2.score, 1000);
   assert.equal(room.data.game.results.p1.stage, 1);
   assert.equal(room.data.game.results.p1.points, 1000);
-  assert.equal(storage.alarm, null);
+  assert.equal(storage.alarm, room.data.game.autoNextAt, "auto-doorgaan-alarm na onthulling");
   assert.equal(room.stateMessage().game.location.name, target);
 });
 
@@ -202,7 +202,7 @@ test("Wereldraadsel timer onthult de locatie en geeft geen punten aan spelers zo
   assert.equal(room.data.players.p1.score, 0);
   assert.equal(room.data.players.p2.score, 0);
   assert.equal(g.results.p1.correct, false);
-  assert.equal(storage.alarm, null);
+  assert.equal(storage.alarm, room.data.game.autoNextAt, "auto-doorgaan-alarm na onthulling");
 });
 
 test("Wereldraadsel teammodus verdeelt de gemiddelde individuele score", async () => {
@@ -287,7 +287,7 @@ test("goed raden geeft individuele punten en een bonus aan de tekenaar", async (
   assert.equal(room.data.players[guesser].score, 1000);
   assert.equal(room.data.players[g.drawerId].score, 200); // nieuw: 200 pt per goede gok
   assert.equal(room.data.game.results[guesser], 1000);
-  assert.equal(storage.alarm, null);
+  assert.equal(storage.alarm, room.data.game.autoNextAt, "auto-doorgaan-alarm na onthulling");
   assert.equal(room.stateMessage(guesser).game.secretWord, g.secretWord);
 });
 
@@ -308,7 +308,7 @@ test("Teken & Raad timer onthult het woord en de volgende ronde wisselt de teken
   const firstDrawer = room.data.game.drawerId;
   await room.alarm();
   assert.equal(room.data.game.revealed, true);
-  assert.equal(storage.alarm, null);
+  assert.equal(storage.alarm, room.data.game.autoNextAt, "auto-doorgaan-alarm na onthulling");
   await room.handleMessage(sockets[0], JSON.stringify({ type: "nextDraw" }));
   assert.equal(room.data.game.round, 1);
   assert.notEqual(room.data.game.drawerId, firstDrawer);
@@ -389,7 +389,7 @@ test("Schat het! kent punten toe op basis van de afwijking", async () => {
   assert.equal(room.data.game.results.p2.points, 500);
   assert.equal(room.data.players.p1.score, 1000);
   assert.equal(room.data.players.p2.score, 500);
-  assert.equal(storage.alarm, null);
+  assert.equal(storage.alarm, room.data.game.autoNextAt, "auto-doorgaan-alarm na onthulling");
   assert.equal(room.stateMessage("p1").game.answer, answer);
 });
 
@@ -422,7 +422,7 @@ test("Schat het! timer onthult het antwoord als iemand niet instuurt", async () 
   assert.equal(room.data.game.revealed, true);
   assert.equal(room.data.game.results.p1.points, 1000);
   assert.equal(room.data.game.results.p2.points, 0);
-  assert.equal(storage.alarm, null);
+  assert.equal(storage.alarm, room.data.game.autoNextAt, "auto-doorgaan-alarm na onthulling");
 });
 
 
