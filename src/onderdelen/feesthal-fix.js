@@ -28,10 +28,11 @@ function fixRestore(room){
  room.pano=s.pano||null;
  room.meerStreak=s.streak||{};
  room.votes=s.votes||{};
+ room.zat=s.zat||null;
 }
 const fixBaseSave=FeesthalRoom.prototype.save;
 FeesthalRoom.prototype.save=async function(){
- if(this.data&&this._fixRestored)this.data.secret={extra:this.extra||null,pano:this.pano||null,streak:this.meerStreak||{},votes:this.votes||{}};
+ if(this.data&&this._fixRestored)this.data.secret={extra:this.extra||null,pano:this.pano||null,streak:this.meerStreak||{},votes:this.votes||{},zat:this.zat||null};
  return fixBaseSave.call(this);
 };
 

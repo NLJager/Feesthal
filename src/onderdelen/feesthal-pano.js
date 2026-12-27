@@ -4,34 +4,43 @@
 // `export class FeesthalRoom{...}` en vóór `export default{`.
 // ============================================================
 
-// Startpunten voor de zoektocht naar 360°-foto's op Wikimedia Commons.
-const PANO_SEEDS=[
-[52.3731,4.8922,"Amsterdam"],[51.9244,4.4777,"Rotterdam"],[52.0907,5.1214,"Utrecht"],[48.8566,2.3522,"Parijs"],[41.9028,12.4964,"Rome"],[45.4371,12.3326,"Venetië"],[41.3874,2.1686,"Barcelona"],[51.5072,-0.1276,"Londen"],[52.5200,13.4050,"Berlijn"],[50.0755,14.4378,"Praag"],[48.2082,16.3738,"Wenen"],[41.0082,28.9784,"Istanbul"],[35.6762,139.6503,"Tokio"],[35.0116,135.7681,"Kyoto"],[40.7128,-74.0060,"New York"],[37.7749,-122.4194,"San Francisco"],[-33.8688,151.2093,"Sydney"],[1.3521,103.8198,"Singapore"],[55.7558,37.6173,"Moskou"],[-22.9068,-43.1729,"Rio de Janeiro"],[59.9139,10.7522,"Oslo"],[59.3293,18.0686,"Stockholm"],[38.7223,-9.1393,"Lissabon"],[37.9838,23.7275,"Athene"],[25.2048,55.2708,"Dubai"],[-33.9249,18.4241,"Kaapstad"]
-];
-
 function cleanText(s){return String(s||"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim().slice(0,120)}
 
-// Zoekt n 360°-foto's (equirectangulair, 2:1) bij de startpunten. Geen API-sleutel nodig.
+// Zoekt n echte 360°-foto's (equirectangulair, 2:1, met coördinaten) op
+// Wikimedia Commons. Geen API-sleutel nodig.
+// LET OP: geosearch rond een stad werkt hiervoor niet: de dichtstbijzijnde
+// 50 foto's zijn bijna nooit equirectangulair, dus het deck bleef leeg en
+// het spel kon live nooit starten. Zoeken op "360x180 panorama" levert
+// juist tientallen geschikte foto's per pagina. colimit=500 is nodig,
+// anders geeft de API maar voor 10 pagina's coördinaten terug.
 async function fetchPanoDeck(n){
  const api=params=>fetch("https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({format:"json",origin:"*",...params}),{headers:{"User-Agent":"FeesthalGame/1.0 (party game)"}}).then(r=>r.json()).catch(()=>({}));
- const out=[],seen=new Set();
- for(const seed of shuffle(PANO_SEEDS).slice(0,14)){
+ const basis={action:"query",prop:"imageinfo|coordinates",iiprop:"url|size|extmetadata",iiurlwidth:"2048",colimit:"500"};
+ const offset=()=>String(Math.floor(Math.random()*80));
+ const strategieen=[
+  {...basis,generator:"search",gsrsearch:'"spherical panorama"',gsrnamespace:"6",gsrlimit:"50",gsroffset:offset()},
+  {...basis,generator:"search",gsrsearch:"360x180 panorama",gsrnamespace:"6",gsrlimit:"50",gsroffset:offset()},
+  {...basis,generator:"search",gsrsearch:'deepcat:"360° panoramas"',gsrnamespace:"6",gsrlimit:"50",gsroffset:offset()},
+  {...basis,generator:"categorymembers",gcmtitle:"Category:360° panoramas",gcmnamespace:"6",gcmtype:"file",gcmlimit:"50"},
+ ];
+ const out=[],seen=new Set(),plekken=new Set();
+ for(const params of strategieen){
   if(out.length>=n)break;
-  const geo=await api({action:"query",list:"geosearch",gscoord:seed[0]+"|"+seed[1],gsradius:"10000",gsnamespace:"6",gslimit:"50"});
-  const hits=(geo.query?.geosearch||[]).filter(h=>/\.jpe?g$/i.test(h.title)&&!seen.has(h.title));
-  if(!hits.length)continue;
-  const info=await api({action:"query",prop:"imageinfo",iiprop:"url|size|extmetadata",iiurlwidth:"2048",titles:hits.slice(0,50).map(h=>h.title).join("|")});
-  const byTitle={};
-  for(const pg of Object.values(info.query?.pages||{}))byTitle[pg.title]=pg.imageinfo?.[0];
-  for(const h of shuffle(hits)){
-   const ii=byTitle[h.title];
-   if(!ii?.thumburl||!ii.width||!ii.height||ii.width<2000)continue;
+  const d=await api(params);
+  for(const pg of shuffle(Object.values(d.query?.pages||{}))){
+   if(out.length>=n)break;
+   const ii=pg.imageinfo?.[0],co=pg.coordinates?.[0];
+   if(!ii?.thumburl||!co||seen.has(pg.title)||!/\.jpe?g$/i.test(pg.title))continue;
+   if(/mapillary/i.test(pg.title))continue; // willekeurige straatbeelden, geen herkenbare plekken
+   if(!ii.width||!ii.height||ii.width<2000)continue;
    const ratio=ii.width/ii.height;
    if(ratio<1.95||ratio>2.05)continue;
-   seen.add(h.title);
+   // Niet twee foto's van (bijna) dezelfde plek in één spel
+   const plek=Math.round(co.lat*10)+","+Math.round(co.lon*10);
+   if(plekken.has(plek))continue;
+   seen.add(pg.title);plekken.add(plek);
    const meta=ii.extmetadata||{};
-   out.push({img:ii.thumburl,lat:h.lat,lon:h.lon,name:h.title.replace(/^File:/,"").replace(/\.\w+$/,"").replace(/_/g," "),credit:cleanText(meta.Artist?.value)||"Onbekende fotograaf",creditUrl:ii.descriptionurl,license:cleanText(meta.LicenseShortName?.value)});
-   if(out.length>=n)break;
+   out.push({img:ii.thumburl,lat:co.lat,lon:co.lon,name:pg.title.replace(/^File:/,"").replace(/\.\w+$/,"").replace(/_/g," "),credit:cleanText(meta.Artist?.value)||"Onbekende fotograaf",creditUrl:ii.descriptionurl,license:cleanText(meta.LicenseShortName?.value)});
   }
  }
  return shuffle(out);

@@ -190,15 +190,7 @@ function feestClient(){
  document.head.appendChild(st);
  const h1=document.querySelector(".brand h1");
  if(h1&&!h1.dataset.nl){h1.dataset.nl="1";h1.textContent="🇳🇱 "+h1.textContent}
- // Zichtbaar versiebewijs op het startscherm: nieuwe spellen staan pas in de lobby,
- // dus zonder dit lijkt de startpagina op de oude versie.
- if(h1&&!document.querySelector("#versieBadge")){
-  const badge=document.createElement("div");
-  badge.id="versieBadge";
-  badge.textContent="✨ Nieuwe versie: 10 spellen! Nieuw: Waar ligt dit? (360°), Snelrekenen, Kleurenkwis, Spreekwoorden, Weetjes-quiz en Wachten op groen. Maak een kamer om ze te zien.";
-  badge.style.cssText="margin:12px auto 0;max-width:520px;padding:12px 16px;border-radius:16px;background:linear-gradient(135deg,#ff9f2e,#e85d04);color:#1b0c02;font-weight:800;line-height:1.45;box-shadow:0 10px 30px #ff7a0055";
-  h1.parentElement.appendChild(badge);
- }
+
 
  // Valuta kiezen in de admin
  const card=document.querySelector("#panel-admin .card");

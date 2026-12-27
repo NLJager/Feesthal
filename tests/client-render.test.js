@@ -9,7 +9,7 @@ import worker from "../src/index.js";
 
 class El {
   constructor(tag = "div") {
-    this.tagName = tag.toUpperCase(); this.children = []; this.style = {};
+    this.tagName = tag.toUpperCase(); this.children = []; this.style = { setProperty() {} };
     this.dataset = {}; this.textContent = ""; this.value = ""; this.className = "";
     this.parentElement = null; this.scrollTop = 0; this.scrollHeight = 0;
     this.width = 300; this.height = 150;
@@ -32,6 +32,9 @@ class El {
   remove() {}
   add() {} // select.add(option)
   addEventListener() {}
+  click() { this.onclick?.(); }
+  focus() {}
+  scrollIntoView() {}
   querySelector() { return new El(); }
   querySelectorAll() { return []; }
   getContext() {
@@ -47,7 +50,7 @@ async function laadClient() {
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   const inline = pagina.match(/<script>([\s\S]*?)<\/script>/)[1];
   const scripts = [inline];
-  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest"]) {
+  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux"]) {
     scripts.push(await (await worker.fetch(new Request(`https://x/${naam}.js`), env)).text());
   }
   const registry = new Map();
@@ -132,6 +135,37 @@ const spellen = {
     participants: ["p1", "p2"], guesses: {}, early: {}, results: {}, revealed: false, startedAt: nu, endsAt: nu + 4000 },
   reflexGroen: { id: "reflex", phase: "playing", round: 0, total: 5, prompt: "Klik!", goAt: nu,
     participants: ["p1", "p2"], guesses: {}, early: {}, results: {}, revealed: false, startedAt: nu, endsAt: nu + 6000 },
+
+  blufSchrijf: { id: "bluf", phase: "playing", fase: "schrijf", round: 0, total: 5, prompt: "Een octopus heeft ___ harten.",
+    participants: ["p1", "p2"], guesses: {}, results: {}, revealed: false, startedAt: nu, endsAt: nu + 45000 },
+  blufStem: { id: "bluf", phase: "playing", fase: "stem", round: 0, total: 5, prompt: "Een octopus heeft ___ harten.",
+    options: ["drie", "zeven", "twaalf"], mijnOptie: 1,
+    participants: ["p1", "p2"], guesses: {}, results: {}, revealed: false, startedAt: nu, endsAt: nu + 30000 },
+  blufOnthuld: { id: "bluf", phase: "playing", fase: "stem", round: 4, total: 5, prompt: "Een octopus heeft ___ harten.",
+    options: ["drie", "zeven"], answer: "drie",
+    optiesUitslag: [{ text: "drie", echt: true, auteur: null, stemmen: ["Frank"] }, { text: "zeven", echt: false, auteur: "Gast", stemmen: [] }],
+    participants: ["p1", "p2"], guesses: { p1: true, p2: true }, revealed: true, startedAt: nu, endsAt: nu,
+    results: { p1: { points: 1000, correct: true, gevangen: 0, bluf: "negen" }, p2: { points: 500, correct: false, gevangen: 1, bluf: "zeven" } } },
+  waarschijnlijk: { id: "waarschijnlijk", phase: "playing", fase: "stem", round: 0, total: 6, prompt: "Wie valt als eerste in slaap?",
+    participants: ["p1", "p2"], guesses: {}, results: {}, revealed: false, startedAt: nu, endsAt: nu + 30000 },
+  golfHintZender: { id: "golf", phase: "playing", fase: "hint", round: 0, total: 6, prompt: "hint", links: "Koud", rechts: "Heet",
+    zenderId: "p1", doel: 73, participants: ["p1", "p2"], guesses: {}, results: {}, revealed: false, startedAt: nu, endsAt: nu + 40000 },
+  golfRaad: { id: "golf", phase: "playing", fase: "raad", round: 1, total: 6, prompt: "hint", links: "Koud", rechts: "Heet",
+    zenderId: "p2", hint: "een sauna", participants: ["p1", "p2"], guesses: { p2: true }, results: {}, revealed: false, startedAt: nu, endsAt: nu + 40000 },
+  golfOnthuld: { id: "golf", phase: "playing", fase: "raad", round: 5, total: 6, prompt: "hint", links: "Koud", rechts: "Heet",
+    zenderId: "p2", hint: "een sauna", doel: 80, participants: ["p1", "p2"], guesses: { p1: true, p2: true }, revealed: true,
+    startedAt: nu, endsAt: nu,
+    results: { p1: { points: 900, correct: true, waarde: 75, afstand: 5 }, p2: { points: 450, correct: true, waarde: null, afstand: null, zender: true } } },
+  zeg: { id: "zeg", phase: "playing", fase: "schrijf", round: 0, total: 6, prompt: "Een kleur",
+    participants: ["p1", "p2"], guesses: {}, results: {}, revealed: false, startedAt: nu, endsAt: nu + 30000 },
+  emoji: { id: "emoji", phase: "playing", fase: "kies", round: 0, total: 8, prompt: "🐶🚀🌙",
+    options: ["Hond in de ruimte", "Maanwandeling"], participants: ["p1", "p2"], guesses: {}, results: {},
+    revealed: false, startedAt: nu, endsAt: nu + 20000 },
+  podiumAvond: { id: "podium", votes: {}, ranking: spelers.map(({ id, name, avatar, color, score }) => ({ id, name, avatar, color, score })),
+    avond: { index: 1, total: 5, finale: false, gespeeld: "Blufquiz", volgende: "Golflengte", klaar: ["Blufquiz", "Teken & Raad"] } },
+  podiumFinale: { id: "podium", votes: {}, ranking: spelers.map(({ id, name, avatar, color, score }) => ({ id, name, avatar, color, score })),
+    avond: { index: 4, total: 5, finale: true, gespeeld: "Emoji-raadsel", volgende: null, klaar: ["Blufquiz"] },
+    titels: [{ naam: "Frank", titel: "👑 Kampioen van de avond" }, { naam: "Gast", titel: "🍺 Bierhaler van de avond" }] },
   podium: { id: "podium", votes: { quiz: 1 }, ranking: spelers.map(({ id, name, avatar, color, score }) => ({ id, name, avatar, color, score })) },
 };
 
@@ -147,6 +181,11 @@ test("alle client-scripts laden en elk spel rendert zonder crash", async () => {
   for (const [naam, game] of Object.entries(spellen)) {
     assert.doesNotThrow(() => client.renderState({ ...basis, game }), `${naam} rendert`);
   }
+  // Avondmodus in de lobby + pauze-overlay
+  assert.doesNotThrow(() => client.renderState({ ...basis, game: null,
+    avond: { index: 1, total: 5, huidige: "Golflengte", volgende: "Zeg hetzelfde", klaar: ["Blufquiz"] } }), "avond-lobby rendert");
+  assert.doesNotThrow(() => client.renderState({ ...basis,
+    game: { ...spellen.zeg, pausedAt: nu } }), "pauze rendert");
   // Chat/reactie/aankondiging
   assert.doesNotThrow(() => client.addMessage({ id: "p2", name: "Gast", text: "🔥", at: Date.now() }));
   assert.doesNotThrow(() => client.addMessage({ id: "feesthal", name: "Feesthal", text: "🔥 Frank: combo x3 (+100)", at: Date.now() }));

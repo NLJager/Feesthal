@@ -8,8 +8,8 @@
 const GAME_IDS=["higher","geo","draw","estimate"];
 // Alle tien spellen: instellingen (timer/modus/teams) bestaan voor elk spel,
 // ook voor pano en de extra-spellen die via panoMessage/extraMessage starten.
-const ALL_GAME_IDS=["higher","geo","draw","estimate","pano","rekenen","stroop","spreuk","quiz","reflex"];
-const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:40,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8};
+const ALL_GAME_IDS=["higher","geo","draw","estimate","pano","rekenen","stroop","spreuk","quiz","reflex","bluf","waarschijnlijk","golf","zeg","emoji"];
+const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:40,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8,bluf:45,waarschijnlijk:30,golf:40,zeg:30,emoji:20};
 const ROUNDS={geo:8,estimate:8,draw:5,pano:5};
 const REVEAL=new Map([["reveal","higher"],["geoReveal","geo"],["estimateReveal","estimate"],["drawReveal","draw"]]);
 const NEXT=new Map([["nextGeo","geo"],["nextEstimate","estimate"],["nextDraw","draw"]]);
@@ -126,7 +126,7 @@ export class FeesthalRoom{
   if(u.pathname==="/check"){
    if(!this.data)return json({error:"Deze kamer bestaat niet (meer)."},404);
    const id=u.searchParams.get("id")||"";
-   if(!this.data.players[id]&&this.connectedIds().length>=6)return json({error:"Deze kamer is vol."},409);
+   if(!this.data.players[id]&&this.connectedIds().length>=12)return json({error:"Deze kamer is vol (maximaal 12 spelers)."},409);
    return json({ok:true});
   }
   if(u.pathname==="/ws"){
@@ -136,7 +136,7 @@ export class FeesthalRoom{
    const avatar=/^[a-z]{3,16}$/.test(q.get("avatar")||"")?q.get("avatar"):"captain";
    const color=/^#[0-9a-fA-F]{6}$/.test(q.get("color")||"")?q.get("color"):"#e8ad55";
    if(!id||!name)return new Response("Naam ontbreekt",{status:400});
-   if(!this.data.players[id]&&this.connectedIds().length>=6)return new Response("Kamer vol",{status:409});
+   if(!this.data.players[id]&&this.connectedIds().length>=12)return new Response("Kamer vol",{status:409});
    const pair=new WebSocketPair(),client=pair[0],server=pair[1];
    this.ctx.acceptWebSocket(server);
    server.serializeAttachment({id});
@@ -254,6 +254,7 @@ export class FeesthalRoom{
   // konden die zes spellen helemaal niet starten.
   if(typeof this.panoMessage==="function"&&await this.panoMessage(p,id,me,fail))return this.commit();
   if(typeof this.extraMessage==="function"&&await this.extraMessage(p,id,me,fail))return this.commit();
+  if(typeof this.zatMessage==="function"&&await this.zatMessage(p,id,me,fail))return this.commit();
 
   if(!me.host)return;
 
@@ -526,6 +527,7 @@ export class FeesthalRoom{
   else if(g.id==="geo")this.revealGeo();
   else if(g.id==="draw")this.revealDraw();
   else if(g.id==="pano")this.revealPano();
+  else if(["bluf","waarschijnlijk","golf","zeg","emoji"].includes(g.id)&&typeof this.zatReveal==="function")this.zatReveal();
   else if(typeof this.extraReveal==="function")this.extraReveal();
   // Doel bereikt? Dan volgt het podium pas als de host na de onthulling
   // op "volgende" drukt (goalDone in de next-handlers), zodat spelers

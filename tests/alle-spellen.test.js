@@ -12,22 +12,18 @@ globalThis.fetch = async (url, opts) => {
   const u = String(url);
   if (!u.includes("commons.wikimedia.org")) return echteFetch(url, opts);
   if (panoLeeg) return { json: async () => ({}) };
-  const params = new URL(u).searchParams;
-  if (params.get("list") === "geosearch") {
-    const [lat, lon] = params.get("gscoord").split("|").map(Number);
-    const list = Array.from({ length: 10 }, (_, i) => ({
-      title: `File:Pano ${lat} ${i}.jpg`, lat: lat + i * 0.01, lon: lon + i * 0.01,
-    }));
-    return { json: async () => ({ query: { geosearch: list } }) };
-  }
   const pages = {};
-  params.get("titles").split("|").forEach((t, i) => {
-    pages[i] = { title: t, imageinfo: [{
-      thumburl: "https://example.com/pano.jpg", width: 4096, height: 2048,
-      descriptionurl: "https://example.com",
-      extmetadata: { Artist: { value: "Test" }, LicenseShortName: { value: "CC BY" } },
-    }] };
-  });
+  for (let i = 0; i < 10; i++) {
+    pages[i] = {
+      title: `File:Pano test ${i}.jpg`,
+      coordinates: [{ lat: 52 + i, lon: 4 + i }],
+      imageinfo: [{
+        thumburl: "https://example.com/pano.jpg", width: 4096, height: 2048,
+        descriptionurl: "https://example.com",
+        extmetadata: { Artist: { value: "Test" }, LicenseShortName: { value: "CC BY" } },
+      }],
+    };
+  }
   return { json: async () => ({ query: { pages } }) };
 };
 
@@ -484,9 +480,9 @@ test("reflex: iedereen te vroeg onthult direct", async () => {
 test("worker serveert pagina en alle client-scripts met __name-helper en nieuwe versie", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest"]) {
-    assert.ok(pagina.includes(`/${naam}.js?v=20261227e`), `${naam}.js met nieuwe versie in pagina`);
-    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261227e`), env);
+  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux"]) {
+    assert.ok(pagina.includes(`/${naam}.js?v=20261227g`), `${naam}.js met nieuwe versie in pagina`);
+    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261227g`), env);
     assert.equal(res.status, 200);
     const js = await res.text();
     assert.ok(js.startsWith("var __name="), `${naam}.js heeft __name-helper`);

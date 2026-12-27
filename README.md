@@ -1,40 +1,107 @@
-# Feesthal
+# Feesthal 🇳🇱
 
-Mobiele multiplayer partygame voor 2–6 spelers. Gehost op Cloudflare Workers met Durable Objects en WebSockets; spelers hebben geen lokale server of account nodig.
+Mobiele multiplayer partygame voor **2–12 spelers** aan tafel. Gehost op Cloudflare
+Workers met Durable Objects en WebSockets; spelers hebben alleen een telefoon en
+een kamercode nodig — geen account, geen app.
 
-## Nu aanwezig
-- Realtime kamers met vierlettercode, spelerslijst, groepschat en reconnect.
-- Nieuwe startpagina met karakterkeuze en automatisch bijpassende kleur.
-- Twintig geïllustreerde karakters in één consistente vectorstijl, met extra details per karakter.
-- Spelhal, spellenbibliotheek, klassement en apart partyleader-centrum.
-- Algemene wedstrijdinstellingen (individueel einddoel, eindmoment en puntnaam: punten, munten, XP, sterren of tickets).
-- Vier gedeelde visuele thema’s en een schakelaar voor animaties.
-- Instellingen per spel (speeltijd, individueel of teams).
-- Teamindeling uitsluitend door de partyleader; teams zijn per spelronde opnieuw in te delen.
-- Geen teamscore: bij teamspel worden punten individueel aan teamleden toegekend volgens de spelprestatie.
-- Individuele score-reset.
-- Hoger of Lager: gelijktijdige antwoorden, servergestuurde timer, automatische onthulling en individuele punten.
-- Wereldraadsel: een eigen quiz-/mysteriespel, nadrukkelijk geen kaartpin- of Street View-kloon. Iedere locatie heeft drie trapsgewijs vrijgegeven aanwijzingen en vier antwoordopties. Een vroeg goed antwoord levert 1.000 punten op; bij hint twee 700 en bij hint drie 400. De oplossing en kaartlink verschijnen pas na afloop. Acht rondes, individueel of teams.
-- Teken & Raad: gedeeld live tekenbord, 89 tekenwoorden zonder herhaling binnen een wedstrijd, tekenbeurt rouleert per ronde, geheime woorden zijn alleen zichtbaar voor de tekenaar, realtime streken, automatische woordcontrole, individuele raadpunten en tekenaarbonus.
-- Schat het!: gelijktijdige numerieke schattingen, dertig zorgvuldig geformuleerde vragen, nauwkeurigheidsscore, timer, individuele of teammodus en acht rondes.
+Live: https://feesthal.franklankhorst123.workers.dev/
 
-## In ontwikkeling
-- Wereldraadsel uitbreiden met themarondes en moeilijkheidsgraden.
-- Schat het! uitbreiden met categorieën en moeilijkheidsniveaus.
-- Taalkeuze met volledige vertalingen, meer spellen, toernooien, audio en uitgebreidere finale-presentatie.
+## Een zaterdagavond draaien (voor Frank)
+
+1. Open de link op je telefoon, kies je naam en karakter, tik op
+   **✦ Start een nieuwe spelavond**. Je krijgt een code van vier letters.
+2. Vrienden openen dezelfde link, kiezen naam/karakter en vullen de code in
+   (het codeveld staat meteen op het startscherm). Halverwege aansluiten kan
+   altijd: je kijkt de lopende ronde mee en doet vanaf de volgende ronde mee.
+3. In de lobby staat bovenaan de **🌙 Zaterdagavond-kaart**. Kies als
+   partyleader *Kort* (3 spellen), *Klassiek* (5) of *Marathon* (7). De
+   Feesthal zet een gevarieerde reeks klaar, houdt tussenstanden bij en eindigt
+   met een finale-podium met titels (kampioen, combo-koning, bierhaler…).
+   Liever zelf kiezen? Tik op **🎮 Kies een spel** en start losse spellen;
+   op het podium stemt iedereen dan op het volgende spel.
+4. Even een biertje halen? De partyleader tikt tijdens een spel op
+   **⏸️ Pauze** — de klok staat stil en niemand verliest punten.
+5. Iedereen kan bij **🎨 Uiterlijk** (onderin) eigen karakter, kleur, thema,
+   geluid en animaties instellen. Dat geldt alleen voor de eigen telefoon.
+6. Als partyleader regel je bij **👑 Partyleader** de wedstrijd (einddoel),
+   per spel de speeltijd/teams en het klassement. Puntnaam, valuta en
+   moeilijkheid staan bij 🎨 Uiterlijk onder "Voor iedereen aan tafel".
+   Alles slaat automatisch op.
+
+## De 15 spellen
+
+| Spel | Hoe het werkt |
+|---|---|
+| 🤥 **Blufquiz** | Verzin een nep-antwoord bij een zin, stem daarna op het echte antwoord. Wie in jouw bluf trapt, levert jou 500 punten op. |
+| 👉 **Meest waarschijnlijke…** | Wie aan tafel past het beste bij de vraag? De meeste stemmen winnen. |
+| 🎚️ **Golflengte** | De zender ziet een geheime plek op een schaal (bijv. Koud ⟷ Heet) en geeft één hint; de rest zet een slider. |
+| 🗣️ **Zeg hetzelfde** | Iedereen schrijft één woord bij een categorie. Match met iemand = punten. |
+| 😀 **Emoji-raadsel** | Welke zin zeggen deze emoji's? Snel goed is meer punten. |
+| ↕ Hoger of Lager | Welke van de twee heeft het hoogste getal? |
+| 🌍 Wereldraadsel | Drie aanwijzingen, vier antwoorden, één beroemde plek. |
+| ✎ Teken & Raad | Eén tekent live, de rest raadt. |
+| 🎯 Schat het! | Hoe dichter bij het echte getal, hoe meer punten. |
+| 🌐 Waar ligt dit? | 360°-foto bekijken en een pin op de wereldkaart zetten. |
+| ➗ Snelrekenen | Snel goed rekenen scoort het meest. |
+| 🎨 Kleurenkwis | Welke kleur heeft de tekst (niet het woord)? |
+| 📜 Spreekwoorden | Maak het Nederlandse spreekwoord af. |
+| 🧠 Weetjes-quiz | Vier antwoorden, één goed, snelheid telt. |
+| 🚦 Wachten op groen | Klik zodra het groen wordt; te vroeg is uit. |
+
+Overal: realtime, punten per persoon (ook in teammodus), dubbele punten in de
+laatste ronde, combo-bonussen, badges, emoji-reacties, groepschat en stemmen
+op het volgende spel vanaf het podium.
+
+## Keuzes in deze ronde (fase 2+3)
+
+- **Geen technische labels meer.** "Verbonden · spelmotor v2" en de
+  "Nieuwe versie"-badge zijn weg; de status zegt gewoon
+  "Verbonden ✓ klaar om te spelen". Versie-info staat netjes onderaan
+  🎨 Uiterlijk.
+- **Eén plek voor uiterlijk.** Thema, accentkleur, karakter, kleur, geluid,
+  animaties en grote tekst staan samen bij 🎨 Uiterlijk, met live voorbeeld,
+  bewaard op het toestel (localStorage) en direct toegepast. Puntnaam,
+  valuta en moeilijkheid gelden voor iedereen en staan daarom in een apart
+  partyleader-blok op datzelfde scherm.
+- **Instellingen navigeerbaar.** Partyleader-scherm is gegroepeerd
+  (Wedstrijd / Per spel / Klassement) met snelknoppen, terugknop, grote
+  tikdoelen en automatisch opslaan. De dode "teamindeling"-keuze is weg.
+- **Flow als mobiele speler.** Startscherm: eerst naam/karakter, dan pas
+  nieuwe avond of code (codeveld altijd zichtbaar, naam/karakter onthouden).
+  Lobby: avondkaart + één grote spelknop. Spellen in vier categorieën, hele
+  kaart tikbaar. Tabbalk onderin voor je duim. Dubbele kamercode-kaart weg.
+- **Avondmodus boven losse potjes.** Reeks met tussenstanden en finale-titels;
+  tijdens de avond ligt de reeks vast (geen stemronde tussendoor) en beslist
+  de reeks het einde, niet het puntendoel. *Waar ligt dit?* zit bewust niet
+  in de avondreeks (foto's ophalen kan traag zijn); los starten kan altijd.
+- **Niemand wordt gestraft voor even weg zijn.** Alleen verbonden spelers
+  tellen mee voor "iedereen klaar", pauze zet de klok stil, en wie
+  halverwege aansluit doet de volgende ronde automatisch mee.
+- **Kamer tot 12 spelers** (was 6), passend bij een volle tafel.
+- Oranje identiteit + 🇳🇱 blijft de standaard; persoonlijke thema's
+  (neon/tropisch/middernacht/goud) wijken alleen op je eigen telefoon af.
 
 ## Techniek
-- Cloudflare Worker serveert website en API.
-- Durable Objects + WebSockets beheren realtime kamers en wedstrijdstatus.
-- Kamers verlopen na zes uur.
-- Configuratie staat in `wrangler.toml`; deployment via `npx wrangler deploy`.
 
-## Ontwerpregels
-- Partyleader beheert de wedstrijd en deelt bij teammodus de spelers in.
-- De teamindeling en spelinstellingen zijn per spel afzonderlijk.
-- Iedere speler houdt één persoonlijke totaalscore.
-- De partyleader kan de punten van alle spelers tegelijk resetten.
+- Cloudflare Worker serveert pagina en API; Durable Objects + WebSockets
+  beheren realtime kamers (verlopen na zes uur). Configuratie in `wrangler.toml`.
+- `src/index.js` wordt gebouwd uit `src/onderdelen/*.js` via `node bouw.mjs`
+  (reproduceerbaar). Wijzigingen altijd in de onderdelen én de gebouwde
+  `src/index.js`; scriptversie in `feesthal-eindblok.js` bumpen bij
+  clientwijzigingen. Client-scripts worden via `functie.toString()` geserveerd;
+  de `__name`-helper in `jsResponse` moet blijven staan.
+- Onderdelen: backend, pano (Waar ligt dit?), spellen-v4 (5 extra spellen),
+  telefoon-layout, meer (stemmen/combo's), alles (moeilijkheid/badges/geluid),
+  fix (persistentie van geheimen, host-overdracht), feest (vragenbank/valuta/
+  oranje thema), **zaterdag** (5 nieuwe spellen + avondmodus + pauze),
+  **ux** (flow, Uiterlijk & voorkeuren, visuele afwerking), eindblok (routes).
+- Geheimen (echte antwoorden, bluf-auteurs, golflengte-doel) staan alleen
+  server-side in `data.secret` en gaan nooit mee in de status naar spelers.
+- Vragenbank in `src/vragen.json` (gevuld; niet overschrijven).
 
 ## Tests
 
-Run automated multiplayer game-flow tests with `npm test` (Node.js 22+). New games must follow [the game-engine contract](docs/GAME_ENGINE.md).
+`npm test` (Node 22+) — 84 tests: alle 15 spellen end-to-end met gesimuleerde
+spelers, avondmodus, pauze, profiel, capaciteit, client-render van elk spel
+tegen een DOM-stub, en UX-controles (labels, categorieën, geen badge).
+Nieuwe spellen volgen [het game-engine-contract](docs/GAME_ENGINE.md).

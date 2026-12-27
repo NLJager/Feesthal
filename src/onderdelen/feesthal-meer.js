@@ -8,7 +8,7 @@
 //    if(u.pathname==="/meer.js")return new Response(MEER_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
 // ============================================================
 
-const MEER_NAMES={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"Waar ligt dit?",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen"};
+const MEER_NAMES={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"Waar ligt dit?",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel"};
 const MEER_IDS=Object.keys(MEER_NAMES);
 
 // Aantal rondes van het huidige spel
@@ -17,7 +17,7 @@ function meerTotal(g){
  if(g.id==="draw")return ROUNDS.draw;
  if(g.id==="geo"||g.id==="estimate")return ROUNDS[g.id];
  if(g.id==="pano")return ROUNDS.pano;
- return EXTRA[g.id]?.rounds||1;
+ return EXTRA[g.id]?.rounds||({bluf:5,waarschijnlijk:6,golf:6,zeg:6,emoji:8}[g.id])||1;
 }
 
 // Wie heeft deze ronde goed geantwoord? null = dit spel telt niet mee voor combo's.
@@ -25,7 +25,7 @@ function meerSuccess(g){
  const out={};
  if(g.id==="higher")for(const pid of g.participants)out[pid]=g.answers[pid]===g.question.correct;
  else if(g.id==="draw")for(const pid of g.guessers)out[pid]=!!g.guesses[pid];
- else if(g.id==="geo"||(EXTRA_IDS.includes(g.id)&&g.id!=="reflex"))for(const pid of g.participants)out[pid]=!!g.results?.[pid]?.correct;
+ else if(g.id==="geo"||(EXTRA_IDS.includes(g.id)&&g.id!=="reflex")||["bluf","waarschijnlijk","golf","zeg","emoji"].includes(g.id))for(const pid of g.participants)out[pid]=!!g.results?.[pid]?.correct;
  else return null;
  return out;
 }
@@ -107,6 +107,7 @@ FeesthalRoom.prototype.meerStart=async function(){
  else if(pick==="draw")this.startDraw(0,null);
  else if(pick==="estimate")this.startEstimate(0,shuffle(ESTIMATE_QUESTIONS.map((_,i)=>i)));
  else if(pick==="pano")await this.panoMessage({type:"startGame",gameId:"pano"},host.id,host,fail);
+ else if(["bluf","waarschijnlijk","golf","zeg","emoji"].includes(pick))await this.zatMessage({type:"startGame",gameId:pick},host.id,host,fail);
  else await this.extraMessage({type:"startGame",gameId:pick},host.id,host,fail);
  this.votes={};
  if(this.data.game?.id===pick)this.meerSay("Volgend spel: "+MEER_NAMES[pick]);
@@ -152,7 +153,12 @@ function meerClient(){
   {id:"stroop",name:"Kleurenkwis",icon:"🎨"},
   {id:"spreuk",name:"Spreekwoorden",icon:"📜"},
   {id:"quiz",name:"Weetjes-quiz",icon:"🧠"},
-  {id:"reflex",name:"Wachten op groen",icon:"🚦"}
+  {id:"reflex",name:"Wachten op groen",icon:"🚦"},
+  {id:"bluf",name:"Blufquiz",icon:"🤥"},
+  {id:"waarschijnlijk",name:"Meest waarschijnlijke…",icon:"👉"},
+  {id:"golf",name:"Golflengte",icon:"🎚️"},
+  {id:"zeg",name:"Zeg hetzelfde",icon:"🗣️"},
+  {id:"emoji",name:"Emoji-raadsel",icon:"😀"}
  ];
  let MV=null;
 
