@@ -348,7 +348,7 @@ export class FeesthalRoom{
    this.data.players[id]={...old,id,name,avatar,color,connected:true,host:id===this.data.hostId,score:old.score||0};
    await this.save();
    this.broadcast();
-   for(const m of this.data.chat)server.send(JSON.stringify({type:"chat",message:m}));
+   for(const m of this.data.chat||[])server.send(JSON.stringify({type:"chat",message:m}));
    return new Response(null,{status:101,webSocket:client});
   }
   return new Response("Not found",{status:404});
@@ -362,6 +362,8 @@ export class FeesthalRoom{
  webSocketError(ws){return this.webSocketClose(ws)}
  alarm(){this.queue=this.queue.then(()=>this.onAlarm()).catch(()=>{});return this.queue}
 
+ // Compatibiliteit: tests/oude code roepen handleMessage aan.
+ async handleMessage(ws,msg){return this.handle(ws,String(msg))}
  async handle(ws,raw){
   await this.ready;
   let p;try{p=JSON.parse(raw)}catch{return}
@@ -376,7 +378,7 @@ export class FeesthalRoom{
    const text=String(p.text||"").trim().slice(0,240);
    if(!text)return;
    const m={id,name:me.name,text,at:Date.now()};
-   this.data.chat=[...this.data.chat,m].slice(-40);
+   this.data.chat=[...(this.data.chat||[]),m].slice(-40);
    await this.save();
    this.broadcast({type:"chat",message:m});
    return;
@@ -1345,7 +1347,7 @@ const MEER_IDS=Object.keys(MEER_NAMES);
 
 // Aantal rondes van het huidige spel
 function meerTotal(g){
- if(g.id==="higher")return g.deck.length;
+ if(g.id==="higher")return g.deck?.length||8;
  if(g.id==="draw")return ROUNDS.draw;
  if(g.id==="geo"||g.id==="estimate")return ROUNDS[g.id];
  if(g.id==="pano")return ROUNDS.pano;
@@ -1364,7 +1366,7 @@ function meerSuccess(g){
 
 FeesthalRoom.prototype.meerSay=function(text){
  const m={id:"feesthal",name:"Feesthal",text,at:Date.now()};
- this.data.chat=[...this.data.chat,m].slice(-40);
+ this.data.chat=[...(this.data.chat||[]),m].slice(-40);
  this.broadcast({type:"chat",message:m});
 };
 

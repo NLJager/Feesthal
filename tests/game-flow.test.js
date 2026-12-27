@@ -59,7 +59,12 @@ test("eerste antwoord wordt opgeslagen zonder timer te stoppen", async () => {
   assert.equal(room.data.game.answers.p1, "A");
   assert.equal(room.data.game.revealed, false);
   assert.notEqual(storage.alarm, null);
-  assert.equal(sockets[0].sent.at(-1).type, "ack");
+  // Nieuw gedrag: eerst een ack naar de antwoorder, daarna broadcast de
+  // commit een verse state naar iedereen (ack is dus niet het laatste bericht).
+  const types = sockets[0].sent.map(x => x.type);
+  assert.ok(types.includes("ack"), "ack ontvangen");
+  assert.ok(types.indexOf("ack") < types.lastIndexOf("state"), "ack vóór de state-broadcast");
+  assert.equal(types.at(-1), "state");
 });
 test("laatste antwoord onthult de vraag en kent punten toe", async () => {
   const { room, storage, sockets } = await fixture();
@@ -119,6 +124,8 @@ test("partyleader kan sfeer- en puntinstellingen voor de hele kamer opslaan", as
 async function startGeoFixture({ mode = "individual", teams = { p1: "A", p2: "B" } } = {}) {
   const fixtureData = await fixture({ participants: ["p1", "p2"] });
   fixtureData.room.data.settings.games.geo = { timer: 60, mode, teams };
+  fixtureData.room.data.game = null; // nieuw gedrag: geen nieuw spel tijdens een lopend spel
+  fixtureData.room.data.gameStarted = false;
   await fixtureData.room.handleMessage(fixtureData.sockets[0], JSON.stringify({ type: "startGame", gameId: "geo" }));
   return fixtureData;
 }
@@ -227,12 +234,16 @@ test("alleen de partyleader kan Wereldraadsel voortijdig beëindigen of de volge
 async function startEstimateFixture({ mode = "individual", teams = { p1: "A", p2: "B" } } = {}) {
   const fixtureData = await fixture({ participants: ["p1", "p2"] });
   fixtureData.room.data.settings.games.estimate = { timer: 40, mode, teams };
+  fixtureData.room.data.game = null; // nieuw gedrag: geen nieuw spel tijdens een lopend spel
+  fixtureData.room.data.gameStarted = false;
   await fixtureData.room.handleMessage(fixtureData.sockets[0], JSON.stringify({ type: "startGame", gameId: "estimate" }));
   return fixtureData;
 }
 async function startDrawFixture({ mode = "individual", teams = { p1: "A", p2: "B" }, participants = ["p1", "p2"] } = {}) {
   const fixtureData = await fixture({ participants });
   fixtureData.room.data.settings.games.draw = { timer: 90, mode, teams };
+  fixtureData.room.data.game = null; // nieuw gedrag: geen nieuw spel tijdens een lopend spel
+  fixtureData.room.data.gameStarted = false;
   await fixtureData.room.handleMessage(fixtureData.sockets[0], JSON.stringify({ type: "startGame", gameId: "draw" }));
   return fixtureData;
 }
@@ -257,12 +268,13 @@ test("alleen de tekenaar kan geldige tekenstreken opslaan", async () => {
   const guesserIndex = drawerIndex === 0 ? 1 : 0;
   const stroke = { points: [[0.1, 0.2], [0.5, 0.6]], color: "#ff0000", width: 6 };
   await room.handleMessage(sockets[guesserIndex], JSON.stringify({ type: "drawStroke", stroke }));
-  assert.equal(room.data.game.strokes.length, 0);
+  assert.equal(room.strokes.length, 0);
   await room.handleMessage(sockets[drawerIndex], JSON.stringify({ type: "drawStroke", stroke }));
-  assert.equal(room.data.game.strokes.length, 1);
-  assert.equal(room.data.game.strokes[0].playerId, drawer);
+  assert.equal(room.strokes.length, 1);
+  assert.equal(room.strokes[0].playerId, drawer);
+  assert.equal(room.stateMessage(drawer).game.strokes.length, 1);
   await room.handleMessage(sockets[drawerIndex], JSON.stringify({ type: "drawStroke", stroke: { points: [[-1, 0], [1, 1]] } }));
-  assert.equal(room.data.game.strokes.length, 1);
+  assert.equal(room.strokes.length, 1);
 });
 
 test("goed raden geeft individuele punten en een bonus aan de tekenaar", async () => {
@@ -273,7 +285,7 @@ test("goed raden geeft individuele punten en een bonus aan de tekenaar", async (
   await room.handleMessage(guesserSocket, JSON.stringify({ type: "drawGuess", word: g.secretWord.toUpperCase() }));
   assert.equal(room.data.game.revealed, true);
   assert.equal(room.data.players[guesser].score, 1000);
-  assert.equal(room.data.players[g.drawerId].score, 500);
+  assert.equal(room.data.players[g.drawerId].score, 200); // nieuw: 200 pt per goede gok
   assert.equal(room.data.game.results[guesser], 1000);
   assert.equal(storage.alarm, null);
   assert.equal(room.stateMessage(guesser).game.secretWord, g.secretWord);
@@ -425,11 +437,17 @@ test("Wereldraadsel heeft een grote locatiebank zonder dubbele namen", async () 
 
 test("Schat het! heeft een gevarieerde, gecontroleerde vragenbank", async () => {
   const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
-  const block = source.match(/const ESTIMATE_QUESTIONS=\[([\s\S]*?)\n\];/);
+  // Nieuw gedrag: 26 handgeschreven ESTIMATE_ITEMS als basis, aangevuld
+  // met de gegenereerde bank uit vragen.json (ESTIMATE_QUESTIONS = basis + aanvulling).
+  const block = source.match(/const ESTIMATE_ITEMS=\[([\s\S]*?)\n\];/);
   assert.ok(block, "schattingsvragen gevonden");
-  const prompts = [...block[1].matchAll(/prompt:"([^"]+)"/g)].map(x => x[1]);
-  assert.ok(prompts.length >= 30, "minimaal dertig schattingsvragen");
+  const prompts = [...block[1].matchAll(/\["([^"]+)",/g)].map(x => x[1]);
+  assert.equal(prompts.length, 26, "26 basis-schattingsvragen");
   assert.equal(new Set(prompts).size, prompts.length, "geen dubbele vragen");
+  const bank = JSON.parse(await readFile(new URL("../src/vragen.json", import.meta.url), "utf8"));
+  assert.ok(bank.estimate.length >= 1000, "gegenereerde aanvulling geladen");
+  const bankPrompts = bank.estimate.map(x => x.prompt);
+  assert.equal(new Set(bankPrompts).size, bankPrompts.length, "geen dubbele vragen in de aanvulling");
 });
 
 
@@ -451,22 +469,26 @@ test("Teken & Raad heeft een grote woordenbank en herhaalt geen woord binnen een
 });
 
 
-test("Teken & Raad geeft de tekenbonus in teammodus aan alle tekenende teamleden persoonlijk", async () => {
+test("Teken & Raad geeft de tekenbonus in teammodus alleen aan de tekenaar zelf", async () => {
   const { room, sockets } = await startDrawFixture({ mode: "teams", participants: ["p1", "p2", "p3"], teams: { p1: "A", p2: "A", p3: "B" } });
   const g = room.data.game;
   assert.equal(g.drawerId, "p1");
   await room.handleMessage(sockets[2], JSON.stringify({ type: "drawGuess", word: g.secretWord }));
   assert.equal(room.data.players.p3.score, 1000);
-  assert.equal(room.data.players.p1.score, 500);
-  assert.equal(room.data.players.p2.score, 500);
+  assert.equal(room.data.players.p1.score, 200); // nieuw: 200 pt per goede gok, alleen voor de tekenaar
+  assert.equal(room.data.players.p2.score, 0);
 });
 
 test("Wikidata-vragenbank vult Hoger of Lager aan en kiest zonder herhaling", async () => {
   const { room, sockets } = await fixture();
+  room.data.game = null; // nieuw gedrag: geen nieuw spel tijdens een lopend spel
+  room.data.gameStarted = false;
   await room.handleMessage(sockets[0], JSON.stringify({ type: "startGame", gameId: "higher" }));
-  const order = room.data.game.order;
-  assert.ok(order.length >= 50, "de gegenereerde vergelijkingsvragen zijn geladen");
-  assert.equal(new Set(order).size, order.length, "een spelrondevolgorde bevat geen dubbele vraagindex");
-  assert.ok(room.data.questionHistory?.length);
+  // Nieuw gedrag: deck van 20 nog-niet-gespeelde vergelijkingen uit de
+  // (met vragen.json aangevulde) pool; gespeelde vragen in data.played.higher.
+  const deck = room.data.game.deck;
+  assert.equal(deck.length, 20, "deck van twintig vergelijkingen");
+  assert.equal(new Set(deck).size, deck.length, "een spelrondevolgorde bevat geen dubbele vraagindex");
+  assert.ok(room.data.played?.higher?.length, "gespeelde vraag bijgehouden");
   assert.ok(room.data.game.question.a.label);
 });
