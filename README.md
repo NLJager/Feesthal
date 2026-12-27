@@ -13,11 +13,11 @@ Mobiele multiplayer partygame voor 2–6 spelers. Gehost op Cloudflare Workers m
 - Geen teamscore: bij teamspel worden punten individueel aan teamleden toegekend volgens de spelprestatie.
 - Individuele score-reset.
 - Hoger of Lager: gelijktijdige antwoorden, servergestuurde timer, automatische onthulling en individuele punten.
-- Geo-raadsel: wereldkaart op basis van OpenStreetMap, locatiehints, persoonlijke kaartpins, afstandsberekening op de server, maximaal 5.000 punten per ronde en acht rondes. De juiste locatie blijft verborgen tot de onthulling.
+- Wereldraadsel: een eigen quiz-/mysteriespel, nadrukkelijk geen kaartpin- of Street View-kloon. Iedere locatie heeft drie trapsgewijs vrijgegeven aanwijzingen en vier antwoordopties. Een vroeg goed antwoord levert 1.000 punten op; bij hint twee 700 en bij hint drie 400. De oplossing en kaartlink verschijnen pas na afloop. Acht rondes, individueel of teams.
 - Teken & Raad: gedeeld live tekenbord, tekenbeurt rouleert per ronde, geheime woorden zijn alleen zichtbaar voor de tekenaar, realtime streken, automatische woordcontrole, individuele raadpunten en tekenaarbonus.
 
 ## In ontwikkeling
-- Geo-raadsel uitbreiden met panorama-/straatbeeldlocaties en meer locaties.
+- Wereldraadsel uitbreiden met meer locaties, themarondes en moeilijkheidsgraden.
 - Taalkeuze met volledige vertalingen, meer spellen, toernooien, audio en uitgebreidere finale-presentatie.
 
 ## Techniek
