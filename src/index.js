@@ -83,7 +83,7 @@ function api(path,data){return fetch(path,{method:"POST",headers:{"content-type"
 async function createRoom(){profile=profileData();if(!profile)return;try{$("create").disabled=true;const d=await api("/api/rooms",{hostId:playerId});room=d.code;enterLobby()}catch(e){$("error").textContent=e.message}finally{$("create").disabled=false}}
 async function joinRoom(){profile=profileData();if(!profile)return;const code=$("roomcode").value.trim().toUpperCase();if(!/^[A-HJ-NP-Z]{4}$/.test(code)){$("error").textContent="Vul een geldige code van vier letters in.";return}try{$("join").disabled=true;await api("/api/join",{code,id:playerId});room=code;enterLobby()}catch(e){$("error").textContent=e.message}finally{$("join").disabled=false}}
 function enterLobby(){$("setup").classList.add("hidden");$("lobby").classList.remove("hidden");$("code").textContent=room;leaving=false;connect()}
-function connect(){clearTimeout(retryTimer);const u=new URL("/api/ws/"+room,location.href);u.protocol="wss:";for(const [k,v] of Object.entries(profile))u.searchParams.set(k,v);socket=new WebSocket(u);socket.onopen=()=>{$("dot").classList.add("ok");$("connection").textContent="Verbonden · spelmotor v2"};socket.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}try{if(d.type==="state")renderState(d);if(d.type==="drawStroke"&&d.stroke?.playerId!==playerId)paintDrawStroke(d.stroke);if(d.type==="drawClear")clearDrawCanvas();if(d.type==="chat")addMessage(d.message);if(d.type==="game")renderGame(d.game);if(d.type==="notice")$("adminnote").textContent=d.text;if(d.type==="ack"&&d.action==="answer"){$("answerStatus")?.replaceChildren(document.createTextNode("✓ "+d.message+" Wachten op de anderen."))}if(d.type==="ack"&&d.action==="drawGuess"&&$("drawStatus"))$("drawStatus").textContent=d.message;if(d.type==="error"){if($("answerStatus"))$("answerStatus").replaceChildren(document.createTextNode(d.message));if($("gameNotice"))$("gameNotice").textContent=d.message}}catch(error){console.error("Feesthal-schermfout",error);$("gameContent").innerHTML='<div class="game-stage"><div class="eyebrow">Even opnieuw laden</div><h2>De spelweergave liep vast</h2><p>Je verbinding met de spelkamer is er nog. Probeer het scherm opnieuw te openen.</p><p class="note">'+escapeHtml(error?.message||"Onbekende fout")+'</p><button id="recoverGame">Spelscherm herstellen</button></div>';$("recoverGame")?.addEventListener("click",()=>{if(state?.game)renderGame(state.game)})}};socket.onclose=()=>{if(!leaving){$("dot").classList.remove("ok");$("connection").textContent="Verbinding herstellen…";retryTimer=setTimeout(connect,1800)}}}
+function connect(){clearTimeout(retryTimer);const u=new URL("/api/ws/"+room,location.href);u.protocol="wss:";for(const [k,v] of Object.entries(profile))u.searchParams.set(k,v);socket=new WebSocket(u);socket.onopen=()=>{$("dot").classList.add("ok");$("connection").textContent="Verbonden · spelmotor v2"};socket.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}try{if(d.type==="state")renderState(d);if(d.type==="drawStroke"&&d.stroke?.playerId!==playerId)paintDrawStroke(d.stroke);if(d.type==="drawClear")clearDrawCanvas();if(d.type==="chat")addMessage(d.message);if(d.type==="game")renderGame(d.game);if(d.type==="notice")$("adminnote").textContent=d.text;if(d.type==="ack"&&d.action==="answer"){$("answerStatus")?.replaceChildren(document.createTextNode("✓ "+d.message+" Wachten op de anderen."))}if(d.type==="ack"&&d.action==="drawGuess"&&$("drawStatus"))$("drawStatus").textContent=d.message;if(d.type==="error"){if($("answerStatus"))$("answerStatus").replaceChildren(document.createTextNode(d.message));if($("gameNotice"))$("gameNotice").textContent=d.message}}catch(error){console.error("Feesthal-schermfout",error);try{window.__fhLaatsteRenderfout=String(error?.stack||error?.message||error)}catch(e){}try{if($("gameNotice"))$("gameNotice").textContent="Even een hapering in het scherm; je spel loopt door."}catch(e){}try{window.__fhToast?.("Even hapering","Het scherm herstelt zichzelf; je spel loopt door.",{duur:3500})}catch(e){}}};socket.onclose=()=>{if(!leaving){$("dot").classList.remove("ok");$("connection").textContent="Verbinding herstellen…";retryTimer=setTimeout(connect,1800)}}}
 function send(type,data={}){if(socket&&socket.readyState===1){socket.send(JSON.stringify({type,...data}));return true}return false}
 function renderState(d){state=d;applyLook(d.settings?.global||{});const ps=d.players||[];const hasStarted=!!(d.gameStarted||d.game);$("roomInvite")?.classList.toggle("hidden",hasStarted);$("roomCodeFooter")?.classList.toggle("hidden",!hasStarted);$("codeFooter")&&($("codeFooter").textContent=room);$("count").textContent=ps.length+"/6";$("players").innerHTML=ps.map(p=>'<div class="player'+(p.connected?"":" player-offline")+'">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name" style="color:'+p.color+'">'+escapeHtml(p.name)+'</span><span class="player-meta">'+(p.host?"PARTYLEADER":"")+(p.connected?(p.host?"":"ONLINE"):" 💤 EVEN WEG")+'</span><span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("");const sorted=[...ps].sort((a,b)=>(b.score||0)-(a.score||0));$("scores").innerHTML=sorted.map((p,i)=>'<div class="player'+(p.connected?"":" player-offline")+'"><b>'+(["🥇","🥈","🥉"][i]||"🏅")+'</b>'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name">'+escapeHtml(p.name)+'</span>'+(p.connected?"":'<span class="ra-weg">💤 even weg</span>')+'<span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("")||'<p class="hint">Nog geen spelers.</p>';const me=ps.find(p=>p.id===playerId);const host=!!(me&&me.host);$("adminTab")?.classList.toggle("hidden",!host);$("startHigher")?.classList.toggle("hidden",!host);if(host&&!$("panel-admin").classList.contains("active"))loadAdmin(d.settings||{});$("startGeo")?.classList.toggle("hidden",!host);$("startDraw")?.classList.toggle("hidden",!host);$("startEstimate")?.classList.toggle("hidden",!host);if(d.game)renderGame(d.game);else if(!$("gameView").classList.contains("hidden"))restoreLobby()}
 function loadAdmin(settings){const g=settings.global||{goal:5000,finishRule:"round"},games=settings.games||{};$("goal").value=g.goal;$("finishRule").value=g.finishRule||"round";$("celebrations").value=g.celebrations||"on";applyLook(g);loadGameSettings()}
@@ -19361,6 +19361,127 @@ function rondeAkClient(){
 }
 const RONDE_AK_JS="("+rondeAkClient.toString()+")();";
 // ============================================================
+// RONDE AL — Finale foutgrens (root cause "spelweergave liep
+// vast", Franks screenshots 28-12):
+//
+// De client is een keten van 40+ lagen die renderState /
+// renderGame / addMessage om elkaar heen wikkelen. Eén throw
+// in één laag (of één message-type) sloeg alle latere lagen
+// over én de kop-handler verving daarna het hele spelscherm
+// door "De spelweergave liep vast". Omdat dezelfde state elke
+// broadcast terugkwam, leek het constant vast te lopen, en
+// de lobbytafel bleef leeg omdat die laag nooit aan de beurt
+// kwam. De foutgrens van ronde AD zat midden in de keten;
+// elke nieuwe ronde wikkelde er weer buiten omheen.
+//
+// Fix: deze laag is de LAATSTE clientlaag. Hij vangt elke
+// renderfout op, bewaart het laatst goede scherm (snapshot),
+// herstelt dat in plaats van een vastloop-scherm te tonen,
+// en zorgt dat spelers in de lobby altijd zichtbaar blijven.
+// De kop-handler wist gameContent bovendien nooit meer.
+// Alleen Franks 3 spellen; geen spelwijzigingen.
+// ============================================================
+function rondeAlClient(){
+ const $=id=>document.getElementById(id);
+ let alLaatsteState=null,alGoedeHtml="",alFouten=0,alToastTijd=0;
+
+ function alMeld(fout,waar){
+  alFouten++;
+  try{window.__fhLaatsteRenderfout=String(fout?.stack||fout?.message||fout)}catch(e){}
+  console.error("Feesthal renderfout opgevangen ("+waar+")",fout);
+  const nu=Date.now();
+  if(nu-alToastTijd>8000){
+   alToastTijd=nu;
+   try{window.__fhToast?.("Even hapering",
+    "Het scherm is automatisch hersteld; je spel loopt door.",{duur:3500})}catch(e){}
+  }
+ }
+ function alSnapshot(){
+  try{
+   const gc=$("gameContent");
+   if(gc&&gc.innerHTML&&!gc.innerHTML.includes("spelweergave liep vast"))
+    alGoedeHtml=gc.innerHTML;
+  }catch(e){}
+ }
+ function alHerstelScherm(){
+  try{
+   const gc=$("gameContent");
+   if(!gc)return;
+   const kapot=!gc.innerHTML||gc.innerHTML.includes("spelweergave liep vast");
+   if(kapot&&alGoedeHtml){gc.innerHTML=alGoedeHtml;return}
+   if(kapot&&alLaatsteState?.game){
+    const namen=(alLaatsteState.players||[])
+     .map(p=>escapeHtml(p.name||"Speler")).join(", ");
+    gc.innerHTML='<div class="game-stage"><h2>Even opnieuw laden</h2>'+
+     '<p>De verbinding met de kamer is er nog. Aan tafel: '+namen+'</p>'+
+     '<button type="button" id="alOpnieuw">Scherm opnieuw openen</button></div>';
+    $("alOpnieuw")?.addEventListener("click",()=>{
+     try{alBinnenState(alLaatsteState);alSnapshot()}
+     catch(e){try{location.reload()}catch(e2){}}
+    });
+   }
+  }catch(e){}
+ }
+ function alSpelersZichtbaar(d){
+  // Lobby zonder spel: spelers mogen nooit onzichtbaar zijn,
+  // ook niet als een eerdere laag halverwege stopte.
+  try{
+   if(!d||d.game)return;
+   const spelers=d.players||[];
+   if(!spelers.length)return;
+   const tafel=$("lqTafel");
+   const strip=$("adSpelers");
+   const tafelOk=tafel&&tafel.querySelector(".lq-stoel .lq-naam");
+   if(tafelOk||(strip&&strip.style.display!=="none"&&strip.innerHTML))return;
+   const home=$("panel-home");
+   if(!home)return;
+   let nood=$("alSpelers");
+   if(!nood){
+    nood=document.createElement("div");nood.id="alSpelers";
+    nood.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;"+
+     "padding:10px 12px;border-radius:16px;background:rgba(0,0,0,.28);font-weight:750";
+    home.prepend(nood);
+   }
+   nood.innerHTML="<span>👥 Aan tafel ("+spelers.length+"):</span>"+
+    spelers.map(p=>"<span>"+escapeHtml(p.name||"Speler")+
+     (p.host?" 👑":"")+(p.connected?"":" · even weg")+"</span>").join("");
+  }catch(e){}
+ }
+
+ const alBinnenState=renderState;
+ renderState=function(d){
+  alLaatsteState=d;
+  try{alBinnenState(d)}
+  catch(e){alMeld(e,"renderState");alHerstelScherm()}
+  alSnapshot();
+  alSpelersZichtbaar(d);
+ };
+ const alBinnenGame=renderGame;
+ renderGame=function(g){
+  try{alBinnenGame(g)}
+  catch(e){alMeld(e,"renderGame");alHerstelScherm()}
+  alSnapshot();
+ };
+ const alBinnenMsg=addMessage;
+ addMessage=function(m){
+  try{alBinnenMsg(m)}catch(e){alMeld(e,"addMessage")}
+ };
+ if(typeof paintDrawStroke==="function"){
+  const alBinnenStroke=paintDrawStroke;
+  paintDrawStroke=function(st){
+   try{alBinnenStroke(st)}catch(e){alMeld(e,"drawStroke")}
+  };
+ }
+ if(typeof clearDrawCanvas==="function"){
+  const alBinnenClear=clearDrawCanvas;
+  clearDrawCanvas=function(){
+   try{alBinnenClear()}catch(e){alMeld(e,"drawClear")}
+  };
+ }
+ window.__fhRenderFouten=()=>alFouten;
+}
+const RONDE_AL_JS="("+rondeAlClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -19370,7 +19491,7 @@ const RONDE_AK_JS="("+rondeAkClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261228bf";
+const SCRIPT_VERSIE="20261228bg";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -19384,7 +19505,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bf"></script><script src="/extras.js?v=20261228bf"></script><script src="/telefoon.js?v=20261228bf"></script><script src="/meer.js?v=20261228bf"></script><script src="/alles.js?v=20261228bf"></script><script src="/feest.js?v=20261228bf"></script><script src="/zaterdag.js?v=20261228bf"></script><script src="/ux.js?v=20261228bf"></script><script src="/verbeter.js?v=20261228bf"></script><script src="/selectie.js?v=20261228bf"></script><script src="/features.js?v=20261228bf"></script><script src="/eenscherm.js?v=20261228bf"></script><script src="/plezier.js?v=20261228bf"></script><script src="/liquid.js?v=20261228bf"></script><script src="/ronde-a.js?v=20261228bf"></script><script src="/ronde-b.js?v=20261228bf"></script><script src="/ronde-c.js?v=20261228bf"></script><script src="/ronde-d.js?v=20261228bf"></script><script src="/ronde-e.js?v=20261228bf"></script><script src="/ronde-h.js?v=20261228bf"></script><script src="/ronde-i.js?v=20261228bf"></script><script src="/ronde-j.js?v=20261228bf"></script><script src="/ronde-k.js?v=20261228bf"></script><script src="/ronde-l.js?v=20261228bf"></script><script src="/ronde-n.js?v=20261228bf"></script><script src="/ronde-o.js?v=20261228bf"></script><script src="/ronde-p.js?v=20261228bf"></script><script src="/ronde-q.js?v=20261228bf"></script><script src="/ronde-r.js?v=20261228bf"></script><script src="/ronde-s.js?v=20261228bf"></script><script src="/ronde-t.js?v=20261228bf"></script><script src="/ronde-u.js?v=20261228bf"></script><script src="/ronde-v.js?v=20261228bf"></script><script src="/ronde-w.js?v=20261228bf"></script><script src="/ronde-x.js?v=20261228bf"></script><script src="/ronde-y.js?v=20261228bf"></script><script src="/ronde-z.js?v=20261228bf"></script><script src="/ronde-aa.js?v=20261228bf"></script><script src="/ronde-ab.js?v=20261228bf"></script><script src="/ronde-ac.js?v=20261228bf"></script><script src="/ronde-ad.js?v=20261228bf"></script><script src="/ronde-ae.js?v=20261228bf"></script><script src="/ronde-af.js?v=20261228bf"></script><script src="/ronde-ag.js?v=20261228bf"></script><script src="/ronde-ah.js?v=20261228bf"></script><script src="/ronde-ai.js?v=20261228bf"></script><script src="/ronde-aj.js?v=20261228bf"></script><script src="/ronde-ak.js?v=20261228bf"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bg"></script><script src="/extras.js?v=20261228bg"></script><script src="/telefoon.js?v=20261228bg"></script><script src="/meer.js?v=20261228bg"></script><script src="/alles.js?v=20261228bg"></script><script src="/feest.js?v=20261228bg"></script><script src="/zaterdag.js?v=20261228bg"></script><script src="/ux.js?v=20261228bg"></script><script src="/verbeter.js?v=20261228bg"></script><script src="/selectie.js?v=20261228bg"></script><script src="/features.js?v=20261228bg"></script><script src="/eenscherm.js?v=20261228bg"></script><script src="/plezier.js?v=20261228bg"></script><script src="/liquid.js?v=20261228bg"></script><script src="/ronde-a.js?v=20261228bg"></script><script src="/ronde-b.js?v=20261228bg"></script><script src="/ronde-c.js?v=20261228bg"></script><script src="/ronde-d.js?v=20261228bg"></script><script src="/ronde-e.js?v=20261228bg"></script><script src="/ronde-h.js?v=20261228bg"></script><script src="/ronde-i.js?v=20261228bg"></script><script src="/ronde-j.js?v=20261228bg"></script><script src="/ronde-k.js?v=20261228bg"></script><script src="/ronde-l.js?v=20261228bg"></script><script src="/ronde-n.js?v=20261228bg"></script><script src="/ronde-o.js?v=20261228bg"></script><script src="/ronde-p.js?v=20261228bg"></script><script src="/ronde-q.js?v=20261228bg"></script><script src="/ronde-r.js?v=20261228bg"></script><script src="/ronde-s.js?v=20261228bg"></script><script src="/ronde-t.js?v=20261228bg"></script><script src="/ronde-u.js?v=20261228bg"></script><script src="/ronde-v.js?v=20261228bg"></script><script src="/ronde-w.js?v=20261228bg"></script><script src="/ronde-x.js?v=20261228bg"></script><script src="/ronde-y.js?v=20261228bg"></script><script src="/ronde-z.js?v=20261228bg"></script><script src="/ronde-aa.js?v=20261228bg"></script><script src="/ronde-ab.js?v=20261228bg"></script><script src="/ronde-ac.js?v=20261228bg"></script><script src="/ronde-ad.js?v=20261228bg"></script><script src="/ronde-ae.js?v=20261228bg"></script><script src="/ronde-af.js?v=20261228bg"></script><script src="/ronde-ag.js?v=20261228bg"></script><script src="/ronde-ah.js?v=20261228bg"></script><script src="/ronde-ai.js?v=20261228bg"></script><script src="/ronde-aj.js?v=20261228bg"></script><script src="/ronde-ak.js?v=20261228bg"></script><script src="/ronde-al.js?v=20261228bg"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
@@ -19434,6 +19555,7 @@ export default{
   if(u.pathname==="/ronde-ai.js")return jsResponse(RONDE_AI_JS,u);
   if(u.pathname==="/ronde-aj.js")return jsResponse(RONDE_AJ_JS,u);
   if(u.pathname==="/ronde-ak.js")return jsResponse(RONDE_AK_JS,u);
+  if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/api/streetview-config"){
    // Nooit de sleutel zelf in config/state: alleen of hij er is
    // en welke route actief is. Zonder sleutel: 360-foto's.
