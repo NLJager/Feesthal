@@ -145,3 +145,17 @@ oordeel of het zin heeft (houden/terugdraaien).
     max. 14 dagen, Pasen 4, Hemelvaart/Pinksteren/Driekoningen 2;
     Advent blijft de echte aanloop naar Kerst. Geen banner 20+
     dagen van tevoren. Ja.
+
+## Ronde R — audit-P0's (dooritereren)
+48. Mr White: hintvalidatie was een orakel om het woord af te
+    tasten; nu telt elke één-woord-hint zoals aan tafel. Ja, P0.
+49. Mr White: herstemming met iedereen kandidaat liep vast;
+    nu niemand eruit + nieuwe hintronde. Stemtelling uit payload. Ja, P0.
+50. Mr White/Teken: typen behoudt focus, geen autocorrect op
+    raadwoorden, wachtekst na goed raden. Ja.
+51. Teken: letterhints verschijnen vanzelf op 50/75% (alarm),
+    korte woorden geven geen letters weg, lettervakjes schalen,
+    woordkeuze-balk markeert actief woord en verdwijnt op tijd. Ja, P0.
+52. Geo-score uitgelegd (5000 geo = 1000 avondpunten);
+    feestdag-punt-eenheden bestaan echt (kerstkransjes,
+    koningskronen, paaseitjes, pinksterbloemen). Ja.

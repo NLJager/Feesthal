@@ -11,7 +11,7 @@
 
 import QBANK from "./vragen.json";
 
-const CUR_KEYS=["punten","munten","XP","sterren","tickets","EUR","USD","GBP","JPY","bitter","oliebol","frikandel","kroket","biertje","stroop","pinda","turf","eierbal","haring","tompouce","gehaktbal","friet","pepernoot","drop","kaas","knakworst","beschuit","eurocent"];
+const CUR_KEYS=["punten","munten","XP","sterren","tickets","EUR","USD","GBP","JPY","bitter","oliebol","frikandel","kroket","biertje","stroop","pinda","turf","eierbal","haring","tompouce","gehaktbal","friet","pepernoot","drop","kaas","knakworst","beschuit","eurocent","kerstkrans","koningskroon","paasei","pinksterbloem"];
 const FEEST={quiz:QBANK.quiz||[],estimate:QBANK.estimate||[],higher:QBANK.higher||[]};
 QUIZ.push(...FEEST.quiz.map(x=>[x.q,x.a,...x.w]));
 ESTIMATE_QUESTIONS.push(...FEEST.estimate.map(x=>({prompt:x.prompt,answer:x.answer,unit:x.unit,explanation:x.explanation})));
@@ -168,7 +168,11 @@ function feestClient(){
   kaas:{p:"",een:" kaasblokje 🧀",meer:" kaasblokjes 🧀",rate:0.05,dec:0,floor:true},
   knakworst:{p:"",een:" knakworst 🌭",meer:" knakworsten 🌭",rate:0.02,dec:0,floor:true},
   beschuit:{p:"",een:" beschuit 🍞",meer:" beschuiten 🍞",rate:0.02,dec:0,floor:true},
-  eurocent:{p:"",een:" eurocent 🪙",meer:" eurocent 🪙",rate:1,dec:0,floor:true}
+  eurocent:{p:"",een:" eurocent 🪙",meer:" eurocent 🪙",rate:1,dec:0,floor:true},
+  kerstkrans:{p:"",een:" kerstkransje 🎄",meer:" kerstkransjes 🎄",rate:0.02,dec:0,floor:true},
+  koningskroon:{p:"",een:" koningskroon 👑",meer:" koningskronen 👑",rate:0.001,dec:0,floor:true},
+  paasei:{p:"",een:" paaseitje 🐣",meer:" paaseitjes 🐣",rate:0.02,dec:0,floor:true},
+  pinksterbloem:{p:"",een:" pinksterbloem 🕊️",meer:" pinksterbloemen 🕊️",rate:0.002,dec:0,floor:true}
  };
  const basePU=pointUnit;
  const EENHEID={punten:"punten",munten:"munten",XP:"XP",sterren:"sterren",tickets:"tickets"};
@@ -232,7 +236,7 @@ function feestClient(){
  if(card){
   const sec=document.createElement("div");
   sec.className="setting-section";
-  sec.innerHTML='<h3>💶 Punt-eenheid</h3><p class="note">Alleen weergave: de punten zelf veranderen niet.</p><select id="curSel"><option value="punten">Punten</option><option value="munten">Munten</option><option value="XP">XP</option><option value="sterren">Sterren</option><option value="tickets">Tickets</option><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option><option value="GBP">Pond (£)</option><option value="JPY">Yen (¥)</option><option value="bitter">Bitterballen 🟤</option><option value="oliebol">Oliebollen 🎆</option><option value="frikandel">Frikandellen 🌭</option><option value="kroket">Kroketten 🍟</option><option value="biertje">Biertjes 🍺</option><option value="stroop">Stroopwafels 🧇</option><option value="pinda">Zakjes pinda\'s 🥜</option><option value="turf">Turfjes (Klazienaveen!) 🟫</option><option value="eierbal">Eierballen 🥚</option><option value="haring">Haringen 🐟</option><option value="tompouce">Tompoucen 🍰</option><option value="gehaktbal">Gehaktballen 🧆</option><option value="friet">Frietjes 🍟</option><option value="pepernoot">Pepernoten 🟠</option><option value="drop">Dropjes ⚫</option><option value="kaas">Kaasblokjes 🧀</option><option value="knakworst">Knakworsten 🌭</option><option value="beschuit">Beschuiten 🍞</option><option value="eurocent">Eurocent 🪙</option></select><p class="note" id="curVoorbeeld"></p>';
+  sec.innerHTML='<h3>💶 Punt-eenheid</h3><p class="note">Alleen weergave: de punten zelf veranderen niet.</p><select id="curSel"><option value="punten">Punten</option><option value="munten">Munten</option><option value="XP">XP</option><option value="sterren">Sterren</option><option value="tickets">Tickets</option><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option><option value="GBP">Pond (£)</option><option value="JPY">Yen (¥)</option><option value="bitter">Bitterballen 🟤</option><option value="oliebol">Oliebollen 🎆</option><option value="frikandel">Frikandellen 🌭</option><option value="kroket">Kroketten 🍟</option><option value="biertje">Biertjes 🍺</option><option value="stroop">Stroopwafels 🧇</option><option value="pinda">Zakjes pinda\'s 🥜</option><option value="turf">Turfjes (Klazienaveen!) 🟫</option><option value="eierbal">Eierballen 🥚</option><option value="haring">Haringen 🐟</option><option value="tompouce">Tompoucen 🍰</option><option value="gehaktbal">Gehaktballen 🧆</option><option value="friet">Frietjes 🍟</option><option value="pepernoot">Pepernoten 🟠</option><option value="drop">Dropjes ⚫</option><option value="kaas">Kaasblokjes 🧀</option><option value="knakworst">Knakworsten 🌭</option><option value="beschuit">Beschuiten 🍞</option><option value="eurocent">Eurocent 🪙</option><option value="kerstkrans">Kerstkransjes 🎄</option><option value="koningskroon">Koningskronen 👑</option><option value="paasei">Paaseitjes 🐣</option><option value="pinksterbloem">Pinksterbloemen 🕊️</option></select><p class="note" id="curVoorbeeld"></p>';
   card.append(sec);
   $("curSel").onchange=()=>send("currency",{value:$("curSel").value});
  }

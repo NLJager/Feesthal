@@ -1,4 +1,4 @@
-// Ronde Q (scriptversie al): layoutbugs screenshot Frank.
+// Ronde Q (scriptversie am): layoutbugs screenshot Frank.
 // QR-overlay binnen beeld, codekaart compact, banner niet onder
 // reactiebalk, decoratie netjes, feestdag-aanloop kort.
 import test from "node:test";
@@ -58,19 +58,19 @@ test("feestdag-aanloop kort en realistisch", () => {
     "Driekoningen twee dagen");
 });
 
-test("ronde Q bedraad: bouw, route en scriptversie al", async () => {
+test("ronde Q bedraad: bouw, route en scriptversie am", async () => {
   const bouw = lees("bouw.mjs");
   const eindblok = lees("src/onderdelen/feesthal-eindblok.js");
   const index = lees("src/index.js");
   assert.ok(bouw.includes('"feesthal-ronde-q.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-q.js"'), "route bestaat");
-  assert.ok(eindblok.includes("20261228al"), "scriptversie al");
-  assert.ok(!eindblok.includes("20261228ak"), "oude versie weg");
+  assert.ok(eindblok.includes("20261228am"), "scriptversie am");
+  assert.ok(!eindblok.includes("20261228al"), "oude versie weg");
   assert.ok(index.includes("RONDE_Q_JS"), "in gebouwde index");
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-q.js?v=20261228al"), "in pagina");
+  assert.ok(pagina.includes("/ronde-q.js?v=20261228am"), "in pagina");
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-q.js?v=20261228al"), {})).text();
+    new Request("https://x/ronde-q.js?v=20261228am"), {})).text();
   assert.ok(js.includes("--app-breedte"), "ronde-q.js serveert inhoud");
 });
