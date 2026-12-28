@@ -58,7 +58,7 @@ Live: https://feesthal.franklankhorst123.workers.dev/
    moeilijkheid staan bij 🎨 Uiterlijk onder "Voor iedereen aan tafel".
    Alles slaat automatisch op.
 
-## De 17 spellen
+## De 18 spellen
 
 | Spel | Hoe het werkt |
 |---|---|
@@ -68,6 +68,7 @@ Live: https://feesthal.franklankhorst123.workers.dev/
 | 🗣️ **Zeg hetzelfde** | Iedereen schrijft één woord bij een categorie. Match met iemand = punten. |
 | 😀 **Emoji-raadsel** | Welke zin zeggen deze emoji's? Snel goed is meer punten. |
 | 🔗 **Doorfluistertekening** | Iedereen start een keten met een absurde zin (min. 4 spelers): teken de zin van een ander, de volgende schrijft wat hij ziet, maximaal 6 stappen. Daarna gaat het album open en stemt iedereen (publiek als geest) op de favoriete keten. |
+| ⚔️ **Duel aan tafel** | Twee duelisten schrijven tegelijk het grappigste antwoord op een absurde opdracht (min. 3 spelers); de rest is jury en stemt anoniem op A of B. Winnaar scoort per jury-stem, jury met smaak scoort mee, publiek stemt als geest half mee. Iedereen duelleert om beurt. |
 | 🎭 **Wie ben ik?** | Iedereen ziet jouw geheime identiteit, behalve jijzelf. Stel ja/nee-vragen aan tafel en raad wie je bent. |
 | ↕ Hoger of Lager | Welke van de twee heeft het hoogste getal? |
 | 🌍 Wereldraadsel | Drie aanwijzingen, vier antwoorden, één beroemde plek. |
@@ -122,7 +123,7 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
   kaart in de groepschat, zodat de hele tafel meedoet. Geen spel starten,
   geen punten, gewoon lach.
 - **🎡 Rad van de tafel.** Kan de tafel niet kiezen? Draai via de chat (🎡)
-  voor wie begint, welk van de 16 spellen er komt, of een taak voor iemand
+  voor wie begint, welk van de 18 spellen er komt, of een taak voor iemand
   aan tafel (drankjes halen, bitterballen, proost op Klazienaveen). Met
   tromgeroffel en confetti; de uitkomst gaat met één tik naar de groepschat,
   zodat niemand eronderuit kan.
@@ -175,14 +176,17 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
   geredigeerd, progressieve hints bij Teken & Raad/Wereldraadsel),
   **ronde-d** (Doorfluistertekening, publiek/geest-stemmen met begrensd
   gewicht, geluidsmix met lobby-muziek en presentator-stem),
-  eindblok (routes).
+  **ronde-e** (Duel aan tafel: 2 duelisten + anonieme jury, extra
+  content; bugfixes: golf-steal-scherm, dubbele punten alleen in de
+  echte laatste ronde, Wereldraadsel-hint meteen door, briefing
+  overslaan door de host), eindblok (routes).
 - Geheimen (echte antwoorden, bluf-auteurs, golflengte-doel) staan alleen
   server-side in `data.secret` en gaan nooit mee in de status naar spelers.
 - Vragenbank in `src/vragen.json` (gevuld; niet overschrijven).
 
 ## Tests
 
-`npm test` (Node 22+) — 189 tests: alle 17 spellen end-to-end met gesimuleerde
+`npm test` (Node 22+) — 199 tests: alle 18 spellen end-to-end met gesimuleerde
 spelers, avondmodus, pauze, profiel, capaciteit, client-render van elk spel
 tegen een DOM-stub, UX-controles (labels, categorieën, geen badge) en
 layout-contracten voor de één-scherm-UI (geen paginascroll, alleen

@@ -420,19 +420,6 @@ Object.assign(FeesthalRoom.prototype,{
    personal[g.zenderId]=zenderPts;
    g.results[g.zenderId]={points:zenderPts,correct:zenderPts>=250,waarde:null,afstand:null,zender:true};
    g.doel=z.target;g.hint=z.hint;
-  }else if(g.id==="golf"&&g.fase==="steal"){
-   const ikMag=(g.stealVoor||[]).includes(playerId);
-   body=`<div class="eyebrow">${escapeHtml(g.links)} ⟷ ${escapeHtml(g.rechts)}</div>
-    <h2 style="margin:10px 0">🎯 Steal-kans!</h2>
-    <p class="hint">Hint was: “${escapeHtml(g.hint||"")}”. Wie ruim miste, mag nog gokken:
-    zit het doel <b>links</b> of <b>rechts</b> van je eigen slider? Goed = +200.</p>`
-    +(ikMag
-      ?(klaar?'<p class="hint" style="font-size:16px">✓ Steal ingezet. Wachten op de anderen…</p>'
-        :`<div class="geo-choices">
-           <button class="choice geo-choice" data-steal="links">⬅️ Links van mijn slider</button>
-           <button class="choice geo-choice" data-steal="rechts">Rechts van mijn slider ➡️</button>
-          </div>`)
-      :'<p class="hint">Jij zat dichtbij genoeg (of gaf de hint). Kijk hoe de anderen stelen…</p>');
   }else if(g.id==="zeg"){
    const groepen={};
    for(const pid of g.participants){
@@ -888,6 +875,19 @@ function zaterdagClient(){
         <input id="zSlider" type="range" min="0" max="100" value="50" style="width:100%;min-height:48px">
         <button id="zSliderBtn" style="width:100%;min-height:56px;font-size:18px">Zet vast</button>
         <p class="hint">Ruim ernaast? Dan krijg je nog een steal-kans: links of rechts?</p>`);
+  }else if(g.id==="golf"&&g.fase==="steal"){
+   const ikMag=(g.stealVoor||[]).includes(playerId);
+   body=`<div class="eyebrow">${escapeHtml(g.links)} ⟷ ${escapeHtml(g.rechts)}</div>
+    <h2 style="margin:10px 0">🎯 Steal-kans!</h2>
+    <p class="hint">Hint was: “${escapeHtml(g.hint||"")}”. Wie ruim miste, mag nog gokken:
+    zit het doel <b>links</b> of <b>rechts</b> van je eigen slider? Goed = +200.</p>`
+    +(ikMag
+      ?(klaar?'<p class="hint" style="font-size:16px">✓ Steal ingezet. Wachten op de anderen…</p>'
+        :`<div class="geo-choices">
+           <button class="choice geo-choice" data-steal="links">⬅️ Links van mijn slider</button>
+           <button class="choice geo-choice" data-steal="rechts">Rechts van mijn slider ➡️</button>
+          </div>`)
+      :'<p class="hint">Jij zat dichtbij genoeg (of gaf de hint). Kijk hoe de anderen stelen…</p>');
   }else if(g.id==="zeg"){
    body=`<div class="eyebrow">Categorie</div><h2 style="margin:10px 0">${escapeHtml(g.prompt)}</h2>
     <p class="hint">Schrijf één woord. Zegt iemand hetzelfde? Dan scoren jullie allebei!</p>`

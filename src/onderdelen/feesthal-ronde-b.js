@@ -484,6 +484,8 @@ function rondeBClient(){
   zeg:["🗣️","Zeg hetzelfde","Schrijf één woord bij de categorie. Match = punten!","Categorie 'snack': jij 'frikandel', zij ook → match!","Match = 400+ punten"],
   emoji:["😀","Emoji-raadsel","Raad de zin of film achter de emoji's.","🦁👑🌅 → De Leeuwenkoning","Sneller goed = meer punten"],
   wie:["🎭","Wie ben ik?","Iedereen ziet wie jij bent, behalve jij. Stel ja/nee-vragen!","'Ben ik een dier?' — 'Ja!' → 'Ben ik Bruno?'","Goed geraden = 800+ punten"],
+  keten:["🔗","Doorfluistertekening","Schrijf een zin, teken de zin van een ander, de volgende schrijft wat hij ziet.","'Een beagle op een bakfiets' → tekening → 'hond op een fiets?!'","Stem op de leukste keten"],
+  duel:["⚔️","Duel aan tafel","Twee spelers schrijven een antwoord op dezelfde opdracht, de rest is jury.","'Slechtste smoes om te laat te komen' → jury kiest de winnaar","Winnaar + jury met smaak scoren"],
  };
  const overlay=document.createElement("div");
  overlay.className="rb-overlay";overlay.id="rbOverlay";

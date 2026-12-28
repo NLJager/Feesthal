@@ -638,7 +638,7 @@ function liquidClient(){
    const id=actief?.id,waarde=actief?.value;
    const sel=actief?.selectionStart;
    const uit=fn.apply(this,args);
-   if(id&&(id==="drawGuessInput"||id==="chatinput"||id==="estimateInput"||id==="xInput"||id==="zInput")){
+   if(id&&(id==="drawGuessInput"||id==="chatinput"||id==="estimateInput"||id==="xInput"||id==="zInput"||id==="reInput"||id==="rdZinInput"||id==="ftTekst"||id==="ftAntwoord"||id==="ftLinks"||id==="ftRechts"||id==="uxNaam")){
     const nieuw=$(id);
     if(nieuw&&nieuw!==actief){
      if(waarde!=null&&!nieuw.value)nieuw.value=waarde;

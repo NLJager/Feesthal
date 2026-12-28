@@ -445,7 +445,7 @@ function plezierClient(){
   "Schat het!","🌍 Waar ben ik? (Geo-raadspel)","Snelrekenen","Kleurenkwis",
   "Spreekwoorden","Weetjes-quiz","Wachten op groen","Blufquiz",
   "Meest waarschijnlijke…","Golflengte","Zeg hetzelfde",
-  "Emoji-raadsel","Wie ben ik?"];
+  "Emoji-raadsel","Wie ben ik?","Doorfluistertekening","Duel aan tafel"];
  const RAD_TAKEN=[
   "haalt de volgende ronde drankjes 🍺",
   "zorgt voor bitterballen of iets lekkers 🍟",

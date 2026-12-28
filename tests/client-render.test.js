@@ -56,7 +56,7 @@ async function laadClient(search = "", wsBox = null) {
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   const inline = pagina.match(/<script>([\s\S]*?)<\/script>/)[1];
   const scripts = [inline];
-  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie", "features", "eenscherm", "plezier", "liquid", "ronde-a", "ronde-b", "ronde-c", "ronde-d"]) {
+  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie", "features", "eenscherm", "plezier", "liquid", "ronde-a", "ronde-b", "ronde-c", "ronde-d", "ronde-e"]) {
     scripts.push(await (await worker.fetch(new Request(`https://x/${naam}.js`), env)).text());
   }
   const registry = new Map();
@@ -186,6 +186,37 @@ const spellen = {
     album: [{ starter: "Frank", starterId: "p1", prompt: "Een beagle op een bakfiets", stemmen: 2.5, geestStemmen: 1,
       stappen: [{ type: "zin", door: "Gast", tekst: "Een hond steelt bitterballen" }] }],
     results: { p1: { points: 900, correct: true, ingeleverd: 4, favorietStemmen: 2.5 } },
+    startedAt: nu, endsAt: nu },
+  golfSteal: { id: "golf", phase: "playing", fase: "steal", round: 1, total: 6, prompt: "hint", links: "Koud", rechts: "Heet",
+    zenderId: "p2", hint: "een sauna", stealVoor: ["p1"], participants: ["p1", "p2"], guesses: { p2: true },
+    results: {}, revealed: false, startedAt: nu, endsAt: nu + 20000 },
+  duelSchrijf: { id: "duel", phase: "playing", fase: "schrijf", round: 0, total: 6,
+    prompt: "De slechtste smoes om te laat te komen", duelisten: ["p1", "p2"],
+    duel: { duelisten: [{ id: "p1", naam: "Frank" }, { id: "p2", naam: "Gast" }],
+      mijnRol: "duelist", mijnAntwoord: null, antwoorden: null, mijnStem: null,
+      stemmenAantal: 0, juryKlaar: 0, juryAantal: 1, duelistenKlaar: 0 },
+    participants: ["p1", "p2", "p3"], guesses: {}, results: {}, revealed: false,
+    startedAt: nu, endsAt: nu + 45000 },
+  duelStem: { id: "duel", phase: "playing", fase: "stem", round: 0, total: 6,
+    prompt: "De slechtste smoes om te laat te komen", duelisten: ["p1", "p2"],
+    duel: { duelisten: [{ id: "p1", naam: "Frank" }, { id: "p2", naam: "Gast" }],
+      mijnRol: "jury", mijnAntwoord: null,
+      antwoorden: [{ tekst: "Mijn beagle at mijn wekker" }, { tekst: "De brug was open, drie uur" }],
+      mijnStem: 0, stemmenAantal: 1, juryKlaar: 1, juryAantal: 1, duelistenKlaar: 2 },
+    participants: ["p1", "p2", "p3"], guesses: { p3: true }, results: {}, revealed: false,
+    startedAt: nu, endsAt: nu + 30000 },
+  duelOnthuld: { id: "duel", phase: "playing", fase: "stem", round: 5, total: 6,
+    prompt: "De slechtste smoes om te laat te komen", duelisten: ["p1", "p2"],
+    duel: { duelisten: [{ id: "p1", naam: "Frank" }, { id: "p2", naam: "Gast" }],
+      mijnRol: "duelist", mijnAntwoord: "Mijn beagle at mijn wekker", antwoorden: null,
+      mijnStem: null, stemmenAantal: 1, juryKlaar: 1, juryAantal: 1, duelistenKlaar: 2 },
+    uitslag: { winnaar: "p1", kanten: [
+      { pid: "p1", naam: "Frank", antwoord: "Mijn beagle at mijn wekker", gewicht: 1, geest: 0, stemmers: ["Derde"] },
+      { pid: "p2", naam: "Gast", antwoord: "De brug was open", gewicht: 0, geest: 0, stemmers: [] } ] },
+    participants: ["p1", "p2", "p3"], guesses: { p3: true }, revealed: true,
+    results: { p1: { points: 700, correct: true, rol: "duelist", keuze: "won het duel 🏆" },
+               p2: { points: 200, correct: false, rol: "duelist", keuze: "verloor het duel" },
+               p3: { points: 300, correct: true, rol: "jury", keuze: "stemde op Frank" } },
     startedAt: nu, endsAt: nu },
   podiumAvond: { id: "podium", votes: {}, ranking: spelers.map(({ id, name, avatar, color, score }) => ({ id, name, avatar, color, score })),
     avond: { index: 1, total: 5, finale: false, gespeeld: "Blufquiz", volgende: "Golflengte", klaar: ["Blufquiz", "Teken & Raad"] } },

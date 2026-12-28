@@ -107,6 +107,8 @@ function raPool(g){
  if(g.id==="golf"&&g.fase==="hint")return[g.zenderId];
  if(g.id==="golf"&&g.fase==="raad")return(g.participants||[]).filter(x=>x!==g.zenderId);
  if(g.id==="golf"&&g.fase==="steal")return g.stealVoor||[];
+ if(g.id==="duel"&&g.fase==="schrijf")return g.duelisten||[];
+ if(g.id==="duel")return(g.participants||[]).filter(x=>!(g.duelisten||[]).includes(x));
  return g.participants||[];
 }
 function raKlaar(g,pid){

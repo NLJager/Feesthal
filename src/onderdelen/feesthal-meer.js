@@ -13,6 +13,10 @@ const MEER_IDS=Object.keys(MEER_NAMES);
 
 // Aantal rondes van het huidige spel
 function meerTotal(g){
+ // g.total is de echte rondentelling incl. instellingen; de vaste
+ // ROUNDS-waarden gaven dubbele punten in de verkeerde ronde zodra
+ // de partyleider het aantal rondes aanpaste (ronde E).
+ if(g.total)return g.total;
  if(g.id==="higher")return g.deck?.length||8;
  if(g.id==="draw")return ROUNDS.draw;
  if(g.id==="geo"||g.id==="estimate")return ROUNDS[g.id];
@@ -26,7 +30,7 @@ function meerSuccess(g){
  const out={};
  if(g.id==="higher")for(const pid of g.participants)out[pid]=g.answers[pid]===g.question.correct;
  else if(g.id==="draw")for(const pid of g.guessers)out[pid]=!!g.guesses[pid];
- else if(g.id==="geo"||(EXTRA_IDS.includes(g.id)&&g.id!=="reflex")||["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(g.id))for(const pid of g.participants)out[pid]=!!g.results?.[pid]?.correct;
+ else if(g.id==="geo"||(EXTRA_IDS.includes(g.id)&&g.id!=="reflex")||["bluf","waarschijnlijk","golf","zeg","emoji","wie","duel"].includes(g.id))for(const pid of g.participants)out[pid]=!!g.results?.[pid]?.correct;
  else return null;
  return out;
 }

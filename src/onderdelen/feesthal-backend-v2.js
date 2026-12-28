@@ -390,7 +390,7 @@ export class FeesthalRoom{
  // ---------- Hoger of Lager ----------
  startHigher(){
   const deck=shuffle(HIGHER_ITEMS.map((_,i)=>i));
-  this.data.game={id:"higher",phase:"briefing",round:0,deck,question:makeHigher(HIGHER_ITEMS[deck[0]]),answers:{},ready:{},participants:[],revealed:false,startedAt:null,endsAt:null};
+  this.data.game={id:"higher",phase:"briefing",round:0,total:Math.min(deck.length,this.roundsFor("higher")),deck,question:makeHigher(HIGHER_ITEMS[deck[0]]),answers:{},ready:{},participants:[],revealed:false,startedAt:null,endsAt:null};
  }
  beginHigher(){
   const g=this.data.game;
@@ -418,7 +418,7 @@ export class FeesthalRoom{
  startGeo(round,order){
   const target=GEO_LOCATIONS[order[round]];
   const startedAt=Date.now(),endsAt=startedAt+this.timer("geo")*1000;
-  this.data.game={id:"geo",phase:"playing",round,order,location:{...target},
+  this.data.game={id:"geo",phase:"playing",round,total:this.roundsFor("geo"),order,location:{...target},
    question:{clues:[`Deze plek ligt op het continent ${geoContinent(target.country)}.`,`Je zoekt in ${target.country}.`,target.clue],options:this.geoOptions(target)},
    participants:this.connectedIds(),guesses:{},rawPoints:{},results:{},clueStage:0,revealed:false,startedAt,endsAt,
    nextClueAt:startedAt+Math.ceil((endsAt-startedAt)/3)};
@@ -446,7 +446,7 @@ export class FeesthalRoom{
  // ---------- Schat het! ----------
  startEstimate(round,order){
   const q=ESTIMATE_QUESTIONS[order[round]],startedAt=Date.now();
-  this.data.game={id:"estimate",phase:"playing",round,order,question:{prompt:q.prompt,unit:q.unit},answer:q.answer,explanation:q.explanation,
+  this.data.game={id:"estimate",phase:"playing",round,total:this.roundsFor("estimate"),order,question:{prompt:q.prompt,unit:q.unit},answer:q.answer,explanation:q.explanation,
    participants:this.connectedIds(),guesses:{},results:{},revealed:false,startedAt,endsAt:startedAt+this.timer("estimate")*1000};
  }
  revealEstimate(){
@@ -482,7 +482,7 @@ export class FeesthalRoom{
   const w=words[Math.floor(Math.random()*words.length)];
   const startedAt=Date.now();
   this.strokes=[];
-  this.data.game={id:"draw",phase:"playing",round,drawerId,guessers,secretWord:w.word,category:w.category,usedWords:[...used,w.word],
+  this.data.game={id:"draw",phase:"playing",round,total:this.roundsFor("draw"),drawerId,guessers,secretWord:w.word,category:w.category,usedWords:[...used,w.word],
    participants:ids,guesses:{},results:{},drawerBonus:0,scored:false,revealed:false,startedAt,endsAt:startedAt+this.timer("draw")*1000};
  }
 
@@ -515,7 +515,20 @@ export class FeesthalRoom{
   let pool,done;
   if(g.id==="higher"){pool=g.participants;done=x=>x in g.answers}
   else if(g.id==="estimate"){pool=g.participants;done=x=>x in g.guesses}
-  else if(g.id==="geo"){pool=g.participants;done=x=>g.rawPoints[x]>0||!!g.guesses[x]?.[2]}
+  else if(g.id==="geo"){
+   // Iedereen heeft deze aanwijzing gebruikt (goed of fout)? Dan
+   // meteen door naar de volgende hint in plaats van de timer
+   // uitzitten; wie goed zat, blijft goed zitten (ronde E).
+   const liveGeo=g.participants.filter(x=>this.data.players[x]?.connected);
+   const stage=g.clueStage||0;
+   if(liveGeo.length&&stage<2&&liveGeo.some(x=>!(g.rawPoints[x]>0))&&liveGeo.every(x=>g.rawPoints[x]>0||g.guesses[x]?.[stage])){
+    g.clueStage=stage+1;
+    const d=g.endsAt-g.startedAt;
+    g.nextClueAt=g.clueStage<2?g.startedAt+Math.ceil(d*(g.clueStage+1)/3):g.endsAt;
+    if(g.nextClueAt<=Date.now())g.nextClueAt=Date.now()+Math.ceil(d/3);
+    return;
+   }
+   pool=g.participants;done=x=>g.rawPoints[x]>0||!!g.guesses[x]?.[2]}
   else if(g.id==="draw"){pool=g.guessers;done=x=>!!g.guesses[x]}
   else if(g.id==="pano"||["rekenen","stroop","spreuk","quiz","reflex"].includes(g.id)){pool=g.participants;done=x=>!!g.guesses[x]}
   else return;

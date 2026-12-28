@@ -308,6 +308,9 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   }
   if(p.type==="skipRound"){
    if(!g||g.id==="podium")return;
+   // Briefing (Hoger of Lager): host kan starten zonder dat
+   // iedereen op "klaar" tikt, anders blokkeert één idle telefoon.
+   if(g.phase==="briefing"){this.beginHigher();return this.commit()}
    if(g.revealed){if(this.vbNext())return this.commit();return}
    if(g.phase==="playing"){await this.revealCurrent();return this.commit()}
    return;
@@ -773,7 +776,7 @@ function verbeterClient(){
   }
   if(g.endsAt&&g.startedAt&&!g.revealed&&g.phase==="playing"&&!g.pausedAt)
    html+=`<div class="vb-bar" id="vbTimerBar"><i id="vbTimerFill" style="width:100%"></i></div>`;
-  if(host&&g.phase==="playing"){
+  if(host&&(g.phase==="playing"||g.phase==="briefing")){
    html+=`<div class="vb-host">
     ${!g.revealed?`<button type="button" class="secondary" id="vbPlus">⏰ +30s</button>
     <button type="button" class="secondary" id="vbSkip">⏭️ Ronde overslaan</button>`:""}
