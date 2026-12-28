@@ -202,7 +202,7 @@ FeesthalRoom.prototype.revealCurrent=async function(){
    }
   }
  }
- if(this.data.game===g&&g.id!=="podium")g.autoNextAt=Date.now()+15000;
+ if(this.data.game===g&&g.id!=="podium"&&g.round+1<(g.total||meerTotal(g)))g.autoNextAt=Date.now()+25000;
 };
 
 // Alarm ook voor auto-doorgaan na de onthulling.
@@ -287,8 +287,8 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   }
   if(p.type==="hostOverdracht"){
    const doel=String(p.targetId||"");
-   if(!doel||doel===id||!this.data.players[doel])return;
-   this.data.hostId=doel;
+   if(!doel||doel===id||!this.data.players[doel]?.connected)return;
+   this.data.hostId=doel;this.data.origHostId=doel;this.data.hostAuto=false;this.data.hostGoneAt=null;
    for(const x of Object.values(this.data.players))x.host=x.id===doel;
    this.meerSay(`👑 ${this.data.players[doel].name} is nu de partyleader.`);
    return this.commit();
@@ -638,7 +638,7 @@ function verbeterClient(){
     b.onclick=()=>actie();
     rij.appendChild(b);
    };
-   maak("👑","Maak partyleader",()=>send("hostOverdracht",{targetId:p.id}));
+   maak("👑","Maak partyleader",()=>{if(typeof confirm!=="function"||confirm(`${p.name} partyleader maken? Jij bent het dan niet meer.`))send("hostOverdracht",{targetId:p.id})});
    maak("🚪","Zet uit de kamer",()=>{
     if(typeof confirm!=="function"||confirm(`${p.name} uit de kamer zetten?`))
      send("kick",{targetId:p.id});

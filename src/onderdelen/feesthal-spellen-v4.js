@@ -112,7 +112,7 @@ Object.assign(FeesthalRoom.prototype,{
   if(!me.host)return false;
   if(p.type==="xReveal"){if(live&&!g.revealed)await this.revealCurrent();return true}
   if(p.type==="xNext"){
-   if(live&&g.revealed){if(this.goalDone()||g.round+1>=EXTRA[g.id].rounds)this.makePodium();else this.extraRound(g.id,g.round+1)}
+   if(live&&g.revealed){if(this.goalDone()||g.round+1>=this.roundsFor(g.id))this.makePodium();else this.extraRound(g.id,g.round+1)}
    return true;
   }
   return false;
@@ -122,7 +122,7 @@ Object.assign(FeesthalRoom.prototype,{
   const startedAt=Date.now();
   this.extra={...this.extra,answer:r.answer,answers:{},times:{},clicks:{},early:{}};
   const end=id==="reflex"?startedAt+2000+Math.random()*4000:startedAt+this.timer(id)*1000;
-  this.data.game={id,phase:"playing",round:n,total:cfg.rounds,prompt:r.prompt,options:r.options||null,word:r.word||null,ink:r.ink||null,goAt:null,participants:this.connectedIds(),guesses:{},early:{},results:{},revealed:false,startedAt,endsAt:end};
+  this.data.game={id,phase:"playing",round:n,total:this.roundsFor(id),prompt:r.prompt,options:r.options||null,word:r.word||null,ink:r.ink||null,goAt:null,participants:this.connectedIds(),guesses:{},early:{},results:{},revealed:false,startedAt,endsAt:end};
  },
  extraReveal(){
   const g=this.data.game;

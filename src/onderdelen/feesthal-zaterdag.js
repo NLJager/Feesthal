@@ -13,7 +13,7 @@
 const ZAT={bluf:{rounds:5},waarschijnlijk:{rounds:6},golf:{rounds:6},zeg:{rounds:6},emoji:{rounds:8},wie:{rounds:4}};
 const ZAT_IDS=Object.keys(ZAT);
 const ZAT_NAMES={bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel",wie:"Wie ben ik?"};
-const ALLE_NAMEN={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"Waar ligt dit?",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",...ZAT_NAMES};
+const ALLE_NAMEN={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"🌍 Waar ben ik? (Geo-raadspel)",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",...ZAT_NAMES};
 
 // Blufquiz: [zin met ___, echt antwoord]. Eigen zinnen, antwoorden
 // zijn gewone feiten; de lol zit in de verzonnen antwoorden.
@@ -282,7 +282,7 @@ Object.assign(FeesthalRoom.prototype,{
  zatRound(id,n){
   const z=this.zat,idx=z.deck[n%z.deck.length];
   const startedAt=Date.now(),endsAt=startedAt+this.timer(id)*1000;
-  const basis={id,phase:"playing",round:n,total:ZAT[id].rounds,participants:this.connectedIds(),
+  const basis={id,phase:"playing",round:n,total:this.roundsFor(id),participants:this.connectedIds(),
    guesses:{},results:{},revealed:false,startedAt,endsAt};
   z.fakes={};z.votes={};z.options=[];z.words={};z.picks={};z.times={};z.hint=null;z.target=null;z.answer=null;
   if(id==="bluf"){z.answer=BLUF[idx][1];this.data.game={...basis,fase:"schrijf",prompt:BLUF[idx][0]}}
@@ -426,7 +426,7 @@ Object.assign(FeesthalRoom.prototype,{
  },
  zatNext(){
   const g=this.data.game;
-  if(this.goalDone()||g.round+1>=ZAT[g.id].rounds)this.makePodium();
+  if(this.goalDone()||g.round+1>=this.roundsFor(g.id))this.makePodium();
   else this.zatRound(g.id,g.round+1);
  }
 });
@@ -542,7 +542,7 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
 };
 
 // ---------- Avondmodus: reeks spellen, tussenstanden, finale ----------
-const AVOND_POOL=["bluf","draw","waarschijnlijk","quiz","golf","estimate","zeg","higher","emoji","wie","spreuk","geo","rekenen","stroop","reflex"];
+const AVOND_POOL=["pano","bluf","draw","waarschijnlijk","quiz","golf","estimate","zeg","higher","emoji","wie","spreuk","geo","rekenen","stroop","reflex"];
 Object.assign(FeesthalRoom.prototype,{
  async avondStart(p){
   const g=this.data.game;

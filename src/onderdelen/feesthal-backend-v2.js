@@ -10,7 +10,7 @@ const GAME_IDS=["higher","geo","draw","estimate"];
 // ook voor pano en de extra-spellen die via panoMessage/extraMessage starten.
 const ALL_GAME_IDS=["higher","geo","draw","estimate","pano","rekenen","stroop","spreuk","quiz","reflex","bluf","waarschijnlijk","golf","zeg","emoji","wie"];
 const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:40,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8,bluf:45,waarschijnlijk:30,golf:40,zeg:30,emoji:20,wie:90};
-const ROUNDS={geo:8,estimate:8,draw:5,pano:5};
+const ROUNDS={higher:8,geo:8,estimate:8,draw:5,pano:5,rekenen:8,stroop:8,spreuk:8,quiz:8,reflex:5,bluf:5,waarschijnlijk:6,golf:6,zeg:6,emoji:8,wie:4};
 const REVEAL=new Map([["reveal","higher"],["geoReveal","geo"],["estimateReveal","estimate"],["drawReveal","draw"]]);
 const NEXT=new Map([["nextGeo","geo"],["nextEstimate","estimate"],["nextDraw","draw"]]);
 const ROOM_CODE=/^[A-HJ-NP-Z]{4}$/;
@@ -72,12 +72,14 @@ const DRAW_WORDS=[
 
 function defaultSettings(){
  const games={};
- for(const id of ALL_GAME_IDS)games[id]={timer:DEFAULT_TIMERS[id],mode:"individual",teams:{}};
- return{global:{goal:1500,finishRule:"round",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games};
+ for(const id of ALL_GAME_IDS)games[id]={timer:DEFAULT_TIMERS[id],rounds:ROUNDS[id]||5,mode:"individual",teams:{}};
+ return{global:{goal:100000,finishRule:"game",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games};
 }
 function mergeSettings(s){
  const d=defaultSettings(),o=s||{};
  d.global={...d.global,...(o.global||{})};
+ // Migratie: oude standaard (doel 1500, einde na ronde) liet elk spel na 1 ronde eindigen
+ if(d.global.goal<=1500&&d.global.finishRule==="round"){d.global.goal=100000;d.global.finishRule="game"}
  for(const id of ALL_GAME_IDS)d.games[id]={...d.games[id],...(o.games?.[id]||{})};
  return d;
 }
@@ -196,7 +198,7 @@ export class FeesthalRoom{
   if(p.type==="ready"){
    if(g?.id!=="higher"||g.phase!=="briefing")return;
    g.ready[id]=true;
-   if(this.allConnectedReady(g))this.beginHigher();
+   if(this.allConnectedReady(g)||me.host&&p.forceer)this.beginHigher();
    return this.commit();
   }
 
@@ -266,7 +268,7 @@ export class FeesthalRoom{
   if(p.type==="gameSettings"){
    if(!ALL_GAME_IDS.includes(p.gameId))return;
    const x=p.config||{};
-   this.data.settings.games[p.gameId]={timer:clamp(x.timer,5,600,DEFAULT_TIMERS[p.gameId]||40),mode:x.mode==="teams"?"teams":"individual",teams:this.cleanTeams(x.teams)};
+   this.data.settings.games[p.gameId]={timer:clamp(x.timer,5,600,DEFAULT_TIMERS[p.gameId]||40),rounds:clamp(x.rounds,1,20,ROUNDS[p.gameId]||5),mode:x.mode==="teams"?"teams":"individual",teams:this.cleanTeams(x.teams)};
    return this.commit();
   }
   if(p.type==="resetScores"){for(const x of Object.values(this.data.players)){x.score=0;x.credited=0}return this.commit()}
@@ -286,7 +288,7 @@ export class FeesthalRoom{
   if(p.type==="continue"){if(g?.id==="podium")this.data.game=null;return this.commit()}
   if(p.type==="nextQuestion"){
    if(g?.id!=="higher"||!g.revealed)return;
-   if(this.goalDone()||g.round+1>=g.deck.length)this.makePodium();else this.setHigherRound(g.round+1);
+   if(this.goalDone()||g.round+1>=Math.min(g.deck.length,this.roundsFor("higher")))this.makePodium();else this.setHigherRound(g.round+1);
    return this.commit();
   }
   if(REVEAL.has(p.type)){
@@ -297,7 +299,7 @@ export class FeesthalRoom{
    const gid=NEXT.get(p.type);
    if(g?.id!==gid||!g.revealed)return;
    const n=g.round+1;
-   if(this.goalDone()||n>=ROUNDS[gid])this.makePodium();
+   if(this.goalDone()||n>=this.roundsFor(gid))this.makePodium();
    else if(gid==="geo")this.startGeo(n,g.order);
    else if(gid==="estimate")this.startEstimate(n,g.order);
    else this.startDraw(n,g);
@@ -338,6 +340,7 @@ export class FeesthalRoom{
  connectedIds(){return Object.values(this.data.players).filter(p=>p.connected).map(p=>p.id)}
  allConnectedReady(g){const live=this.connectedIds();return live.length>0&&live.every(x=>g.ready[x])}
  timer(id){return clamp(this.data.settings.games[id]?.timer,5,600,DEFAULT_TIMERS[id]||40)}
+ roundsFor(id){return clamp(this.data.settings.games[id]?.rounds,1,20,ROUNDS[id]||5)}
  goalReached(){return Object.values(this.data.players).some(p=>(p.score||0)>=this.data.settings.global.goal)}
  goalDone(){return this.data.settings.global.finishRule==="round"&&this.goalReached()}
  // Nieuw spel vanaf het podium terwijl het doel al bereikt was: scores

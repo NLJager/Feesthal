@@ -8,7 +8,7 @@
 // stoel-labels buiten het blad, preview eigen kleuren, thema-
 // gloed/kaarten kleuren echt mee (ongeldige var+hexalpha weg),
 // sterker liquid glass, CTA-marge onderaan.
-// Kleine vervolgfixes (scriptversie r): Uiterlijk-karakterraster
+// Kleine vervolgfixes (scriptversie s): Uiterlijk-karakterraster
 // binnen de kaart, reactiebalk altijd themakleur, hostlabel
 // zonder losse "pt"-afbreking, nette lobby-laadstatus.
 import test from "node:test";
@@ -33,15 +33,15 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/liquid.js?v=20261228r");
+const js = await haal("/liquid.js?v=20261228s");
 
-test("bouwvolgorde: liquid als allerlaatste client-laag; versie r; route", async () => {
+test("bouwvolgorde: liquid als allerlaatste client-laag; versie s; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
   assert.ok(bouw.indexOf("feesthal-liquid.js") > bouw.indexOf("feesthal-plezier.js"));
   assert.ok(bouw.indexOf("feesthal-liquid.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/liquid.js?v=20261228r"));
-  assert.ok(!pagina.includes("20261228q"), "geen oude scriptversie q meer");
+  assert.ok(pagina.includes("/liquid.js?v=20261228s"));
+  assert.ok(!pagina.includes("20261228q"), "geen oude scriptversie r meer");
   assert.ok(pagina.indexOf("/liquid.js") > pagina.indexOf("/plezier.js"),
     "liquid als laatste script");
   assert.ok(js.startsWith("var __name="), "__name-helper aanwezig");
@@ -262,4 +262,30 @@ test("hostlabel zonder losse pt-afbreking; nette laadstatus", () => {
   assert.ok(js.includes("Verbinden met de kamer…"), "laadstatus in lobby");
   assert.match(js, /tafelKaart\.classList\.remove\("lq-laden"\)/,
     "laadstatus weg zodra spelers er zijn");
+});
+
+test("herstelronde s: spelerskaarten, codebalk, tabs, focus, bibliotheek", () => {
+  assert.match(js, /#players,html body #scores\{grid-template-columns:minmax\(0,1fr\)!important\}/,
+    "spelerslijst altijd 1 kolom");
+  assert.match(js, /\.player-name\{flex:1 1 90px;min-width:90px/,
+    "naam nooit verticaal letter voor letter");
+  assert.match(js, /#cbTop\{display:none!important\}/,
+    "geen afgekapt naam in codebalk");
+  assert.match(js, /\.tabs\{display:grid!important;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/,
+    "4 gelijke tabs");
+  assert.match(js, /#adminTab\{display:block!important\}/,
+    "Leader-tab altijd zichtbaar");
+  assert.match(js, /drawGuessInput/, "focus-behoud tekenspel-invoer");
+  assert.match(js, /gezien\.has\(sleutel\)/, "chat-dedupe bij reconnect");
+  assert.match(js, /lq-spelbeeld/, "vaste illustratie per spel");
+  assert.match(js, /Waar ben ik\?/, "geo herkenbare naam");
+  assert.match(js, /Geo-raadspel: kijk rond in een 360°-foto/,
+    "geo-ondertitel legt spel uit");
+  for (const naam of ["Hoger of Lager","Wereldraadsel","Teken & Raad","Schat het!",
+    "Snelrekenen","Kleurenkwis","Spreekwoorden afmaken","Weetjes-quiz",
+    "Wachten op groen","Blufquiz","Meest waarschijnlijke","Golflengte",
+    "Zeg hetzelfde","Emoji-raadsel","Wie ben ik?"]) {
+    assert.ok(js.includes(naam), "herkenbare naam: " + naam);
+  }
+  assert.match(js, /2–12 spelers/, "spelersaantal op spelkaart");
 });

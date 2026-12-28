@@ -166,7 +166,7 @@ async function speelUit(id, { room, s1, s2, send }) {
   return rondes;
 }
 
-const VERWACHT = { higher: 20, geo: 8, draw: 5, estimate: 8, pano: 5,
+const VERWACHT = { higher: 8, geo: 8, draw: 5, estimate: 8, pano: 5,
   rekenen: 8, stroop: 8, spreuk: 8, quiz: 8, reflex: 5 };
 
 for (const id of Object.keys(VERWACHT)) {
@@ -307,15 +307,20 @@ test("reconnect behoudt score en spel; host-overdracht bij vertrek", async () =>
   const s2b = await k.join("p2", "Gast");
   assert.equal(k.room.data.players.p2.connected, true);
   assert.ok(s2b.states().at(-1).game.revealed, "reconnect krijgt actuele spelstand");
-  // host vertrekt -> p2 wordt partyleider en kan doorgaan
+  // host vertrekt: respijt, leiderschap gaat NIET direct over
   await k.room.webSocketClose(k.s1);
-  assert.equal(k.room.data.players.p2.host, true, "host overgedragen");
+  assert.equal(k.room.data.players.p1.host, true, "respijt: host blijft leider bij korte uitval");
+  // pas na 90s afwezigheid + volgend bericht draagt het over
+  k.room.data.hostGoneAt = Date.now() - 91000;
+  await k.send(s2b, { type: "chat", text: "waar blijft de host?" });
+  assert.equal(k.room.data.players.p2.host, true, "host overgedragen na respijt");
   assert.ok(s2b.chats().some(m => m.text.includes("partyleider")));
   await k.send(s2b, { type: "xNext" });
   assert.equal(k.room.data.game.round, 1, "nieuwe host kan volgende ronde starten");
-  // oude host terug: geen host meer, score behouden
+  // oorspronkelijke host terug: leiderschap herstelt, score behouden
   const s1b = await k.join("p1", "Frank");
-  assert.equal(k.room.data.players.p1.host, false);
+  await k.send(s1b, { type: "chat", text: "ik ben er weer" });
+  assert.equal(k.room.data.players.p1.host, true, "oorspronkelijke host hersteld");
   assert.equal(k.room.data.players.p1.score, scoreP1);
   assert.ok(s1b.states().length > 0);
 });
@@ -481,8 +486,8 @@ test("worker serveert pagina en alle client-scripts met __name-helper en nieuwe 
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie", "features", "eenscherm"]) {
-    assert.ok(pagina.includes(`/${naam}.js?v=20261228r`), `${naam}.js met nieuwe versie n in pagina`);
-    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261228r`), env);
+    assert.ok(pagina.includes(`/${naam}.js?v=20261228s`), `${naam}.js met nieuwe versie n in pagina`);
+    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261228s`), env);
     assert.equal(res.status, 200);
     const js = await res.text();
     assert.ok(js.startsWith("var __name="), `${naam}.js heeft __name-helper`);

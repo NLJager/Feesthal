@@ -442,7 +442,7 @@ function plezierClient(){
 
  // ---------- Rad van de tafel: het rad beslist ----------
  const RAD_SPELLEN=["Hoger of Lager","Wereldraadsel","Teken & Raad",
-  "Schat het!","Waar ligt dit?","Snelrekenen","Kleurenkwis",
+  "Schat het!","🌍 Waar ben ik? (Geo-raadspel)","Snelrekenen","Kleurenkwis",
   "Spreekwoorden","Weetjes-quiz","Wachten op groen","Blufquiz",
   "Meest waarschijnlijke…","Golflengte","Zeg hetzelfde",
   "Emoji-raadsel","Wie ben ik?"];

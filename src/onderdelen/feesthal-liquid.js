@@ -404,6 +404,43 @@ function liquidClient(){
   background:linear-gradient(150deg,var(--lq-eigen-a),var(--lq-eigen-b))!important;transform:none}}
  body[data-effects="off"] .card,body[data-effects="off"] .tabs,
  body[data-effects="off"] #reactBar{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+ /* ---------- Herstelronde s: screenshot-bugs Frank+Michelle ---------- */
+ /* Spelerskaarten: naam nooit verticaal/afgekapt, meta+score binnen kaart */
+ html body #players,html body #scores{grid-template-columns:minmax(0,1fr)!important}
+ html body .player{flex-wrap:wrap;overflow:hidden;min-width:0}
+ html body .player-name{flex:1 1 90px;min-width:90px;white-space:normal!important;
+  overflow-wrap:break-word!important;word-break:normal!important}
+ html body .player-meta{flex:0 1 auto;white-space:normal!important;text-align:right}
+ html body .player .score{flex:none;white-space:nowrap}
+ /* Codebalk: top-2 namen kapt af ("Fr…") -> weg, code+knoppen ruim */
+ html body #cbTop{display:none!important}
+ html body #codeBar{justify-content:flex-start}
+ html body #cbCode{flex:1;text-align:left;font-size:15px}
+ /* Tabbalk: 4 gelijke tabs, Leader altijd zichtbaar */
+ html body .tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}
+ html body button.tab{font-size:12.5px;padding:6px 2px;white-space:nowrap}
+ html body #adminTab{display:block!important}
+ html body:not([data-host]) #panel-admin .card{position:relative}
+ /* Tekenspel: hulpmiddelen volledig boven reactiebalk, canvas krimpt mee */
+ html body[data-ingame] #gameContent{padding-bottom:8px}
+ html body #drawCanvas{max-height:34dvh}
+ html body .es-tekenrij,html body #gameContent .setting-row{flex:none}
+ html body[data-ingame] .live-score{font-size:12px;padding:4px 10px}
+ html body .es-spelkop .eyebrow{white-space:normal!important;text-overflow:clip!important}
+ /* Bibliotheek: rijke spelkaarten met vaste illustratie, scrollen mag */
+ html body #esSpelRaster{grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:none!important;gap:10px;align-content:start}
+ html body .game-tile.lq-spelkaart{flex-direction:column;align-items:stretch;
+  padding:0!important;overflow:hidden;min-height:0!important;text-align:left}
+ .lq-spelbeeld{display:block;width:100%;height:104px}
+ .lq-spelbeeld svg{width:100%;height:100%;display:block}
+ .lq-speltekst{padding:9px 11px 11px;display:flex;flex-direction:column;gap:3px}
+ .lq-speltekst h3{font-size:16px!important;margin:0!important;line-height:1.15}
+ .lq-speltekst p{display:block!important;font-size:12.5px!important;line-height:1.35;
+  color:var(--lq-dim)!important;margin:0!important;-webkit-line-clamp:none!important}
+ .lq-spelmeta{font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--lq-glow)}
+ @media (max-width:380px){.lq-spelbeeld{height:88px}}
  `;
  document.head.appendChild(st);
 
@@ -591,6 +628,117 @@ function liquidClient(){
    tafel.appendChild(stoel);
   }
  }
+
+ // ---------- Herstelronde s ----------
+ // Focus + getypte tekst behouden tijdens rerenders (tekenspel:
+ // toetsenbord klapte dicht zodra de tekenaar iets deed).
+ try{
+  const bewaarFocus=fn=>function(...args){
+   const actief=document.activeElement;
+   const id=actief?.id,waarde=actief?.value;
+   const sel=actief?.selectionStart;
+   const uit=fn.apply(this,args);
+   if(id&&(id==="drawGuessInput"||id==="chatinput"||id==="estimateInput"||id==="xInput"||id==="zInput")){
+    const nieuw=$(id);
+    if(nieuw&&nieuw!==actief){
+     if(waarde!=null&&!nieuw.value)nieuw.value=waarde;
+     nieuw.focus?.({preventScroll:true});
+     try{nieuw.setSelectionRange(sel,sel)}catch(e){}
+    }
+   }
+   return uit;
+  };
+  renderGame=bewaarFocus(renderGame);
+ }catch(e){}
+ // Chat niet dupliceren bij reconnect (historie komt opnieuw binnen)
+ try{
+  const gezien=new Set();
+  const basisMsg=addMessage;
+  addMessage=function(m){
+   const sleutel=(m.at||"")+"|"+(m.name||"")+"|"+(m.text||"");
+   if(m.at&&gezien.has(sleutel))return;
+   if(m.at)gezien.add(sleutel);
+   basisMsg(m);
+  };
+ }catch(e){}
+ // Host-status op body (Leader-tab altijd zichtbaar, inhoud alleen host)
+ try{
+  const basisHost=renderState;
+  renderState=function(d){
+   basisHost(d);
+   const me=(d.players||[]).find(p=>p.id===playerId);
+   document.body.toggleAttribute?.("data-host",!!me?.host);
+   const admin=$("adminTab");
+   if(admin)admin.classList.remove("hidden");
+   let melding=$("lqLeaderMelding");
+   const kaart=document.querySelector("#panel-admin .card");
+   if(kaart&&!melding){
+    melding=el("p","hint","👑 Alleen de partyleader kan hier instellingen wijzigen. Vraag de partyleader, of stem op het podium mee over het volgende spel!");
+    melding.id="lqLeaderMelding";kaart.prepend(melding);
+   }
+   if(melding)melding.style.display=me?.host?"none":"block";
+  };
+ }catch(e){}
+ // Spelkeuze: vaste illustratie (inline SVG, verandert nooit per
+ // update, geen externe hotlinks) + herkenbare naam + uitleg + meta.
+ try{
+  const BEELD={
+   higher:'<rect width="200" height="110" fill="#1d4ed8"/><rect x="30" y="55" width="34" height="45" rx="4" fill="#93c5fd"/><rect x="80" y="25" width="34" height="75" rx="4" fill="#fbbf24"/><text x="140" y="45" font-size="30">⬆️</text><text x="140" y="85" font-size="30">⬇️</text>',
+   geo:'<rect width="200" height="110" fill="#0e7490"/><circle cx="100" cy="55" r="38" fill="#22d3ee"/><path d="M62 55h76M100 17c14 12 14 64 0 76M100 17c-14 12-14 64 0 76" stroke="#164e63" fill="none" stroke-width="3"/><text x="128" y="38" font-size="26">❓</text>',
+   draw:'<rect width="200" height="110" fill="#fef3c7"/><rect x="35" y="15" width="95" height="80" rx="6" fill="#fff" stroke="#d6c48a"/><path d="M50 75c15-30 25 5 40-25" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/><text x="128" y="88" font-size="34">✏️</text>',
+   estimate:'<rect width="200" height="110" fill="#065f46"/><circle cx="100" cy="55" r="40" fill="#fff"/><circle cx="100" cy="55" r="28" fill="#f87171"/><circle cx="100" cy="55" r="15" fill="#fff"/><circle cx="100" cy="55" r="6" fill="#dc2626"/><text x="142" y="35" font-size="24">🎯</text>',
+   pano:'<rect width="200" height="110" fill="#0369a1"/><path d="M0 78 Q50 45 100 70 T200 62 V110 H0Z" fill="#22c55e"/><circle cx="165" cy="28" r="14" fill="#fde047"/><path d="M100 88c-14-16-20-26-20-36a20 20 0 1 1 40 0c0 10-6 20-20 36Z" fill="#ef4444"/><circle cx="100" cy="52" r="8" fill="#fff"/>',
+   rekenen:'<rect width="200" height="110" fill="#7c3aed"/><text x="22" y="72" font-size="44" font-weight="bold" fill="#fff">7×8=</text><text x="150" y="72" font-size="44">⚡</text>',
+   stroop:'<rect width="200" height="110" fill="#111827"/><text x="28" y="68" font-size="36" font-weight="bold" fill="#38bdf8">ROOD</text><circle cx="168" cy="55" r="17" fill="#ef4444"/>',
+   spreuk:'<rect width="200" height="110" fill="#92400e"/><rect x="30" y="22" width="140" height="66" rx="8" fill="#fef3c7"/><text x="45" y="62" font-size="25" fill="#78350f">Wie het laatst…</text>',
+   quiz:'<rect width="200" height="110" fill="#be185d"/><circle cx="100" cy="55" r="36" fill="#fbcfe8"/><text x="84" y="76" font-size="52" font-weight="bold" fill="#9d174d">?</text>',
+   reflex:'<rect width="200" height="110" fill="#1f2937"/><rect x="82" y="12" width="36" height="86" rx="12" fill="#374151"/><circle cx="100" cy="32" r="11" fill="#ef4444"/><circle cx="100" cy="58" r="11" fill="#f59e0b"/><circle cx="100" cy="84" r="11" fill="#22c55e"/>',
+   bluf:'<rect width="200" height="110" fill="#581c87"/><text x="62" y="82" font-size="64">🎭</text><text x="140" y="45" font-size="26">🤥</text>',
+   waarschijnlijk:'<rect width="200" height="110" fill="#9a3412"/><circle cx="55" cy="45" r="17" fill="#fdba74"/><circle cx="100" cy="45" r="17" fill="#fca5a5"/><circle cx="145" cy="45" r="17" fill="#fde68a"/><text x="82" y="98" font-size="30">👉</text>',
+   golf:'<rect width="200" height="110" fill="#0f766e"/><path d="M25 78a80 80 0 0 1 150 0" fill="none" stroke="#99f6e4" stroke-width="13"/><path d="M100 78 L138 34" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="78" r="9" fill="#fff"/>',
+   zeg:'<rect width="200" height="110" fill="#1e40af"/><rect x="25" y="28" width="70" height="42" rx="14" fill="#fff"/><rect x="105" y="28" width="70" height="42" rx="14" fill="#bfdbfe"/><text x="48" y="60" font-size="24">💬</text><text x="128" y="60" font-size="24">💬</text><text x="88" y="98" font-size="22">🟰</text>',
+   emoji:'<rect width="200" height="110" fill="#a16207"/><text x="30" y="72" font-size="42">🦁👑🌅</text>',
+   wie:'<rect width="200" height="110" fill="#831843"/><circle cx="100" cy="58" r="34" fill="#f9a8d4"/><rect x="68" y="22" width="64" height="30" rx="6" fill="#fff"/><text x="90" y="47" font-size="26" font-weight="bold" fill="#831843">?</text>'
+  };
+  const INFO={
+   higher:["Hoger of Lager","Welke is groter? Raad welke van de twee het hoogste getal heeft.","8 rondes · ±5 min"],
+   geo:["Wereldraadsel","Herken de beroemde plek aan 3 steeds duidelijkere hints.","8 rondes · ±6 min"],
+   draw:["Teken & Raad","Eén speler tekent live, de rest typt het woord. Zoals skribbl aan tafel!","5 rondes · ±8 min"],
+   estimate:["Schat het!","Hoeveel denk je? Wie het dichtst bij het echte getal zit, wint.","8 rondes · ±5 min"],
+   pano:["🌍 Waar ben ik?","Geo-raadspel: kijk rond in een 360°-foto en zet je pin op de wereldkaart. Max 5000 punten per ronde!","5 rondes · ±8 min"],
+   rekenen:["Snelrekenen","Reken razendsnel uit. Sneller goed = meer punten.","8 rondes · ±3 min"],
+   stroop:["Kleurenkwis","Zeg de kleur van de tekst, niet het woord dat er staat!","8 rondes · ±3 min"],
+   spreuk:["Spreekwoorden afmaken","Maak het Nederlandse spreekwoord af voordat de tijd op is.","8 rondes · ±4 min"],
+   quiz:["Weetjes-quiz","Vier antwoorden, één goed. Snel antwoorden loont.","8 rondes · ±4 min"],
+   reflex:["Wachten op groen","Reactiespel: wacht op groen en klik meteen. Te vroeg = uit!","5 rondes · ±2 min"],
+   bluf:["Blufquiz","Verzin een nep-antwoord en stem op het echte. Wie trapt er in jouw bluf?","5 rondes · ±8 min"],
+   waarschijnlijk:["Meest waarschijnlijke…","Wie aan tafel past het beste bij de vraag? Stemmen maar!","6 rondes · ±5 min"],
+   golf:["Golflengte","Eén hint, één slider: waar zit het geheime doel op de schaal?","6 rondes · ±6 min"],
+   zeg:["Zeg hetzelfde","Schrijf één woord bij de categorie. Match met iemand = punten!","6 rondes · ±5 min"],
+   emoji:["Emoji-raadsel","Raad de zin of film die deze emoji's uitbeelden.","8 rondes · ±4 min"],
+   wie:["Wie ben ik?","Iedereen ziet wie jij bent, behalve jijzelf. Stel ja/nee-vragen!","4 rondes · ±8 min"]
+  };
+  qsa("#panel-games .game-tile").forEach(t=>{
+   const knop=t.querySelector?.("button[id]");
+   let id=t.dataset?.game||"";
+   if(!id&&knop)id=({startHigher:"higher",startGeo:"geo",startDraw:"draw",
+    startEstimate:"estimate",startPano:"pano"})[knop.id]
+    ||knop.id.replace(/^start_?/,"").toLowerCase();
+   const info=INFO[id];
+   if(!info||t.dataset.lqKaart)return;
+   t.dataset.lqKaart="1";t.classList.add("lq-spelkaart");
+   const beeld=el("span","lq-spelbeeld");
+   beeld.innerHTML=`<svg viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${info[0]}">${BEELD[id]||""}</svg>`;
+   const tekst=el("div","lq-speltekst");
+   tekst.innerHTML=`<h3>${info[0]}</h3><p>${info[1]}</p><span class="lq-spelmeta">👥 2–12 spelers · ${info[2]}</span>`;
+   t.innerHTML="";t.append(beeld,tekst);
+   if(knop)t.appendChild(knop);
+  });
+  // Admin-opties ook herkenbaar
+  const admin=$("adminGame");
+  if(admin)qsa("option",admin).forEach(o=>{if(INFO[o.value])o.textContent=INFO[o.value][0]});
+ }catch(e){}
+
  const basisState=renderState;
  renderState=function(d){
   basisState(d);

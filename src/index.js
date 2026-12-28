@@ -25,8 +25,8 @@ const HTML = String.raw`<!doctype html>
  <section class="panel" id="panel-admin">
   <div class="card"><div class="eyebrow">Alleen zichtbaar voor de host</div><h2>Partyleader-centrum</h2><p class="hint">Instellingen zijn bewust opgesplitst: algemene wedstrijdregels staan los van de instellingen per spel.</p>
    <div class="setting-section"><h3>⚙ Algemene spelinstellingen</h3><p class="note">Gelden voor de volledige spelavond, ongeacht welk spel je start.</p><label for="goal">Einddoel per speler (punten)</label><input id="goal" type="number" min="100" max="100000" step="100" value="5000"><label for="finishRule">Wanneer eindigt de wedstrijd?</label><select id="finishRule"><option value="round">Na de lopende spelronde</option><option value="game">Na het lopende spel</option></select><button id="saveGlobal">Algemene instellingen opslaan</button></div>
-   <div class="setting-section"><h3>🎮 Instellingen per spel</h3><p class="note">Selecteer een spel. Tijd en spelvorm worden afzonderlijk opgeslagen.</p><label for="adminGame">Spel</label><select id="adminGame"><option value="higher">Hoger of Lager</option><option value="geo">Wereldraadsel</option><option value="draw">Teken &amp; Raad</option><option value="estimate">Schat het!</option></select><div class="setting-row"><div><label for="gameTimer">Speeltijd (seconden)</label><input id="gameTimer" type="number" min="10" max="600" step="5" value="40"></div><div><label for="gameMode">Spelvorm</label><select id="gameMode"><option value="individual">Individueel</option><option value="teams">Teams</option></select></div></div><label for="teamControl">Teams indelen</label><select id="teamControl"><option value="host">Partyleader deelt teams in</option></select><div id="teamAssign" class="hidden"><p class="note">Wijs iedere speler toe aan een team voor dit spel. Geen teamscore: punten worden individueel toegekend.</p><div id="teamGrid" class="team-grid"></div><button id="saveTeams" class="secondary">Teamindeling opslaan</button></div><button id="saveGame">Instellingen voor dit spel opslaan</button></div>
-   <div class="setting-section"><h3>✨ Sfeer &amp; presentatie</h3><p class="note">Deze keuzes gelden voor iedereen in de kamer.</p><label for="pointUnit">Naam van de punten</label><select id="pointUnit"><option value="punten">Punten</option><option value="munten">Munten</option><option value="XP">XP</option><option value="sterren">Sterren</option><option value="tickets">Tickets</option></select><label for="visualTheme">Visuele stijl</label><select id="visualTheme"><option value="royal">Koninklijk goud</option><option value="neon">Neon arcade</option><option value="tropical">Tropisch feest</option><option value="midnight">Midnight luxe</option></select><label for="celebrations">Feestelijke effecten</label><select id="celebrations"><option value="on">Animaties aan</option><option value="off">Rustige weergave</option></select><button id="saveLook">Sfeerinstellingen opslaan</button></div><div class="setting-section"><h3>🏆 Klassement beheren</h3><p class="note">Reset wist alle individuele punten van deze kamer.</p><button class="secondary" id="resetScores">Alle spelerspunten resetten</button></div><div id="adminnote" class="note"></div>
+   <div class="setting-section"><h3>🎮 Instellingen per spel</h3><p class="note">Selecteer een spel. Tijd en spelvorm worden afzonderlijk opgeslagen.</p><label for="adminGame">Spel</label><select id="adminGame"><option value="higher">Hoger of Lager</option><option value="geo">Wereldraadsel</option><option value="draw">Teken &amp; Raad</option><option value="estimate">Schat het!</option></select><div class="setting-row"><div><label for="gameTimer">Speeltijd (seconden)</label><input id="gameTimer" type="number" min="10" max="600" step="5" value="40"></div><div><label for="gameRounds">Aantal rondes</label><input id="gameRounds" type="number" min="1" max="20" step="1" value="5"></div><div><label for="gameMode">Spelvorm</label><select id="gameMode"><option value="individual">Individueel</option><option value="teams">Teams</option></select></div></div><label for="teamControl">Teams indelen</label><select id="teamControl"><option value="host">Partyleader deelt teams in</option></select><div id="teamAssign" class="hidden"><p class="note">Wijs iedere speler toe aan een team voor dit spel. Geen teamscore: punten worden individueel toegekend.</p><div id="teamGrid" class="team-grid"></div><button id="saveTeams" class="secondary">Teamindeling opslaan</button></div><button id="saveGame">Instellingen voor dit spel opslaan</button></div>
+   <div class="setting-section"><h3>✨ Sfeer &amp; presentatie</h3><p class="note">Deze keuzes gelden voor iedereen in de kamer.</p><label for="pointUnit">Naam van de punten</label><select id="pointUnit"><option value="punten">Punten</option><option value="munten">Munten</option><option value="XP">XP</option><option value="sterren">Sterren</option><option value="tickets">Tickets</option></select><select id="visualTheme" class="hidden" aria-hidden="true"><option value="royal">Standaard</option></select><label for="celebrations">Feestelijke effecten</label><select id="celebrations"><option value="on">Animaties aan</option><option value="off">Rustige weergave</option></select><button id="saveLook">Sfeerinstellingen opslaan</button></div><div class="setting-section"><h3>🏆 Klassement beheren</h3><p class="note">Reset wist alle individuele punten van deze kamer.</p><button class="secondary" id="resetScores">Alle spelerspunten resetten</button></div><div id="adminnote" class="note"></div>
   </div>
  </section>
  <section id="gameView" class="hidden"><div class="card"><div class="topbar"><button class="ghost" id="backLobby" style="width:auto;margin:0">← Spelhal</button><span class="eyebrow">Live spel</span></div><div id="gameContent"></div></div></section>
@@ -87,9 +87,9 @@ function connect(){clearTimeout(retryTimer);const u=new URL("/api/ws/"+room,loca
 function send(type,data={}){if(socket&&socket.readyState===1){socket.send(JSON.stringify({type,...data}));return true}return false}
 function renderState(d){state=d;applyLook(d.settings?.global||{});const ps=d.players||[];const hasStarted=!!(d.gameStarted||d.game);$("roomInvite").classList.toggle("hidden",hasStarted);$("roomCodeFooter").classList.toggle("hidden",!hasStarted);$("codeFooter").textContent=room;$("count").textContent=ps.length+"/6";$("players").innerHTML=ps.map(p=>'<div class="player">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name" style="color:'+p.color+'">'+escapeHtml(p.name)+'</span><span class="player-meta">'+(p.host?"PARTYLEADER":p.connected?"ONLINE":"OFFLINE")+'</span><span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("");const sorted=[...ps].sort((a,b)=>(b.score||0)-(a.score||0));$("scores").innerHTML=sorted.map((p,i)=>'<div class="player"><b>'+(["🥇","🥈","🥉"][i]||"🏅")+'</b>'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name">'+escapeHtml(p.name)+'</span><span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("")||'<p class="hint">Nog geen spelers.</p>';const me=ps.find(p=>p.id===playerId);const host=!!(me&&me.host);$("adminTab").classList.toggle("hidden",!host);$("startHigher").classList.toggle("hidden",!host);if(host&&!$("panel-admin").classList.contains("active"))loadAdmin(d.settings||{});$("startGeo").classList.toggle("hidden",!host);$("startDraw").classList.toggle("hidden",!host);$("startEstimate").classList.toggle("hidden",!host);if(d.game)renderGame(d.game);else if(!$("gameView").classList.contains("hidden"))restoreLobby()}
 function loadAdmin(settings){const g=settings.global||{goal:5000,finishRule:"round"},games=settings.games||{};$("goal").value=g.goal;$("finishRule").value=g.finishRule||"round";$("pointUnit").value=g.pointUnit||"punten";$("visualTheme").value=g.visualTheme||"royal";$("celebrations").value=g.celebrations||"on";applyLook(g);loadGameSettings()}
-function loadGameSettings(){const id=$("adminGame").value;const cfg=(state?.settings?.games||{})[id]||{timer:40,mode:"individual",teams:{}};$("gameTimer").value=cfg.timer;$("gameMode").value=cfg.mode;$("teamAssign").classList.toggle("hidden",cfg.mode!=="teams");renderTeamAssign(cfg.teams||{})}
+function loadGameSettings(){const id=$("adminGame").value;const cfg=(state?.settings?.games||{})[id]||{timer:40,mode:"individual",teams:{}};$("gameTimer").value=cfg.timer;$("gameRounds").value=cfg.rounds||5;$("gameMode").value=cfg.mode;$("teamAssign").classList.toggle("hidden",cfg.mode!=="teams");renderTeamAssign(cfg.teams||{})}
 function renderTeamAssign(teams){const ps=state?.players||[];$("teamGrid").innerHTML=ps.map(p=>'<div class="team-box"><label>'+escapeHtml(p.name)+'</label><select data-team-player="'+p.id+'"><option value="A" '+(teams[p.id]==="A"?"selected":"")+'>Team A</option><option value="B" '+(teams[p.id]==="B"?"selected":"")+'>Team B</option></select></div>').join("")}
-function saveGameSettings(){const id=$("adminGame").value;send("gameSettings",{gameId:id,config:{timer:clamp($("gameTimer").value,10,600,40),mode:$("gameMode").value,teams:collectTeams()}});$("adminnote").textContent="Instellingen voor dit spel opgeslagen."}
+function saveGameSettings(){const id=$("adminGame").value;send("gameSettings",{gameId:id,config:{timer:clamp($("gameTimer").value,10,600,40),rounds:clamp($("gameRounds").value,1,20,5),mode:$("gameMode").value,teams:collectTeams()}});$("adminnote").textContent="Instellingen voor dit spel opgeslagen."}
 function collectTeams(){const t={};document.querySelectorAll("[data-team-player]").forEach(x=>t[x.dataset.teamPlayer]=x.value);return t}
 function renderGame(g){if(!g)return;$("roomInvite").classList.add("hidden");$("roomCodeFooter").classList.remove("hidden");$("codeFooter").textContent=room;$("gameView").classList.remove("hidden");$("panel-home").classList.add("hidden");$("panel-games").classList.add("hidden");$("panel-admin").classList.add("hidden");document.querySelector(".tabs").classList.add("hidden");if(g.id==="podium"){const r=g.ranking||[];const order=[r[1],r[0],r[2]].filter(Boolean);$("gameContent").innerHTML='<div class="game-stage"><div class="confetti">✦ ✧ ✦ ✧ ✦</div><div class="eyebrow">De Feesthal-kampioen</div><h2 style="font-size:30px;color:var(--gold)">Wat een finale!</h2><p>Dit is het klassement van deze spelavond.</p><div class="podium">'+order.map((p,i)=>{const rank=i===0?2:i===1?1:3;return '<div class="podium-col">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0])+'<div class="podium-name">'+escapeHtml(p.name)+'</div><div class="podium-points">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</div><div class="podium-step">'+rank+'</div></div>'}).join("")+'</div><button id="continueGame" class="'+(state?.players?.find(p=>p.id===playerId)?.host?"":"hidden")+'">Verder spelen</button></div>';$("continueGame")?.addEventListener("click",()=>send("continue"));return}if(g.id==="geo"){renderGeoGame(g);return}if(g.id==="draw"){renderDrawGame(g);return}if(g.id==="estimate"){renderEstimateGame(g);return}if(g.id==="higher"){const rawQuestion=g.question||{};const fallbackQuestion={a:{label:"Aantal provincies in Nederland",value:12},b:{label:"Aantal dagen in een week",value:7},correct:"A",explain:"Nederland heeft 12 provincies en een week heeft 7 dagen."};const source=rawQuestion&&typeof rawQuestion==="object"?rawQuestion:fallbackQuestion;const q={a:source.a&&typeof source.a==="object"?{label:String(source.a.label??fallbackQuestion.a.label),value:source.a.value??fallbackQuestion.a.value}:fallbackQuestion.a,b:source.b&&typeof source.b==="object"?{label:String(source.b.label??fallbackQuestion.b.label),value:source.b.value??fallbackQuestion.b.value}:fallbackQuestion.b,correct:source.correct==="B"?"B":"A",explain:String(source.explain??fallbackQuestion.explain)};const correctOption=q[q.correct]||q.a;const me=state?.players?.find(p=>p.id===playerId);const answer=g.answers?.[playerId];clearInterval(localTimer);if(g.phase==="briefing"){const readyCount=Object.keys(g.ready||{}).length;const total=(state?.players||[]).filter(p=>p.connected).length;const iAmReady=!!g.ready?.[playerId];const myScore=me?.score||0;const roleLine=me?.host?'<p class="eyebrow">Partyleader · je speelt gewoon mee</p>':'<p class="eyebrow">Speler</p>';$("gameContent").innerHTML='<div class="game-stage" style="max-width:560px;margin:18px auto;text-align:center;padding:clamp(22px,5vw,38px);border:1px solid rgba(237,196,119,.22);border-radius:24px;background:linear-gradient(145deg,rgba(237,196,119,.10),rgba(255,255,255,.025))"><div style="font-size:30px;margin-bottom:12px;color:var(--gold)">✦</div><div class="eyebrow">Klaar voor de start?</div><h2 style="margin:8px 0 12px">Hoger of Lager</h2><p style="font-size:16px;line-height:1.6;color:#e5e2dc">Kies straks wat het hoogste aantal heeft. Goed gekozen? Dan verdien je <strong style="color:var(--gold)">100 punten</strong>.</p>'+roleLine+'<div class="live-score">Jouw score <strong>'+myScore+'</strong> punten</div><div style="height:1px;background:var(--line);margin:22px 0"></div><p class="hint" id="readyStatus">Gereed: '+readyCount+' / '+total+' spelers</p><button type="button" id="readyGame" style="width:100%;max-width:300px;margin:10px auto 0" '+(iAmReady?'disabled':'')+'>'+(iAmReady?'✓ Je bent klaar':'Ik ben klaar')+'</button><p class="note" style="margin-top:14px">We starten zodra iedereen klaar is.</p></div>';const readyButton=$("readyGame");readyButton?.addEventListener("click",()=>{if(iAmReady)return;if(send("ready")){readyButton.disabled=true;readyButton.textContent="✓ Klaar — wachten op anderen";$("readyStatus").textContent="Jij bent klaar. Nog even wachten op de rest…"}else{$("readyStatus").textContent="Geen verbinding. Probeer het zo nog eens."}});return}$("gameContent").innerHTML='<div class="eyebrow">Hoger of Lager · Ronde '+(g.round+1)+'</div>'+(me?.host?'<p class="eyebrow">Partyleader · je speelt gewoon mee</p>':'<p class="eyebrow">Speler</p>')+'<div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><h2>Welke heeft het hoogste aantal?</h2><p class="hint">Kies A of B. Iedereen speelt tegelijk. Goed antwoord: 100 punten.</p><div class="versus"><button class="choice '+(answer==="A"?"picked ":"")+(g.revealed&&q.correct==="A"?"correct":"")+(g.revealed&&answer==="A"&&q.correct!=="A"?"incorrect":"")+'" data-result="'+(g.revealed?(q.correct==="A"?"correct":answer==="A"?"wrong":"neutral"):"pending")+'" data-answer="A" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.a.label)+'</button><div class="eyebrow">OF</div><button class="choice '+(answer==="B"?"picked ":"")+(g.revealed&&q.correct==="B"?"correct":"")+(g.revealed&&answer==="B"&&q.correct!=="B"?"incorrect":"")+'" data-result="'+(g.revealed?(q.correct==="B"?"correct":answer==="B"?"wrong":"neutral"):"pending")+'" data-answer="B" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.b.label)+'</button></div>'+(g.revealed?'<div class="game-stage"><div class="eyebrow">Het juiste antwoord</div><div class="big-number">'+correctOption.value+'</div><h2>'+escapeHtml(correctOption.label)+'</h2><p>'+escapeHtml(q.explain)+'</p><p class="eyebrow">Ronde afgerond · punten bijgewerkt</p>'+(me?.host?'<p class="hint">Klaar voor de volgende vraag? Jij bepaalt wanneer we doorgaan.</p>':'<p class="hint">Wachten op de partyleader om verder te gaan.</p>')+'</div>':('<p class="hint">'+Object.keys(g.answers||{}).length+' van '+(g.participants||(state?.players||[]).filter(p=>p.connected).map(p=>p.id)).length+' spelers hebben geantwoord.</p><p id="answerStatus" class="hint">'+(answer?'✓ Jouw antwoord is binnen. Wachten op de anderen.':'Kies je antwoord.')+'</p><p id="gameClock" class="eyebrow"></p>'))+'<div class="actions"><button id="nextRound" class="'+(me?.host?"":"hidden")+'">'+(g.revealed?"Volgende vraag":"Wachten op antwoorden")+'</button><button class="secondary '+(me?.host?"":"hidden")+'" id="endGame">Spel beëindigen</button></div>';}else return;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>send("answer",{choice:b.dataset.answer}));$("nextRound")?.addEventListener("click",()=>send(g.revealed?"nextQuestion":"reveal"));$("endGame")?.addEventListener("click",()=>send("endGame"));if(!g.revealed){const tick=()=>{const left=Math.max(0,Math.ceil((g.endsAt-Date.now())/1000));const clock=$("gameClock");if(clock)clock.textContent="Nog "+left+" seconden";};tick();localTimer=setInterval(tick,1000)}}
 function renderGeoGame(g){
@@ -201,7 +201,7 @@ const GAME_IDS=["higher","geo","draw","estimate"];
 // ook voor pano en de extra-spellen die via panoMessage/extraMessage starten.
 const ALL_GAME_IDS=["higher","geo","draw","estimate","pano","rekenen","stroop","spreuk","quiz","reflex","bluf","waarschijnlijk","golf","zeg","emoji","wie"];
 const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:40,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8,bluf:45,waarschijnlijk:30,golf:40,zeg:30,emoji:20,wie:90};
-const ROUNDS={geo:8,estimate:8,draw:5,pano:5};
+const ROUNDS={higher:8,geo:8,estimate:8,draw:5,pano:5,rekenen:8,stroop:8,spreuk:8,quiz:8,reflex:5,bluf:5,waarschijnlijk:6,golf:6,zeg:6,emoji:8,wie:4};
 const REVEAL=new Map([["reveal","higher"],["geoReveal","geo"],["estimateReveal","estimate"],["drawReveal","draw"]]);
 const NEXT=new Map([["nextGeo","geo"],["nextEstimate","estimate"],["nextDraw","draw"]]);
 const ROOM_CODE=/^[A-HJ-NP-Z]{4}$/;
@@ -282,12 +282,14 @@ const DRAW_WORDS=[
 
 function defaultSettings(){
  const games={};
- for(const id of ALL_GAME_IDS)games[id]={timer:DEFAULT_TIMERS[id],mode:"individual",teams:{}};
- return{global:{goal:1500,finishRule:"round",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games};
+ for(const id of ALL_GAME_IDS)games[id]={timer:DEFAULT_TIMERS[id],rounds:ROUNDS[id]||5,mode:"individual",teams:{}};
+ return{global:{goal:100000,finishRule:"game",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games};
 }
 function mergeSettings(s){
  const d=defaultSettings(),o=s||{};
  d.global={...d.global,...(o.global||{})};
+ // Migratie: oude standaard (doel 1500, einde na ronde) liet elk spel na 1 ronde eindigen
+ if(d.global.goal<=1500&&d.global.finishRule==="round"){d.global.goal=100000;d.global.finishRule="game"}
  for(const id of ALL_GAME_IDS)d.games[id]={...d.games[id],...(o.games?.[id]||{})};
  return d;
 }
@@ -406,7 +408,7 @@ export class FeesthalRoom{
   if(p.type==="ready"){
    if(g?.id!=="higher"||g.phase!=="briefing")return;
    g.ready[id]=true;
-   if(this.allConnectedReady(g))this.beginHigher();
+   if(this.allConnectedReady(g)||me.host&&p.forceer)this.beginHigher();
    return this.commit();
   }
 
@@ -476,7 +478,7 @@ export class FeesthalRoom{
   if(p.type==="gameSettings"){
    if(!ALL_GAME_IDS.includes(p.gameId))return;
    const x=p.config||{};
-   this.data.settings.games[p.gameId]={timer:clamp(x.timer,5,600,DEFAULT_TIMERS[p.gameId]||40),mode:x.mode==="teams"?"teams":"individual",teams:this.cleanTeams(x.teams)};
+   this.data.settings.games[p.gameId]={timer:clamp(x.timer,5,600,DEFAULT_TIMERS[p.gameId]||40),rounds:clamp(x.rounds,1,20,ROUNDS[p.gameId]||5),mode:x.mode==="teams"?"teams":"individual",teams:this.cleanTeams(x.teams)};
    return this.commit();
   }
   if(p.type==="resetScores"){for(const x of Object.values(this.data.players)){x.score=0;x.credited=0}return this.commit()}
@@ -496,7 +498,7 @@ export class FeesthalRoom{
   if(p.type==="continue"){if(g?.id==="podium")this.data.game=null;return this.commit()}
   if(p.type==="nextQuestion"){
    if(g?.id!=="higher"||!g.revealed)return;
-   if(this.goalDone()||g.round+1>=g.deck.length)this.makePodium();else this.setHigherRound(g.round+1);
+   if(this.goalDone()||g.round+1>=Math.min(g.deck.length,this.roundsFor("higher")))this.makePodium();else this.setHigherRound(g.round+1);
    return this.commit();
   }
   if(REVEAL.has(p.type)){
@@ -507,7 +509,7 @@ export class FeesthalRoom{
    const gid=NEXT.get(p.type);
    if(g?.id!==gid||!g.revealed)return;
    const n=g.round+1;
-   if(this.goalDone()||n>=ROUNDS[gid])this.makePodium();
+   if(this.goalDone()||n>=this.roundsFor(gid))this.makePodium();
    else if(gid==="geo")this.startGeo(n,g.order);
    else if(gid==="estimate")this.startEstimate(n,g.order);
    else this.startDraw(n,g);
@@ -548,6 +550,7 @@ export class FeesthalRoom{
  connectedIds(){return Object.values(this.data.players).filter(p=>p.connected).map(p=>p.id)}
  allConnectedReady(g){const live=this.connectedIds();return live.length>0&&live.every(x=>g.ready[x])}
  timer(id){return clamp(this.data.settings.games[id]?.timer,5,600,DEFAULT_TIMERS[id]||40)}
+ roundsFor(id){return clamp(this.data.settings.games[id]?.rounds,1,20,ROUNDS[id]||5)}
  goalReached(){return Object.values(this.data.players).some(p=>(p.score||0)>=this.data.settings.global.goal)}
  goalDone(){return this.data.settings.global.finishRule==="round"&&this.goalReached()}
  // Nieuw spel vanaf het podium terwijl het doel al bereikt was: scores
@@ -801,8 +804,8 @@ Object.assign(FeesthalRoom.prototype,{
    if(!me.host)return false;
    if(g&&g.id!=="podium"){fail("Er loopt al een spel. Beëindig het eerst.");return true}
    if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
-   const deck=await fetchPanoDeck(ROUNDS.pano);
-   if(deck.length<ROUNDS.pano){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
+   const deck=await fetchPanoDeck(this.roundsFor("pano"));
+   if(deck.length<this.roundsFor("pano")){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
    this.freshStartIfNeeded();
    this.data.gameStarted=true;
    this.pano={deck,answer:null,guesses:{}};
@@ -825,7 +828,7 @@ Object.assign(FeesthalRoom.prototype,{
   }
   if(p.type==="nextPano"){
    if(g?.id==="pano"&&g.revealed){
-    if(this.goalDone()||g.round+1>=ROUNDS.pano)this.makePodium();
+    if(this.goalDone()||g.round+1>=this.roundsFor("pano"))this.makePodium();
     else this.panoSetRound(g.round+1);
    }
    return true;
@@ -836,7 +839,7 @@ Object.assign(FeesthalRoom.prototype,{
   const item=this.pano.deck[n];
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
-  this.data.game={id:"pano",phase:"playing",round:n,total:ROUNDS.pano,current:{img:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
+  this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),current:{img:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
@@ -846,9 +849,10 @@ Object.assign(FeesthalRoom.prototype,{
   const personal={};
   for(const pid of g.participants){
    const gs=this.pano.guesses[pid],km=gs?distKm(gs,a):null;
-   const pts=gs?Math.round(1000*Math.exp(-km/1500)):0;
+   const geoPts=gs?Math.round(5000*Math.exp(-km/2500)):0;
+   const pts=Math.round(geoPts/5);
    personal[pid]=pts;
-   g.results[pid]={km:km==null?null:Math.round(km),lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts};
+   g.results[pid]={km:km==null?null:Math.round(km),lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts,geoPoints:geoPts};
   }
   this.award(g,personal,this.data.settings.games.pano);
  }
@@ -875,10 +879,10 @@ function panoClient(){
  // Knop in de spellenlijst en optie in het admin-paneel
  const tile=document.createElement("div");
  tile.className="game-tile";
- tile.innerHTML=`<div class="game-art">🌐</div><div><h3>Waar ligt dit?</h3><p>Je krijgt een echte 360°-foto. Kijk rond en zet je pin op de wereldkaart. Hoe dichter je zit, hoe meer punten.</p><span class="eyebrow">Speelbaar · 360° + wereldkaart</span></div><button id="startPano" class="hidden">Start</button>`;
+ tile.innerHTML=`<div class="game-art">🌐</div><div><h3>🌍 Waar ben ik?</h3><p>Geo-raadspel: kijk rond in een echte 360°-foto en zet je pin op de wereldkaart. Hoe dichterbij, hoe meer punten (max 5000).</p><span class="eyebrow">5 rondes · 360° + wereldkaart</span></div><button id="startPano" class="hidden">Start</button>`;
  $("gameNotice").before(tile);
  $("startPano").onclick=()=>send("startGame",{gameId:"pano"});
- $("adminGame").add(new Option("Waar ligt dit? (360°)","pano"));
+ $("adminGame").add(new Option("🌍 Waar ben ik? (Geo-raadspel)","pano"));
 
  // Bestaande render-functies uitbreiden (de HTML roept ze op naam aan)
  const baseState=renderState;
@@ -914,11 +918,21 @@ function panoClient(){
    panoStop();
    P={key,g,viewer:null,map:null,marker:null,pin:null,layers:[],clock:null,revealDrawn:false};
    $("gameContent").innerHTML=`
-    <div class="eyebrow">Waar ligt dit? · Ronde ${g.round+1} / ${g.total||5}</div>
+    <div class="eyebrow">🌍 Waar ben ik? · Ronde ${g.round+1} / ${g.total||5}</div>
     <div class="live-score">Jouw score <strong>${me?.score||0}</strong> ${escapeHtml(pointUnit())}</div>
-    <div id="panoView" style="width:100%;height:min(52vh,440px);border-radius:16px;overflow:hidden;background:#0c0e15"></div>
-    <p class="hint" style="margin:10px 0 6px">Sleep om rond te kijken. Zet daarna je pin op de kaart.</p>
-    <div id="panoMap" style="width:100%;height:min(44vh,380px);border-radius:16px;overflow:hidden"></div>
+    <div style="position:relative">
+     <div id="panoView" style="width:100%;height:min(46vh,420px);border-radius:16px;overflow:hidden;background:#0c0e15"></div>
+     <div style="position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:5">
+      <button type="button" id="panoZoomIn" class="secondary" style="min-width:48px;min-height:48px;font-size:20px">+</button>
+      <button type="button" id="panoZoomUit" class="secondary" style="min-width:48px;min-height:48px;font-size:20px">−</button>
+      <button type="button" id="panoNoord" class="secondary" style="min-width:48px;min-height:48px">🧭</button>
+     </div>
+    </div>
+    <p class="hint" style="margin:8px 0 6px">Sleep om rond te kijken, knijp of gebruik +/− om te zoomen. Zet daarna je pin op de kaart — de pin kun je slepen.</p>
+    <div id="panoMapWrap" style="position:relative">
+     <div id="panoMap" style="width:100%;height:min(38vh,340px);border-radius:16px;overflow:hidden"></div>
+     <button type="button" id="panoKaartGroot" class="secondary" style="position:absolute;right:8px;top:8px;z-index:600;min-height:48px">⛶ Kaart groot</button>
+    </div>
     <div id="panoStatus" class="hint" style="margin-top:10px"></div>
     <div id="panoActions" class="actions" style="margin-top:8px"></div>
     <p id="panoClock" class="eyebrow"></p>
@@ -938,7 +952,19 @@ function panoClient(){
 
  function initRound(){
   const g=P.g;
-  P.viewer=pannellum.viewer("panoView",{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:50,maxHfov:120,compass:false,showFullscreenCtrl:false});
+  P.viewer=pannellum.viewer("panoView",{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:true,showFullscreenCtrl:false,mouseZoom:true});
+  const zoom=stap=>{try{const v=P.viewer;v.setHfov(Math.max(35,Math.min(120,v.getHfov()+stap)))}catch(e){}};
+  $("panoZoomIn")?.addEventListener("click",()=>zoom(-18));
+  $("panoZoomUit")?.addEventListener("click",()=>zoom(18));
+  $("panoNoord")?.addEventListener("click",()=>{try{P.viewer.setYaw(0);P.viewer.setPitch(0)}catch(e){}});
+  $("panoKaartGroot")?.addEventListener("click",()=>{
+   const wrap=$("panoMapWrap"),kaart=$("panoMap"),knop=$("panoKaartGroot");
+   const groot=wrap.classList.toggle("pano-kaart-groot");
+   if(groot){wrap.style.cssText="position:fixed;left:8px;right:8px;top:calc(var(--app-top,0px) + 8px);height:calc(var(--app-hoogte,100svh) - 16px);z-index:70;background:#0c0e15;border-radius:18px;padding:6px";
+    kaart.style.height="100%";knop.textContent="✕ Kaart klein";}
+   else{wrap.style.cssText="position:relative";kaart.style.height="min(38vh,340px)";knop.textContent="⛶ Kaart groot";}
+   setTimeout(()=>{try{P.map.invalidateSize()}catch(e){}},80);
+  });
   P.map=L.map("panoMap",{minZoom:1,worldCopyJump:true}).setView([20,0],2);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"}).addTo(P.map);
   P.map.on("click",e=>{if(!P.g.revealed&&!P.g.guesses?.[playerId])setPin(e.latlng)});
@@ -949,7 +975,10 @@ function panoClient(){
  function setPin(ll){
   P.pin=ll;
   if(P.marker)P.marker.setLatLng(ll);
-  else P.marker=L.circleMarker(ll,{radius:8,color:"#6fc3ff",fillColor:"#6fc3ff",fillOpacity:.9,weight:2}).addTo(P.map);
+  else{
+   P.marker=L.marker(ll,{draggable:true,title:"Jouw pin"}).addTo(P.map);
+   P.marker.on("dragend",()=>{if(!P.g.revealed&&!P.g.guesses?.[playerId])setPin(P.marker.getLatLng())});
+  }
   paint(P.g,state?.players?.find(p=>p.id===playerId));
  }
 
@@ -958,11 +987,13 @@ function panoClient(){
   const a=g.answer;if(!a||!P.map)return;
   const pts=[[a.lat,a.lon]];
   P.layers.push(L.circleMarker([a.lat,a.lon],{radius:10,color:"#edc477",fillColor:"#edc477",fillOpacity:1,weight:2}).addTo(P.map).bindTooltip("Hier is de foto gemaakt"));
-  for(const r of Object.values(g.results||{})){
+  for(const [pid,r] of Object.entries(g.results||{})){
    if(r.lat==null)continue;
+   const pl=state?.players?.find(x=>x.id===pid);
    pts.push([r.lat,r.lon]);
    P.layers.push(L.polyline([[r.lat,r.lon],[a.lat,a.lon]],{color:"#ff8f91",weight:2,dashArray:"6 6"}).addTo(P.map));
-   P.layers.push(L.circleMarker([r.lat,r.lon],{radius:7,color:"#6fc3ff",fillColor:"#6fc3ff",fillOpacity:.9}).addTo(P.map));
+   P.layers.push(L.marker([r.lat,r.lon]).addTo(P.map)
+    .bindTooltip(`${pl?.name||"Speler"}: ${r.km?.toLocaleString("nl-NL")} km · ${r.geoPoints??r.points} punten`,{permanent:true,direction:"top"}));
   }
   P.map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:6});
  }
@@ -993,7 +1024,7 @@ function panoClient(){
   const a=g.answer||{};
   $("panoResults").innerHTML=Object.entries(g.results||{}).sort((x,y)=>y[1].points-x[1].points).map(([pid,r])=>{
    const pl=state?.players?.find(x=>x.id===pid);
-   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}</span><span class="score">${r.points} ${escapeHtml(pointUnit())}</span></div>`;
+   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}</span><span class="score">${r.geoPoints??r.points} / 5000</span></div>`;
   }).join("")||'<p class="hint">Geen pins geplaatst.</p>';
   $("panoCredit").innerHTML=a.name
    ?`Locatie: <strong>${escapeHtml(a.name)}</strong><br>Foto: ${escapeHtml(a.credit||"")}${a.license?" · "+escapeHtml(a.license):""} · <a href="${escapeHtml(a.creditUrl||"#")}" target="_blank" rel="noopener">bekijk op Wikimedia Commons ↗</a>`
@@ -1116,7 +1147,7 @@ Object.assign(FeesthalRoom.prototype,{
   if(!me.host)return false;
   if(p.type==="xReveal"){if(live&&!g.revealed)await this.revealCurrent();return true}
   if(p.type==="xNext"){
-   if(live&&g.revealed){if(this.goalDone()||g.round+1>=EXTRA[g.id].rounds)this.makePodium();else this.extraRound(g.id,g.round+1)}
+   if(live&&g.revealed){if(this.goalDone()||g.round+1>=this.roundsFor(g.id))this.makePodium();else this.extraRound(g.id,g.round+1)}
    return true;
   }
   return false;
@@ -1126,7 +1157,7 @@ Object.assign(FeesthalRoom.prototype,{
   const startedAt=Date.now();
   this.extra={...this.extra,answer:r.answer,answers:{},times:{},clicks:{},early:{}};
   const end=id==="reflex"?startedAt+2000+Math.random()*4000:startedAt+this.timer(id)*1000;
-  this.data.game={id,phase:"playing",round:n,total:cfg.rounds,prompt:r.prompt,options:r.options||null,word:r.word||null,ink:r.ink||null,goAt:null,participants:this.connectedIds(),guesses:{},early:{},results:{},revealed:false,startedAt,endsAt:end};
+  this.data.game={id,phase:"playing",round:n,total:this.roundsFor(id),prompt:r.prompt,options:r.options||null,word:r.word||null,ink:r.ink||null,goAt:null,participants:this.connectedIds(),guesses:{},early:{},results:{},revealed:false,startedAt,endsAt:end};
  },
  extraReveal(){
   const g=this.data.game;
@@ -1405,7 +1436,7 @@ const TELEFOON_JS="("+telefoonClient.toString()+")();";
 //    if(u.pathname==="/meer.js")return new Response(MEER_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
 // ============================================================
 
-const MEER_NAMES={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"Waar ligt dit?",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel"};
+const MEER_NAMES={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"🌍 Waar ben ik? (Geo-raadspel)",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel",wie:"Wie ben ik?"};
 const MEER_IDS=Object.keys(MEER_NAMES);
 
 // Aantal rondes van het huidige spel
@@ -1414,7 +1445,8 @@ function meerTotal(g){
  if(g.id==="draw")return ROUNDS.draw;
  if(g.id==="geo"||g.id==="estimate")return ROUNDS[g.id];
  if(g.id==="pano")return ROUNDS.pano;
- return EXTRA[g.id]?.rounds||({bluf:5,waarschijnlijk:6,golf:6,zeg:6,emoji:8}[g.id])||1;
+ if(g.total)return g.total;
+ return EXTRA[g.id]?.rounds||({bluf:5,waarschijnlijk:6,golf:6,zeg:6,emoji:8,wie:4}[g.id])||5;
 }
 
 // Wie heeft deze ronde goed geantwoord? null = dit spel telt niet mee voor combo's.
@@ -1488,11 +1520,11 @@ FeesthalRoom.prototype.meerTally=function(){
  return t;
 };
 
-FeesthalRoom.prototype.meerStart=async function(){
+FeesthalRoom.prototype.meerStart=async function(forceerPick){
  if(this.connectedIds().length<2){this.meerSay("Er moeten minimaal twee spelers verbonden zijn.");return}
  const t=this.meerTally(),vals=Object.values(t),best=vals.length?Math.max(...vals):0;
  const top=best?Object.keys(t).filter(k=>t[k]===best):[this.meerLast||"quiz"];
- const pick=top[Math.floor(Math.random()*top.length)];
+ const pick=forceerPick&&MEER_IDS.includes(forceerPick)?forceerPick:top[Math.floor(Math.random()*top.length)];
  const host=Object.values(this.data.players).find(p=>p.host)||Object.values(this.data.players)[0];
  const fail=m=>this.meerSay(m);
  // Pano/extra doen freshStartIfNeeded zelf (na geslaagde start);
@@ -1527,6 +1559,11 @@ FeesthalRoom.prototype.meerMessage=async function(p,ws){
   await this.meerStart();
   return this.commit();
  }
+ if(p.type==="rematch"){
+  if(!me.host)return;
+  await this.meerStart(this.meerLast);
+  return this.commit();
+ }
 };
 
 const meerBaseHandle=FeesthalRoom.prototype.handle;
@@ -1534,7 +1571,7 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  await this.ready;
  let p=null;
  try{p=JSON.parse(raw)}catch{}
- if(p&&(p.type==="vote"||p.type==="voteStart"))return this.meerMessage(p,ws);
+ if(p&&(p.type==="vote"||p.type==="voteStart"||p.type==="rematch"))return this.meerMessage(p,ws);
  return meerBaseHandle.call(this,ws,raw);
 };
 
@@ -1545,7 +1582,7 @@ function meerClient(){
   {id:"geo",name:"Wereldraadsel",icon:"🌍"},
   {id:"draw",name:"Teken & Raad",icon:"✎"},
   {id:"estimate",name:"Schat het!",icon:"🎯"},
-  {id:"pano",name:"Waar ligt dit?",icon:"🌐"},
+  {id:"pano",name:"Waar ben ik? (Geo-raadspel)",icon:"🌍"},
   {id:"rekenen",name:"Snelrekenen",icon:"➗"},
   {id:"stroop",name:"Kleurenkwis",icon:"🎨"},
   {id:"spreuk",name:"Spreekwoorden",icon:"📜"},
@@ -1593,10 +1630,11 @@ function meerClient(){
   w.id="meerVote";
   w.innerHTML=`<div class="eyebrow" style="margin-top:8px">Stem op het volgende spel</div><div class="meer-grid">`
    +MEER.map(x=>`<button type="button" data-vote="${x.id}" class="${MV===x.id?"picked":""}">${x.icon} ${x.name}${counts[x.id]?" · "+counts[x.id]:""}</button>`).join("")
-   +`</div>`+(me?.host?'<button type="button" id="voteStart" class="secondary" style="width:100%;margin-top:6px">Start het winnende spel nu</button>':"");
+   +`</div>`+(me?.host?'<button type="button" id="rematch" style="width:100%;margin-top:8px;min-height:56px;font-size:17px">🔁 Nog één ronde (zelfde spel)</button><button type="button" id="voteStart" class="secondary" style="width:100%;margin-top:6px">Start het winnende spel nu</button>':"");
   box.appendChild(w);
   w.querySelectorAll("[data-vote]").forEach(b=>b.onclick=()=>{MV=b.dataset.vote;send("vote",{gameId:MV})});
   $("voteStart")?.addEventListener("click",()=>send("voteStart"));
+  $("rematch")?.addEventListener("click",()=>send("rematch"));
  }
 
  const base=renderGame;
@@ -1975,12 +2013,39 @@ FeesthalRoom.prototype.leave=async function(ws){
  await fixBaseLeave.call(this,ws);
  const d=this.data;
  if(!d||d.players[d.hostId]?.connected)return;
- const next=this.connectedIds()[0];
- if(!next)return;
- d.hostId=next;
- for(const p of Object.values(d.players))p.host=p.id===next;
- this.meerSay(`${d.players[next].name} is nu partyleider.`);
+ // Respijt: schermlock/app-wissel/wifi-hik mag het leiderschap niet
+ // direct en permanent overdragen. Pas na 90s afwezigheid, gecontroleerd
+ // bij elk volgend bericht (zie handle-wrapper hieronder).
+ d.hostGoneAt=d.hostGoneAt||Date.now();
+ if(!d.origHostId)d.origHostId=d.hostId;
  await this.commit();
+};
+// Bij elk bericht: host al >90s weg -> overdracht; oorspronkelijke
+// host terug -> leiderschap terug (alleen als het automatisch was).
+const fixBaseHandle2=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ await this.ready;fixRestore(this);
+ const d=this.data,id=ws.deserializeAttachment()?.id;
+ if(d&&id){
+  if(d.origHostId&&id===d.origHostId&&d.hostId!==id&&d.hostAuto){
+   d.hostId=id;d.hostAuto=false;d.hostGoneAt=null;
+   for(const p of Object.values(d.players))p.host=p.id===id;
+   this.meerSay(`👑 ${d.players[id]?.name||"De partyleader"} is terug als partyleader.`);
+   await this.commit();
+  }else if(d.players[d.hostId]?.connected){
+   d.hostGoneAt=null;
+  }else if(d.hostGoneAt&&Date.now()-d.hostGoneAt>90000){
+   const next=this.connectedIds()[0];
+   if(next&&next!==d.hostId){
+    if(!d.origHostId)d.origHostId=d.hostId;
+    d.hostId=next;d.hostAuto=true;d.hostGoneAt=null;
+    for(const p of Object.values(d.players))p.host=p.id===next;
+    this.meerSay(`${d.players[next].name} is nu partyleider (de vorige was weg).`);
+    await this.commit();
+   }
+  }
+ }
+ return fixBaseHandle2.call(this,ws,raw);
 };
 
 // ---------- 5. Rekenen: "012" en "12,0" tellen als 12 ----------
@@ -2242,7 +2307,7 @@ const FEEST_JS="("+feestClient.toString()+")();";
 const ZAT={bluf:{rounds:5},waarschijnlijk:{rounds:6},golf:{rounds:6},zeg:{rounds:6},emoji:{rounds:8},wie:{rounds:4}};
 const ZAT_IDS=Object.keys(ZAT);
 const ZAT_NAMES={bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel",wie:"Wie ben ik?"};
-const ALLE_NAMEN={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"Waar ligt dit?",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",...ZAT_NAMES};
+const ALLE_NAMEN={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"🌍 Waar ben ik? (Geo-raadspel)",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",...ZAT_NAMES};
 
 // Blufquiz: [zin met ___, echt antwoord]. Eigen zinnen, antwoorden
 // zijn gewone feiten; de lol zit in de verzonnen antwoorden.
@@ -2511,7 +2576,7 @@ Object.assign(FeesthalRoom.prototype,{
  zatRound(id,n){
   const z=this.zat,idx=z.deck[n%z.deck.length];
   const startedAt=Date.now(),endsAt=startedAt+this.timer(id)*1000;
-  const basis={id,phase:"playing",round:n,total:ZAT[id].rounds,participants:this.connectedIds(),
+  const basis={id,phase:"playing",round:n,total:this.roundsFor(id),participants:this.connectedIds(),
    guesses:{},results:{},revealed:false,startedAt,endsAt};
   z.fakes={};z.votes={};z.options=[];z.words={};z.picks={};z.times={};z.hint=null;z.target=null;z.answer=null;
   if(id==="bluf"){z.answer=BLUF[idx][1];this.data.game={...basis,fase:"schrijf",prompt:BLUF[idx][0]}}
@@ -2655,7 +2720,7 @@ Object.assign(FeesthalRoom.prototype,{
  },
  zatNext(){
   const g=this.data.game;
-  if(this.goalDone()||g.round+1>=ZAT[g.id].rounds)this.makePodium();
+  if(this.goalDone()||g.round+1>=this.roundsFor(g.id))this.makePodium();
   else this.zatRound(g.id,g.round+1);
  }
 });
@@ -2771,7 +2836,7 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
 };
 
 // ---------- Avondmodus: reeks spellen, tussenstanden, finale ----------
-const AVOND_POOL=["bluf","draw","waarschijnlijk","quiz","golf","estimate","zeg","higher","emoji","wie","spreuk","geo","rekenen","stroop","reflex"];
+const AVOND_POOL=["pano","bluf","draw","waarschijnlijk","quiz","golf","estimate","zeg","higher","emoji","wie","spreuk","geo","rekenen","stroop","reflex"];
 Object.assign(FeesthalRoom.prototype,{
  async avondStart(p){
   const g=this.data.game;
@@ -3731,7 +3796,7 @@ FeesthalRoom.prototype.revealCurrent=async function(){
    }
   }
  }
- if(this.data.game===g&&g.id!=="podium")g.autoNextAt=Date.now()+15000;
+ if(this.data.game===g&&g.id!=="podium"&&g.round+1<(g.total||meerTotal(g)))g.autoNextAt=Date.now()+25000;
 };
 
 // Alarm ook voor auto-doorgaan na de onthulling.
@@ -3816,8 +3881,8 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   }
   if(p.type==="hostOverdracht"){
    const doel=String(p.targetId||"");
-   if(!doel||doel===id||!this.data.players[doel])return;
-   this.data.hostId=doel;
+   if(!doel||doel===id||!this.data.players[doel]?.connected)return;
+   this.data.hostId=doel;this.data.origHostId=doel;this.data.hostAuto=false;this.data.hostGoneAt=null;
    for(const x of Object.values(this.data.players))x.host=x.id===doel;
    this.meerSay(`👑 ${this.data.players[doel].name} is nu de partyleader.`);
    return this.commit();
@@ -4167,7 +4232,7 @@ function verbeterClient(){
     b.onclick=()=>actie();
     rij.appendChild(b);
    };
-   maak("👑","Maak partyleader",()=>send("hostOverdracht",{targetId:p.id}));
+   maak("👑","Maak partyleader",()=>{if(typeof confirm!=="function"||confirm(`${p.name} partyleader maken? Jij bent het dan niet meer.`))send("hostOverdracht",{targetId:p.id})});
    maak("🚪","Zet uit de kamer",()=>{
     if(typeof confirm!=="function"||confirm(`${p.name} uit de kamer zetten?`))
      send("kick",{targetId:p.id});
@@ -6645,7 +6710,7 @@ function plezierClient(){
 
  // ---------- Rad van de tafel: het rad beslist ----------
  const RAD_SPELLEN=["Hoger of Lager","Wereldraadsel","Teken & Raad",
-  "Schat het!","Waar ligt dit?","Snelrekenen","Kleurenkwis",
+  "Schat het!","🌍 Waar ben ik? (Geo-raadspel)","Snelrekenen","Kleurenkwis",
   "Spreekwoorden","Weetjes-quiz","Wachten op groen","Blufquiz",
   "Meest waarschijnlijke…","Golflengte","Zeg hetzelfde",
   "Emoji-raadsel","Wie ben ik?"];
@@ -7477,6 +7542,43 @@ function liquidClient(){
   background:linear-gradient(150deg,var(--lq-eigen-a),var(--lq-eigen-b))!important;transform:none}}
  body[data-effects="off"] .card,body[data-effects="off"] .tabs,
  body[data-effects="off"] #reactBar{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+ /* ---------- Herstelronde s: screenshot-bugs Frank+Michelle ---------- */
+ /* Spelerskaarten: naam nooit verticaal/afgekapt, meta+score binnen kaart */
+ html body #players,html body #scores{grid-template-columns:minmax(0,1fr)!important}
+ html body .player{flex-wrap:wrap;overflow:hidden;min-width:0}
+ html body .player-name{flex:1 1 90px;min-width:90px;white-space:normal!important;
+  overflow-wrap:break-word!important;word-break:normal!important}
+ html body .player-meta{flex:0 1 auto;white-space:normal!important;text-align:right}
+ html body .player .score{flex:none;white-space:nowrap}
+ /* Codebalk: top-2 namen kapt af ("Fr…") -> weg, code+knoppen ruim */
+ html body #cbTop{display:none!important}
+ html body #codeBar{justify-content:flex-start}
+ html body #cbCode{flex:1;text-align:left;font-size:15px}
+ /* Tabbalk: 4 gelijke tabs, Leader altijd zichtbaar */
+ html body .tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}
+ html body button.tab{font-size:12.5px;padding:6px 2px;white-space:nowrap}
+ html body #adminTab{display:block!important}
+ html body:not([data-host]) #panel-admin .card{position:relative}
+ /* Tekenspel: hulpmiddelen volledig boven reactiebalk, canvas krimpt mee */
+ html body[data-ingame] #gameContent{padding-bottom:8px}
+ html body #drawCanvas{max-height:34dvh}
+ html body .es-tekenrij,html body #gameContent .setting-row{flex:none}
+ html body[data-ingame] .live-score{font-size:12px;padding:4px 10px}
+ html body .es-spelkop .eyebrow{white-space:normal!important;text-overflow:clip!important}
+ /* Bibliotheek: rijke spelkaarten met vaste illustratie, scrollen mag */
+ html body #esSpelRaster{grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:none!important;gap:10px;align-content:start}
+ html body .game-tile.lq-spelkaart{flex-direction:column;align-items:stretch;
+  padding:0!important;overflow:hidden;min-height:0!important;text-align:left}
+ .lq-spelbeeld{display:block;width:100%;height:104px}
+ .lq-spelbeeld svg{width:100%;height:100%;display:block}
+ .lq-speltekst{padding:9px 11px 11px;display:flex;flex-direction:column;gap:3px}
+ .lq-speltekst h3{font-size:16px!important;margin:0!important;line-height:1.15}
+ .lq-speltekst p{display:block!important;font-size:12.5px!important;line-height:1.35;
+  color:var(--lq-dim)!important;margin:0!important;-webkit-line-clamp:none!important}
+ .lq-spelmeta{font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--lq-glow)}
+ @media (max-width:380px){.lq-spelbeeld{height:88px}}
  `;
  document.head.appendChild(st);
 
@@ -7664,6 +7766,117 @@ function liquidClient(){
    tafel.appendChild(stoel);
   }
  }
+
+ // ---------- Herstelronde s ----------
+ // Focus + getypte tekst behouden tijdens rerenders (tekenspel:
+ // toetsenbord klapte dicht zodra de tekenaar iets deed).
+ try{
+  const bewaarFocus=fn=>function(...args){
+   const actief=document.activeElement;
+   const id=actief?.id,waarde=actief?.value;
+   const sel=actief?.selectionStart;
+   const uit=fn.apply(this,args);
+   if(id&&(id==="drawGuessInput"||id==="chatinput"||id==="estimateInput"||id==="xInput"||id==="zInput")){
+    const nieuw=$(id);
+    if(nieuw&&nieuw!==actief){
+     if(waarde!=null&&!nieuw.value)nieuw.value=waarde;
+     nieuw.focus?.({preventScroll:true});
+     try{nieuw.setSelectionRange(sel,sel)}catch(e){}
+    }
+   }
+   return uit;
+  };
+  renderGame=bewaarFocus(renderGame);
+ }catch(e){}
+ // Chat niet dupliceren bij reconnect (historie komt opnieuw binnen)
+ try{
+  const gezien=new Set();
+  const basisMsg=addMessage;
+  addMessage=function(m){
+   const sleutel=(m.at||"")+"|"+(m.name||"")+"|"+(m.text||"");
+   if(m.at&&gezien.has(sleutel))return;
+   if(m.at)gezien.add(sleutel);
+   basisMsg(m);
+  };
+ }catch(e){}
+ // Host-status op body (Leader-tab altijd zichtbaar, inhoud alleen host)
+ try{
+  const basisHost=renderState;
+  renderState=function(d){
+   basisHost(d);
+   const me=(d.players||[]).find(p=>p.id===playerId);
+   document.body.toggleAttribute?.("data-host",!!me?.host);
+   const admin=$("adminTab");
+   if(admin)admin.classList.remove("hidden");
+   let melding=$("lqLeaderMelding");
+   const kaart=document.querySelector("#panel-admin .card");
+   if(kaart&&!melding){
+    melding=el("p","hint","👑 Alleen de partyleader kan hier instellingen wijzigen. Vraag de partyleader, of stem op het podium mee over het volgende spel!");
+    melding.id="lqLeaderMelding";kaart.prepend(melding);
+   }
+   if(melding)melding.style.display=me?.host?"none":"block";
+  };
+ }catch(e){}
+ // Spelkeuze: vaste illustratie (inline SVG, verandert nooit per
+ // update, geen externe hotlinks) + herkenbare naam + uitleg + meta.
+ try{
+  const BEELD={
+   higher:'<rect width="200" height="110" fill="#1d4ed8"/><rect x="30" y="55" width="34" height="45" rx="4" fill="#93c5fd"/><rect x="80" y="25" width="34" height="75" rx="4" fill="#fbbf24"/><text x="140" y="45" font-size="30">⬆️</text><text x="140" y="85" font-size="30">⬇️</text>',
+   geo:'<rect width="200" height="110" fill="#0e7490"/><circle cx="100" cy="55" r="38" fill="#22d3ee"/><path d="M62 55h76M100 17c14 12 14 64 0 76M100 17c-14 12-14 64 0 76" stroke="#164e63" fill="none" stroke-width="3"/><text x="128" y="38" font-size="26">❓</text>',
+   draw:'<rect width="200" height="110" fill="#fef3c7"/><rect x="35" y="15" width="95" height="80" rx="6" fill="#fff" stroke="#d6c48a"/><path d="M50 75c15-30 25 5 40-25" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/><text x="128" y="88" font-size="34">✏️</text>',
+   estimate:'<rect width="200" height="110" fill="#065f46"/><circle cx="100" cy="55" r="40" fill="#fff"/><circle cx="100" cy="55" r="28" fill="#f87171"/><circle cx="100" cy="55" r="15" fill="#fff"/><circle cx="100" cy="55" r="6" fill="#dc2626"/><text x="142" y="35" font-size="24">🎯</text>',
+   pano:'<rect width="200" height="110" fill="#0369a1"/><path d="M0 78 Q50 45 100 70 T200 62 V110 H0Z" fill="#22c55e"/><circle cx="165" cy="28" r="14" fill="#fde047"/><path d="M100 88c-14-16-20-26-20-36a20 20 0 1 1 40 0c0 10-6 20-20 36Z" fill="#ef4444"/><circle cx="100" cy="52" r="8" fill="#fff"/>',
+   rekenen:'<rect width="200" height="110" fill="#7c3aed"/><text x="22" y="72" font-size="44" font-weight="bold" fill="#fff">7×8=</text><text x="150" y="72" font-size="44">⚡</text>',
+   stroop:'<rect width="200" height="110" fill="#111827"/><text x="28" y="68" font-size="36" font-weight="bold" fill="#38bdf8">ROOD</text><circle cx="168" cy="55" r="17" fill="#ef4444"/>',
+   spreuk:'<rect width="200" height="110" fill="#92400e"/><rect x="30" y="22" width="140" height="66" rx="8" fill="#fef3c7"/><text x="45" y="62" font-size="25" fill="#78350f">Wie het laatst…</text>',
+   quiz:'<rect width="200" height="110" fill="#be185d"/><circle cx="100" cy="55" r="36" fill="#fbcfe8"/><text x="84" y="76" font-size="52" font-weight="bold" fill="#9d174d">?</text>',
+   reflex:'<rect width="200" height="110" fill="#1f2937"/><rect x="82" y="12" width="36" height="86" rx="12" fill="#374151"/><circle cx="100" cy="32" r="11" fill="#ef4444"/><circle cx="100" cy="58" r="11" fill="#f59e0b"/><circle cx="100" cy="84" r="11" fill="#22c55e"/>',
+   bluf:'<rect width="200" height="110" fill="#581c87"/><text x="62" y="82" font-size="64">🎭</text><text x="140" y="45" font-size="26">🤥</text>',
+   waarschijnlijk:'<rect width="200" height="110" fill="#9a3412"/><circle cx="55" cy="45" r="17" fill="#fdba74"/><circle cx="100" cy="45" r="17" fill="#fca5a5"/><circle cx="145" cy="45" r="17" fill="#fde68a"/><text x="82" y="98" font-size="30">👉</text>',
+   golf:'<rect width="200" height="110" fill="#0f766e"/><path d="M25 78a80 80 0 0 1 150 0" fill="none" stroke="#99f6e4" stroke-width="13"/><path d="M100 78 L138 34" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="78" r="9" fill="#fff"/>',
+   zeg:'<rect width="200" height="110" fill="#1e40af"/><rect x="25" y="28" width="70" height="42" rx="14" fill="#fff"/><rect x="105" y="28" width="70" height="42" rx="14" fill="#bfdbfe"/><text x="48" y="60" font-size="24">💬</text><text x="128" y="60" font-size="24">💬</text><text x="88" y="98" font-size="22">🟰</text>',
+   emoji:'<rect width="200" height="110" fill="#a16207"/><text x="30" y="72" font-size="42">🦁👑🌅</text>',
+   wie:'<rect width="200" height="110" fill="#831843"/><circle cx="100" cy="58" r="34" fill="#f9a8d4"/><rect x="68" y="22" width="64" height="30" rx="6" fill="#fff"/><text x="90" y="47" font-size="26" font-weight="bold" fill="#831843">?</text>'
+  };
+  const INFO={
+   higher:["Hoger of Lager","Welke is groter? Raad welke van de twee het hoogste getal heeft.","8 rondes · ±5 min"],
+   geo:["Wereldraadsel","Herken de beroemde plek aan 3 steeds duidelijkere hints.","8 rondes · ±6 min"],
+   draw:["Teken & Raad","Eén speler tekent live, de rest typt het woord. Zoals skribbl aan tafel!","5 rondes · ±8 min"],
+   estimate:["Schat het!","Hoeveel denk je? Wie het dichtst bij het echte getal zit, wint.","8 rondes · ±5 min"],
+   pano:["🌍 Waar ben ik?","Geo-raadspel: kijk rond in een 360°-foto en zet je pin op de wereldkaart. Max 5000 punten per ronde!","5 rondes · ±8 min"],
+   rekenen:["Snelrekenen","Reken razendsnel uit. Sneller goed = meer punten.","8 rondes · ±3 min"],
+   stroop:["Kleurenkwis","Zeg de kleur van de tekst, niet het woord dat er staat!","8 rondes · ±3 min"],
+   spreuk:["Spreekwoorden afmaken","Maak het Nederlandse spreekwoord af voordat de tijd op is.","8 rondes · ±4 min"],
+   quiz:["Weetjes-quiz","Vier antwoorden, één goed. Snel antwoorden loont.","8 rondes · ±4 min"],
+   reflex:["Wachten op groen","Reactiespel: wacht op groen en klik meteen. Te vroeg = uit!","5 rondes · ±2 min"],
+   bluf:["Blufquiz","Verzin een nep-antwoord en stem op het echte. Wie trapt er in jouw bluf?","5 rondes · ±8 min"],
+   waarschijnlijk:["Meest waarschijnlijke…","Wie aan tafel past het beste bij de vraag? Stemmen maar!","6 rondes · ±5 min"],
+   golf:["Golflengte","Eén hint, één slider: waar zit het geheime doel op de schaal?","6 rondes · ±6 min"],
+   zeg:["Zeg hetzelfde","Schrijf één woord bij de categorie. Match met iemand = punten!","6 rondes · ±5 min"],
+   emoji:["Emoji-raadsel","Raad de zin of film die deze emoji's uitbeelden.","8 rondes · ±4 min"],
+   wie:["Wie ben ik?","Iedereen ziet wie jij bent, behalve jijzelf. Stel ja/nee-vragen!","4 rondes · ±8 min"]
+  };
+  qsa("#panel-games .game-tile").forEach(t=>{
+   const knop=t.querySelector?.("button[id]");
+   let id=t.dataset?.game||"";
+   if(!id&&knop)id=({startHigher:"higher",startGeo:"geo",startDraw:"draw",
+    startEstimate:"estimate",startPano:"pano"})[knop.id]
+    ||knop.id.replace(/^start_?/,"").toLowerCase();
+   const info=INFO[id];
+   if(!info||t.dataset.lqKaart)return;
+   t.dataset.lqKaart="1";t.classList.add("lq-spelkaart");
+   const beeld=el("span","lq-spelbeeld");
+   beeld.innerHTML=`<svg viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${info[0]}">${BEELD[id]||""}</svg>`;
+   const tekst=el("div","lq-speltekst");
+   tekst.innerHTML=`<h3>${info[0]}</h3><p>${info[1]}</p><span class="lq-spelmeta">👥 2–12 spelers · ${info[2]}</span>`;
+   t.innerHTML="";t.append(beeld,tekst);
+   if(knop)t.appendChild(knop);
+  });
+  // Admin-opties ook herkenbaar
+  const admin=$("adminGame");
+  if(admin)qsa("option",admin).forEach(o=>{if(INFO[o.value])o.textContent=INFO[o.value][0]});
+ }catch(e){}
+
  const basisState=renderState;
  renderState=function(d){
   basisState(d);
@@ -7689,7 +7902,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228r"></script><script src="/extras.js?v=20261228r"></script><script src="/telefoon.js?v=20261228r"></script><script src="/meer.js?v=20261228r"></script><script src="/alles.js?v=20261228r"></script><script src="/feest.js?v=20261228r"></script><script src="/zaterdag.js?v=20261228r"></script><script src="/ux.js?v=20261228r"></script><script src="/verbeter.js?v=20261228r"></script><script src="/selectie.js?v=20261228r"></script><script src="/features.js?v=20261228r"></script><script src="/eenscherm.js?v=20261228r"></script><script src="/plezier.js?v=20261228r"></script><script src="/liquid.js?v=20261228r"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228s"></script><script src="/extras.js?v=20261228s"></script><script src="/telefoon.js?v=20261228s"></script><script src="/meer.js?v=20261228s"></script><script src="/alles.js?v=20261228s"></script><script src="/feest.js?v=20261228s"></script><script src="/zaterdag.js?v=20261228s"></script><script src="/ux.js?v=20261228s"></script><script src="/verbeter.js?v=20261228s"></script><script src="/selectie.js?v=20261228s"></script><script src="/features.js?v=20261228s"></script><script src="/eenscherm.js?v=20261228s"></script><script src="/plezier.js?v=20261228s"></script><script src="/liquid.js?v=20261228s"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);

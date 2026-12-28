@@ -55,8 +55,8 @@ Object.assign(FeesthalRoom.prototype,{
    if(!me.host)return false;
    if(g&&g.id!=="podium"){fail("Er loopt al een spel. Beëindig het eerst.");return true}
    if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
-   const deck=await fetchPanoDeck(ROUNDS.pano);
-   if(deck.length<ROUNDS.pano){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
+   const deck=await fetchPanoDeck(this.roundsFor("pano"));
+   if(deck.length<this.roundsFor("pano")){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
    this.freshStartIfNeeded();
    this.data.gameStarted=true;
    this.pano={deck,answer:null,guesses:{}};
@@ -79,7 +79,7 @@ Object.assign(FeesthalRoom.prototype,{
   }
   if(p.type==="nextPano"){
    if(g?.id==="pano"&&g.revealed){
-    if(this.goalDone()||g.round+1>=ROUNDS.pano)this.makePodium();
+    if(this.goalDone()||g.round+1>=this.roundsFor("pano"))this.makePodium();
     else this.panoSetRound(g.round+1);
    }
    return true;
@@ -90,7 +90,7 @@ Object.assign(FeesthalRoom.prototype,{
   const item=this.pano.deck[n];
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
-  this.data.game={id:"pano",phase:"playing",round:n,total:ROUNDS.pano,current:{img:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
+  this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),current:{img:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
@@ -100,9 +100,10 @@ Object.assign(FeesthalRoom.prototype,{
   const personal={};
   for(const pid of g.participants){
    const gs=this.pano.guesses[pid],km=gs?distKm(gs,a):null;
-   const pts=gs?Math.round(1000*Math.exp(-km/1500)):0;
+   const geoPts=gs?Math.round(5000*Math.exp(-km/2500)):0;
+   const pts=Math.round(geoPts/5);
    personal[pid]=pts;
-   g.results[pid]={km:km==null?null:Math.round(km),lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts};
+   g.results[pid]={km:km==null?null:Math.round(km),lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts,geoPoints:geoPts};
   }
   this.award(g,personal,this.data.settings.games.pano);
  }
@@ -129,10 +130,10 @@ function panoClient(){
  // Knop in de spellenlijst en optie in het admin-paneel
  const tile=document.createElement("div");
  tile.className="game-tile";
- tile.innerHTML=`<div class="game-art">🌐</div><div><h3>Waar ligt dit?</h3><p>Je krijgt een echte 360°-foto. Kijk rond en zet je pin op de wereldkaart. Hoe dichter je zit, hoe meer punten.</p><span class="eyebrow">Speelbaar · 360° + wereldkaart</span></div><button id="startPano" class="hidden">Start</button>`;
+ tile.innerHTML=`<div class="game-art">🌐</div><div><h3>🌍 Waar ben ik?</h3><p>Geo-raadspel: kijk rond in een echte 360°-foto en zet je pin op de wereldkaart. Hoe dichterbij, hoe meer punten (max 5000).</p><span class="eyebrow">5 rondes · 360° + wereldkaart</span></div><button id="startPano" class="hidden">Start</button>`;
  $("gameNotice").before(tile);
  $("startPano").onclick=()=>send("startGame",{gameId:"pano"});
- $("adminGame").add(new Option("Waar ligt dit? (360°)","pano"));
+ $("adminGame").add(new Option("🌍 Waar ben ik? (Geo-raadspel)","pano"));
 
  // Bestaande render-functies uitbreiden (de HTML roept ze op naam aan)
  const baseState=renderState;
@@ -168,11 +169,21 @@ function panoClient(){
    panoStop();
    P={key,g,viewer:null,map:null,marker:null,pin:null,layers:[],clock:null,revealDrawn:false};
    $("gameContent").innerHTML=`
-    <div class="eyebrow">Waar ligt dit? · Ronde ${g.round+1} / ${g.total||5}</div>
+    <div class="eyebrow">🌍 Waar ben ik? · Ronde ${g.round+1} / ${g.total||5}</div>
     <div class="live-score">Jouw score <strong>${me?.score||0}</strong> ${escapeHtml(pointUnit())}</div>
-    <div id="panoView" style="width:100%;height:min(52vh,440px);border-radius:16px;overflow:hidden;background:#0c0e15"></div>
-    <p class="hint" style="margin:10px 0 6px">Sleep om rond te kijken. Zet daarna je pin op de kaart.</p>
-    <div id="panoMap" style="width:100%;height:min(44vh,380px);border-radius:16px;overflow:hidden"></div>
+    <div style="position:relative">
+     <div id="panoView" style="width:100%;height:min(46vh,420px);border-radius:16px;overflow:hidden;background:#0c0e15"></div>
+     <div style="position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:5">
+      <button type="button" id="panoZoomIn" class="secondary" style="min-width:48px;min-height:48px;font-size:20px">+</button>
+      <button type="button" id="panoZoomUit" class="secondary" style="min-width:48px;min-height:48px;font-size:20px">−</button>
+      <button type="button" id="panoNoord" class="secondary" style="min-width:48px;min-height:48px">🧭</button>
+     </div>
+    </div>
+    <p class="hint" style="margin:8px 0 6px">Sleep om rond te kijken, knijp of gebruik +/− om te zoomen. Zet daarna je pin op de kaart — de pin kun je slepen.</p>
+    <div id="panoMapWrap" style="position:relative">
+     <div id="panoMap" style="width:100%;height:min(38vh,340px);border-radius:16px;overflow:hidden"></div>
+     <button type="button" id="panoKaartGroot" class="secondary" style="position:absolute;right:8px;top:8px;z-index:600;min-height:48px">⛶ Kaart groot</button>
+    </div>
     <div id="panoStatus" class="hint" style="margin-top:10px"></div>
     <div id="panoActions" class="actions" style="margin-top:8px"></div>
     <p id="panoClock" class="eyebrow"></p>
@@ -192,7 +203,19 @@ function panoClient(){
 
  function initRound(){
   const g=P.g;
-  P.viewer=pannellum.viewer("panoView",{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:50,maxHfov:120,compass:false,showFullscreenCtrl:false});
+  P.viewer=pannellum.viewer("panoView",{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:true,showFullscreenCtrl:false,mouseZoom:true});
+  const zoom=stap=>{try{const v=P.viewer;v.setHfov(Math.max(35,Math.min(120,v.getHfov()+stap)))}catch(e){}};
+  $("panoZoomIn")?.addEventListener("click",()=>zoom(-18));
+  $("panoZoomUit")?.addEventListener("click",()=>zoom(18));
+  $("panoNoord")?.addEventListener("click",()=>{try{P.viewer.setYaw(0);P.viewer.setPitch(0)}catch(e){}});
+  $("panoKaartGroot")?.addEventListener("click",()=>{
+   const wrap=$("panoMapWrap"),kaart=$("panoMap"),knop=$("panoKaartGroot");
+   const groot=wrap.classList.toggle("pano-kaart-groot");
+   if(groot){wrap.style.cssText="position:fixed;left:8px;right:8px;top:calc(var(--app-top,0px) + 8px);height:calc(var(--app-hoogte,100svh) - 16px);z-index:70;background:#0c0e15;border-radius:18px;padding:6px";
+    kaart.style.height="100%";knop.textContent="✕ Kaart klein";}
+   else{wrap.style.cssText="position:relative";kaart.style.height="min(38vh,340px)";knop.textContent="⛶ Kaart groot";}
+   setTimeout(()=>{try{P.map.invalidateSize()}catch(e){}},80);
+  });
   P.map=L.map("panoMap",{minZoom:1,worldCopyJump:true}).setView([20,0],2);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"}).addTo(P.map);
   P.map.on("click",e=>{if(!P.g.revealed&&!P.g.guesses?.[playerId])setPin(e.latlng)});
@@ -203,7 +226,10 @@ function panoClient(){
  function setPin(ll){
   P.pin=ll;
   if(P.marker)P.marker.setLatLng(ll);
-  else P.marker=L.circleMarker(ll,{radius:8,color:"#6fc3ff",fillColor:"#6fc3ff",fillOpacity:.9,weight:2}).addTo(P.map);
+  else{
+   P.marker=L.marker(ll,{draggable:true,title:"Jouw pin"}).addTo(P.map);
+   P.marker.on("dragend",()=>{if(!P.g.revealed&&!P.g.guesses?.[playerId])setPin(P.marker.getLatLng())});
+  }
   paint(P.g,state?.players?.find(p=>p.id===playerId));
  }
 
@@ -212,11 +238,13 @@ function panoClient(){
   const a=g.answer;if(!a||!P.map)return;
   const pts=[[a.lat,a.lon]];
   P.layers.push(L.circleMarker([a.lat,a.lon],{radius:10,color:"#edc477",fillColor:"#edc477",fillOpacity:1,weight:2}).addTo(P.map).bindTooltip("Hier is de foto gemaakt"));
-  for(const r of Object.values(g.results||{})){
+  for(const [pid,r] of Object.entries(g.results||{})){
    if(r.lat==null)continue;
+   const pl=state?.players?.find(x=>x.id===pid);
    pts.push([r.lat,r.lon]);
    P.layers.push(L.polyline([[r.lat,r.lon],[a.lat,a.lon]],{color:"#ff8f91",weight:2,dashArray:"6 6"}).addTo(P.map));
-   P.layers.push(L.circleMarker([r.lat,r.lon],{radius:7,color:"#6fc3ff",fillColor:"#6fc3ff",fillOpacity:.9}).addTo(P.map));
+   P.layers.push(L.marker([r.lat,r.lon]).addTo(P.map)
+    .bindTooltip(`${pl?.name||"Speler"}: ${r.km?.toLocaleString("nl-NL")} km · ${r.geoPoints??r.points} punten`,{permanent:true,direction:"top"}));
   }
   P.map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:6});
  }
@@ -247,7 +275,7 @@ function panoClient(){
   const a=g.answer||{};
   $("panoResults").innerHTML=Object.entries(g.results||{}).sort((x,y)=>y[1].points-x[1].points).map(([pid,r])=>{
    const pl=state?.players?.find(x=>x.id===pid);
-   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}</span><span class="score">${r.points} ${escapeHtml(pointUnit())}</span></div>`;
+   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}</span><span class="score">${r.geoPoints??r.points} / 5000</span></div>`;
   }).join("")||'<p class="hint">Geen pins geplaatst.</p>';
   $("panoCredit").innerHTML=a.name
    ?`Locatie: <strong>${escapeHtml(a.name)}</strong><br>Foto: ${escapeHtml(a.credit||"")}${a.license?" · "+escapeHtml(a.license):""} · <a href="${escapeHtml(a.creditUrl||"#")}" target="_blank" rel="noopener">bekijk op Wikimedia Commons ↗</a>`

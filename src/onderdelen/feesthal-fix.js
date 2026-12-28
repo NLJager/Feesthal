@@ -94,12 +94,39 @@ FeesthalRoom.prototype.leave=async function(ws){
  await fixBaseLeave.call(this,ws);
  const d=this.data;
  if(!d||d.players[d.hostId]?.connected)return;
- const next=this.connectedIds()[0];
- if(!next)return;
- d.hostId=next;
- for(const p of Object.values(d.players))p.host=p.id===next;
- this.meerSay(`${d.players[next].name} is nu partyleider.`);
+ // Respijt: schermlock/app-wissel/wifi-hik mag het leiderschap niet
+ // direct en permanent overdragen. Pas na 90s afwezigheid, gecontroleerd
+ // bij elk volgend bericht (zie handle-wrapper hieronder).
+ d.hostGoneAt=d.hostGoneAt||Date.now();
+ if(!d.origHostId)d.origHostId=d.hostId;
  await this.commit();
+};
+// Bij elk bericht: host al >90s weg -> overdracht; oorspronkelijke
+// host terug -> leiderschap terug (alleen als het automatisch was).
+const fixBaseHandle2=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ await this.ready;fixRestore(this);
+ const d=this.data,id=ws.deserializeAttachment()?.id;
+ if(d&&id){
+  if(d.origHostId&&id===d.origHostId&&d.hostId!==id&&d.hostAuto){
+   d.hostId=id;d.hostAuto=false;d.hostGoneAt=null;
+   for(const p of Object.values(d.players))p.host=p.id===id;
+   this.meerSay(`👑 ${d.players[id]?.name||"De partyleader"} is terug als partyleader.`);
+   await this.commit();
+  }else if(d.players[d.hostId]?.connected){
+   d.hostGoneAt=null;
+  }else if(d.hostGoneAt&&Date.now()-d.hostGoneAt>90000){
+   const next=this.connectedIds()[0];
+   if(next&&next!==d.hostId){
+    if(!d.origHostId)d.origHostId=d.hostId;
+    d.hostId=next;d.hostAuto=true;d.hostGoneAt=null;
+    for(const p of Object.values(d.players))p.host=p.id===next;
+    this.meerSay(`${d.players[next].name} is nu partyleider (de vorige was weg).`);
+    await this.commit();
+   }
+  }
+ }
+ return fixBaseHandle2.call(this,ws,raw);
 };
 
 // ---------- 5. Rekenen: "012" en "12,0" tellen als 12 ----------

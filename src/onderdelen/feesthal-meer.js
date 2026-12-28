@@ -8,7 +8,7 @@
 //    if(u.pathname==="/meer.js")return new Response(MEER_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
 // ============================================================
 
-const MEER_NAMES={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"Waar ligt dit?",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel"};
+const MEER_NAMES={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"🌍 Waar ben ik? (Geo-raadspel)",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel",wie:"Wie ben ik?"};
 const MEER_IDS=Object.keys(MEER_NAMES);
 
 // Aantal rondes van het huidige spel
@@ -17,7 +17,8 @@ function meerTotal(g){
  if(g.id==="draw")return ROUNDS.draw;
  if(g.id==="geo"||g.id==="estimate")return ROUNDS[g.id];
  if(g.id==="pano")return ROUNDS.pano;
- return EXTRA[g.id]?.rounds||({bluf:5,waarschijnlijk:6,golf:6,zeg:6,emoji:8}[g.id])||1;
+ if(g.total)return g.total;
+ return EXTRA[g.id]?.rounds||({bluf:5,waarschijnlijk:6,golf:6,zeg:6,emoji:8,wie:4}[g.id])||5;
 }
 
 // Wie heeft deze ronde goed geantwoord? null = dit spel telt niet mee voor combo's.
@@ -91,11 +92,11 @@ FeesthalRoom.prototype.meerTally=function(){
  return t;
 };
 
-FeesthalRoom.prototype.meerStart=async function(){
+FeesthalRoom.prototype.meerStart=async function(forceerPick){
  if(this.connectedIds().length<2){this.meerSay("Er moeten minimaal twee spelers verbonden zijn.");return}
  const t=this.meerTally(),vals=Object.values(t),best=vals.length?Math.max(...vals):0;
  const top=best?Object.keys(t).filter(k=>t[k]===best):[this.meerLast||"quiz"];
- const pick=top[Math.floor(Math.random()*top.length)];
+ const pick=forceerPick&&MEER_IDS.includes(forceerPick)?forceerPick:top[Math.floor(Math.random()*top.length)];
  const host=Object.values(this.data.players).find(p=>p.host)||Object.values(this.data.players)[0];
  const fail=m=>this.meerSay(m);
  // Pano/extra doen freshStartIfNeeded zelf (na geslaagde start);
@@ -130,6 +131,11 @@ FeesthalRoom.prototype.meerMessage=async function(p,ws){
   await this.meerStart();
   return this.commit();
  }
+ if(p.type==="rematch"){
+  if(!me.host)return;
+  await this.meerStart(this.meerLast);
+  return this.commit();
+ }
 };
 
 const meerBaseHandle=FeesthalRoom.prototype.handle;
@@ -137,7 +143,7 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  await this.ready;
  let p=null;
  try{p=JSON.parse(raw)}catch{}
- if(p&&(p.type==="vote"||p.type==="voteStart"))return this.meerMessage(p,ws);
+ if(p&&(p.type==="vote"||p.type==="voteStart"||p.type==="rematch"))return this.meerMessage(p,ws);
  return meerBaseHandle.call(this,ws,raw);
 };
 
@@ -148,7 +154,7 @@ function meerClient(){
   {id:"geo",name:"Wereldraadsel",icon:"🌍"},
   {id:"draw",name:"Teken & Raad",icon:"✎"},
   {id:"estimate",name:"Schat het!",icon:"🎯"},
-  {id:"pano",name:"Waar ligt dit?",icon:"🌐"},
+  {id:"pano",name:"Waar ben ik? (Geo-raadspel)",icon:"🌍"},
   {id:"rekenen",name:"Snelrekenen",icon:"➗"},
   {id:"stroop",name:"Kleurenkwis",icon:"🎨"},
   {id:"spreuk",name:"Spreekwoorden",icon:"📜"},
@@ -196,10 +202,11 @@ function meerClient(){
   w.id="meerVote";
   w.innerHTML=`<div class="eyebrow" style="margin-top:8px">Stem op het volgende spel</div><div class="meer-grid">`
    +MEER.map(x=>`<button type="button" data-vote="${x.id}" class="${MV===x.id?"picked":""}">${x.icon} ${x.name}${counts[x.id]?" · "+counts[x.id]:""}</button>`).join("")
-   +`</div>`+(me?.host?'<button type="button" id="voteStart" class="secondary" style="width:100%;margin-top:6px">Start het winnende spel nu</button>':"");
+   +`</div>`+(me?.host?'<button type="button" id="rematch" style="width:100%;margin-top:8px;min-height:56px;font-size:17px">🔁 Nog één ronde (zelfde spel)</button><button type="button" id="voteStart" class="secondary" style="width:100%;margin-top:6px">Start het winnende spel nu</button>':"");
   box.appendChild(w);
   w.querySelectorAll("[data-vote]").forEach(b=>b.onclick=()=>{MV=b.dataset.vote;send("vote",{gameId:MV})});
   $("voteStart")?.addEventListener("click",()=>send("voteStart"));
+  $("rematch")?.addEventListener("click",()=>send("rematch"));
  }
 
  const base=renderGame;
