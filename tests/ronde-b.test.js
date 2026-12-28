@@ -208,9 +208,9 @@ test("podium-superlatieven komen uit echte stats en de poll", async () => {
 
 test("client: voorprogramma, onboarding, presets en toegankelijkheid in /ronde-b.js", async () => {
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/ronde-b.js?v=20261228ac"), "ronde-b met versie v in pagina");
+  assert.ok(pagina.includes("/ronde-b.js?v=20261228ae"), "ronde-b met versie v in pagina");
   assert.ok(!pagina.includes("20261228u"), "oude versie u weg");
-  const js = await haal("/ronde-b.js?v=20261228ac");
+  const js = await haal("/ronde-b.js?v=20261228ae");
   assert.ok(js.startsWith("var __name="), "__name-helper");
   assert.doesNotThrow(() => new Script(js), "syntactisch geldig");
   // Voorprogramma

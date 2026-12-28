@@ -1625,7 +1625,8 @@ Object.assign(FeesthalRoom.prototype,{
   if(p.type==="startGame"&&p.gameId==="pano"){
    if(!me.host)return false;
    if(g&&g.id!=="podium"){fail("Er loopt al een spel. Beëindig het eerst.");return true}
-   if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
+   // Alleen oefenen mag ook (GeoGuessr kan solo); met meer spelers is het een wedstrijd.
+   if(this.connectedIds().length<1){fail("Er is nog niemand verbonden.");return true}
    const rcKeuze=this.data.rc||{};
    const modus=PANO_MODI[rcKeuze.panoModus]?rcKeuze.panoModus:"wereld";
    const deck=await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau);
@@ -1690,12 +1691,24 @@ Object.assign(FeesthalRoom.prototype,{
 
 // ---------- Browserkant: draait in de pagina via /pano.js ----------
 function panoClient(){
- const LIBS=[
-  ["css","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"],
-  ["js","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"],
-  ["css","https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"],
-  ["js","https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"]
- ];
+ // CDN-fallbacks (Frank, 28-12: zwart beeld op Opera). Eén CDN die
+ // 403 geeft mag nooit meer panorama én kaart tegelijk slopen:
+ // elke bibliotheek probeert meerdere bronnen en kaart/panorama
+ // laden onafhankelijk van elkaar.
+ const LIBS={
+  leafletCss:["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css",
+   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+   "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"],
+  leafletJs:["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
+   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+   "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"],
+  pannellumCss:["https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.css",
+   "https://unpkg.com/pannellum@2.5.6/build/pannellum.css",
+   "https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"],
+  pannellumJs:["https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.js",
+   "https://unpkg.com/pannellum@2.5.6/build/pannellum.js",
+   "https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"]
+ };
 
  // Om-en-om groot (Frank, 28-12): wat je bedient wordt groot, de
  // andere wordt een thumbnail rechtsonder. Tik op de thumbnail of
@@ -1722,6 +1735,16 @@ function panoClient(){
   #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-attribution{display:none}
   #panoStage .leaflet-bar a{width:36px;height:36px;line-height:36px}
   .pano-hint{flex:none;margin:6px 0 0;font-size:12px}
+  #panoLaad{position:absolute;inset:0;z-index:8;display:grid;place-items:center;
+   background:linear-gradient(160deg,#123,#0c0e15);color:#fff;text-align:center;padding:18px}
+  #panoLaad .pano-spin{font-size:44px;animation:panoDraai 1.4s linear infinite}
+  @keyframes panoDraai{to{transform:rotate(360deg)}}
+  #panoLaad p{margin:8px 0;font-weight:750}
+  #panoLaad button{min-height:48px;padding:10px 18px}
+  #panoPlat{position:absolute;inset:0;background-repeat:repeat-x;background-size:auto 100%;
+   background-position:50% 50%;cursor:grab;touch-action:none}
+  #panoKaartLaad{position:absolute;inset:0;z-index:8;display:grid;place-items:center;
+   background:#16202e;color:#fff;text-align:center;padding:14px;font-weight:750}
   @media (prefers-reduced-motion:reduce){.pano-vak{transition:none}}
   `;
   document.head.appendChild(pst);
@@ -1736,10 +1759,36 @@ function panoClient(){
  const loadLib=(kind,src)=>loads[src]||(loads[src]=new Promise((res,rej)=>{
   const el=document.createElement(kind==="css"?"link":"script");
   if(kind==="css"){el.rel="stylesheet";el.href=src}else el.src=src;
-  el.onload=res;el.onerror=()=>rej(new Error("Kon niet laden: "+src));
+  const klok=setTimeout(()=>{delete loads[src];rej(new Error("Timeout: "+src))},9000);
+  el.onload=()=>{clearTimeout(klok);res()};
+  el.onerror=()=>{clearTimeout(klok);delete loads[src];rej(new Error("Kon niet laden: "+src))};
   document.head.appendChild(el);
  }));
- const loadAll=()=>Promise.all(LIBS.map(([k,s])=>loadLib(k,s)));
+ async function loadMetFallback(kind,bronnen){
+  let laatste=null;
+  for(const src of bronnen){
+   try{await loadLib(kind,src);return src}catch(e){laatste=e}
+  }
+  throw laatste||new Error("Laden mislukt");
+ }
+ // Afbeelding vooraf laden met breedte-fallbacks (1280 -> 800 -> 1920).
+ function laadAfbeelding(urls){
+  return new Promise((res,rej)=>{
+   let i=0;
+   const probeer=()=>{
+    if(i>=urls.length)return rej(new Error("Foto kon niet laden"));
+    const im=new Image();im.crossOrigin="anonymous";
+    const klok=setTimeout(()=>{im.src="";i++;probeer()},15000);
+    im.onload=()=>{clearTimeout(klok);res(urls[i])};
+    im.onerror=()=>{clearTimeout(klok);i++;probeer()};
+    im.src=urls[i];
+   };
+   probeer();
+  });
+ }
+ const breedtes=url=>[url,
+  String(url).replace("/1280px-","/800px-").replace("/1920px-","/800px-"),
+  String(url).replace("/1280px-","/1920px-")].filter((v,i,a)=>a.indexOf(v)===i);
  let P=null;
 
  // Knop in de spellenlijst en optie in het admin-paneel
@@ -1789,6 +1838,9 @@ function panoClient(){
     <div id="panoStage" data-modus="pano">
      <div id="panoViewWrap" class="pano-vak">
       <div id="panoView"></div>
+      <div id="panoLaad"><div><div class="pano-spin">🌍</div>
+       <p id="panoLaadTekst">360°-foto laden…</p>
+       <button type="button" id="panoRetry" class="hidden">Opnieuw proberen</button></div></div>
       <div class="pano-bediening">
        <button type="button" id="panoZoomIn" aria-label="Inzoomen">+</button>
        <button type="button" id="panoZoomUit" aria-label="Uitzoomen">−</button>
@@ -1798,6 +1850,7 @@ function panoClient(){
      </div>
      <div id="panoMapWrap" class="pano-vak">
       <div id="panoMap"></div>
+      <div id="panoKaartLaad">🗺️ Kaart laden…</div>
       <button type="button" id="panoNaarFoto" class="pano-wissel">🌍 Foto</button>
      </div>
     </div>
@@ -1813,47 +1866,139 @@ function panoClient(){
     const cur=P.g;
     el.textContent=cur.revealed?"":"Nog "+Math.max(0,Math.ceil((cur.endsAt-Date.now())/1000))+" seconden";
    },1000);
-   loadAll().then(()=>{if(P&&P.key===k)initRound()}).catch(err=>{const el=$("panoStatus");if(el)el.textContent=err.message});
+   initRound(k);
   }
   P.g=g;
   paint(g,me);
  }
 
- function initRound(){
-  const g=P.g;
-  // Eén bedieningsset: eigen +/− en kompas; Pannellum- en
-  // Leaflet-dubbels uit (screenshot Frank: twee keer +/−).
-  // Sneller starten: eerst 1280px, daarna onzichtbaar verscherpen
-  // naar 1920px met behoud van kijkrichting.
-  P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
-   scenes:{laag:{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true},
-    hoog:{type:"equirectangular",panorama:g.current.imgHoog||g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true}}});
-  if(g.current.imgHoog&&g.current.imgHoog!==g.current.img){
-   const voor=new Image();
-   voor.onload=()=>{try{if(P&&P.viewer&&!P.verscherpt){P.verscherpt=true;
-    P.viewer.loadScene("hoog",P.viewer.getPitch(),P.viewer.getYaw(),P.viewer.getHfov())}}catch(e){}};
-   voor.src=g.current.imgHoog;
-  }
-  const zoom=stap=>{try{const v=P.viewer;v.setHfov(Math.max(35,Math.min(120,v.getHfov()+stap)))}catch(e){}};
+ function laadTekst(t){const el=$("panoLaadTekst");if(el)el.textContent=t}
+ function laadKlaar(){const el=$("panoLaad");if(el)el.style.display="none"}
+ function laadFout(t){
+  laadTekst(t);
+  const b=$("panoRetry");
+  if(b){b.classList.remove("hidden");b.onclick=()=>{b.classList.add("hidden");initViewer(P.key,true)}}
+ }
+ // Kaart en panorama laden ONAFHANKELIJK: valt één CDN of de foto
+ // uit, dan werkt de andere helft nog en zie je een nette melding
+ // met herstelknop in plaats van een zwart vlak.
+ function initRound(k){
+  const zoom=stap=>{
+   if(P.plat){P.platZoom=Math.max(1,Math.min(2.6,(P.platZoom||1)*(stap<0?1.25:0.8)));platPasToe();return}
+   try{const v=P.viewer;v.setHfov(Math.max(35,Math.min(120,v.getHfov()+stap)))}catch(e){}
+  };
   $("panoZoomIn")?.addEventListener("click",e=>{e.stopPropagation();zoom(-18)});
   $("panoZoomUit")?.addEventListener("click",e=>{e.stopPropagation();zoom(18)});
-  $("panoNoord")?.addEventListener("click",e=>{e.stopPropagation();try{P.viewer.setYaw(0);P.viewer.setPitch(0)}catch(err){}});
+  $("panoNoord")?.addEventListener("click",e=>{e.stopPropagation();
+   if(P.plat){P.platX=50;P.platY=50;platPasToe();return}
+   try{P.viewer.setYaw(0);P.viewer.setPitch(0)}catch(err){}});
   $("panoNaarKaart")?.addEventListener("click",e=>{e.stopPropagation();zetModus("kaart")});
   $("panoNaarFoto")?.addEventListener("click",e=>{e.stopPropagation();zetModus("pano")});
-  // Bedien je de kleine view, dan wordt die groot.
   $("panoViewWrap")?.addEventListener("pointerdown",()=>{if(P.modus!=="pano")zetModus("pano")});
   $("panoMapWrap")?.addEventListener("pointerdown",()=>{
    if(P.modus!=="kaart"){P.kaartTikOnderdruk=Date.now();zetModus("kaart")}
   },true);
+  initKaart(k);
+  initViewer(k);
+ }
+ async function initKaart(k){
+  try{
+   await loadMetFallback("css",LIBS.leafletCss);
+   await loadMetFallback("js",LIBS.leafletJs);
+  }catch(e){
+   const el=$("panoKaartLaad");
+   if(el)el.innerHTML="🗺️ Kaart kon niet laden.<br><button type=\"button\" id=\"panoKaartRetry\" style=\"min-height:48px;margin-top:10px\">Opnieuw proberen</button>";
+   $("panoKaartRetry")?.addEventListener("click",()=>initKaart(k));
+   return;
+  }
+  if(!P||P.key!==k||P.map)return;
+  const g=P.g;
   const kaartStart={nl:[[52.15,5.3],7],europa:[[50.5,10],4],wereld:[[20,0],2]}[g.modus]||[[20,0],2];
   P.map=L.map("panoMap",{minZoom:1,worldCopyJump:true}).setView(kaartStart[0],kaartStart[1]);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"}).addTo(P.map);
+  const tegels=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+   {maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"});
+  let tegelFouten=0;
+  tegels.on("tileerror",()=>{
+   tegelFouten++;
+   if(tegelFouten===6&&P&&P.map&&!P.tegelFallback){
+    P.tegelFallback=true;
+    L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+     {maxZoom:18,attribution:"&copy; OpenStreetMap &copy; CARTO"}).addTo(P.map);
+   }
+  });
+  tegels.addTo(P.map);
   P.map.on("click",e=>{
-   if(Date.now()-P.kaartTikOnderdruk<600)return; // eerste tik maakt alleen groot
+   if(Date.now()-P.kaartTikOnderdruk<600)return;
    if(!P.g.revealed&&!P.g.guesses?.[playerId])setPin(e.latlng);
   });
+  const kl=$("panoKaartLaad");if(kl)kl.style.display="none";
   setTimeout(()=>{if(P&&P.map)P.map.invalidateSize()},60);
   if(P.g.revealed){zetModus("kaart");drawReveal(P.g)}
+ }
+ async function initViewer(k,opnieuw){
+  const g=P.g;
+  laadTekst("360°-foto laden…");
+  let img;
+  try{img=await laadAfbeelding(breedtes(g.current.img))}
+  catch(e){laadFout("De foto kon niet laden. Controleer je verbinding.");return}
+  if(!P||P.key!==k)return;
+  laadTekst("Foto klaar, 360°-beeld starten…");
+  try{
+   await loadMetFallback("css",LIBS.pannellumCss);
+   await loadMetFallback("js",LIBS.pannellumJs);
+   if(typeof pannellum==="undefined")throw new Error("pannellum ontbreekt");
+  }catch(e){platteViewer(img);return}
+  if(!P||P.key!==k)return;
+  try{P.viewer&&P.viewer.destroy()}catch(e){}
+  P.plat=false;
+  const vak=$("panoView");if(vak)vak.innerHTML="";
+  const sceneCfg=u=>({type:"equirectangular",panorama:u,autoLoad:true,hfov:110,
+   minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,
+   showFullscreenCtrl:false,mouseZoom:true,crossOrigin:"anonymous"});
+  P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
+   scenes:{laag:sceneCfg(img),hoog:sceneCfg(g.current.imgHoog||img)}});
+  let geladen=false;
+  P.viewer.on("load",()=>{geladen=true;laadKlaar();
+   // Verscherpen naar 1920 zodra die binnen is, kijkrichting blijft.
+   const hoog=g.current.imgHoog;
+   if(hoog&&hoog!==img)laadAfbeelding([hoog]).then(u=>{
+    try{if(P&&P.viewer&&!P.verscherpt){P.verscherpt=true;
+     P.viewer.loadScene("hoog",P.viewer.getPitch(),P.viewer.getYaw(),P.viewer.getHfov())}}catch(e){}
+   }).catch(()=>{});
+  });
+  P.viewer.on("error",()=>{if(!geladen)platteViewer(img)});
+  setTimeout(()=>{if(P&&P.key===k&&!geladen&&!P.plat)platteViewer(img)},12000);
+ }
+ // Fallback zonder WebGL/Pannellum: sleepbare platte 360°-foto.
+ // Minder mooi, maar altijd beeld in plaats van zwart.
+ function platteViewer(img){
+  if(!P)return;
+  P.plat=true;P.platX=50;P.platY=50;P.platZoom=1;
+  const vak=$("panoView");if(!vak)return;
+  vak.innerHTML='<div id="panoPlat" role="img" aria-label="360 graden foto, sleep om rond te kijken"></div>';
+  const el=$("panoPlat");
+  el.style.backgroundImage='url("'+img+'")';
+  let sleep=null;
+  el.addEventListener("pointerdown",e=>{sleep={x:e.clientX,y:e.clientY,px:P.platX,py:P.platY};
+   try{el.setPointerCapture(e.pointerId)}catch(err){}});
+  el.addEventListener("pointermove",e=>{
+   if(!sleep)return;
+   const r=el.getBoundingClientRect();
+   P.platX=sleep.px-(e.clientX-sleep.x)/Math.max(1,r.width)*100/(P.platZoom||1);
+   P.platY=Math.max(15,Math.min(85,sleep.py-(e.clientY-sleep.y)/Math.max(1,r.height)*60));
+   platPasToe();
+  });
+  const stop=()=>{sleep=null};
+  el.addEventListener("pointerup",stop);el.addEventListener("pointercancel",stop);
+  platPasToe();
+  laadKlaar();
+  const st=$("panoStatus");
+  if(st&&!P.g.revealed)st.textContent="Sleep om rond te kijken. Tik op de kaart voor je pin.";
+ }
+ function platPasToe(){
+  const el=$("panoPlat");if(!el||!P)return;
+  el.style.backgroundSize="auto "+Math.round(100*(P.platZoom||1))+"%";
+  el.style.backgroundPosition=(P.platX||50)+"% "+(P.platY||50)+"%";
  }
 
  function setPin(ll){
@@ -2328,7 +2473,7 @@ const TELEFOON_JS="("+telefoonClient.toString()+")();";
 //    if(u.pathname==="/meer.js")return new Response(MEER_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
 // ============================================================
 
-const MEER_NAMES={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"🌍 Waar ben ik? (Geo-raadspel)",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel",wie:"Wie ben ik?"};
+const MEER_NAMES={draw:"Teken & Raad",pano:"🌍 Waar ben ik? (Geo-raadspel)",mrwhite:"🕵️ Mr White"};
 const MEER_IDS=Object.keys(MEER_NAMES);
 
 // Aantal rondes van het huidige spel
@@ -2434,6 +2579,7 @@ FeesthalRoom.prototype.meerStart=async function(forceerPick){
  else if(pick==="draw")this.startDraw(0,null);
  else if(pick==="estimate")this.startEstimate(0,shuffle(ESTIMATE_QUESTIONS.map((_,i)=>i)));
  else if(pick==="pano")await this.panoMessage({type:"startGame",gameId:"pano"},host.id,host,fail);
+ else if(pick==="mrwhite"&&typeof this.mrStart==="function")this.mrStart();
  else if(["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(pick))await this.zatMessage({type:"startGame",gameId:pick},host.id,host,fail);
  else await this.extraMessage({type:"startGame",gameId:pick},host.id,host,fail);
  this.votes={};
@@ -2476,22 +2622,9 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
 // ---------- Browserkant: wordt geladen via /meer.js ----------
 function meerClient(){
  const MEER=[
-  {id:"higher",name:"Hoger of Lager",icon:"↕"},
-  {id:"geo",name:"Wereldraadsel",icon:"🌍"},
-  {id:"draw",name:"Teken & Raad",icon:"✎"},
-  {id:"estimate",name:"Schat het!",icon:"🎯"},
   {id:"pano",name:"Waar ben ik? (Geo-raadspel)",icon:"🌍"},
-  {id:"rekenen",name:"Snelrekenen",icon:"➗"},
-  {id:"stroop",name:"Kleurenkwis",icon:"🎨"},
-  {id:"spreuk",name:"Spreekwoorden",icon:"📜"},
-  {id:"quiz",name:"Weetjes-quiz",icon:"🧠"},
-  {id:"reflex",name:"Wachten op groen",icon:"🚦"},
-  {id:"bluf",name:"Blufquiz",icon:"🤥"},
-  {id:"waarschijnlijk",name:"Meest waarschijnlijke…",icon:"👉"},
-  {id:"golf",name:"Golflengte",icon:"🎚️"},
-  {id:"zeg",name:"Zeg hetzelfde",icon:"🗣️"},
-  {id:"emoji",name:"Emoji-raadsel",icon:"😀"},
-  {id:"wie",name:"Wie ben ik?",icon:"🎭"}
+  {id:"draw",name:"Teken & Raad",icon:"✎"},
+  {id:"mrwhite",name:"Mr White",icon:"🕵️"}
  ];
  let MV=null;
 
@@ -3804,7 +3937,8 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
 };
 
 // ---------- Avondmodus: reeks spellen, tussenstanden, finale ----------
-const AVOND_POOL=["pano","bluf","draw","waarschijnlijk","quiz","golf","estimate","zeg","higher","emoji","wie","spreuk","geo","rekenen","stroop","reflex"];
+// Frank (28-12): alleen spellen die hij zelf aangeeft. Nu: Waar ben ik?, Teken & Raad en Mr White.
+const AVOND_POOL=["pano","draw","mrwhite"];
 Object.assign(FeesthalRoom.prototype,{
  async avondStart(p){
   const g=this.data.game;
@@ -3813,7 +3947,9 @@ Object.assign(FeesthalRoom.prototype,{
   const aantal=[3,5,7].includes(Number(p.aantal))?Number(p.aantal):5;
   for(const x of Object.values(this.data.players)){x.score=0;x.credited=0;x.wins=0;x.maxCombo=0}
   this.meerStreak={};
-  this.data.avond={active:true,queue:shuffle(AVOND_POOL).slice(0,aantal),index:0,klaar:[],
+  const pool=this.connectedIds().length>=4?AVOND_POOL:AVOND_POOL.filter(x=>x!=="mrwhite");
+  const queue=[];while(queue.length<aantal){const cyclus=shuffle(pool);if(queue.length&&cyclus[0]===queue[queue.length-1])cyclus.push(cyclus.shift());queue.push(...cyclus)}
+  this.data.avond={active:true,queue:queue.slice(0,aantal),index:0,klaar:[],
    startScores:{},spelWins:{},podiumVoor:-1,
    vorigDoel:this.data.settings.global.goal,vorigEind:this.data.settings.global.finishRule};
   // Tijdens de avond beslist de reeks wanneer het klaar is, niet het puntendoel.
@@ -3834,6 +3970,7 @@ Object.assign(FeesthalRoom.prototype,{
   else if(id==="geo")this.startGeo(0,shuffle(GEO_LOCATIONS.map((_,i)=>i)));
   else if(id==="draw")this.startDraw(0,null);
   else if(id==="estimate")this.startEstimate(0,shuffle(ESTIMATE_QUESTIONS.map((_,i)=>i)));
+  else if(id==="mrwhite"&&typeof this.mrStart==="function")this.mrStart();
   else if(ZAT_IDS.includes(id))this.zatStart(id);
   else if(id==="pano")await this.panoMessage({type:"startGame",gameId:"pano"},host.id,host,fail);
   else await this.extraMessage({type:"startGame",gameId:id},host.id,host,fail);
@@ -7839,11 +7976,7 @@ function plezierClient(){
   ()=>{trekKaart();kaartSheet.classList.add("es-open")});
 
  // ---------- Rad van de tafel: het rad beslist ----------
- const RAD_SPELLEN=["Hoger of Lager","Wereldraadsel","Teken & Raad",
-  "Schat het!","🌍 Waar ben ik? (Geo-raadspel)","Snelrekenen","Kleurenkwis",
-  "Spreekwoorden","Weetjes-quiz","Wachten op groen","Blufquiz",
-  "Meest waarschijnlijke…","Golflengte","Zeg hetzelfde",
-  "Emoji-raadsel","Wie ben ik?","Doorfluistertekening","Duel aan tafel"];
+ const RAD_SPELLEN=["🌍 Waar ben ik? (Geo-raadspel)","Teken & Raad","🕵️ Mr White"];
  const RAD_TAKEN=[
   "haalt de volgende ronde drankjes 🍺",
   "zorgt voor bitterballen of iets lekkers 🍟",
@@ -8684,7 +8817,7 @@ function liquidClient(){
  @media (prefers-reduced-motion:reduce){
   #lqTafelKaart.lq-laden #lqTafelBlad{animation:none}}
  #lqTafelKaart h2{font-size:17px;margin:0 0 2px}
- #lqTafel{position:relative;height:348px;margin:26px 0 26px}
+ #lqTafel{position:relative;height:376px;margin:30px 4px 30px;overflow:hidden}
  /* Blad kleiner dan de stoelenkring: labels vallen erbuiten.
     Glasachtig: transparante thema-gradient + blur + glans,
     geen vlak dekkend oranje meer. */
@@ -8701,7 +8834,7 @@ function liquidClient(){
  #lqTafelMidden .lq-code{font-size:30px;font-weight:900;letter-spacing:7px}
  #lqTafelMidden .lq-sub{font-size:12px;font-weight:700;opacity:.95}
  #lqTafelDeel{margin-top:7px;min-height:46px;padding:7px 14px;font-size:14px}
- .lq-stoel{position:absolute;transform:translate(-50%,-50%);width:88px;
+ .lq-stoel{position:absolute;transform:translate(-50%,-50%);width:min(88px,25%);
   text-align:center;z-index:2;display:flex;flex-direction:column;
   align-items:center;gap:3px}
  /* Bovenste stoelen: label BOVEN het portret, dus buiten het blad
@@ -8711,7 +8844,7 @@ function liquidClient(){
     tegen/over de kaartrand vallen */
  .lq-stoel.lq-rechts{transform:translate(-68%,-50%)}
  .lq-stoel.lq-links{transform:translate(-32%,-50%)}
- .lq-label{max-width:92px;padding:3px 7px;border-radius:12px;
+ .lq-label{max-width:100%;padding:3px 7px;border-radius:12px;
   background:rgba(10,6,2,.62);border:1px solid rgba(255,255,255,.28);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   box-shadow:0 6px 16px rgba(0,0,0,.4)}
@@ -8730,7 +8863,8 @@ function liquidClient(){
   background:#4ade80;border:3px solid rgba(0,0,0,.55)}
  .lq-stoel.lq-offline .lq-dot{background:#9ca3af}
  .lq-naam{font-size:12px;font-weight:850;line-height:1.15;color:#fff;
-  text-shadow:0 1px 5px rgba(0,0,0,.7);overflow-wrap:anywhere}
+  text-shadow:0 1px 5px rgba(0,0,0,.7);overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  .lq-punten{font-size:11px;font-weight:750;line-height:1.25;color:var(--lq-glow)}
  .lq-punten .lq-score{white-space:nowrap}
  /* Veel spelers (tot 12): portretten en labels compacter zodat
@@ -8958,7 +9092,7 @@ function liquidClient(){
   const hoek=(-90+(360/Math.max(aantal,1))*i)*Math.PI/180;
   // Kring ruim buiten het blad (blad: 22%-78% x 24%-76%):
   // portret + label blijven zo buiten het tafelblad.
-  return[50+44*Math.cos(hoek),50+42*Math.sin(hoek),Math.sin(hoek),Math.cos(hoek)];
+  return[50+36.5*Math.cos(hoek),50+34*Math.sin(hoek),Math.sin(hoek),Math.cos(hoek)];
  }
  function tekenTafel(d){
   const tafel=$("lqTafel");
@@ -9685,7 +9819,7 @@ function rondeBClient(){
  .rb-ready-badge{flex:none;font-size:11.5px;font-weight:900;padding:3px 8px;
   border-radius:999px;background:#123524;color:#a7f3c9;border:1px solid #2f9e63}
  .rb-ready-badge.rb-wacht{background:#33270f;color:#ffd98a;border-color:#8a6a24}
- .lq-stoel .rb-ready-badge{position:absolute;top:-8px;right:-6px;z-index:3}
+ .lq-stoel .rb-ready-badge{position:absolute;top:0;right:0;z-index:3;max-width:100%}
  /* Join-pop: nieuwe speler springt erin */
  @keyframes rbPop{0%{transform:scale(.6);opacity:0}
   60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
@@ -13256,6 +13390,1019 @@ function rondeHClient(){
 }
 const RONDE_H_JS="("+rondeHClient.toString()+")();";
 // ============================================================
+// FEESTHAL ronde I (scriptversie ad): Frank stuurt de spellen.
+// "Verwijder eerst alle spellen behalve waar ben ik" +
+// "O wacht teken en raad moet blijven" + daarna Mr White
+// (door Frank aangegeven) + "Ik wil zelf de spellen aangeven".
+// Alleen aangegeven spellen zijn zichtbaar/startbaar via UI,
+// bibliotheek, avondmodus, rad, podium-stemming en instellingen:
+// 🌍 Waar ben ik? · ✎ Teken & Raad · 🕵️ Mr White.
+// Oude spelcode blijft slapend in de bundle (nergens bereikbaar)
+// zodat Frank een spel later kan laten terugzetten.
+//
+// Verder: Mr White volledig (geheimen alleen server-side),
+// Teken & Raad: zoom/pan, kleurenpalet, gum, vullen, woordkeuze,
+// lettervakjes + hints, ieders raadpoging zichtbaar.
+// ============================================================
+
+const AANGEGEVEN_SPELLEN=["pano","draw","mrwhite"];
+if(!ALL_GAME_IDS.includes("mrwhite"))ALL_GAME_IDS.push("mrwhite");
+DEFAULT_TIMERS.mrwhite=90;
+ROUNDS.mrwhite=3;
+if(typeof ALLE_NAMEN!=="undefined")ALLE_NAMEN.mrwhite="🕵️ Mr White";
+
+// ---------- Mr White: woordparen (eigen Nederlandse bank) ----------
+// [woordA, woordB, categorie] — server kiest willekeurig welk woord
+// het burgerwoord is. Puur Mr White: iedereen hetzelfde woord,
+// Mr White(s) krijgen niets.
+const MR_WOORDEN=[
+ ["bitterbal","kroket","Borrel"],["pannenkoek","poffertjes","Eten"],
+ ["hagelslag","vlokken","Ontbijt"],["haring","kibbeling","Vis"],
+ ["stamppot","erwtensoep","Winterkost"],["speculaas","pepernoten","Sinterklaas"],
+ ["frikandel","knakworst","Snacks"],["tompouce","millefeuille","Gebak"],
+ ["stroopwafel","kniepertje","Koek"],["oliebollen","appelbeignets","Oudjaar"],
+ ["vaasje","fluitje","Café"],["darten","biljarten","Café"],
+ ["karaoke","dj","Feest"],["bittergarnituur","borrelplank","Borrel"],
+ ["schutting","heg","Tuin"],["barbecue","vuurkorf","Tuin"],
+ ["kruiwagen","steekwagen","Klus"],["boormachine","schroevendraaier","Klus"],
+ ["tuinstoel","hangmat","Tuin"],["schuur","garage","Huis"],
+ ["kanaal","sloot","Dorp"],["brug","sluis","Water"],
+ ["bushalte","station","Onderweg"],["rotonde","kruispunt","Verkeer"],
+ ["dorpshuis","sporthal","Dorp"],["tractor","maaidorser","Boerderij"],
+ ["beagle","teckel","Honden"],["hondenmand","bench","Honden"],
+ ["brokken","kluif","Honden"],["eend","zwaan","Dieren"],
+ ["dierenarts","trimsalon","Dieren"],["voetbal","zaalvoetbal","Sport"],
+ ["schaatsen","skeeleren","Sport"],["klaverjassen","bridgen","Kaarten"],
+ ["vissen","jagen","Buiten"],["camping","caravan","Vakantie"],
+ ["tent","camper","Vakantie"],["regenjas","paraplu","Weer"],
+ ["sneeuwbal","ijspegel","Winter"],["agenda","dagboek","Werk"],
+ ["vergadering","pauze","Werk"],["schoolplein","sportveld","School"],
+ ["fiets","brommer","Verkeer"],["bakfiets","aanhanger","Verkeer"],
+ ["windmolen","vuurtoren","Nederland"],["tulp","narcis","Bloemen"],
+ ["kaasmarkt","visafslag","Markt"],["kermis","braderie","Dorp"],
+ ["geheime zender","piratenradio","Klazienaveen"],
+ ["turf","veen","Klazienaveen"],["Bruno","buurhond","Klazienaveen"],
+ ["Klazienaveen","Zwartemeer","Klazienaveen"],
+ ["kerstboom","kerststal","Kerst"],["vuurwerk","sterretjes","Oudjaar"],
+ ["schaatsbaan","ijsbaan","Winter"],["zwembad","strandmeer","Zomer"],
+ ["gitaar","accordeon","Muziek"],["trompet","saxofoon","Muziek"],
+ ["bioscoop","theater","Uitgaan"],["museum","bibliotheek","Uitgaan"],
+ ["supermarkt","bakker","Winkels"],["slager","groenteboer","Winkels"],
+ ["kapper","schoonheidssalon","Verzorging"],["tandarts","huisarts","Zorg"],
+ ["vliegtuig","helikopter","Vervoer"],["trein","metro","Vervoer"],
+ ["boot","kano","Water"],["zeilen","surfen","Water"],
+ ["berg","heuvel","Natuur"],["bos","park","Natuur"],
+ ["strand","duinen","Natuur"],["meer","rivier","Water"],
+ ["kasteel","paleis","Gebouwen"],["kerk","moskee","Gebouwen"],
+ ["hotel","bed and breakfast","Vakantie"],["hostel","jeugdherberg","Vakantie"],
+ ["pizza","pasta","Eten"],["sushi","poke bowl","Eten"],
+ ["hamburger","hotdog","Snacks"],["patat","aardappelschijfjes","Snacks"],
+ ["koffie","thee","Drank"],["cappuccino","latte","Drank"],
+ ["wijn","champagne","Drank"],["jenever","likeur","Drank"],
+ ["voetbalstadion","racecircuit","Sport"],["tennis","padel","Sport"],
+ ["hardlopen","wielrennen","Sport"],["zwemmen","waterpolo","Sport"],
+];
+
+function mrNormaliseer(v){
+ return String(v||"").trim().toLowerCase()
+  .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .replace(/^(de|het|een)\s+/,"").replace(/[^a-z0-9 ]/g,"").trim();
+}
+function mrEditAfstand(a,b){
+ const m=a.length,n=b.length;
+ if(Math.abs(m-n)>1)return 9;
+ const d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+ for(let j=0;j<=n;j++)d[0][j]=j;
+ for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+  d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ return d[m][n];
+}
+
+// ---------- Server: Mr White + Teken & Raad verbeteringen ----------
+Object.assign(FeesthalRoom.prototype,{
+ mrStart(){
+  const ids=this.connectedIds();
+  if(ids.length<4){
+   this.meerSay?.("🕵️ Mr White kan vanaf 4 spelers. Nodig nog iemand uit!");
+   return false;
+  }
+  this.freshStartIfNeeded();
+  this.data.gameStarted=true;
+  this.mr={gebruikt:[],scores:{}};
+  this.mrWoord(0);
+  return true;
+ },
+ mrWoord(n){
+  const ids=this.connectedIds();
+  const vrij=MR_WOORDEN.map((_,i)=>i).filter(i=>!this.mr.gebruikt.includes(i));
+  const pool=vrij.length?vrij:MR_WOORDEN.map((_,i)=>i);
+  const idx=pool[Math.floor(Math.random()*pool.length)];
+  this.mr.gebruikt.push(idx);
+  const paar=MR_WOORDEN[idx];
+  const woord=Math.random()<.5?paar[0]:paar[1];
+  const aantalWhite=ids.length>=8?2:1;
+  const geschud=shuffle(ids);
+  const whites=geschud.slice(0,aantalWhite);
+  const rollen={};
+  for(const id of ids)rollen[id]=whites.includes(id)?"mrwhite":"burger";
+  // Startspeler is nooit Mr White (huisregel, staat in de uitleg).
+  const starters=ids.filter(id=>rollen[id]!=="mrwhite");
+  const start=starters[Math.floor(Math.random()*starters.length)];
+  const volgorde=[];
+  let pos=ids.indexOf(start);
+  for(let i=0;i<ids.length;i++){volgorde.push(ids[pos%ids.length]);pos++}
+  this.mr.woord=woord;this.mr.rollen=rollen;this.mr.categorie=paar[2];
+  const nu=Date.now();
+  this.data.game={id:"mrwhite",phase:"playing",mrFase:"onthullen",
+   round:n,total:this.roundsFor("mrwhite"),participants:ids,
+   levend:Object.fromEntries(ids.map(id=>[id,true])),
+   volgorde,beurt:0,hintRonde:1,hints:[],klaar:{},stemmen:{},
+   stemTeller:0,gelijkspel:null,herstemming:false,stemRondesZonderUit:0,
+   afgevallen:[],laatsteUit:null,poging:null,winnaar:null,
+   guesses:{},results:{},revealed:false,startedAt:nu,endsAt:nu+45000};
+ },
+ mrLevenden(g){return g.participants.filter(id=>g.levend[id])},
+ mrVerbondenLevenden(g){
+  return this.mrLevenden(g).filter(id=>this.data.players[id]?.connected);
+ },
+ mrNaarHints(g){
+  g.mrFase="hints";g.beurt=0;g.klaar={};
+  // Beurt begint bij eerste levende in de volgorde.
+  while(g.beurt<g.volgorde.length&&!g.levend[g.volgorde[g.beurt]])g.beurt++;
+  g.endsAt=Date.now()+45000;
+ },
+ mrNaarDiscussie(g){
+  g.mrFase="discussie";g.klaar={};
+  g.endsAt=Date.now()+90000;
+ },
+ mrNaarStemmen(g){
+  g.mrFase="stemmen";g.stemmen={};g.stemTeller=0;
+  g.endsAt=Date.now()+60000;
+ },
+ mrWinCheck(g){
+  const levend=this.mrLevenden(g);
+  const whites=levend.filter(id=>this.mr.rollen[id]==="mrwhite");
+  const burgers=levend.filter(id=>this.mr.rollen[id]==="burger");
+  if(!whites.length)return "burgers";
+  if(burgers.length<=1)return "mrwhite-overleefd";
+  return null;
+ },
+ mrEindePartij(g,winnaar){
+  g.winnaar=winnaar;g.mrFase="einde";g.revealed=true;g.endsAt=null;
+  g.woord=this.mr.woord;g.categorie=this.mr.categorie;
+  g.rollen={...this.mr.rollen};
+  const personal={};
+  for(const id of g.participants){
+   let pts=0;
+   if(winnaar==="burgers"&&this.mr.rollen[id]==="burger")pts=200;
+   if(winnaar==="mrwhite-overleefd"&&this.mr.rollen[id]==="mrwhite"&&g.levend[id])pts=600;
+   if(winnaar==="mrwhite-geraden"&&g.poging?.id===id&&g.poging.correct)pts=600;
+   personal[id]=pts;
+   g.results[id]={points:pts,rol:this.mr.rollen[id]};
+  }
+  this.award(g,personal,this.data.settings.games.mrwhite||{});
+ },
+ mrTally(g){
+  const telling={};
+  for(const [stemmer,doel] of Object.entries(g.stemmen)){
+   if(!g.levend[stemmer]||!g.levend[doel])continue;
+   telling[doel]=(telling[doel]||0)+1;
+  }
+  const max=Math.max(0,...Object.values(telling));
+  const top=Object.keys(telling).filter(id=>telling[id]===max&&max>0);
+  g.laatsteTelling=telling;
+  if(top.length!==1){
+   if(!g.herstemming&&top.length>1){
+    g.herstemming=true;g.gelijkspel=top;g.stemmen={};g.stemTeller=0;
+    g.mrFase="stemmen";g.endsAt=Date.now()+45000;
+    return;
+   }
+   // Tweede gelijkspel: niemand eruit, nieuwe hintronde.
+   g.herstemming=false;g.gelijkspel=null;g.laatsteUit=null;
+   g.stemRondesZonderUit=(g.stemRondesZonderUit||0)+1;
+   if(g.stemRondesZonderUit>=3){this.mrEindePartij(g,"gelijkspel");return}
+   g.hintRonde++;this.mrNaarHints(g);return;
+  }
+  g.herstemming=false;g.gelijkspel=null;g.stemRondesZonderUit=0;
+  const uit=top[0];
+  g.levend[uit]=false;
+  const rol=this.mr.rollen[uit];
+  g.afgevallen.push({id:uit,rol,hintRonde:g.hintRonde});
+  g.laatsteUit={id:uit,rol};
+  if(rol==="mrwhite"){
+   g.mrFase="raden";g.poging=null;g.endsAt=Date.now()+30000;
+   return;
+  }
+  g.mrFase="eliminatie";g.endsAt=null;
+ },
+ async mrMessage(p,id,me,fail){
+  const g=this.data.game;
+  if(p.type==="startGame"&&p.gameId==="mrwhite"){
+   if(!me.host)return false;
+   if(g&&g.id!=="podium"){fail("Er loopt al een spel. Beëindig het eerst.");return true}
+   this.mrStart();
+   return true;
+  }
+  if(g?.id!=="mrwhite")return false;
+  if(p.type==="mrKlaar"){
+   if(!g.participants.includes(id))return true;
+   if(g.mrFase==="onthullen"){
+    g.klaar[id]=true;
+    const live=g.participants.filter(x=>this.data.players[x]?.connected);
+    if(live.every(x=>g.klaar[x]))this.mrNaarHints(g);
+    return true;
+   }
+   if(g.mrFase==="discussie"&&g.levend[id]){
+    g.klaar[id]=true;
+    const levend=this.mrVerbondenLevenden(g);
+    const klaar=levend.filter(x=>g.klaar[x]).length;
+    if(klaar>levend.length/2)this.mrNaarStemmen(g);
+    return true;
+   }
+   return true;
+  }
+  if(p.type==="mrHint"){
+   if(g.mrFase!=="hints")return true;
+   const aanBeurt=g.volgorde[g.beurt];
+   if(id!==aanBeurt)return true;
+   const hint=String(p.tekst||"").trim().slice(0,24);
+   if(!hint||/\s/.test(hint)){fail("Geef precies één hintwoord, zonder spaties.");return true}
+   const norm=mrNormaliseer(hint),woordNorm=mrNormaliseer(this.mr.woord);
+   if(this.mr.rollen[id]==="burger"&&(norm===woordNorm||woordNorm.includes(norm)&&norm.length>=4)){
+    fail("Dat is (bijna) het geheime woord zelf. Kies een andere hint.");return true;
+   }
+   if(g.hints.some(h=>mrNormaliseer(h.tekst)===norm)){
+    fail("Die hint is al gegeven. Verzin een nieuwe.");return true;
+   }
+   g.hints.push({id,tekst:hint,hintRonde:g.hintRonde});
+   this.mrVolgendeBeurt(g);
+   return true;
+  }
+  if(p.type==="mrStem"){
+   if(g.mrFase!=="stemmen"||!g.levend[id])return true;
+   const doel=String(p.doel||"");
+   if(!g.levend[doel]||doel===id)return true;
+   if(g.herstemming&&g.gelijkspel&&!g.gelijkspel.includes(doel))return true;
+   if(g.herstemming&&g.gelijkspel?.includes(id))return true;
+   g.stemmen[id]=doel;
+   g.stemTeller=Object.keys(g.stemmen).length;
+   const stemmers=this.mrVerbondenLevenden(g)
+    .filter(x=>!(g.herstemming&&g.gelijkspel?.includes(x)));
+   if(stemmers.length&&stemmers.every(x=>g.stemmen[x]))this.mrTally(g);
+   return true;
+  }
+  if(p.type==="mrRaad"){
+   if(g.mrFase!=="raden"||g.laatsteUit?.id!==id)return true;
+   const poging=String(p.tekst||"").trim().slice(0,40);
+   const norm=mrNormaliseer(poging),woordNorm=mrNormaliseer(this.mr.woord);
+   const correct=norm===woordNorm||norm===woordNorm+"s"||norm+"s"===woordNorm
+    ||(woordNorm.length>=6&&mrEditAfstand(norm,woordNorm)<=1);
+   g.poging={id,tekst:poging,correct};
+   if(correct)this.mrEindePartij(g,"mrwhite-geraden");
+   else{
+    const win=this.mrWinCheck(g);
+    if(win)this.mrEindePartij(g,win);
+    else{g.mrFase="eliminatie";g.endsAt=null}
+   }
+   return true;
+  }
+  if(!me.host)return false;
+  if(p.type==="mrVerder"){
+   if(g.mrFase==="onthullen"){this.mrNaarHints(g);return true}
+   if(g.mrFase==="hints"){this.mrNaarDiscussie(g);return true}
+   if(g.mrFase==="discussie"){this.mrNaarStemmen(g);return true}
+   if(g.mrFase==="stemmen"){this.mrTally(g);return true}
+   if(g.mrFase==="eliminatie"){
+    const win=this.mrWinCheck(g);
+    if(win)this.mrEindePartij(g,win);
+    else{g.hintRonde++;this.mrNaarHints(g)}
+    return true;
+   }
+   return true;
+  }
+  if(p.type==="mrVolgende"){
+   if(g.mrFase!=="einde")return true;
+   if(this.goalDone()||g.round+1>=this.roundsFor("mrwhite"))this.makePodium();
+   else this.mrWoord(g.round+1);
+   return true;
+  }
+  return false;
+ },
+ mrVolgendeBeurt(g){
+  g.beurt++;
+  while(g.beurt<g.volgorde.length&&!g.levend[g.volgorde[g.beurt]])g.beurt++;
+  if(g.beurt>=g.volgorde.length){this.mrNaarDiscussie(g);return}
+  g.endsAt=Date.now()+45000;
+ },
+});
+
+// Teken & Raad: woordkeuze voor de tekenaar (3 woorden).
+const riBaseStartDraw=FeesthalRoom.prototype.startDraw;
+FeesthalRoom.prototype.startDraw=function(round,prev){
+ riBaseStartDraw.call(this,round,prev);
+ const g=this.data.game;
+ if(!g||g.id!=="draw")return;
+ const gebruikt=new Set(g.usedWords||[]);
+ const opties=[{word:g.secretWord,category:g.category}];
+ const rest=shuffle(DRAW_WORDS.filter(w=>!gebruikt.has(w.word)));
+ for(const w of rest){if(opties.length>=3)break;opties.push(w)}
+ g.keuze=shuffle(opties);
+ // Spel start direct (geen wachttijd); tekenaar mag in de eerste
+ // 20 seconden, vóór de eerste lijn/poging, nog wisselen van woord.
+ g.gekozen=true;
+ g.keuzeTot=Date.now()+20000;
+ g.guessFeed=[];
+};
+
+// State per kijker: Mr White-geheimen + teken-hint/feed redigeren.
+const riBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=riBaseState.call(this,viewerId);
+ const g=m.game;
+ if(g?.id==="mrwhite"&&this.mr){
+  const rol=this.mr.rollen?.[viewerId];
+  g.benWhite=rol==="mrwhite";
+  g.mijnWoord=rol==="burger"?this.mr.woord:null;
+  g.doetMee=g.participants.includes(viewerId);
+  if(g.mrFase!=="einde"){delete g.woord;delete g.rollen;delete g.categorie}
+  g.stemmen=g.stemmen?.[viewerId]?{[viewerId]:g.stemmen[viewerId]}:{};
+ }
+ if(g?.id==="draw"){
+  const echt=this.data.game;
+  if(echt&&viewerId!==echt.drawerId){delete g.keuze}
+  if(echt?.secretWord&&!g.revealed){
+   // Lettervakjes + geleidelijke hints voor raders.
+   const woord=echt.secretWord;
+   const totaal=Math.max(1,(echt.endsAt||0)-(echt.startedAt||0));
+   const deel=Math.min(1,Math.max(0,(Date.now()-(echt.startedAt||Date.now()))/totaal));
+   const letters=[...woord];
+   g.letterHint=letters.map((ch,i)=>{
+    if(ch===" ")return " ";
+    if(deel>0.75&&(i===0||i===letters.length-1))return ch;
+    if(deel>0.5&&i===0)return ch;
+    return "_";
+   }).join(" ");
+   g.aantalLetters=letters.filter(c=>c!==" ").length;
+   g.aantalWoorden=woord.trim().split(/\s+/).length;
+  }
+  // Ieders raadpoging zichtbaar; het juiste woord alleen voor de
+  // tekenaar en na onthulling (anders lekt het antwoord).
+  if(Array.isArray(g.guessFeed)&&!g.revealed&&viewerId!==g.drawerId){
+   g.guessFeed=g.guessFeed.map(f=>f.correct?{...f,tekst:null}:f);
+  }
+ }
+ return m;
+};
+
+// Alarm: Mr White-fasen + teken-keuze timeout.
+const riBaseAlarm=FeesthalRoom.prototype.onAlarm;
+FeesthalRoom.prototype.onAlarm=async function(){
+ const g=this.data?.game;
+ if(g?.id==="mrwhite"&&!g.revealed&&g.endsAt&&Date.now()>=g.endsAt){
+  if(g.mrFase==="onthullen")this.mrNaarHints(g);
+  else if(g.mrFase==="hints"){
+   const aanBeurt=g.volgorde[g.beurt];
+   if(aanBeurt&&g.levend[aanBeurt])
+    g.hints.push({id:aanBeurt,tekst:"—",hintRonde:g.hintRonde});
+   this.mrVolgendeBeurt(g);
+  }
+  else if(g.mrFase==="discussie")this.mrNaarStemmen(g);
+  else if(g.mrFase==="stemmen")this.mrTally(g);
+  else if(g.mrFase==="raden"){
+   g.poging={id:g.laatsteUit?.id,tekst:"(geen poging)",correct:false};
+   const win=this.mrWinCheck(g);
+   if(win)this.mrEindePartij(g,win);
+   else{g.mrFase="eliminatie";g.endsAt=null}
+  }
+  return this.commit();
+ }
+ if(g?.id==="draw"&&!g.gekozen&&g.keuze?.length&&Date.now()>=g.endsAt){
+  this.riKiesWoord(g,g.keuze[0]);
+  return this.commit();
+ }
+ return riBaseAlarm.call(this);
+};
+FeesthalRoom.prototype.riKiesWoord=function(g,keuze){
+ g.secretWord=keuze.word;g.category=keuze.category;
+ g.gekozen=true;delete g.keuze;delete g.keuzeTot;
+ g.usedWords=[...(g.usedWords||[]),keuze.word];
+};
+
+// Berichten: Mr White, teken-keuze, vullen, raad-feed.
+const riBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ await this.ready;
+ let p=null;try{p=JSON.parse(raw)}catch{}
+ const id=ws.deserializeAttachment()?.id,me=this.data?.players?.[id];
+ const g=this.data?.game;
+ const fail=m=>{try{ws.send(JSON.stringify({type:"error",message:m}))}catch{}};
+ if(p&&me&&typeof this.mrMessage==="function"){
+  if(await this.mrMessage(p,id,me,fail))return this.commit();
+ }
+ if(p&&me&&g?.id==="draw"){
+  if(p.type==="drawPick"&&id===g.drawerId&&Array.isArray(g.keuze)
+   &&Date.now()<(g.keuzeTot||0)&&!this.strokes.length
+   &&!Object.keys(g.guesses||{}).length){
+   const keuze=g.keuze.find(k=>k.word===p.word)||g.keuze[0];
+   this.riKiesWoord(g,keuze);
+   return this.commit();
+  }
+
+  if(p.type==="drawFill"&&id===g.drawerId&&g.phase==="playing"&&!g.revealed){
+   const kleur=/^#[0-9a-fA-F]{6}$/.test(p.color||"")?p.color:"#ffffff";
+   const stroke={playerId:id,fill:kleur,color:kleur,width:1,points:[[0,0],[1,1]]};
+   this.strokes.push(stroke);
+   this.broadcast({type:"drawStroke",stroke});
+   return this.commit();
+  }
+  if(p.type==="drawGuess"&&g.phase==="playing"&&!g.revealed&&g.guessers.includes(id)&&!g.guesses[id]){
+   const word=String(p.word||"").trim().slice(0,50);
+   if(!word)return;
+   const correct=normalizeWord(word)===normalizeWord(g.secretWord);
+   g.guessFeed=[...(g.guessFeed||[]),
+    {id,name:me.name,tekst:word,correct,at:Date.now()}].slice(-60);
+   if(!correct){
+    const bijna=mrEditAfstand(normalizeWord(word),normalizeWord(g.secretWord))<=2;
+    try{ws.send(JSON.stringify({type:"ack",action:"drawGuess",status:"rejected",
+     message:bijna?"🔥 Bijna! Je zit er heel dichtbij.":"Nog niet goed. Probeer nog eens!"}))}catch{}
+    return this.commit();
+   }
+   const pts=Math.max(300,1000-Object.keys(g.guesses).length*200);
+   g.guesses[id]=true;g.results[id]=pts;
+   g.drawerBonus=(g.drawerBonus||0)+200;
+   try{ws.send(JSON.stringify({type:"ack",action:"drawGuess",status:"accepted",
+    message:"Goed geraden! Je verdient "+pts+" punten."}))}catch{}
+   await this.autoReveal();
+   return this.commit();
+  }
+ }
+ return riBaseHandle.call(this,ws,raw);
+};
+
+// ---------- Browserkant: /ronde-i.js ----------
+function rondeIClient(){
+ const TOEGESTAAN=["pano","draw","mrwhite"];
+ const st=document.createElement("style");
+ st.textContent=`
+ .ri-feed{flex:none;max-height:118px;overflow-y:auto;margin-top:8px;
+  display:flex;flex-direction:column;gap:4px}
+ .ri-feed div{padding:6px 10px;border-radius:10px;background:#ffffff14;
+  font-size:14px}
+ .ri-feed .ri-goed{background:#14532dcc;color:#dcfce7;font-weight:800}
+ .ri-letters{font-size:24px;font-weight:900;letter-spacing:3px;
+  text-align:center;margin:6px 0;font-variant-numeric:tabular-nums}
+ .ri-palet{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+ .ri-palet button{width:40px;height:40px;min-height:40px;padding:0;
+  border-radius:12px;border:2px solid #ffffff55}
+ .ri-palet button.ri-gekozen{border-color:#fff;box-shadow:0 0 0 3px #0009}
+ .ri-canvaswrap{position:relative;overflow:hidden;border-radius:16px;
+  flex:1 1 auto;min-height:120px;background:#fff}
+ .ri-canvaswrap #drawCanvas{width:100%!important;height:100%!important;
+  margin:0!important;transform-origin:0 0}
+ .ri-zoom{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:5}
+ .ri-zoom button{width:44px;height:44px;min-height:44px;padding:0;
+  border-radius:12px;background:#10121bcc;color:#fff;
+  border:1px solid #ffffff55;font-size:18px}
+ .ri-keuze{display:grid;gap:10px;margin-top:12px}
+ .ri-keuze button{min-height:60px;font-size:19px}
+ .ri-kaart{margin:14px 0;padding:26px 16px;border-radius:20px;
+  text-align:center;background:linear-gradient(160deg,#1f2937,#111827);
+  color:#fff;border:2px solid #ffffff44;user-select:none;
+  -webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+ .ri-kaart .ri-woord{font-size:34px;font-weight:900;min-height:44px}
+ .ri-hints{display:flex;flex-direction:column;gap:5px;margin:10px 0;
+  max-height:34dvh;overflow-y:auto}
+ .ri-hints div{padding:7px 11px;border-radius:11px;background:#ffffff14}
+ .ri-hints .ri-beurt{outline:2px solid var(--lq-a,#ff7a00);font-weight:850}
+ .ri-stem{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+ .ri-stem button{min-height:56px;font-size:16px}
+ `;
+ document.head.appendChild(st);
+
+ const spelIdVanTegel=t=>{
+  if(t.dataset?.game)return t.dataset.game;
+  const knop=t.querySelector?.("button[id]");
+  if(!knop)return "";
+  return ({startHigher:"higher",startGeo:"geo",startDraw:"draw",
+   startEstimate:"estimate",startPano:"pano"})[knop.id]
+   ||knop.id.replace(/^start_?/,"").toLowerCase();
+ };
+ // Bibliotheek: alleen aangegeven spellen + Mr White-tegel.
+ try{
+  document.querySelectorAll("#panel-games .game-tile").forEach(t=>{
+   if(!TOEGESTAAN.includes(spelIdVanTegel(t)))t.remove();
+  });
+  // Categoriechips zijn overbodig met drie spellen.
+  document.querySelectorAll("#panel-games .es-segment").forEach(n=>n.remove());
+  const raster=$("esSpelRaster");
+  if(raster&&!$("start_mrwhite")){
+   const t=document.createElement("div");
+   t.className="game-tile lq-spelkaart";t.dataset.game="mrwhite";
+   t.innerHTML=`<span class="lq-spelbeeld"><svg viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mr White"><rect width="200" height="110" fill="#111827"/><circle cx="100" cy="46" r="24" fill="#f8fafc"/><rect x="62" y="72" width="76" height="30" rx="14" fill="#f8fafc"/><rect x="70" y="34" width="60" height="10" rx="5" fill="#111827"/><text x="150" y="40" font-size="30">🕵️</text></svg></span>
+    <div class="lq-speltekst"><h3>🕵️ Mr White</h3>
+    <p>Iedereen kent het geheime woord, behalve Mr White. Geef hints, discussieer en stem hem eruit — maar pas op dat hij het woord niet raadt!</p>
+    <span class="lq-spelmeta">👥 4–12 spelers · 3 woorden · ±15 min</span></div>
+    <button id="start_mrwhite" class="hidden">Start</button>`;
+   raster.appendChild(t);
+   t.addEventListener("click",()=>{
+    const me=state?.players?.find(p=>p.id===playerId);
+    if(me?.host)send("startGame",{gameId:"mrwhite"});
+   });
+  }
+  // Instellingen per spel: alleen aangegeven spellen.
+  const admin=$("adminGame");
+  if(admin){
+   [...admin.options].forEach(o=>{if(!TOEGESTAAN.includes(o.value))o.remove()});
+   if(![...admin.options].some(o=>o.value==="mrwhite"))
+    admin.add(new Option("🕵️ Mr White","mrwhite"));
+   if(!TOEGESTAAN.includes(admin.value))admin.value="pano";
+  }
+  // Eigen vragen hoorden bij verwijderde spellen.
+  document.querySelectorAll("#panel-home .card").forEach(c=>{
+   if(/eigen vragen/i.test(c.textContent||"")&&c.id!=="lqTafelKaart")c.remove();
+  });
+  const hint=document.querySelector("#panel-games .hint");
+  if(hint)hint.textContent="Drie spellen, gekozen door Frank. Tik op een spel om te starten (partyleader).";
+ }catch(e){}
+
+ // Mr White startknop alleen voor host (tegel zelf is klikbaar).
+ const riBaseState=renderState;
+ renderState=function(d){
+  riBaseState(d);
+  const me=(d.players||[]).find(p=>p.id===playerId);
+  const b=$("start_mrwhite");
+  if(b)b.classList.toggle("hidden",!(me&&me.host));
+ };
+
+ // ---------- Teken & Raad: zoom, tools, feed, letters, keuze ----------
+ let zoom={s:1,x:0,y:0};
+ const pasZoomToe=()=>{
+  const c=$("drawCanvas");if(!c)return;
+  c.style.transform=`translate(${zoom.x}px,${zoom.y}px) scale(${zoom.s})`;
+ };
+ const riBasePaint=typeof paintDrawStroke==="function"?paintDrawStroke:null;
+ if(riBasePaint){
+  paintDrawStroke=function(stroke){
+   const c=$("drawCanvas");if(!c)return;
+   if(stroke?.fill){
+    const ctx=c.getContext("2d");
+    ctx.fillStyle=stroke.fill;ctx.fillRect(0,0,c.width,c.height);
+    return;
+   }
+   riBasePaint(stroke);
+  };
+ }
+ function tekenVerbeter(g){
+  const canvas=$("drawCanvas");if(!canvas)return;
+  const me=state?.players?.find(p=>p.id===playerId);
+  const drawer=playerId===g.drawerId;
+  // Canvas in een wrap voor zoom/pan (CSS-transform: coördinaten
+  // blijven genormaliseerd, dus iedereen ziet dezelfde lijnen).
+  if(!canvas.parentElement?.classList?.contains("ri-canvaswrap")){
+   const wrap=document.createElement("div");wrap.className="ri-canvaswrap";
+   canvas.parentElement.insertBefore(wrap,canvas);
+   wrap.appendChild(canvas);
+   const zb=document.createElement("div");zb.className="ri-zoom";
+   zb.innerHTML=`<button type="button" id="riZoomUit" aria-label="Uitzoomen">−</button>
+    <button type="button" id="riZoomReset" aria-label="Zoom resetten">⌂</button>
+    <button type="button" id="riZoomIn" aria-label="Inzoomen">+</button>`;
+   wrap.appendChild(zb);
+   const zetZoom=s=>{
+    zoom.s=Math.max(1,Math.min(4,s));
+    if(zoom.s===1){zoom.x=0;zoom.y=0}
+    pasZoomToe();
+   };
+   zb.querySelector("#riZoomIn").onclick=()=>zetZoom(zoom.s*1.4);
+   zb.querySelector("#riZoomUit").onclick=()=>zetZoom(zoom.s/1.4);
+   zb.querySelector("#riZoomReset").onclick=()=>zetZoom(1);
+   // Pinch-zoom + pan met twee vingers; één vinger tekent (tekenaar)
+   // of pant als er ingezoomd is (kijkers).
+   const pointers=new Map();let pinch=null,pan=null;
+   canvas.addEventListener("pointerdown",e=>{
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){
+     const [a,b]=[...pointers.values()];
+     pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:zoom.s,
+      mx:(a.x+b.x)/2,my:(a.y+b.y)/2,x:zoom.x,y:zoom.y};
+     pan=null;
+    }else if(!drawer&&zoom.s>1){
+     pan={x:e.clientX,y:e.clientY,zx:zoom.x,zy:zoom.y};
+    }
+   },true);
+   canvas.addEventListener("pointermove",e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pointers.size===2){
+     const [a,b]=[...pointers.values()];
+     const d=Math.hypot(a.x-b.x,a.y-b.y);
+     zoom.s=Math.max(1,Math.min(4,pinch.s*d/Math.max(1,pinch.d)));
+     zoom.x=pinch.x+((a.x+b.x)/2-pinch.mx);
+     zoom.y=pinch.y+((a.y+b.y)/2-pinch.my);
+     if(zoom.s===1){zoom.x=0;zoom.y=0}
+     pasZoomToe();
+    }else if(pan){
+     zoom.x=pan.zx+(e.clientX-pan.x);
+     zoom.y=pan.zy+(e.clientY-pan.y);
+     pasZoomToe();
+    }
+   },true);
+   const los=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;pan=null};
+   canvas.addEventListener("pointerup",los,true);
+   canvas.addEventListener("pointercancel",los,true);
+   canvas.addEventListener("wheel",e=>{
+    e.preventDefault();
+    zetZoom(zoom.s*(e.deltaY<0?1.15:0.87));
+   },{passive:false});
+  }
+  pasZoomToe();
+  // Lettervakjes + aantal letters (raders én tekenaar zien de hint).
+  if(!g.revealed&&g.letterHint&&!$("riLetters")){
+   const d=document.createElement("div");
+   d.id="riLetters";d.className="ri-letters";
+   d.textContent=g.letterHint;
+   d.title=(g.aantalLetters||"")+" letters";
+   canvas.parentElement.after(d);
+   const sub=document.createElement("p");
+   sub.className="hint";sub.style.textAlign="center";sub.style.margin="0";
+   sub.textContent=(g.aantalLetters||0)+" letters"
+    +((g.aantalWoorden||1)>1?" · "+g.aantalWoorden+" woorden":"")
+    +" · categorie: "+(g.category||"");
+   d.after(sub);
+  }
+  // Ieders raadpoging zichtbaar.
+  if(Array.isArray(g.guessFeed)&&g.guessFeed.length&&!$("riFeed")){
+   const feed=document.createElement("div");
+   feed.id="riFeed";feed.className="ri-feed";
+   feed.innerHTML=g.guessFeed.slice(-14).map(f=>
+    `<div class="${f.correct?"ri-goed":""}">${escapeHtml(f.name||"Speler")}: `
+    +(f.correct?(f.tekst?escapeHtml(f.tekst)+" ✓ goed!":"✓ goed geraden!")
+      :escapeHtml(f.tekst||""))+"</div>").join("");
+   const status=$("drawStatus");
+   if(status)status.after(feed);else canvas.parentElement.after(feed);
+   feed.scrollTop=feed.scrollHeight;
+  }
+  // Woordkeuze: tekenaar mag nog wisselen vóór de eerste lijn.
+  if(drawer&&!g.revealed&&Array.isArray(g.keuze)&&g.keuze.length>1
+   &&!(g.strokes||[]).length&&!$("riKeuzeBalk")){
+   const balk=document.createElement("div");
+   balk.id="riKeuzeBalk";balk.className="ri-palet";
+   balk.innerHTML="<span style=\"align-self:center;font-weight:800\">Woord:</span>"
+    +g.keuze.map(k=>`<button type="button" data-wissel="${escapeHtml(k.word)}"
+      style="width:auto;padding:0 12px;min-height:44px;background:#ffffff22;color:inherit;font-weight:800">${escapeHtml(k.word)}</button>`).join("");
+   canvas.parentElement.before(balk);
+   balk.querySelectorAll("[data-wissel]").forEach(b=>
+    b.onclick=()=>send("drawPick",{word:b.dataset.wissel}));
+  }
+  // Tekenaar-tools: palet, gum, vullen.
+  if(drawer&&!g.revealed&&g.gekozen!==false&&!$("riPalet")){
+   const kleuren=["#202331","#e11d48","#f97316","#facc15","#22c55e",
+    "#0ea5e9","#2563eb","#9333ea","#ec4899","#92400e","#ffffff"];
+   const palet=document.createElement("div");
+   palet.id="riPalet";palet.className="ri-palet";
+   palet.innerHTML=kLeurenHtml(kleuren)
+    +`<button type="button" id="riGum" title="Gum" style="background:#fff;font-size:19px">🧽</button>
+      <button type="button" id="riVul" title="Vul het bord met de gekozen kleur" style="background:#e2e8f0;font-size:19px">🪣</button>`;
+   const rij=document.querySelector(".es-tekenrij")||$("drawUndo")?.parentElement;
+   if(rij)rij.before(palet);
+   const kies=k=>{
+    const input=$("drawColor");if(input)input.value=k;
+    palet.querySelectorAll("[data-kleur]").forEach(b=>
+     b.classList.toggle("ri-gekozen",b.dataset.kleur===k));
+   };
+   palet.querySelectorAll("[data-kleur]").forEach(b=>
+    b.onclick=()=>kies(b.dataset.kleur));
+   $("riGum").onclick=()=>{kies("#ffffff");
+    const w=$("drawWidth");if(w)w.value="11"};
+   $("riVul").onclick=()=>{
+    const k=$("drawColor")?.value||"#ffffff";
+    send("drawFill",{color:k});
+    paintDrawStroke({fill:k});
+   };
+   kies($("drawColor")?.value||"#202331");
+  }
+  function kLeurenHtml(kleuren){
+   return kleuren.map(k=>
+    `<button type="button" data-kleur="${k}" aria-label="Kleur ${k}" style="background:${k}"></button>`).join("");
+  }
+ }
+ function tekenKeuze(g){
+  const me=state?.players?.find(p=>p.id===playerId);
+  const drawer=playerId===g.drawerId;
+  const drawerName=state?.players?.find(p=>p.id===g.drawerId)?.name||"De tekenaar";
+  $("roomInvite")?.classList.add("hidden");
+  $("gameView")?.classList.remove("hidden");
+  ["panel-home","panel-games","panel-admin"].forEach(id=>$(id)?.classList.add("hidden"));
+  document.querySelector(".tabs")?.classList.add("hidden");
+  $("gameContent").innerHTML=`
+   <div class="eyebrow">Teken & Raad · Ronde ${g.round+1} / ${g.total||5}</div>
+   <div class="live-score">Jouw score <strong>${me?.score||0}</strong> ${escapeHtml(pointUnit())}</div>
+   <div class="game-stage">
+    <h2>${drawer?"Kies je woord ✎":escapeHtml(drawerName)+" kiest een woord…"}</h2>
+    <p class="hint">${drawer?"Kies iets dat je leuk kunt tekenen. De rest ziet alleen de categorie en het aantal letters."
+     :"Even geduld, het tekenen begint zo."}</p>
+    ${drawer&&Array.isArray(g.keuze)?`<div class="ri-keuze">
+     ${g.keuze.map(k=>`<button type="button" data-woord="${escapeHtml(k.word)}">${escapeHtml(k.word)} <small>· ${escapeHtml(k.category||"")}</small></button>`).join("")}
+    </div>`:""}
+    <p id="riKeuzeKlok" class="eyebrow"></p>
+   </div>`;
+  document.querySelectorAll("[data-woord]").forEach(b=>
+   b.onclick=()=>send("drawPick",{word:b.dataset.woord}));
+  const klok=$("riKeuzeKlok");
+  if(klok)klok.textContent="Nog "+Math.max(0,Math.ceil(((g.endsAt||Date.now())-Date.now())/1000))+" seconden";
+ }
+
+ // ---------- Mr White scherm ----------
+ function mrScherm(g){
+  const me=state?.players?.find(p=>p.id===playerId);
+  const host=!!me?.host;
+  const naam=id=>state?.players?.find(p=>p.id===id)?.name||"Speler";
+  $("roomInvite")?.classList.add("hidden");
+  $("gameView")?.classList.remove("hidden");
+  ["panel-home","panel-games","panel-admin"].forEach(id=>$(id)?.classList.add("hidden"));
+  document.querySelector(".tabs")?.classList.add("hidden");
+  const hintsHtml=()=>{
+   const perSpeler=g.volgorde.map(id=>{
+    const eigen=g.hints.filter(h=>h.id===id);
+    const beurt=g.mrFase==="hints"&&g.volgorde[g.beurt]===id;
+    return `<div class="${beurt?"ri-beurt":""}">${g.levend[id]?"":"💀 "}<strong>${escapeHtml(naam(id))}</strong>${id===playerId?" (jij)":""}: `
+     +(eigen.length?eigen.map(h=>escapeHtml(h.tekst)).join(" · "):"<em>nog geen hint</em>")
+     +(beurt?" ← aan de beurt":"")+"</div>";
+   }).join("");
+   return `<div class="ri-hints">${perSpeler}</div>`;
+  };
+  const kaartHtml=()=>{
+   if(!g.doetMee)return `<p class="hint">Je kijkt mee als publiek. Mond houden, niet seinen 😉</p>`;
+   const inhoud=g.benWhite
+    ?"🕵️ Jij bent Mr White!<br><small>Je hebt geen woord. Luister goed en bluf mee.</small>"
+    :"Jouw woord:<br>"+escapeHtml(g.mijnWoord||"");
+   return `<div class="ri-kaart" id="riKaart" role="button" aria-label="Houd ingedrukt om je kaart te zien">
+     <div class="hint" style="color:#cbd5e1">Houd ingedrukt om je kaart te zien · laat los om te verbergen</div>
+     <div class="ri-woord" id="riWoord">🂠 🂠 🂠</div></div>
+    <div id="riGeheim" hidden>${inhoud}</div>`;
+  };
+  let body="";
+  const kop=`<div class="eyebrow">🕵️ Mr White · Woord ${g.round+1} / ${g.total||3} · Hintronde ${g.hintRonde}</div>
+   <div class="live-score">Jouw score <strong>${me?.score||0}</strong> ${escapeHtml(pointUnit())}</div>`;
+  if(g.mrFase==="onthullen"){
+   const klaarAantal=Object.keys(g.klaar||{}).length;
+   body=`<div class="game-stage"><h2>Bekijk je kaart 👀</h2>
+    <p class="hint">Iedereen kent het geheime woord, behalve Mr White. Mr White begint nooit met hints.</p>
+    ${kaartHtml()}
+    ${g.doetMee&&!g.klaar?.[playerId]?`<button id="riKlaar" style="width:100%;min-height:56px">Ik heb het gezien ✓</button>`
+      :`<p class="hint">Wachten op de anderen… (${klaarAantal}/${g.participants.length} klaar)</p>`}
+    ${host?`<button id="riVerder" class="secondary" style="width:100%;margin-top:8px">Start hints nu (partyleader)</button>`:""}
+   </div>`;
+  }else if(g.mrFase==="hints"){
+   const aanBeurt=g.volgorde[g.beurt];
+   const ik=aanBeurt===playerId;
+   body=`<div class="game-stage"><h2>${ik?"Jouw hint! 💬":escapeHtml(naam(aanBeurt))+" geeft een hint…"}</h2>
+    <p class="hint">Zeg één hintwoord hardop aan tafel en typ het hier. Niet het woord zelf!</p>
+    ${kaartHtml()}${hintsHtml()}
+    ${ik?`<form id="riHintForm" class="chatrow"><input id="riHintInput" maxlength="24" placeholder="Eén hintwoord…" autocomplete="off"><button type="submit">Geef hint</button></form>`:""}
+    ${host?`<button id="riVerder" class="secondary" style="width:100%;margin-top:8px">Overslaan naar stemmen (partyleader)</button>`:""}
+   </div>`;
+  }else if(g.mrFase==="discussie"){
+   const levend=g.participants.filter(id=>g.levend[id]);
+   const klaar=levend.filter(id=>g.klaar?.[id]).length;
+   body=`<div class="game-stage"><h2>💬 Praat erover aan tafel</h2>
+    <p class="hint">Wie gaf een vage hint? Wie praat mee zonder echt iets te zeggen?
+    Dat is vaak Mr White. Je mag je woord niet hardop zeggen!</p>
+    ${hintsHtml()}
+    <p class="eyebrow">${klaar} van ${levend.length} klaar om te stemmen</p>
+    ${g.levend[playerId]&&!g.klaar?.[playerId]
+     ?`<button type="button" id="riMrKlaarStem" class="primary">Ik ben klaar om te stemmen</button>`
+     :g.levend[playerId]?`<p class="hint">✓ Jij bent klaar. Wacht op de rest.</p>`
+     :`<p class="hint">👻 Jij ligt eruit. Kijk mee, maar zeg niets voor!</p>`}
+    ${host?`<button type="button" id="riVerder" class="secondary" style="width:100%;margin-top:8px">Direct naar stemmen (partyleader)</button>`:""}</div>`;
+  }else if(g.mrFase==="stemmen"){
+   const kandidaten=g.herstemming&&g.gelijkspel?g.gelijkspel
+    :g.participants.filter(id=>g.levend[id]);
+   const magStemmen=g.doetMee&&g.levend[playerId]
+    &&!(g.herstemming&&g.gelijkspel?.includes(playerId));
+   body=`<div class="game-stage"><h2>${g.herstemming?"Gelijkspel! Herstemming 🗳️":"Wie is Mr White? 🗳️"}</h2>
+    <p class="hint">Discussieer aan tafel en stem geheim. ${g.stemTeller||0} stemmen binnen.</p>
+    ${hintsHtml()}
+    ${magStemmen?`<div class="ri-stem">${kandidaten.filter(id=>id!==playerId).map(id=>
+      `<button type="button" data-stem="${id}" class="${g.stemmen?.[playerId]===id?"":"secondary"}">${escapeHtml(naam(id))}</button>`).join("")}</div>`
+     :`<p class="hint">${g.levend[playerId]?"Je stemt niet mee in de herstemming.":"Je ligt eruit — kijk mee, niet seinen 😉"}</p>`}
+    ${host?`<button id="riVerder" class="secondary" style="width:100%;margin-top:8px">Stemmen sluiten (partyleader)</button>`:""}
+   </div>`;
+  }else if(g.mrFase==="raden"){
+   const ik=g.laatsteUit?.id===playerId;
+   body=`<div class="game-stage"><h2>🕵️ ${escapeHtml(naam(g.laatsteUit?.id))} was Mr White!</h2>
+    <p class="hint">${ik?"Laatste kans: raad het geheime woord en win alleen!"
+     :"Mr White doet een poging om het woord te raden…"}</p>
+    ${hintsHtml()}
+    ${ik?`<form id="riRaadForm" class="chatrow"><input id="riRaadInput" maxlength="40" placeholder="Het geheime woord is…" autocomplete="off"><button type="submit">Raad!</button></form>`:""}
+   </div>`;
+  }else if(g.mrFase==="eliminatie"){
+   const uit=g.laatsteUit;
+   body=`<div class="game-stage"><h2>${uit?escapeHtml(naam(uit.id))+" was "+(uit.rol==="mrwhite"?"🕵️ Mr White":"een burger")+"!":"Niemand eruit!"}</h2>
+    ${g.poging?`<p class="hint">Mr White raadde “${escapeHtml(g.poging.tekst||"")}” — fout! Het spel gaat door.</p>`:""}
+    ${hintsHtml()}
+    ${host?`<button id="riVerder" style="width:100%;min-height:56px">Volgende hintronde ▶️</button>`
+     :`<p class="hint">De partyleader gaat verder…</p>`}
+   </div>`;
+  }else if(g.mrFase==="einde"){
+   const titels={"burgers":"🎉 De burgers winnen!",
+    "mrwhite-overleefd":"🕵️ Mr White wint door te overleven!",
+    "mrwhite-geraden":"🕵️ Mr White raadde het woord en wint alleen!",
+    "gelijkspel":"🤝 Gelijkspel, niemand wint."};
+   body=`<div class="game-stage"><h2>${titels[g.winnaar]||"Partij afgelopen"}</h2>
+    <p>Het geheime woord was: <strong>${escapeHtml(g.woord||"")}</strong> (${escapeHtml(g.categorie||"")})</p>
+    <div class="players">${g.participants.map(id=>
+     `<div class="player"><span class="player-name">${escapeHtml(naam(id))}${id===playerId?" (jij)":""}</span>
+      <span class="player-meta">${g.rollen?.[id]==="mrwhite"?"🕵️ Mr White":"Burger"}</span>
+      <span class="score">${g.results?.[id]?.points||0} ${escapeHtml(pointUnit())}</span></div>`).join("")}</div>
+    ${hintsHtml()}
+    ${host?`<button id="riVolgende" style="width:100%;min-height:56px">${g.round+1>=(g.total||3)?"Naar het podium 🏆":"Volgend woord ▶️"}</button>`
+     :`<p class="hint">De partyleader gaat verder…</p>`}
+   </div>`;
+  }
+  $("gameContent").innerHTML=kop+body
+   +`<p id="riKlok" class="eyebrow"></p>`;
+  // Druk-en-houd kaart: tonen alleen tijdens vasthouden.
+  const kaart=$("riKaart"),woordEl=$("riWoord"),geheim=$("riGeheim");
+  if(kaart&&woordEl&&geheim){
+   const toon=e=>{e.preventDefault();woordEl.innerHTML=geheim.innerHTML};
+   const verberg=()=>{woordEl.textContent="🂠 🂠 🂠"};
+   kaart.addEventListener("pointerdown",toon);
+   ["pointerup","pointercancel","pointerleave"].forEach(ev=>
+    kaart.addEventListener(ev,verberg));
+   document.addEventListener("visibilitychange",verberg);
+  }
+  $("riKlaar")?.addEventListener("click",()=>send("mrKlaar"));
+  $("riMrKlaarStem")?.addEventListener("click",()=>send("mrKlaar"));
+  $("riVerder")?.addEventListener("click",()=>send("mrVerder"));
+  $("riVolgende")?.addEventListener("click",()=>send("mrVolgende"));
+  $("riHintForm")?.addEventListener("submit",e=>{
+   e.preventDefault();
+   const v=$("riHintInput").value.trim();
+   if(v)send("mrHint",{tekst:v});
+  });
+  $("riRaadForm")?.addEventListener("submit",e=>{
+   e.preventDefault();
+   const v=$("riRaadInput").value.trim();
+   if(v)send("mrRaad",{tekst:v});
+  });
+  document.querySelectorAll("[data-stem]").forEach(b=>
+   b.onclick=()=>send("mrStem",{doel:b.dataset.stem}));
+  const klok=$("riKlok");
+  if(klok&&g.endsAt)
+   klok.textContent="Nog "+Math.max(0,Math.ceil((g.endsAt-Date.now())/1000))+" seconden";
+ }
+
+ const riBaseGame=renderGame;
+ renderGame=function(g){
+  if(g?.id==="mrwhite"){mrScherm(g);return}
+  if(g?.id==="draw"&&g.gekozen===false){tekenKeuze(g);return}
+  riBaseGame(g);
+  if(g?.id==="draw"){try{tekenVerbeter(g)}catch(e){}}
+ };
+}
+const RONDE_I_JS="("+rondeIClient.toString()+")();";
+// Ronde J: de 3 aangegeven spellen tot in den treure uitgewerkt,
+// super duidelijk voor beginners (Frank, 28-12). Alleen:
+// 🌍 Waar ben ik? · ✎ Teken & Raad · 🕵️ Mr White.
+// Iteratielog: ITERATIES-3-SPELLEN.md (10+ iteraties per spel).
+function rondeJClient(){
+ const UITLEG={
+  pano:{titel:"🌍 Waar ben ik?",min:"1–12 spelers (alleen oefenen kan ook)",
+   stappen:["1. Kijk rond in de 360°-foto: sleep met je vinger.",
+    "2. Zoek borden, taal, planten, auto's: welk land is dit?",
+    "3. Tik op de kaart om je pin te zetten. Je kunt hem blijven verplaatsen.",
+    "4. Druk op Bevestig. Hoe dichterbij je pin, hoe meer punten (max 5000)."],
+   voorbeeld:"Voorbeeld: je ziet een kanaal, fietsen en een bord met 'gracht'. Dat is Nederland. Pin bij Amsterdam en je scoort hoog als het daar was."},
+  draw:{titel:"✎ Teken & Raad",min:"2–12 spelers",
+   stappen:["1. Eén speler tekent een geheim woord. Letters tekenen mag niet!",
+    "2. De rest typt wat het is. Ieders poging is zichtbaar.",
+    "3. De lettervakjes laten zien hoeveel letters het woord heeft.",
+    "4. Snel goed raden = meer punten. De tekenaar krijgt ook punten."],
+   voorbeeld:"Voorbeeld: het woord is 'bitterbal' (9 letters). Teken een ronde bal met een prikker erin, geen letters!"},
+  mrwhite:{titel:"🕵️ Mr White",min:"4–12 spelers",
+   stappen:["1. Iedereen ziet hetzelfde geheime woord, behalve Mr White. Die ziet niets!",
+    "2. Om de beurt geef je één hintwoord. Niet te duidelijk, niet te vaag.",
+    "3. Praat erover: wie blufft? Stem daarna geheim wie Mr White is.",
+    "4. Mr White eruit? Dan mag hij nog het woord raden om alleen te winnen."],
+   voorbeeld:"Voorbeeld: het woord is 'strand'. Goede hint: 'zand'. Te vaag: 'leuk'. Te duidelijk: 'zee' als iedereen dat al zei."}
+ };
+ const st=document.createElement("style");
+ st.textContent=`
+ .rj-banner{flex:none;margin:8px 0;padding:10px 12px;border-radius:14px;
+  background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);
+  font-weight:800;font-size:16px;line-height:1.35}
+ .rj-stappen{display:flex;gap:6px;flex:none;margin:6px 0}
+ .rj-stap{flex:1;text-align:center;padding:7px 2px;border-radius:10px;
+  background:rgba(0,0,0,.28);font-size:12px;font-weight:800;opacity:.65}
+ .rj-stap.rj-nu{background:#fff;color:#111;opacity:1}
+ .rj-uitleg{margin-top:8px;padding:10px 12px;border-radius:14px;
+  background:rgba(0,0,0,.28);font-size:14px;line-height:1.45}
+ .rj-uitleg b{font-size:15px}
+ .rj-help{position:absolute;top:8px;right:8px;width:44px;height:44px;
+  border-radius:50%;font-size:20px;font-weight:900;z-index:5}
+ .rj-overlay{position:fixed;inset:0;z-index:60;display:flex;
+  align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px}
+ .rj-kaart{max-width:480px;width:100%;max-height:92%;overflow-y:auto;
+  background:#1c1c22;color:#fff;border-radius:20px;padding:20px;
+  box-shadow:0 18px 50px rgba(0,0,0,.5)}
+ .rj-kaart h2{margin:0 0 4px}.rj-kaart ol{padding-left:20px;line-height:1.55}
+ .rj-kaart button{width:100%;min-height:56px;font-size:18px;font-weight:900}
+ .rj-tijd{color:#fbbf24}`;
+ document.head.appendChild(st);
+
+ const gezien=()=>{try{return JSON.parse(localStorage.getItem("feesthal-uitleg")||"{}")}catch(e){return{}}};
+ const markeer=id=>{try{const g=gezien();g[id]=1;
+  localStorage.setItem("feesthal-uitleg",JSON.stringify(g))}catch(e){}};
+ function toonUitleg(id){
+  document.querySelector(".rj-overlay")?.remove();
+  const u=UITLEG[id];if(!u)return;
+  const ov=document.createElement("div");ov.className="rj-overlay";
+  ov.innerHTML=`<div class="rj-kaart" role="dialog" aria-label="Uitleg ${escapeHtml(u.titel)}">
+   <h2>${escapeHtml(u.titel)}</h2><p class="hint">${escapeHtml(u.min)}</p>
+   <ol>${u.stappen.map(s=>`<li>${escapeHtml(s.replace(/^\d+\.\s*/,""))}</li>`).join("")}</ol>
+   <p>${escapeHtml(u.voorbeeld)}</p>
+   <button type="button" class="primary" id="rjBegrepen">Begrepen, spelen! ▶️</button></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector("#rjBegrepen").onclick=()=>{markeer(id);ov.remove()};
+ }
+ window.rjToonUitleg=toonUitleg;
+
+ function stappenHtml(labels,nu){
+  return `<div class="rj-stappen">${labels.map((l,i)=>
+   `<div class="rj-stap${i===nu?" rj-nu":""}">${escapeHtml(l)}</div>`).join("")}</div>`;
+ }
+ function zetBanner(html,stappen){
+  const inhoud=$("gameContent");if(!inhoud)return;
+  let b=$("rjBanner");
+  if(!b){b=document.createElement("div");b.id="rjBanner";
+   inhoud.prepend(b);}
+  b.innerHTML=(stappen||"")+`<div class="rj-banner">${html}</div>`;
+ }
+
+ const rjBaseState=renderState;
+ renderState=function(d){
+  rjBaseState(d);
+  try{
+   const g=d.game,me=(d.players||[]).find(p=>p.id===playerId);
+   // Bibliotheek: per spel een "Zo werkt het"-knop voor beginners.
+   document.querySelectorAll("#panel-games .game-tile").forEach(tegel=>{
+    const id=tegel.dataset.game||tegel.id?.replace("tile-","");
+    if(!UITLEG[id]||tegel.querySelector(".rj-hoe"))return;
+    const knop=document.createElement("button");
+    knop.type="button";knop.className="rj-hoe secondary";
+    knop.textContent="❓ Zo werkt het";
+    knop.style.cssText="min-height:44px;margin-top:6px;width:100%";
+    knop.onclick=e=>{e.stopPropagation();toonUitleg(id)};
+    tegel.appendChild(knop);
+   });
+   if(!g||!UITLEG[g.id])return;
+   if(!gezien()[g.id])toonUitleg(g.id);
+   const rest=g.endsAt?Math.max(0,Math.ceil((g.endsAt-Date.now())/1000)):null;
+   const tijd=rest!==null&&rest<=10&&!g.revealed
+    ?` <span class="rj-tijd">⏰ Nog ${rest} seconden!</span>`:"";
+   if(g.id==="pano"){
+    const pin=!!g.guesses?.[playerId];
+    zetBanner(g.revealed
+     ?"🎯 Dit was de plek! Hoe dichterbij je pin stond, hoe meer punten."
+     :pin?"✅ Je pin staat. Wachten op de anderen…"+tijd
+     :"👀 Kijk rond in de foto, zet dan je pin op de kaart en druk op Bevestig."+tijd,
+     stappenHtml(["1 Kijk rond","2 Zet pin","3 Bevestig","4 Uitslag"],
+      g.revealed?3:pin?2:0));
+   }else if(g.id==="draw"){
+    const tekenaar=playerId===g.drawerId;
+    const naam=(d.players||[]).find(p=>p.id===g.drawerId)?.name||"De tekenaar";
+    zetBanner(g.revealed?"🎉 Het woord was: "+escapeHtml(g.secretWord||"")
+     :tekenaar?"✎ Jij tekent: <strong>"+escapeHtml(g.secretWord||"")+"</strong>. Geen letters tekenen! Pinch om te zoomen."
+     :"🔎 "+escapeHtml(naam)+" tekent. Typ wat je denkt dat het is. Foute pogingen van iedereen zie je onder de tekening."+tijd,
+     stappenHtml(["1 Tekenen","2 Raden","3 Hints","4 Uitslag"],
+      g.revealed?3:tekenaar?0:1));
+   }else if(g.id==="mrwhite"){
+    const fasen={onthullen:0,hints:1,discussie:2,stemmen:3,raden:3,eliminatie:3,einde:3};
+    const teksten={
+     onthullen:"👀 Houd je kaart ingedrukt. Onthoud je woord, laat niemand meekijken!",
+     hints:"💬 Eén hintwoord per persoon. Te duidelijk helpt Mr White, te vaag maakt jou verdacht.",
+     discussie:"🗣️ Praat aan tafel: wie blufft? Druk op klaar als je wilt stemmen.",
+     stemmen:"🗳️ Stem geheim op wie jij denkt dat Mr White is.",
+     raden:"🕵️ Mr White is gevonden! Hij mag nog het woord raden om alleen te winnen.",
+     eliminatie:"👋 Die speler ligt eruit. Het spel gaat door met een nieuwe hintronde.",
+     einde:"🏆 Partij afgelopen. Burgers 200 punten, Mr White 600 als hij wint."};
+    zetBanner((teksten[g.mrFase]||"")+tijd,
+     stappenHtml(["1 Kaart","2 Hints","3 Praten","4 Stemmen"],fasen[g.mrFase]??0));
+   }
+   // ?-knop om uitleg opnieuw te openen.
+   const inhoud=$("gameContent");
+   if(inhoud&&!$("rjHelp")){
+    const h=document.createElement("button");
+    h.id="rjHelp";h.className="rj-help secondary";h.type="button";
+    h.textContent="?";h.setAttribute("aria-label","Uitleg opnieuw bekijken");
+    h.onclick=()=>toonUitleg(g.id);
+    inhoud.style.position="relative";inhoud.appendChild(h);
+   }
+  }catch(e){/* beginnerslaag mag het spel nooit breken */}
+ };
+}
+const RONDE_J_JS="("+rondeJClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -13272,7 +14419,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ac"></script><script src="/extras.js?v=20261228ac"></script><script src="/telefoon.js?v=20261228ac"></script><script src="/meer.js?v=20261228ac"></script><script src="/alles.js?v=20261228ac"></script><script src="/feest.js?v=20261228ac"></script><script src="/zaterdag.js?v=20261228ac"></script><script src="/ux.js?v=20261228ac"></script><script src="/verbeter.js?v=20261228ac"></script><script src="/selectie.js?v=20261228ac"></script><script src="/features.js?v=20261228ac"></script><script src="/eenscherm.js?v=20261228ac"></script><script src="/plezier.js?v=20261228ac"></script><script src="/liquid.js?v=20261228ac"></script><script src="/ronde-a.js?v=20261228ac"></script><script src="/ronde-b.js?v=20261228ac"></script><script src="/ronde-c.js?v=20261228ac"></script><script src="/ronde-d.js?v=20261228ac"></script><script src="/ronde-e.js?v=20261228ac"></script><script src="/ronde-h.js?v=20261228ac"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ae"></script><script src="/extras.js?v=20261228ae"></script><script src="/telefoon.js?v=20261228ae"></script><script src="/meer.js?v=20261228ae"></script><script src="/alles.js?v=20261228ae"></script><script src="/feest.js?v=20261228ae"></script><script src="/zaterdag.js?v=20261228ae"></script><script src="/ux.js?v=20261228ae"></script><script src="/verbeter.js?v=20261228ae"></script><script src="/selectie.js?v=20261228ae"></script><script src="/features.js?v=20261228ae"></script><script src="/eenscherm.js?v=20261228ae"></script><script src="/plezier.js?v=20261228ae"></script><script src="/liquid.js?v=20261228ae"></script><script src="/ronde-a.js?v=20261228ae"></script><script src="/ronde-b.js?v=20261228ae"></script><script src="/ronde-c.js?v=20261228ae"></script><script src="/ronde-d.js?v=20261228ae"></script><script src="/ronde-e.js?v=20261228ae"></script><script src="/ronde-h.js?v=20261228ae"></script><script src="/ronde-i.js?v=20261228ae"></script><script src="/ronde-j.js?v=20261228ae"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -13294,6 +14441,8 @@ export default{
   if(u.pathname==="/ronde-d.js")return jsResponse(RONDE_D_JS);
   if(u.pathname==="/ronde-e.js")return jsResponse(RONDE_E_JS);
   if(u.pathname==="/ronde-h.js")return jsResponse(RONDE_H_JS);
+  if(u.pathname==="/ronde-i.js")return jsResponse(RONDE_I_JS);
+  if(u.pathname==="/ronde-j.js")return jsResponse(RONDE_J_JS);
 
   // Alltime-klassement (aparte opslag)
   if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");

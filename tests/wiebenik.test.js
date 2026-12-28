@@ -104,15 +104,16 @@ test("Wie ben ik?: eigen identiteit geheim, anderen zichtbaar, raden scoort", as
   assert.equal(k.room.data.game.revealed, false);
 });
 
-test("Wie ben ik? staat in bibliotheek, stemming, avondpool en instellingen", async () => {
+test("Wie ben ik? is verwijderd uit stemming (alleen aangegeven spellen)", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/zaterdag.js?v=20261228ac"));
+  assert.ok(pagina.includes("/zaterdag.js?v=20261228ae"));
   const zat = await (await worker.fetch(new Request("https://x/zaterdag.js"), env)).text();
   assert.ok(zat.includes("Wie ben ik?"), "tegel in spellenbibliotheek");
   assert.ok(zat.includes("ja/nee-vragen"), "uitleg in het spel");
   const meer = await (await worker.fetch(new Request("https://x/meer.js"), env)).text();
-  assert.ok(meer.includes('{id:"wie"'), "stemmen op Wie ben ik? vanaf podium kan");
+  assert.ok(!meer.includes('{id:"wie"'), "Wie ben ik? niet meer in stemming");
+  assert.ok(meer.includes('{id:"mrwhite"'), "Mr White in stemming");
   const k = await maakKamer(2);
   assert.ok(k.room.data.settings.games.wie, "instellingen voor wie bestaan");
   assert.equal(k.room.data.settings.games.wie.timer, 90);

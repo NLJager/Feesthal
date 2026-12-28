@@ -255,7 +255,7 @@ function rondeBClient(){
  .rb-ready-badge{flex:none;font-size:11.5px;font-weight:900;padding:3px 8px;
   border-radius:999px;background:#123524;color:#a7f3c9;border:1px solid #2f9e63}
  .rb-ready-badge.rb-wacht{background:#33270f;color:#ffd98a;border-color:#8a6a24}
- .lq-stoel .rb-ready-badge{position:absolute;top:-8px;right:-6px;z-index:3}
+ .lq-stoel .rb-ready-badge{position:absolute;top:0;right:0;z-index:3;max-width:100%}
  /* Join-pop: nieuwe speler springt erin */
  @keyframes rbPop{0%{transform:scale(.6);opacity:0}
   60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}

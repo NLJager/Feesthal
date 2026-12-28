@@ -259,15 +259,14 @@ test("geest-stemmen: podium-stemming begrensd gewicht", async () => {
   const publiekSockets = [];
   for (let i = 1; i <= 6; i++)
     publiekSockets.push(await k.join("pub" + i, "Publiek" + i, "&publiek=1"));
-  for (const sock of publiekSockets) await k.send(sock, { type: "vote", gameId: "keten" });
-  await k.send(k.s[0], { type: "vote", gameId: "quiz" });
+  for (const sock of publiekSockets) await k.send(sock, { type: "vote", gameId: "pano" });
+  await k.send(k.s[0], { type: "vote", gameId: "draw" });
   const tally = k.room.meerTally();
-  assert.equal(tally.keten, 2, "6 geest-stemmen = gewicht 2 (cap), kreeg " + tally.keten);
-  assert.equal(tally.quiz, 1);
-  // Laatste speler stemt ook quiz: 3 spelers tegen cap 2 -> quiz wint.
-  await k.send(k.s[1], { type: "vote", gameId: "quiz" });
-  await k.send(k.s[2], { type: "vote", gameId: "quiz" });
-  assert.equal(k.room.data.game.id, "quiz", "spelers bepalen de uitslag");
+  assert.equal(tally.pano, 2, "6 geest-stemmen = gewicht 2 (cap), kreeg " + tally.pano);
+  assert.equal(tally.draw, 1);
+  await k.send(k.s[1], { type: "vote", gameId: "draw" });
+  await k.send(k.s[2], { type: "vote", gameId: "draw" });
+  assert.equal(k.room.data.game.id, "draw", "spelers bepalen de uitslag");
 });
 
 test("geest-stemmen: Meest waarschijnlijke telt half mee, Bluf alleen zichtbaar", async () => {
@@ -341,6 +340,6 @@ test("ronde-d client geserveerd, geldige syntax, versie x, geluidsmix", async ()
   assert.match(js, /speechSynthesis/, "presentator-stem");
   assert.match(js, /rdCanvas/, "teken-canvas hergebruikt stroke-formaat");
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-d\.js\?v=20261228ac/);
+  assert.match(pagina, /\/ronde-d\.js\?v=20261228ae/);
   assert.ok(!/20261228w/.test(pagina), "geen oude versie meer");
 });

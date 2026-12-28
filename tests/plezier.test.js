@@ -22,14 +22,14 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/plezier.js?v=20261228ac");
+const js = await haal("/plezier.js?v=20261228ae");
 
 test("bouwvolgorde: plezier als laatste laag; versie n; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
   assert.ok(bouw.indexOf("feesthal-plezier.js") > bouw.indexOf("feesthal-eenscherm.js"));
   assert.ok(bouw.indexOf("feesthal-plezier.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/plezier.js?v=20261228ac"));
+  assert.ok(pagina.includes("/plezier.js?v=20261228ae"));
   assert.ok(pagina.indexOf("/plezier.js") > pagina.indexOf("/eenscherm.js"),
     "plezier als laatste script");
   assert.ok(js.startsWith("var __name="));
@@ -216,16 +216,16 @@ test("tafelkaarten werken in een DOM-simulatie: trekken, kiezen, sturen", () => 
   assert.ok(sheet.classList.contains("es-open"), "sheet opent via 🎲");
 });
 
-test("rad van de tafel: drie modi, 18 spellen, 16 taken, één scherm", () => {
+test("rad van de tafel: drie modi, 3 aangegeven spellen, 16 taken, één scherm", () => {
   const spellenStart = js.indexOf("const RAD_SPELLEN=");
   const takenStart = js.indexOf("const RAD_TAKEN=", spellenStart);
   const modiStart = js.indexOf("const RAD_MODI=", takenStart);
   assert.ok(spellenStart >= 0 && takenStart > spellenStart && modiStart > takenStart,
     "RAD_SPELLEN, RAD_TAKEN en RAD_MODI bestaan");
   const spellen = js.slice(spellenStart, takenStart).match(/"[^"]+"/g) || [];
-  assert.equal(spellen.length, 18, "alle 18 spellen in het rad");
-  assert.ok(spellen.includes('"Duel aan tafel"'), "ook het nieuwste spel");
-  assert.ok(spellen.includes('"Doorfluistertekening"'), "ook keten in het rad");
+  assert.equal(spellen.length, 3, "alleen aangegeven spellen in het rad");
+  assert.ok(spellen.some(x=>x.includes("Mr White")), "Mr White in het rad");
+  assert.ok(spellen.includes('"Teken & Raad"'), "Teken & Raad in het rad");
   const taken = js.slice(takenStart, modiStart).match(/"[^"]+"/g) || [];
   assert.equal(taken.length, 16, "16 taken voor de tafel");
   assert.equal(new Set(taken).size, taken.length, "geen dubbele taken");
@@ -334,16 +334,12 @@ test("rad werkt in een DOM-simulatie: draaien, wisselen, sturen", () => {
   assert.notEqual(uitkomstEl.textContent, eerste,
     "het rad kiest niet twee keer achter elkaar dezelfde");
 
-  // Welk spel: uitkomst is één van de 18 spellen.
+  // Welk spel: uitkomst is één van de 3 aangegeven spellen.
   chips.find(b => b.textContent.includes("Welk spel?")).click();
   assert.equal(stuur.disabled, true, "modus wisselen reset de uitkomst");
   draai.click();
-  assert.ok(["Hoger of Lager","Wereldraadsel","Teken & Raad","Schat het!",
-    "Waar ligt dit?","Snelrekenen","Kleurenkwis","Spreekwoorden",
-    "Weetjes-quiz","Wachten op groen","Blufquiz","Meest waarschijnlijke…",
-    "Golflengte","Zeg hetzelfde","Emoji-raadsel","Wie ben ik?",
-    "Doorfluistertekening","Duel aan tafel"]
-    .includes(uitkomstEl.textContent), "uitkomst is een echt spel");
+  assert.ok(["🌍 Waar ben ik? (Geo-raadspel)","Teken & Raad","🕵️ Mr White"]
+    .includes(uitkomstEl.textContent), "uitkomst is een aangegeven spel");
 
   // Taak: wijst een verbonden speler aan met een taak.
   chips.find(b => b.textContent.includes("Taak")).click();

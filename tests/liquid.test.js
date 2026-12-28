@@ -33,14 +33,14 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/liquid.js?v=20261228ac");
+const js = await haal("/liquid.js?v=20261228ae");
 
 test("bouwvolgorde: liquid als allerlaatste client-laag; versie s; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
   assert.ok(bouw.indexOf("feesthal-liquid.js") > bouw.indexOf("feesthal-plezier.js"));
   assert.ok(bouw.indexOf("feesthal-liquid.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/liquid.js?v=20261228ac"));
+  assert.ok(pagina.includes("/liquid.js?v=20261228ae"));
   assert.ok(!pagina.includes("20261228q"), "geen oude scriptversie r meer");
   assert.ok(pagina.indexOf("/liquid.js") > pagina.indexOf("/plezier.js"),
     "liquid als laatste script");
@@ -109,8 +109,8 @@ test("echte lobby: tafel met stoelen, kroon, vrije stoelen, deel/QR", () => {
   // Stoel-labels volledig buiten het blad, leesbaar, ook bij 12 spelers
   assert.match(js, /#lqTafelBlad\{position:absolute;left:22%;right:22%;top:24%;bottom:24%/,
     "tafelblad kleiner dan stoelenkring");
-  assert.match(js, /return\[50\+44\*Math\.cos\(hoek\),50\+42\*Math\.sin\(hoek\)/,
-    "stoelenkring ruim buiten het blad");
+  assert.match(js, /return\[50\+36\.5\*Math\.cos\(hoek\),50\+34\*Math\.sin\(hoek\)/,
+    "stoelenkring binnen de kaart, labels niet afgesneden (Frank screenshot)");
   assert.match(js, /\.lq-stoel\.lq-boven\{flex-direction:column-reverse\}/,
     "bovenste stoelen: label boven portret, buiten blad");
   assert.match(js, /if\(sin<-0\.3\)stoel\.classList\.add\("lq-boven"\)/,

@@ -340,19 +340,19 @@ test("chat en emoji-reacties komen bij iedereen aan, spam wordt afgeremd", async
 test("stemmen op volgend spel vanaf podium start het winnende spel", async () => {
   const k = await maakKamer();
   await speelUit("quiz", k);
-  await k.send(k.s1, { type: "vote", gameId: "rekenen" });
+  await k.send(k.s1, { type: "vote", gameId: "draw" });
   assert.equal(k.room.data.game.id, "podium", "wacht op tweede stem");
-  assert.equal(k.room.data.game.votes.rekenen, 1);
-  await k.send(k.s2, { type: "vote", gameId: "rekenen" });
-  assert.equal(k.room.data.game?.id, "rekenen", "gestemd spel gestart");
+  assert.equal(k.room.data.game.votes.draw, 1);
+  await k.send(k.s2, { type: "vote", gameId: "draw" });
+  assert.equal(k.room.data.game?.id, "draw", "gestemd spel gestart");
   // voteStart door host met één stem
   await k.send(k.s1, { type: "endGame" });
   k.room.makePodium(); await k.room.commit();
-  await k.send(k.s2, { type: "vote", gameId: "stroop" });
+  await k.send(k.s2, { type: "vote", gameId: "pano" });
   await k.send(k.s2, { type: "voteStart" });
   assert.equal(k.room.data.game.id, "podium", "niet-host kan stemmen niet forceren");
   await k.send(k.s1, { type: "voteStart" });
-  assert.equal(k.room.data.game?.id, "stroop");
+  assert.equal(k.room.data.game?.id, "pano");
 });
 
 test("combo, dubbele punten laatste ronde en badges", async () => {
@@ -381,15 +381,10 @@ test("doel bereikt: eerst onthulling zien, dan podium; nieuw spel reset scores",
   assert.equal(k.room.data.game.id, "podium", "podium na volgende-knop");
   assert.equal(k.room.data.game.ranking[0].score, k.room.data.players.p1.score);
   // Stemmen op opnieuw: scores reset, spel speelt normaal door
-  await k.send(k.s1, { type: "vote", gameId: "quiz" });
-  await k.send(k.s2, { type: "vote", gameId: "quiz" });
-  assert.equal(k.room.data.game?.id, "quiz");
+  await k.send(k.s1, { type: "vote", gameId: "draw" });
+  await k.send(k.s2, { type: "vote", gameId: "draw" });
+  assert.equal(k.room.data.game?.id, "draw");
   assert.deepEqual(scores(k.room), [0, 0], "scores gereset voor nieuw spel");
-  const fout2 = k.room.data.game.options.find(o => o !== String(k.room.extra.answer));
-  await k.send(k.s1, { type: "xAnswer", value: fout2 });
-  await k.send(k.s2, { type: "xAnswer", value: fout2 });
-  await k.send(k.s1, { type: "xNext" });
-  assert.equal(k.room.data.game.round, 1, "tweede ronde in plaats van direct podium");
 });
 
 test("moeilijkheid verandert speeltijd één keer; alleen host stelt in", async () => {
@@ -486,8 +481,8 @@ test("worker serveert pagina en alle client-scripts met __name-helper en nieuwe 
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie", "features", "eenscherm"]) {
-    assert.ok(pagina.includes(`/${naam}.js?v=20261228ac`), `${naam}.js met nieuwe versie n in pagina`);
-    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261228ac`), env);
+    assert.ok(pagina.includes(`/${naam}.js?v=20261228ae`), `${naam}.js met nieuwe versie n in pagina`);
+    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261228ae`), env);
     assert.equal(res.status, 200);
     const js = await res.text();
     assert.ok(js.startsWith("var __name="), `${naam}.js heeft __name-helper`);

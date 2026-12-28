@@ -242,9 +242,9 @@ test("nieuwe spellen spelen helemaal uit tot het podium en stemmen kan erop", as
   }
   assert.equal(k.room.data.game.id, "podium");
   // Stemmen op een nieuw spel vanaf het podium
-  await k.send(k.s[0], { type: "vote", gameId: "bluf" });
-  await k.send(k.s[1], { type: "vote", gameId: "bluf" });
-  assert.equal(k.room.data.game.id, "bluf", "winnende stem start het nieuwe spel");
+  await k.send(k.s[0], { type: "vote", gameId: "draw" });
+  await k.send(k.s[1], { type: "vote", gameId: "draw" });
+  assert.equal(k.room.data.game.id, "draw", "winnende stem start het aangegeven spel");
 });
 
 test("avondmodus: reeks, tussenstand, finale met titels, doel hersteld", async () => {
@@ -351,7 +351,7 @@ test("instellingen bestaan voor de nieuwe spellen (timer + teams)", async () => 
 test("worker serveert /zaterdag.js met __name-helper", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/zaterdag.js?v=20261228ac"));
+  assert.ok(pagina.includes("/zaterdag.js?v=20261228ae"));
   const js = await (await worker.fetch(new Request("https://x/zaterdag.js"), env)).text();
   assert.ok(js.startsWith("var __name="));
   assert.match(js, /Blufquiz/);

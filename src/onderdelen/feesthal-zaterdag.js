@@ -575,7 +575,8 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
 };
 
 // ---------- Avondmodus: reeks spellen, tussenstanden, finale ----------
-const AVOND_POOL=["pano","bluf","draw","waarschijnlijk","quiz","golf","estimate","zeg","higher","emoji","wie","spreuk","geo","rekenen","stroop","reflex"];
+// Frank (28-12): alleen spellen die hij zelf aangeeft. Nu: Waar ben ik?, Teken & Raad en Mr White.
+const AVOND_POOL=["pano","draw","mrwhite"];
 Object.assign(FeesthalRoom.prototype,{
  async avondStart(p){
   const g=this.data.game;
@@ -584,7 +585,9 @@ Object.assign(FeesthalRoom.prototype,{
   const aantal=[3,5,7].includes(Number(p.aantal))?Number(p.aantal):5;
   for(const x of Object.values(this.data.players)){x.score=0;x.credited=0;x.wins=0;x.maxCombo=0}
   this.meerStreak={};
-  this.data.avond={active:true,queue:shuffle(AVOND_POOL).slice(0,aantal),index:0,klaar:[],
+  const pool=this.connectedIds().length>=4?AVOND_POOL:AVOND_POOL.filter(x=>x!=="mrwhite");
+  const queue=[];while(queue.length<aantal){const cyclus=shuffle(pool);if(queue.length&&cyclus[0]===queue[queue.length-1])cyclus.push(cyclus.shift());queue.push(...cyclus)}
+  this.data.avond={active:true,queue:queue.slice(0,aantal),index:0,klaar:[],
    startScores:{},spelWins:{},podiumVoor:-1,
    vorigDoel:this.data.settings.global.goal,vorigEind:this.data.settings.global.finishRule};
   // Tijdens de avond beslist de reeks wanneer het klaar is, niet het puntendoel.
@@ -605,6 +608,7 @@ Object.assign(FeesthalRoom.prototype,{
   else if(id==="geo")this.startGeo(0,shuffle(GEO_LOCATIONS.map((_,i)=>i)));
   else if(id==="draw")this.startDraw(0,null);
   else if(id==="estimate")this.startEstimate(0,shuffle(ESTIMATE_QUESTIONS.map((_,i)=>i)));
+  else if(id==="mrwhite"&&typeof this.mrStart==="function")this.mrStart();
   else if(ZAT_IDS.includes(id))this.zatStart(id);
   else if(id==="pano")await this.panoMessage({type:"startGame",gameId:"pano"},host.id,host,fail);
   else await this.extraMessage({type:"startGame",gameId:id},host.id,host,fail);

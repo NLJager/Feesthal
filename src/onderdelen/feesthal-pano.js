@@ -863,7 +863,8 @@ Object.assign(FeesthalRoom.prototype,{
   if(p.type==="startGame"&&p.gameId==="pano"){
    if(!me.host)return false;
    if(g&&g.id!=="podium"){fail("Er loopt al een spel. Beëindig het eerst.");return true}
-   if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
+   // Alleen oefenen mag ook (GeoGuessr kan solo); met meer spelers is het een wedstrijd.
+   if(this.connectedIds().length<1){fail("Er is nog niemand verbonden.");return true}
    const rcKeuze=this.data.rc||{};
    const modus=PANO_MODI[rcKeuze.panoModus]?rcKeuze.panoModus:"wereld";
    const deck=await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau);
@@ -928,12 +929,24 @@ Object.assign(FeesthalRoom.prototype,{
 
 // ---------- Browserkant: draait in de pagina via /pano.js ----------
 function panoClient(){
- const LIBS=[
-  ["css","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"],
-  ["js","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"],
-  ["css","https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"],
-  ["js","https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"]
- ];
+ // CDN-fallbacks (Frank, 28-12: zwart beeld op Opera). Eén CDN die
+ // 403 geeft mag nooit meer panorama én kaart tegelijk slopen:
+ // elke bibliotheek probeert meerdere bronnen en kaart/panorama
+ // laden onafhankelijk van elkaar.
+ const LIBS={
+  leafletCss:["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css",
+   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+   "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"],
+  leafletJs:["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
+   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+   "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"],
+  pannellumCss:["https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.css",
+   "https://unpkg.com/pannellum@2.5.6/build/pannellum.css",
+   "https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"],
+  pannellumJs:["https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.js",
+   "https://unpkg.com/pannellum@2.5.6/build/pannellum.js",
+   "https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"]
+ };
 
  // Om-en-om groot (Frank, 28-12): wat je bedient wordt groot, de
  // andere wordt een thumbnail rechtsonder. Tik op de thumbnail of
@@ -960,6 +973,16 @@ function panoClient(){
   #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-attribution{display:none}
   #panoStage .leaflet-bar a{width:36px;height:36px;line-height:36px}
   .pano-hint{flex:none;margin:6px 0 0;font-size:12px}
+  #panoLaad{position:absolute;inset:0;z-index:8;display:grid;place-items:center;
+   background:linear-gradient(160deg,#123,#0c0e15);color:#fff;text-align:center;padding:18px}
+  #panoLaad .pano-spin{font-size:44px;animation:panoDraai 1.4s linear infinite}
+  @keyframes panoDraai{to{transform:rotate(360deg)}}
+  #panoLaad p{margin:8px 0;font-weight:750}
+  #panoLaad button{min-height:48px;padding:10px 18px}
+  #panoPlat{position:absolute;inset:0;background-repeat:repeat-x;background-size:auto 100%;
+   background-position:50% 50%;cursor:grab;touch-action:none}
+  #panoKaartLaad{position:absolute;inset:0;z-index:8;display:grid;place-items:center;
+   background:#16202e;color:#fff;text-align:center;padding:14px;font-weight:750}
   @media (prefers-reduced-motion:reduce){.pano-vak{transition:none}}
   `;
   document.head.appendChild(pst);
@@ -974,10 +997,36 @@ function panoClient(){
  const loadLib=(kind,src)=>loads[src]||(loads[src]=new Promise((res,rej)=>{
   const el=document.createElement(kind==="css"?"link":"script");
   if(kind==="css"){el.rel="stylesheet";el.href=src}else el.src=src;
-  el.onload=res;el.onerror=()=>rej(new Error("Kon niet laden: "+src));
+  const klok=setTimeout(()=>{delete loads[src];rej(new Error("Timeout: "+src))},9000);
+  el.onload=()=>{clearTimeout(klok);res()};
+  el.onerror=()=>{clearTimeout(klok);delete loads[src];rej(new Error("Kon niet laden: "+src))};
   document.head.appendChild(el);
  }));
- const loadAll=()=>Promise.all(LIBS.map(([k,s])=>loadLib(k,s)));
+ async function loadMetFallback(kind,bronnen){
+  let laatste=null;
+  for(const src of bronnen){
+   try{await loadLib(kind,src);return src}catch(e){laatste=e}
+  }
+  throw laatste||new Error("Laden mislukt");
+ }
+ // Afbeelding vooraf laden met breedte-fallbacks (1280 -> 800 -> 1920).
+ function laadAfbeelding(urls){
+  return new Promise((res,rej)=>{
+   let i=0;
+   const probeer=()=>{
+    if(i>=urls.length)return rej(new Error("Foto kon niet laden"));
+    const im=new Image();im.crossOrigin="anonymous";
+    const klok=setTimeout(()=>{im.src="";i++;probeer()},15000);
+    im.onload=()=>{clearTimeout(klok);res(urls[i])};
+    im.onerror=()=>{clearTimeout(klok);i++;probeer()};
+    im.src=urls[i];
+   };
+   probeer();
+  });
+ }
+ const breedtes=url=>[url,
+  String(url).replace("/1280px-","/800px-").replace("/1920px-","/800px-"),
+  String(url).replace("/1280px-","/1920px-")].filter((v,i,a)=>a.indexOf(v)===i);
  let P=null;
 
  // Knop in de spellenlijst en optie in het admin-paneel
@@ -1027,6 +1076,9 @@ function panoClient(){
     <div id="panoStage" data-modus="pano">
      <div id="panoViewWrap" class="pano-vak">
       <div id="panoView"></div>
+      <div id="panoLaad"><div><div class="pano-spin">🌍</div>
+       <p id="panoLaadTekst">360°-foto laden…</p>
+       <button type="button" id="panoRetry" class="hidden">Opnieuw proberen</button></div></div>
       <div class="pano-bediening">
        <button type="button" id="panoZoomIn" aria-label="Inzoomen">+</button>
        <button type="button" id="panoZoomUit" aria-label="Uitzoomen">−</button>
@@ -1036,6 +1088,7 @@ function panoClient(){
      </div>
      <div id="panoMapWrap" class="pano-vak">
       <div id="panoMap"></div>
+      <div id="panoKaartLaad">🗺️ Kaart laden…</div>
       <button type="button" id="panoNaarFoto" class="pano-wissel">🌍 Foto</button>
      </div>
     </div>
@@ -1051,47 +1104,139 @@ function panoClient(){
     const cur=P.g;
     el.textContent=cur.revealed?"":"Nog "+Math.max(0,Math.ceil((cur.endsAt-Date.now())/1000))+" seconden";
    },1000);
-   loadAll().then(()=>{if(P&&P.key===k)initRound()}).catch(err=>{const el=$("panoStatus");if(el)el.textContent=err.message});
+   initRound(k);
   }
   P.g=g;
   paint(g,me);
  }
 
- function initRound(){
-  const g=P.g;
-  // Eén bedieningsset: eigen +/− en kompas; Pannellum- en
-  // Leaflet-dubbels uit (screenshot Frank: twee keer +/−).
-  // Sneller starten: eerst 1280px, daarna onzichtbaar verscherpen
-  // naar 1920px met behoud van kijkrichting.
-  P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
-   scenes:{laag:{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true},
-    hoog:{type:"equirectangular",panorama:g.current.imgHoog||g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true}}});
-  if(g.current.imgHoog&&g.current.imgHoog!==g.current.img){
-   const voor=new Image();
-   voor.onload=()=>{try{if(P&&P.viewer&&!P.verscherpt){P.verscherpt=true;
-    P.viewer.loadScene("hoog",P.viewer.getPitch(),P.viewer.getYaw(),P.viewer.getHfov())}}catch(e){}};
-   voor.src=g.current.imgHoog;
-  }
-  const zoom=stap=>{try{const v=P.viewer;v.setHfov(Math.max(35,Math.min(120,v.getHfov()+stap)))}catch(e){}};
+ function laadTekst(t){const el=$("panoLaadTekst");if(el)el.textContent=t}
+ function laadKlaar(){const el=$("panoLaad");if(el)el.style.display="none"}
+ function laadFout(t){
+  laadTekst(t);
+  const b=$("panoRetry");
+  if(b){b.classList.remove("hidden");b.onclick=()=>{b.classList.add("hidden");initViewer(P.key,true)}}
+ }
+ // Kaart en panorama laden ONAFHANKELIJK: valt één CDN of de foto
+ // uit, dan werkt de andere helft nog en zie je een nette melding
+ // met herstelknop in plaats van een zwart vlak.
+ function initRound(k){
+  const zoom=stap=>{
+   if(P.plat){P.platZoom=Math.max(1,Math.min(2.6,(P.platZoom||1)*(stap<0?1.25:0.8)));platPasToe();return}
+   try{const v=P.viewer;v.setHfov(Math.max(35,Math.min(120,v.getHfov()+stap)))}catch(e){}
+  };
   $("panoZoomIn")?.addEventListener("click",e=>{e.stopPropagation();zoom(-18)});
   $("panoZoomUit")?.addEventListener("click",e=>{e.stopPropagation();zoom(18)});
-  $("panoNoord")?.addEventListener("click",e=>{e.stopPropagation();try{P.viewer.setYaw(0);P.viewer.setPitch(0)}catch(err){}});
+  $("panoNoord")?.addEventListener("click",e=>{e.stopPropagation();
+   if(P.plat){P.platX=50;P.platY=50;platPasToe();return}
+   try{P.viewer.setYaw(0);P.viewer.setPitch(0)}catch(err){}});
   $("panoNaarKaart")?.addEventListener("click",e=>{e.stopPropagation();zetModus("kaart")});
   $("panoNaarFoto")?.addEventListener("click",e=>{e.stopPropagation();zetModus("pano")});
-  // Bedien je de kleine view, dan wordt die groot.
   $("panoViewWrap")?.addEventListener("pointerdown",()=>{if(P.modus!=="pano")zetModus("pano")});
   $("panoMapWrap")?.addEventListener("pointerdown",()=>{
    if(P.modus!=="kaart"){P.kaartTikOnderdruk=Date.now();zetModus("kaart")}
   },true);
+  initKaart(k);
+  initViewer(k);
+ }
+ async function initKaart(k){
+  try{
+   await loadMetFallback("css",LIBS.leafletCss);
+   await loadMetFallback("js",LIBS.leafletJs);
+  }catch(e){
+   const el=$("panoKaartLaad");
+   if(el)el.innerHTML="🗺️ Kaart kon niet laden.<br><button type=\"button\" id=\"panoKaartRetry\" style=\"min-height:48px;margin-top:10px\">Opnieuw proberen</button>";
+   $("panoKaartRetry")?.addEventListener("click",()=>initKaart(k));
+   return;
+  }
+  if(!P||P.key!==k||P.map)return;
+  const g=P.g;
   const kaartStart={nl:[[52.15,5.3],7],europa:[[50.5,10],4],wereld:[[20,0],2]}[g.modus]||[[20,0],2];
   P.map=L.map("panoMap",{minZoom:1,worldCopyJump:true}).setView(kaartStart[0],kaartStart[1]);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"}).addTo(P.map);
+  const tegels=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+   {maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"});
+  let tegelFouten=0;
+  tegels.on("tileerror",()=>{
+   tegelFouten++;
+   if(tegelFouten===6&&P&&P.map&&!P.tegelFallback){
+    P.tegelFallback=true;
+    L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+     {maxZoom:18,attribution:"&copy; OpenStreetMap &copy; CARTO"}).addTo(P.map);
+   }
+  });
+  tegels.addTo(P.map);
   P.map.on("click",e=>{
-   if(Date.now()-P.kaartTikOnderdruk<600)return; // eerste tik maakt alleen groot
+   if(Date.now()-P.kaartTikOnderdruk<600)return;
    if(!P.g.revealed&&!P.g.guesses?.[playerId])setPin(e.latlng);
   });
+  const kl=$("panoKaartLaad");if(kl)kl.style.display="none";
   setTimeout(()=>{if(P&&P.map)P.map.invalidateSize()},60);
   if(P.g.revealed){zetModus("kaart");drawReveal(P.g)}
+ }
+ async function initViewer(k,opnieuw){
+  const g=P.g;
+  laadTekst("360°-foto laden…");
+  let img;
+  try{img=await laadAfbeelding(breedtes(g.current.img))}
+  catch(e){laadFout("De foto kon niet laden. Controleer je verbinding.");return}
+  if(!P||P.key!==k)return;
+  laadTekst("Foto klaar, 360°-beeld starten…");
+  try{
+   await loadMetFallback("css",LIBS.pannellumCss);
+   await loadMetFallback("js",LIBS.pannellumJs);
+   if(typeof pannellum==="undefined")throw new Error("pannellum ontbreekt");
+  }catch(e){platteViewer(img);return}
+  if(!P||P.key!==k)return;
+  try{P.viewer&&P.viewer.destroy()}catch(e){}
+  P.plat=false;
+  const vak=$("panoView");if(vak)vak.innerHTML="";
+  const sceneCfg=u=>({type:"equirectangular",panorama:u,autoLoad:true,hfov:110,
+   minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,
+   showFullscreenCtrl:false,mouseZoom:true,crossOrigin:"anonymous"});
+  P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
+   scenes:{laag:sceneCfg(img),hoog:sceneCfg(g.current.imgHoog||img)}});
+  let geladen=false;
+  P.viewer.on("load",()=>{geladen=true;laadKlaar();
+   // Verscherpen naar 1920 zodra die binnen is, kijkrichting blijft.
+   const hoog=g.current.imgHoog;
+   if(hoog&&hoog!==img)laadAfbeelding([hoog]).then(u=>{
+    try{if(P&&P.viewer&&!P.verscherpt){P.verscherpt=true;
+     P.viewer.loadScene("hoog",P.viewer.getPitch(),P.viewer.getYaw(),P.viewer.getHfov())}}catch(e){}
+   }).catch(()=>{});
+  });
+  P.viewer.on("error",()=>{if(!geladen)platteViewer(img)});
+  setTimeout(()=>{if(P&&P.key===k&&!geladen&&!P.plat)platteViewer(img)},12000);
+ }
+ // Fallback zonder WebGL/Pannellum: sleepbare platte 360°-foto.
+ // Minder mooi, maar altijd beeld in plaats van zwart.
+ function platteViewer(img){
+  if(!P)return;
+  P.plat=true;P.platX=50;P.platY=50;P.platZoom=1;
+  const vak=$("panoView");if(!vak)return;
+  vak.innerHTML='<div id="panoPlat" role="img" aria-label="360 graden foto, sleep om rond te kijken"></div>';
+  const el=$("panoPlat");
+  el.style.backgroundImage='url("'+img+'")';
+  let sleep=null;
+  el.addEventListener("pointerdown",e=>{sleep={x:e.clientX,y:e.clientY,px:P.platX,py:P.platY};
+   try{el.setPointerCapture(e.pointerId)}catch(err){}});
+  el.addEventListener("pointermove",e=>{
+   if(!sleep)return;
+   const r=el.getBoundingClientRect();
+   P.platX=sleep.px-(e.clientX-sleep.x)/Math.max(1,r.width)*100/(P.platZoom||1);
+   P.platY=Math.max(15,Math.min(85,sleep.py-(e.clientY-sleep.y)/Math.max(1,r.height)*60));
+   platPasToe();
+  });
+  const stop=()=>{sleep=null};
+  el.addEventListener("pointerup",stop);el.addEventListener("pointercancel",stop);
+  platPasToe();
+  laadKlaar();
+  const st=$("panoStatus");
+  if(st&&!P.g.revealed)st.textContent="Sleep om rond te kijken. Tik op de kaart voor je pin.";
+ }
+ function platPasToe(){
+  const el=$("panoPlat");if(!el||!P)return;
+  el.style.backgroundSize="auto "+Math.round(100*(P.platZoom||1))+"%";
+  el.style.backgroundPosition=(P.platX||50)+"% "+(P.platY||50)+"%";
  }
 
  function setPin(ll){

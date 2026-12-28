@@ -8,7 +8,7 @@
 //    if(u.pathname==="/meer.js")return new Response(MEER_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
 // ============================================================
 
-const MEER_NAMES={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"🌍 Waar ben ik? (Geo-raadspel)",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel",wie:"Wie ben ik?"};
+const MEER_NAMES={draw:"Teken & Raad",pano:"🌍 Waar ben ik? (Geo-raadspel)",mrwhite:"🕵️ Mr White"};
 const MEER_IDS=Object.keys(MEER_NAMES);
 
 // Aantal rondes van het huidige spel
@@ -114,6 +114,7 @@ FeesthalRoom.prototype.meerStart=async function(forceerPick){
  else if(pick==="draw")this.startDraw(0,null);
  else if(pick==="estimate")this.startEstimate(0,shuffle(ESTIMATE_QUESTIONS.map((_,i)=>i)));
  else if(pick==="pano")await this.panoMessage({type:"startGame",gameId:"pano"},host.id,host,fail);
+ else if(pick==="mrwhite"&&typeof this.mrStart==="function")this.mrStart();
  else if(["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(pick))await this.zatMessage({type:"startGame",gameId:pick},host.id,host,fail);
  else await this.extraMessage({type:"startGame",gameId:pick},host.id,host,fail);
  this.votes={};
@@ -156,22 +157,9 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
 // ---------- Browserkant: wordt geladen via /meer.js ----------
 function meerClient(){
  const MEER=[
-  {id:"higher",name:"Hoger of Lager",icon:"↕"},
-  {id:"geo",name:"Wereldraadsel",icon:"🌍"},
-  {id:"draw",name:"Teken & Raad",icon:"✎"},
-  {id:"estimate",name:"Schat het!",icon:"🎯"},
   {id:"pano",name:"Waar ben ik? (Geo-raadspel)",icon:"🌍"},
-  {id:"rekenen",name:"Snelrekenen",icon:"➗"},
-  {id:"stroop",name:"Kleurenkwis",icon:"🎨"},
-  {id:"spreuk",name:"Spreekwoorden",icon:"📜"},
-  {id:"quiz",name:"Weetjes-quiz",icon:"🧠"},
-  {id:"reflex",name:"Wachten op groen",icon:"🚦"},
-  {id:"bluf",name:"Blufquiz",icon:"🤥"},
-  {id:"waarschijnlijk",name:"Meest waarschijnlijke…",icon:"👉"},
-  {id:"golf",name:"Golflengte",icon:"🎚️"},
-  {id:"zeg",name:"Zeg hetzelfde",icon:"🗣️"},
-  {id:"emoji",name:"Emoji-raadsel",icon:"😀"},
-  {id:"wie",name:"Wie ben ik?",icon:"🎭"}
+  {id:"draw",name:"Teken & Raad",icon:"✎"},
+  {id:"mrwhite",name:"Mr White",icon:"🕵️"}
  ];
  let MV=null;
 

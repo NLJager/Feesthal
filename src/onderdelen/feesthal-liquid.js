@@ -416,7 +416,7 @@ function liquidClient(){
  @media (prefers-reduced-motion:reduce){
   #lqTafelKaart.lq-laden #lqTafelBlad{animation:none}}
  #lqTafelKaart h2{font-size:17px;margin:0 0 2px}
- #lqTafel{position:relative;height:348px;margin:26px 0 26px}
+ #lqTafel{position:relative;height:376px;margin:30px 4px 30px;overflow:hidden}
  /* Blad kleiner dan de stoelenkring: labels vallen erbuiten.
     Glasachtig: transparante thema-gradient + blur + glans,
     geen vlak dekkend oranje meer. */
@@ -433,7 +433,7 @@ function liquidClient(){
  #lqTafelMidden .lq-code{font-size:30px;font-weight:900;letter-spacing:7px}
  #lqTafelMidden .lq-sub{font-size:12px;font-weight:700;opacity:.95}
  #lqTafelDeel{margin-top:7px;min-height:46px;padding:7px 14px;font-size:14px}
- .lq-stoel{position:absolute;transform:translate(-50%,-50%);width:88px;
+ .lq-stoel{position:absolute;transform:translate(-50%,-50%);width:min(88px,25%);
   text-align:center;z-index:2;display:flex;flex-direction:column;
   align-items:center;gap:3px}
  /* Bovenste stoelen: label BOVEN het portret, dus buiten het blad
@@ -443,7 +443,7 @@ function liquidClient(){
     tegen/over de kaartrand vallen */
  .lq-stoel.lq-rechts{transform:translate(-68%,-50%)}
  .lq-stoel.lq-links{transform:translate(-32%,-50%)}
- .lq-label{max-width:92px;padding:3px 7px;border-radius:12px;
+ .lq-label{max-width:100%;padding:3px 7px;border-radius:12px;
   background:rgba(10,6,2,.62);border:1px solid rgba(255,255,255,.28);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   box-shadow:0 6px 16px rgba(0,0,0,.4)}
@@ -462,7 +462,8 @@ function liquidClient(){
   background:#4ade80;border:3px solid rgba(0,0,0,.55)}
  .lq-stoel.lq-offline .lq-dot{background:#9ca3af}
  .lq-naam{font-size:12px;font-weight:850;line-height:1.15;color:#fff;
-  text-shadow:0 1px 5px rgba(0,0,0,.7);overflow-wrap:anywhere}
+  text-shadow:0 1px 5px rgba(0,0,0,.7);overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  .lq-punten{font-size:11px;font-weight:750;line-height:1.25;color:var(--lq-glow)}
  .lq-punten .lq-score{white-space:nowrap}
  /* Veel spelers (tot 12): portretten en labels compacter zodat
@@ -690,7 +691,7 @@ function liquidClient(){
   const hoek=(-90+(360/Math.max(aantal,1))*i)*Math.PI/180;
   // Kring ruim buiten het blad (blad: 22%-78% x 24%-76%):
   // portret + label blijven zo buiten het tafelblad.
-  return[50+44*Math.cos(hoek),50+42*Math.sin(hoek),Math.sin(hoek),Math.cos(hoek)];
+  return[50+36.5*Math.cos(hoek),50+34*Math.sin(hoek),Math.sin(hoek),Math.cos(hoek)];
  }
  function tekenTafel(d){
   const tafel=$("lqTafel");
