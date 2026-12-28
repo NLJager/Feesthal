@@ -85,11 +85,11 @@ test("feestdagen: aanloop en dag zelf, na Kerst oud en nieuw", () => {
     "27-30 dec aanloop oud en nieuw");
   assert.ok(n.includes("Aftellen naar Oud en Nieuw!"), "aanloopkop oudjaar");
   assert.ok(n.includes("Kerst is geweest"), "na Kerst geen kerst meer");
-  assert.ok(n.includes('inAanloop(new Date(j,11,5),21,"sinterklaas")'),
-    "intocht tot pakjesavond");
-  assert.ok(n.includes('inAanloop(p,7,"pasen")'), "week voor Pasen");
-  assert.ok(n.includes('inAanloop(plus(p,39),3,"hemelvaart")'));
-  assert.ok(n.includes('inAanloop(plus(p,49),3,"pinksteren")'));
+  assert.ok(n.includes('inAanloop(new Date(j,11,5),14,"sinterklaas")'),
+    "Sinterklaas max twee weken");
+  assert.ok(n.includes('inAanloop(p,4,"pasen")'), "laatste dagen voor Pasen");
+  assert.ok(n.includes('inAanloop(plus(p,39),2,"hemelvaart")'));
+  assert.ok(n.includes('inAanloop(plus(p,49),2,"pinksteren")'));
   assert.ok(n.includes("adventStart"), "Advent als kerst-aanloop");
   assert.ok(n.includes("Nog \"+stand.dagenTot"), "aftellen in dagen");
   assert.ok(n.includes('params.get("datum")'), "?datum= simulatie");
@@ -164,13 +164,13 @@ test("ronde O bedraad: bouw, route en scriptversie ak", async () => {
   assert.ok(bouw.includes('"feesthal-ronde-o.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-o.js"'), "route bestaat");
   assert.ok(eindblok.includes("RONDE_O_JS"), "client-script geserveerd");
-  assert.ok(eindblok.includes("20261228ak"), "scriptversie ak");
+  assert.ok(eindblok.includes("20261228al"), "scriptversie ak");
   assert.ok(!eindblok.includes("20261228ai"), "oude versie weg");
   assert.ok(index.includes("RONDE_O_JS"), "in gebouwde index");
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-o.js?v=20261228ak"), "in pagina");
+  assert.ok(pagina.includes("/ronde-o.js?v=20261228al"), "in pagina");
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-o.js?v=20261228ak"), {})).text();
+    new Request("https://x/ronde-o.js?v=20261228al"), {})).text();
   assert.ok(js.includes("roFout"), "ronde-o.js serveert nieuwe inhoud");
 });

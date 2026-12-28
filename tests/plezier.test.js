@@ -22,14 +22,14 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/plezier.js?v=20261228ak");
+const js = await haal("/plezier.js?v=20261228al");
 
 test("bouwvolgorde: plezier als laatste laag; versie n; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
   assert.ok(bouw.indexOf("feesthal-plezier.js") > bouw.indexOf("feesthal-eenscherm.js"));
   assert.ok(bouw.indexOf("feesthal-plezier.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/plezier.js?v=20261228ak"));
+  assert.ok(pagina.includes("/plezier.js?v=20261228al"));
   assert.ok(pagina.indexOf("/plezier.js") > pagina.indexOf("/eenscherm.js"),
     "plezier als laatste script");
   assert.ok(js.startsWith("var __name="));

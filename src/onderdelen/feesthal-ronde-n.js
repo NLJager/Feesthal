@@ -145,12 +145,13 @@ function rondeNClient(){
   // Na Kerst (27-30 dec): direct oud en nieuw, geen kerst meer.
   let r;
   if(r=inAanloop(new Date(j,11,31),4,"oudennieuw"))return r;
-  if(r=inAanloop(new Date(j,0,6),4,"driekoningen"))return r;
-  if(r=inAanloop(new Date(j+1,0,6),4,"driekoningen"))return r;
-  // Sinterklaas: intocht half november t/m pakjesavond. Gaat
+  if(r=inAanloop(new Date(j,0,6),2,"driekoningen"))return r;
+  if(r=inAanloop(new Date(j+1,0,6),2,"driekoningen"))return r;
+  // Sinterklaas: vanaf de intochtperiode, maar maximaal twee
+  // weken banner (niet 20+ dagen). Gaat
   // vóór Advent, zodat december eerst Sint viert en daarna
   // pas naar Kerst toeleeft.
-  if(r=inAanloop(new Date(j,11,5),21,"sinterklaas"))return r;
+  if(r=inAanloop(new Date(j,11,5),14,"sinterklaas"))return r;
   // Advent/Kerst-aanloop: vanaf eerste Adventszondag (maar
   // pas na 5 december) tot kerstavond.
   const adv=adventStart(j);
@@ -158,10 +159,11 @@ function rondeNClient(){
    const t=tot(new Date(j,11,25));
    return {sleutel:"advent",fase:"aanloop",dagenTot:t};
   }
-  // Pasen: week ervoor (Goede Vrijdag zelf is hierboven al dag).
-  if(r=inAanloop(p,7,"pasen"))return r;
-  if(r=inAanloop(plus(p,39),3,"hemelvaart"))return r;
-  if(r=inAanloop(plus(p,49),3,"pinksteren"))return r;
+  // Pasen: alleen de laatste dagen ervoor (Goede Vrijdag zelf
+  // is hierboven al dag). Geen banner weken van tevoren (Frank).
+  if(r=inAanloop(p,4,"pasen"))return r;
+  if(r=inAanloop(plus(p,39),2,"hemelvaart"))return r;
+  if(r=inAanloop(plus(p,49),2,"pinksteren"))return r;
   return null;
  };
  const st=document.createElement("style");

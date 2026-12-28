@@ -1,4 +1,4 @@
-// Ronde P (scriptversie ak): meer tekenwoorden en Mr White-paren,
+// Ronde P (scriptversie al): meer tekenwoorden en Mr White-paren,
 // beginnershulp bij pin zetten, raad-feed en hintregel.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -19,19 +19,19 @@ test("ronde P content en beginnershulp", () => {
   assert.ok(p.includes("Eén hintwoord per beurt"), "hintregel Mr White");
 });
 
-test("ronde P bedraad: bouw, route en scriptversie ak", async () => {
+test("ronde P bedraad: bouw, route en scriptversie al", async () => {
   const bouw = lees("bouw.mjs");
   const eindblok = lees("src/onderdelen/feesthal-eindblok.js");
   const index = lees("src/index.js");
   assert.ok(bouw.includes('"feesthal-ronde-p.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-p.js"'), "route bestaat");
-  assert.ok(eindblok.includes("20261228ak"), "scriptversie ak");
-  assert.ok(!eindblok.includes("20261228aj"), "oude versie weg");
+  assert.ok(eindblok.includes("20261228al"), "scriptversie al");
+  assert.ok(!eindblok.includes("20261228ak"), "oude versie weg");
   assert.ok(index.includes("RONDE_P_JS"), "in gebouwde index");
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-p.js?v=20261228ak"), "in pagina");
+  assert.ok(pagina.includes("/ronde-p.js?v=20261228al"), "in pagina");
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-p.js?v=20261228ak"), {})).text();
+    new Request("https://x/ronde-p.js?v=20261228al"), {})).text();
   assert.ok(js.includes("rpPinHulp"), "ronde-p.js serveert inhoud");
 });

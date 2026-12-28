@@ -131,3 +131,17 @@ oordeel of het zin heeft (houden/terugdraaien).
 43. Beginners: geo legt uit waarom bevestigen uit staat tot er
     een pin staat; teken herinnert dat ieders poging zichtbaar is;
     Mr White herhaalt de één-hintwoord-regel tijdens hints. Ja.
+
+## Ronde Q — layoutbugs screenshot + feestdag-aanloop kort (Frank)
+44. Overlays (QR/chat/uitleg/sheets/album/pauze/start) begrensd op
+    gemeten visualViewport-breedte/links/hoogte/top, gecentreerd,
+    QR-inhoud altijd verplaatst, link breekt af, sluitknop bereikbaar. Ja, P0.
+45. Lobby-codekaart compact (geen leeg vlak), code/Deel/Verlaten
+    in één rij; lobby-padding boven vaste balken zodat de
+    oud-en-nieuw-banner niet onder de reactiebalk valt. Ja, P0.
+46. Feestdag-decoratie kleiner/zachter en alleen langs de randen,
+    onder overlays en balken. Ja.
+47. Feestdag-aanloop kort: oud en nieuw vanaf 27 dec, Sinterklaas
+    max. 14 dagen, Pasen 4, Hemelvaart/Pinksteren/Driekoningen 2;
+    Advent blijft de echte aanloop naar Kerst. Geen banner 20+
+    dagen van tevoren. Ja.
