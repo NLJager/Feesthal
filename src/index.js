@@ -26,7 +26,7 @@ const HTML = String.raw`<!doctype html>
   <div class="card"><div class="eyebrow">Alleen zichtbaar voor de host</div><h2>Partyleader-centrum</h2><p class="hint">Instellingen zijn bewust opgesplitst: algemene wedstrijdregels staan los van de instellingen per spel.</p>
    <div class="setting-section"><h3>⚙ Algemene spelinstellingen</h3><p class="note">Gelden voor de volledige spelavond, ongeacht welk spel je start.</p><label for="goal">Einddoel per speler (punten)</label><input id="goal" type="number" min="100" max="100000" step="100" value="5000"><label for="finishRule">Wanneer eindigt de wedstrijd?</label><select id="finishRule"><option value="round">Na de lopende spelronde</option><option value="game">Na het lopende spel</option></select><button id="saveGlobal">Algemene instellingen opslaan</button></div>
    <div class="setting-section"><h3>🎮 Instellingen per spel</h3><p class="note">Selecteer een spel. Tijd en spelvorm worden afzonderlijk opgeslagen.</p><label for="adminGame">Spel</label><select id="adminGame"><option value="higher">Hoger of Lager</option><option value="geo">Wereldraadsel</option><option value="draw">Teken &amp; Raad</option><option value="estimate">Schat het!</option></select><div class="setting-row"><div><label for="gameTimer">Speeltijd (seconden)</label><input id="gameTimer" type="number" min="10" max="600" step="5" value="40"></div><div><label for="gameRounds">Aantal rondes</label><input id="gameRounds" type="number" min="1" max="20" step="1" value="5"></div><div><label for="gameMode">Spelvorm</label><select id="gameMode"><option value="individual">Individueel</option><option value="teams">Teams</option></select></div></div><label for="teamControl">Teams indelen</label><select id="teamControl"><option value="host">Partyleader deelt teams in</option></select><div id="teamAssign" class="hidden"><p class="note">Wijs iedere speler toe aan een team voor dit spel. Geen teamscore: punten worden individueel toegekend.</p><div id="teamGrid" class="team-grid"></div><button id="saveTeams" class="secondary">Teamindeling opslaan</button></div><button id="saveGame">Instellingen voor dit spel opslaan</button></div>
-   <div class="setting-section"><h3>✨ Sfeer &amp; presentatie</h3><p class="note">Deze keuzes gelden voor iedereen in de kamer.</p><label for="pointUnit">Naam van de punten</label><select id="pointUnit"><option value="punten">Punten</option><option value="munten">Munten</option><option value="XP">XP</option><option value="sterren">Sterren</option><option value="tickets">Tickets</option></select><select id="visualTheme" class="hidden" aria-hidden="true"><option value="royal">Standaard</option></select><label for="celebrations">Feestelijke effecten</label><select id="celebrations"><option value="on">Animaties aan</option><option value="off">Rustige weergave</option></select><button id="saveLook">Sfeerinstellingen opslaan</button></div><div class="setting-section"><h3>🏆 Klassement beheren</h3><p class="note">Reset wist alle individuele punten van deze kamer.</p><button class="secondary" id="resetScores">Alle spelerspunten resetten</button></div><div id="adminnote" class="note"></div>
+   <div class="setting-section"><h3>✨ Sfeer &amp; presentatie</h3><p class="note">Deze keuzes gelden voor iedereen in de kamer.</p><label for="celebrations">Feestelijke effecten</label><select id="celebrations"><option value="on">Animaties aan</option><option value="off">Rustige weergave</option></select><button id="saveLook">Sfeerinstellingen opslaan</button></div><div class="setting-section"><h3>🏆 Klassement beheren</h3><p class="note">Reset wist alle individuele punten van deze kamer.</p><button class="secondary" id="resetScores">Alle spelerspunten resetten</button></div><div id="adminnote" class="note"></div>
   </div>
  </section>
  <section id="gameView" class="hidden"><div class="card"><div class="topbar"><button class="ghost" id="backLobby" style="width:auto;margin:0">← Spelhal</button><span class="eyebrow">Live spel</span></div><div id="gameContent"></div></div></section>
@@ -86,7 +86,7 @@ function enterLobby(){$("setup").classList.add("hidden");$("lobby").classList.re
 function connect(){clearTimeout(retryTimer);const u=new URL("/api/ws/"+room,location.href);u.protocol="wss:";for(const [k,v] of Object.entries(profile))u.searchParams.set(k,v);socket=new WebSocket(u);socket.onopen=()=>{$("dot").classList.add("ok");$("connection").textContent="Verbonden · spelmotor v2"};socket.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}try{if(d.type==="state")renderState(d);if(d.type==="drawStroke"&&d.stroke?.playerId!==playerId)paintDrawStroke(d.stroke);if(d.type==="drawClear")clearDrawCanvas();if(d.type==="chat")addMessage(d.message);if(d.type==="game")renderGame(d.game);if(d.type==="notice")$("adminnote").textContent=d.text;if(d.type==="ack"&&d.action==="answer"){$("answerStatus")?.replaceChildren(document.createTextNode("✓ "+d.message+" Wachten op de anderen."))}if(d.type==="ack"&&d.action==="drawGuess"&&$("drawStatus"))$("drawStatus").textContent=d.message;if(d.type==="error"){if($("answerStatus"))$("answerStatus").replaceChildren(document.createTextNode(d.message));if($("gameNotice"))$("gameNotice").textContent=d.message}}catch(error){console.error("Feesthal-schermfout",error);$("gameContent").innerHTML='<div class="game-stage"><div class="eyebrow">Even opnieuw laden</div><h2>De spelweergave liep vast</h2><p>Je verbinding met de spelkamer is er nog. Probeer het scherm opnieuw te openen.</p><p class="note">'+escapeHtml(error?.message||"Onbekende fout")+'</p><button id="recoverGame">Spelscherm herstellen</button></div>';$("recoverGame")?.addEventListener("click",()=>{if(state?.game)renderGame(state.game)})}};socket.onclose=()=>{if(!leaving){$("dot").classList.remove("ok");$("connection").textContent="Verbinding herstellen…";retryTimer=setTimeout(connect,1800)}}}
 function send(type,data={}){if(socket&&socket.readyState===1){socket.send(JSON.stringify({type,...data}));return true}return false}
 function renderState(d){state=d;applyLook(d.settings?.global||{});const ps=d.players||[];const hasStarted=!!(d.gameStarted||d.game);$("roomInvite").classList.toggle("hidden",hasStarted);$("roomCodeFooter").classList.toggle("hidden",!hasStarted);$("codeFooter").textContent=room;$("count").textContent=ps.length+"/6";$("players").innerHTML=ps.map(p=>'<div class="player'+(p.connected?"":" player-offline")+'">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name" style="color:'+p.color+'">'+escapeHtml(p.name)+'</span><span class="player-meta">'+(p.host?"PARTYLEADER":"")+(p.connected?(p.host?"":"ONLINE"):" 💤 EVEN WEG")+'</span><span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("");const sorted=[...ps].sort((a,b)=>(b.score||0)-(a.score||0));$("scores").innerHTML=sorted.map((p,i)=>'<div class="player'+(p.connected?"":" player-offline")+'"><b>'+(["🥇","🥈","🥉"][i]||"🏅")+'</b>'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name">'+escapeHtml(p.name)+'</span>'+(p.connected?"":'<span class="ra-weg">💤 even weg</span>')+'<span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("")||'<p class="hint">Nog geen spelers.</p>';const me=ps.find(p=>p.id===playerId);const host=!!(me&&me.host);$("adminTab").classList.toggle("hidden",!host);$("startHigher").classList.toggle("hidden",!host);if(host&&!$("panel-admin").classList.contains("active"))loadAdmin(d.settings||{});$("startGeo").classList.toggle("hidden",!host);$("startDraw").classList.toggle("hidden",!host);$("startEstimate").classList.toggle("hidden",!host);if(d.game)renderGame(d.game);else if(!$("gameView").classList.contains("hidden"))restoreLobby()}
-function loadAdmin(settings){const g=settings.global||{goal:5000,finishRule:"round"},games=settings.games||{};$("goal").value=g.goal;$("finishRule").value=g.finishRule||"round";$("pointUnit").value=g.pointUnit||"punten";$("visualTheme").value=g.visualTheme||"royal";$("celebrations").value=g.celebrations||"on";applyLook(g);loadGameSettings()}
+function loadAdmin(settings){const g=settings.global||{goal:5000,finishRule:"round"},games=settings.games||{};$("goal").value=g.goal;$("finishRule").value=g.finishRule||"round";$("celebrations").value=g.celebrations||"on";applyLook(g);loadGameSettings()}
 function loadGameSettings(){const id=$("adminGame").value;const cfg=(state?.settings?.games||{})[id]||{timer:40,mode:"individual",teams:{}};$("gameTimer").value=cfg.timer;$("gameRounds").value=cfg.rounds||5;$("gameMode").value=cfg.mode;$("teamAssign").classList.toggle("hidden",cfg.mode!=="teams");renderTeamAssign(cfg.teams||{})}
 function renderTeamAssign(teams){const ps=state?.players||[];$("teamGrid").innerHTML=ps.map(p=>'<div class="team-box"><label>'+escapeHtml(p.name)+'</label><select data-team-player="'+p.id+'"><option value="A" '+(teams[p.id]==="A"?"selected":"")+'>Team A</option><option value="B" '+(teams[p.id]==="B"?"selected":"")+'>Team B</option></select></div>').join("")}
 function saveGameSettings(){const id=$("adminGame").value;send("gameSettings",{gameId:id,config:{timer:clamp($("gameTimer").value,10,600,40),rounds:clamp($("gameRounds").value,1,20,5),mode:$("gameMode").value,teams:collectTeams()}});$("adminnote").textContent="Instellingen voor dit spel opgeslagen."}
@@ -132,7 +132,7 @@ function restoreLobby(){clearInterval(localTimer);$("gameView").classList.add("h
 function addMessage(m){const d=document.createElement("div");d.className="msg";const b=document.createElement("b");b.textContent=m.name+": ";const t=document.createElement("span");t.textContent=m.text;d.append(b,t);$("chatlog").append(d);$("chatlog").scrollTop=$("chatlog").scrollHeight}
 function escapeHtml(x){return String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function clamp(v,min,max,def){return Math.max(min,Math.min(max,Number(v)||def))}
-$("create").onclick=createRoom;$("showJoin").onclick=()=>$("joinBox").classList.toggle("hidden");$("join").onclick=joinRoom;$("roomcode").oninput=e=>e.target.value=e.target.value.toUpperCase();$("copy").onclick=()=>navigator.clipboard?.writeText(room);$("copyFooter").onclick=()=>navigator.clipboard?.writeText(room);$("adminGame").onchange=loadGameSettings;$("gameMode").onchange=()=>{$("teamAssign").classList.toggle("hidden",$("gameMode").value!=="teams")};$("saveTeams").onclick=saveGameSettings;$("saveGame").onclick=saveGameSettings;$("saveGlobal").onclick=()=>send("globalSettings",{settings:{...state?.settings?.global,goal:clamp($("goal").value,100,100000,5000),finishRule:$("finishRule").value}});$("saveLook").onclick=()=>{send("globalSettings",{settings:{...state?.settings?.global,goal:clamp($("goal").value,100,100000,5000),finishRule:$("finishRule").value,pointUnit:$("pointUnit").value,visualTheme:$("visualTheme").value,celebrations:$("celebrations").value}});$("adminnote").textContent="Sfeerinstellingen opgeslagen voor iedereen.";};$("resetScores").onclick=()=>{if(confirm("Alle individuele punten in deze kamer wissen?"))send("resetScores")};$("startHigher").onclick=()=>send("startGame",{gameId:"higher"});$("startGeo").onclick=()=>send("startGame",{gameId:"geo"});$("startDraw").onclick=()=>send("startGame",{gameId:"draw"});$("startEstimate").onclick=()=>send("startGame",{gameId:"estimate"});$("backLobby").onclick=restoreLobby;$("leave").onclick=()=>{leaving=true;clearTimeout(retryTimer);socket?.close();$("lobby").classList.add("hidden");$("setup").classList.remove("hidden")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id==="panel-"+b.dataset.tab))});$("chatform").onsubmit=e=>{e.preventDefault();const t=$("chatinput").value.trim();if(t)send("chat",{text:t});$("chatinput").value=""};
+$("create").onclick=createRoom;$("showJoin").onclick=()=>$("joinBox").classList.toggle("hidden");$("join").onclick=joinRoom;$("roomcode").oninput=e=>e.target.value=e.target.value.toUpperCase();$("copy").onclick=()=>navigator.clipboard?.writeText(room);$("copyFooter").onclick=()=>navigator.clipboard?.writeText(room);$("adminGame").onchange=loadGameSettings;$("gameMode").onchange=()=>{$("teamAssign").classList.toggle("hidden",$("gameMode").value!=="teams")};$("saveTeams").onclick=saveGameSettings;$("saveGame").onclick=saveGameSettings;$("saveGlobal").onclick=()=>send("globalSettings",{settings:{...state?.settings?.global,goal:clamp($("goal").value,100,100000,5000),finishRule:$("finishRule").value}});$("saveLook").onclick=()=>{send("globalSettings",{settings:{...state?.settings?.global,goal:clamp($("goal").value,100,100000,5000),finishRule:$("finishRule").value,celebrations:$("celebrations").value}});$("adminnote").textContent="Sfeerinstellingen opgeslagen voor iedereen.";};$("resetScores").onclick=()=>{if(confirm("Alle individuele punten in deze kamer wissen?"))send("resetScores")};$("startHigher").onclick=()=>send("startGame",{gameId:"higher"});$("startGeo").onclick=()=>send("startGame",{gameId:"geo"});$("startDraw").onclick=()=>send("startGame",{gameId:"draw"});$("startEstimate").onclick=()=>send("startGame",{gameId:"estimate"});$("backLobby").onclick=restoreLobby;$("leave").onclick=()=>{leaving=true;clearTimeout(retryTimer);socket?.close();$("lobby").classList.add("hidden");$("setup").classList.remove("hidden")};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id==="panel-"+b.dataset.tab))});$("chatform").onsubmit=e=>{e.preventDefault();const t=$("chatinput").value.trim();if(t)send("chat",{text:t});$("chatinput").value=""};
 </script><script src="/feest.js"></script></body></html>`;
 
 const GEO_LOCATIONS=[
@@ -2596,7 +2596,7 @@ FeesthalRoom.prototype.extraReveal=function(){
 // ============================================================
 
 
-const CUR_KEYS=["punten","EUR","USD","GBP","JPY","bitter","stroop","pinda"];
+const CUR_KEYS=["punten","munten","XP","sterren","tickets","EUR","USD","GBP","JPY","bitter","oliebol","frikandel","kroket","biertje","stroop","pinda"];
 const FEEST={quiz:QBANK.quiz||[],estimate:QBANK.estimate||[],higher:QBANK.higher||[]};
 QUIZ.push(...FEEST.quiz.map(x=>[x.q,x.a,...x.w]));
 ESTIMATE_QUESTIONS.push(...FEEST.estimate.map(x=>({prompt:x.prompt,answer:x.answer,unit:x.unit,explanation:x.explanation})));
@@ -2699,7 +2699,11 @@ FeesthalRoom.prototype.revealCurrent=async function(){
 const fBaseState=FeesthalRoom.prototype.stateMessage;
 FeesthalRoom.prototype.stateMessage=function(viewerId){
  const m=fBaseState.call(this,viewerId);
- m.currency=this.data.currency||"punten";
+ // Eén punt-eenheid voor alles. Oude kamers met alleen een
+ // pointUnit-instelling nemen die over als valuta.
+ m.currency=this.data.currency
+  ||(["munten","XP","sterren","tickets"].includes(this.data.settings?.global?.pointUnit)
+     ?this.data.settings.global.pointUnit:"punten");
  return m;
 };
 const fBaseHandle=FeesthalRoom.prototype.handle;
@@ -2722,33 +2726,51 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
 // ---------- Browserkant: wordt geladen via /feest.js ----------
 function feestClient(){
  const CUR={
-  punten:{p:"",s:"",rate:1,dec:0},
-  EUR:{p:"€ ",s:"",rate:0.01,dec:2},
-  USD:{p:"$ ",s:"",rate:0.01,dec:2},
-  GBP:{p:"£ ",s:"",rate:0.01,dec:2},
-  JPY:{p:"¥ ",s:"",rate:1,dec:0},
-  bitter:{p:"",s:" bitterballen 🟤",rate:0.01,dec:0,floor:true},
-  stroop:{p:"",s:" stroopwafels 🧇",rate:0.002,dec:0,floor:true},
-  pinda:{p:"",s:" zakjes pinda's 🥜",rate:0.05,dec:0,floor:true}
+  punten:{p:"",een:" punt",meer:" punten",rate:1,dec:0},
+  munten:{p:"",een:" munt",meer:" munten",rate:1,dec:0},
+  XP:{p:"",een:" XP",meer:" XP",rate:1,dec:0},
+  sterren:{p:"",een:" ster",meer:" sterren",rate:1,dec:0},
+  tickets:{p:"",een:" ticket",meer:" tickets",rate:1,dec:0},
+  EUR:{p:"€ ",een:"",meer:"",rate:0.01,dec:2},
+  USD:{p:"$ ",een:"",meer:"",rate:0.01,dec:2},
+  GBP:{p:"£ ",een:"",meer:"",rate:0.01,dec:2},
+  JPY:{p:"¥ ",een:"",meer:"",rate:1,dec:0},
+  bitter:{p:"",een:" bitterbal 🟤",meer:" bitterballen 🟤",rate:0.01,dec:0,floor:true},
+  oliebol:{p:"",een:" oliebol 🎆",meer:" oliebollen 🎆",rate:0.01,dec:0,floor:true},
+  frikandel:{p:"",een:" frikandel 🌭",meer:" frikandellen 🌭",rate:0.005,dec:0,floor:true},
+  kroket:{p:"",een:" kroket 🍟",meer:" kroketten 🍟",rate:0.01,dec:0,floor:true},
+  biertje:{p:"",een:" biertje 🍺",meer:" biertjes 🍺",rate:0.002,dec:0,floor:true},
+  stroop:{p:"",een:" stroopwafel 🧇",meer:" stroopwafels 🧇",rate:0.002,dec:0,floor:true},
+  pinda:{p:"",een:" zakje pinda's 🥜",meer:" zakjes pinda's 🥜",rate:0.05,dec:0,floor:true}
  };
  const basePU=pointUnit;
- pointUnit=function(){return state?.currency&&state.currency!=="punten"?"":basePU()};
+ const EENHEID={punten:"punten",munten:"munten",XP:"XP",sterren:"sterren",tickets:"tickets"};
+ pointUnit=function(){
+  const c=state?.currency;
+  if(c&&EENHEID[c])return EENHEID[c];
+  if(c)return ""; // omgerekende valuta: convert() zet het label erbij
+  return basePU();
+ };
  const fmt=n=>{
   const c=CUR[state?.currency];
-  if(!c||state.currency==="punten")return String(n);
+  if(!c)return String(n);
   let v=n*c.rate;
   if(c.floor)v=Math.floor(v);
-  return c.p+v.toLocaleString("nl-NL",{minimumFractionDigits:c.dec,maximumFractionDigits:c.dec})+c.s;
+  return c.p+v.toLocaleString("nl-NL",{minimumFractionDigits:c.dec,maximumFractionDigits:c.dec})
+   +(v===1?c.een:c.meer);
  };
  // Scores in de pagina omzetten naar de gekozen valuta (elke 300 ms, dus ook na herbouw van het scherm)
  function convert(){
-  if(!state?.currency||state.currency==="punten")return;
-  document.querySelectorAll(".score,.live-score strong,.podium-points").forEach(el=>{
+  if(!state?.currency)return;
+  const zet=el=>{
    // Alleen kale punten omzetten. Anders zet de volgende tick de eigen
    // output ("10 bitterballen") opnieuw om en zakt alles naar 0.
    const m=el.textContent.match(/^\s*(-?\d+)\s*(punten|munten|XP|sterren|tickets)?\s*$/);
    if(m)el.textContent=fmt(Number(m[1]));
-  });
+  };
+  document.querySelectorAll(".score,.podium-points").forEach(zet);
+  if(!EENHEID[state.currency])
+   document.querySelectorAll(".live-score strong,#vbPunten").forEach(zet);
  }
  setInterval(convert,300);
 
@@ -2782,7 +2804,7 @@ function feestClient(){
  if(card){
   const sec=document.createElement("div");
   sec.className="setting-section";
-  sec.innerHTML='<h3>💶 Valuta van de punten</h3><p class="note">Alleen weergave: de punten zelf veranderen niet.</p><select id="curSel"><option value="punten">Punten</option><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option><option value="GBP">Pond (£)</option><option value="JPY">Yen (¥)</option><option value="bitter">Bitterballen 🟤</option><option value="stroop">Stroopwafels 🧇</option><option value="pinda">Zakjes pinda\'s 🥜</option></select>';
+  sec.innerHTML='<h3>💶 Punt-eenheid</h3><p class="note">Alleen weergave: de punten zelf veranderen niet.</p><select id="curSel"><option value="punten">Punten</option><option value="munten">Munten</option><option value="XP">XP</option><option value="sterren">Sterren</option><option value="tickets">Tickets</option><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option><option value="GBP">Pond (£)</option><option value="JPY">Yen (¥)</option><option value="bitter">Bitterballen 🟤</option><option value="oliebol">Oliebollen 🎆</option><option value="frikandel">Frikandellen 🌭</option><option value="kroket">Kroketten 🍟</option><option value="biertje">Biertjes 🍺</option><option value="stroop">Stroopwafels 🧇</option><option value="pinda">Zakjes pinda\'s 🥜</option></select>';
   card.append(sec);
   $("curSel").onchange=()=>send("currency",{value:$("curSel").value});
  }
@@ -4032,7 +4054,7 @@ function uxClient(){
  const secties=[...document.querySelectorAll("#panel-admin .setting-section")];
  const zoekSectie=id=>secties.find(s=>s.querySelector("#"+id));
  const wedstrijd=zoekSectie("goal"),perSpel=zoekSectie("adminGame"),
-       sfeer=zoekSectie("pointUnit"),klassement=zoekSectie("resetScores"),
+       sfeer=zoekSectie("celebrations"),klassement=zoekSectie("resetScores"),
        moeilijkheid=zoekSectie("diffSel"),valuta=zoekSectie("curSel");
  if(adminCard){
   const kop=adminCard.querySelector("h2");
@@ -4069,7 +4091,7 @@ function uxClient(){
  [sfeer,valuta,moeilijkheid].forEach(s=>{if(s)$("uxHostSecties").appendChild(s)});
  if(sfeer){
   sfeer.querySelector("h3").textContent="✨ Punten & presentatie";
-  ["pointUnit","visualTheme","celebrations"].forEach(id=>
+  ["celebrations"].forEach(id=>
    $(id)?.addEventListener("change",()=>$("saveLook").click()));
  }
 
@@ -12584,7 +12606,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228y"></script><script src="/extras.js?v=20261228y"></script><script src="/telefoon.js?v=20261228y"></script><script src="/meer.js?v=20261228y"></script><script src="/alles.js?v=20261228y"></script><script src="/feest.js?v=20261228y"></script><script src="/zaterdag.js?v=20261228y"></script><script src="/ux.js?v=20261228y"></script><script src="/verbeter.js?v=20261228y"></script><script src="/selectie.js?v=20261228y"></script><script src="/features.js?v=20261228y"></script><script src="/eenscherm.js?v=20261228y"></script><script src="/plezier.js?v=20261228y"></script><script src="/liquid.js?v=20261228y"></script><script src="/ronde-a.js?v=20261228y"></script><script src="/ronde-b.js?v=20261228y"></script><script src="/ronde-c.js?v=20261228y"></script><script src="/ronde-d.js?v=20261228y"></script><script src="/ronde-e.js?v=20261228y"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228z"></script><script src="/extras.js?v=20261228z"></script><script src="/telefoon.js?v=20261228z"></script><script src="/meer.js?v=20261228z"></script><script src="/alles.js?v=20261228z"></script><script src="/feest.js?v=20261228z"></script><script src="/zaterdag.js?v=20261228z"></script><script src="/ux.js?v=20261228z"></script><script src="/verbeter.js?v=20261228z"></script><script src="/selectie.js?v=20261228z"></script><script src="/features.js?v=20261228z"></script><script src="/eenscherm.js?v=20261228z"></script><script src="/plezier.js?v=20261228z"></script><script src="/liquid.js?v=20261228z"></script><script src="/ronde-a.js?v=20261228z"></script><script src="/ronde-b.js?v=20261228z"></script><script src="/ronde-c.js?v=20261228z"></script><script src="/ronde-d.js?v=20261228z"></script><script src="/ronde-e.js?v=20261228z"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);

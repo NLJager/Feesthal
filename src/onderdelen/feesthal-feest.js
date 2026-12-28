@@ -11,7 +11,7 @@
 
 import QBANK from "./vragen.json";
 
-const CUR_KEYS=["punten","EUR","USD","GBP","JPY","bitter","stroop","pinda"];
+const CUR_KEYS=["punten","munten","XP","sterren","tickets","EUR","USD","GBP","JPY","bitter","oliebol","frikandel","kroket","biertje","stroop","pinda"];
 const FEEST={quiz:QBANK.quiz||[],estimate:QBANK.estimate||[],higher:QBANK.higher||[]};
 QUIZ.push(...FEEST.quiz.map(x=>[x.q,x.a,...x.w]));
 ESTIMATE_QUESTIONS.push(...FEEST.estimate.map(x=>({prompt:x.prompt,answer:x.answer,unit:x.unit,explanation:x.explanation})));
@@ -114,7 +114,11 @@ FeesthalRoom.prototype.revealCurrent=async function(){
 const fBaseState=FeesthalRoom.prototype.stateMessage;
 FeesthalRoom.prototype.stateMessage=function(viewerId){
  const m=fBaseState.call(this,viewerId);
- m.currency=this.data.currency||"punten";
+ // Eén punt-eenheid voor alles. Oude kamers met alleen een
+ // pointUnit-instelling nemen die over als valuta.
+ m.currency=this.data.currency
+  ||(["munten","XP","sterren","tickets"].includes(this.data.settings?.global?.pointUnit)
+     ?this.data.settings.global.pointUnit:"punten");
  return m;
 };
 const fBaseHandle=FeesthalRoom.prototype.handle;
@@ -137,33 +141,51 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
 // ---------- Browserkant: wordt geladen via /feest.js ----------
 function feestClient(){
  const CUR={
-  punten:{p:"",s:"",rate:1,dec:0},
-  EUR:{p:"€ ",s:"",rate:0.01,dec:2},
-  USD:{p:"$ ",s:"",rate:0.01,dec:2},
-  GBP:{p:"£ ",s:"",rate:0.01,dec:2},
-  JPY:{p:"¥ ",s:"",rate:1,dec:0},
-  bitter:{p:"",s:" bitterballen 🟤",rate:0.01,dec:0,floor:true},
-  stroop:{p:"",s:" stroopwafels 🧇",rate:0.002,dec:0,floor:true},
-  pinda:{p:"",s:" zakjes pinda's 🥜",rate:0.05,dec:0,floor:true}
+  punten:{p:"",een:" punt",meer:" punten",rate:1,dec:0},
+  munten:{p:"",een:" munt",meer:" munten",rate:1,dec:0},
+  XP:{p:"",een:" XP",meer:" XP",rate:1,dec:0},
+  sterren:{p:"",een:" ster",meer:" sterren",rate:1,dec:0},
+  tickets:{p:"",een:" ticket",meer:" tickets",rate:1,dec:0},
+  EUR:{p:"€ ",een:"",meer:"",rate:0.01,dec:2},
+  USD:{p:"$ ",een:"",meer:"",rate:0.01,dec:2},
+  GBP:{p:"£ ",een:"",meer:"",rate:0.01,dec:2},
+  JPY:{p:"¥ ",een:"",meer:"",rate:1,dec:0},
+  bitter:{p:"",een:" bitterbal 🟤",meer:" bitterballen 🟤",rate:0.01,dec:0,floor:true},
+  oliebol:{p:"",een:" oliebol 🎆",meer:" oliebollen 🎆",rate:0.01,dec:0,floor:true},
+  frikandel:{p:"",een:" frikandel 🌭",meer:" frikandellen 🌭",rate:0.005,dec:0,floor:true},
+  kroket:{p:"",een:" kroket 🍟",meer:" kroketten 🍟",rate:0.01,dec:0,floor:true},
+  biertje:{p:"",een:" biertje 🍺",meer:" biertjes 🍺",rate:0.002,dec:0,floor:true},
+  stroop:{p:"",een:" stroopwafel 🧇",meer:" stroopwafels 🧇",rate:0.002,dec:0,floor:true},
+  pinda:{p:"",een:" zakje pinda's 🥜",meer:" zakjes pinda's 🥜",rate:0.05,dec:0,floor:true}
  };
  const basePU=pointUnit;
- pointUnit=function(){return state?.currency&&state.currency!=="punten"?"":basePU()};
+ const EENHEID={punten:"punten",munten:"munten",XP:"XP",sterren:"sterren",tickets:"tickets"};
+ pointUnit=function(){
+  const c=state?.currency;
+  if(c&&EENHEID[c])return EENHEID[c];
+  if(c)return ""; // omgerekende valuta: convert() zet het label erbij
+  return basePU();
+ };
  const fmt=n=>{
   const c=CUR[state?.currency];
-  if(!c||state.currency==="punten")return String(n);
+  if(!c)return String(n);
   let v=n*c.rate;
   if(c.floor)v=Math.floor(v);
-  return c.p+v.toLocaleString("nl-NL",{minimumFractionDigits:c.dec,maximumFractionDigits:c.dec})+c.s;
+  return c.p+v.toLocaleString("nl-NL",{minimumFractionDigits:c.dec,maximumFractionDigits:c.dec})
+   +(v===1?c.een:c.meer);
  };
  // Scores in de pagina omzetten naar de gekozen valuta (elke 300 ms, dus ook na herbouw van het scherm)
  function convert(){
-  if(!state?.currency||state.currency==="punten")return;
-  document.querySelectorAll(".score,.live-score strong,.podium-points").forEach(el=>{
+  if(!state?.currency)return;
+  const zet=el=>{
    // Alleen kale punten omzetten. Anders zet de volgende tick de eigen
    // output ("10 bitterballen") opnieuw om en zakt alles naar 0.
    const m=el.textContent.match(/^\s*(-?\d+)\s*(punten|munten|XP|sterren|tickets)?\s*$/);
    if(m)el.textContent=fmt(Number(m[1]));
-  });
+  };
+  document.querySelectorAll(".score,.podium-points").forEach(zet);
+  if(!EENHEID[state.currency])
+   document.querySelectorAll(".live-score strong,#vbPunten").forEach(zet);
  }
  setInterval(convert,300);
 
@@ -197,7 +219,7 @@ function feestClient(){
  if(card){
   const sec=document.createElement("div");
   sec.className="setting-section";
-  sec.innerHTML='<h3>💶 Valuta van de punten</h3><p class="note">Alleen weergave: de punten zelf veranderen niet.</p><select id="curSel"><option value="punten">Punten</option><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option><option value="GBP">Pond (£)</option><option value="JPY">Yen (¥)</option><option value="bitter">Bitterballen 🟤</option><option value="stroop">Stroopwafels 🧇</option><option value="pinda">Zakjes pinda\'s 🥜</option></select>';
+  sec.innerHTML='<h3>💶 Punt-eenheid</h3><p class="note">Alleen weergave: de punten zelf veranderen niet.</p><select id="curSel"><option value="punten">Punten</option><option value="munten">Munten</option><option value="XP">XP</option><option value="sterren">Sterren</option><option value="tickets">Tickets</option><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option><option value="GBP">Pond (£)</option><option value="JPY">Yen (¥)</option><option value="bitter">Bitterballen 🟤</option><option value="oliebol">Oliebollen 🎆</option><option value="frikandel">Frikandellen 🌭</option><option value="kroket">Kroketten 🍟</option><option value="biertje">Biertjes 🍺</option><option value="stroop">Stroopwafels 🧇</option><option value="pinda">Zakjes pinda\'s 🥜</option></select>';
   card.append(sec);
   $("curSel").onchange=()=>send("currency",{value:$("curSel").value});
  }

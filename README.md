@@ -186,7 +186,7 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
 
 ## Tests
 
-`npm test` (Node 22+) — 199 tests: alle 18 spellen end-to-end met gesimuleerde
+`npm test` (Node 22+) — 200 tests: alle 18 spellen end-to-end met gesimuleerde
 spelers, avondmodus, pauze, profiel, capaciteit, client-render van elk spel
 tegen een DOM-stub, UX-controles (labels, categorieën, geen badge) en
 layout-contracten voor de één-scherm-UI (geen paginascroll, alleen

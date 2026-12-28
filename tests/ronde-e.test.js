@@ -326,6 +326,36 @@ test("ronde-e client geserveerd, geldige syntax, versie y", async () => {
   assert.doesNotThrow(() => new Script(js), "syntactisch geldig");
   assert.ok(js.includes("Duel aan tafel"));
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-e\.js\?v=20261228y/);
+  assert.match(pagina, /\/ronde-e\.js\?v=20261228z/);
   assert.ok(!pagina.includes("20261228x"), "geen oude versie meer");
+});
+
+test("punt-eenheid: één kiezer, bitterbal/oliebol/frikandel/euro, host stelt in", async () => {
+  const k = await maakKamer(3);
+  // Alleen de partyleader stelt de eenheid in voor de kamer
+  await k.send(k.s.p2, { type: "currency", value: "bitter" });
+  assert.notEqual(k.room.data.currency, "bitter", "niet-host kan het niet wijzigen");
+  for (const eenheid of ["bitter", "oliebol", "frikandel", "kroket", "biertje",
+                         "EUR", "stroop", "pinda", "munten", "XP", "punten"]) {
+    await k.send(k.s.p1, { type: "currency", value: eenheid });
+    assert.equal(k.room.data.currency, eenheid, eenheid + " onthouden");
+    assert.equal(k.room.stateMessage("p2").currency, eenheid,
+      eenheid + " gaat mee naar alle spelers");
+  }
+  await k.send(k.s.p1, { type: "currency", value: "goudstaven" });
+  assert.equal(k.room.data.currency, "punten", "onbekende eenheid geweigerd");
+  // Oude kamer met alleen pointUnit neemt die over
+  const oud = await maakKamer(3);
+  oud.room.data.settings.global.pointUnit = "sterren";
+  assert.equal(oud.room.stateMessage("p1").currency, "sterren", "legacy-migratie");
+  // Precies één kiezer in de pagina/client, dode duplicaat weg
+  const pagina = await haal("/");
+  assert.ok(!pagina.includes('id="pointUnit"'), "dode pointUnit-select verwijderd");
+  assert.ok(!pagina.includes('id="visualTheme"'), "dode thema-select verwijderd");
+  const feest = await haal("/feest.js");
+  assert.equal((feest.match(/id="curSel"/g) || []).length, 1, "één punt-eenheid-kiezer");
+  for (const stuk of ["Bitterballen", "Oliebollen", "Frikandellen", "Kroketten",
+                      "Biertjes", "Euro", "Stroopwafels", "bitterbal 🟤",
+                      "oliebollen 🎆", "frikandellen 🌭"])
+    assert.ok(feest.includes(stuk), stuk + " in de kiezer");
 });

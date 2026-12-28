@@ -254,7 +254,7 @@ function uxClient(){
  const secties=[...document.querySelectorAll("#panel-admin .setting-section")];
  const zoekSectie=id=>secties.find(s=>s.querySelector("#"+id));
  const wedstrijd=zoekSectie("goal"),perSpel=zoekSectie("adminGame"),
-       sfeer=zoekSectie("pointUnit"),klassement=zoekSectie("resetScores"),
+       sfeer=zoekSectie("celebrations"),klassement=zoekSectie("resetScores"),
        moeilijkheid=zoekSectie("diffSel"),valuta=zoekSectie("curSel");
  if(adminCard){
   const kop=adminCard.querySelector("h2");
@@ -291,7 +291,7 @@ function uxClient(){
  [sfeer,valuta,moeilijkheid].forEach(s=>{if(s)$("uxHostSecties").appendChild(s)});
  if(sfeer){
   sfeer.querySelector("h3").textContent="✨ Punten & presentatie";
-  ["pointUnit","visualTheme","celebrations"].forEach(id=>
+  ["celebrations"].forEach(id=>
    $(id)?.addEventListener("change",()=>$("saveLook").click()));
  }
 
