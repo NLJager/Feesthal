@@ -9,9 +9,25 @@
 // hele UI omkleuren (niet alleen tekstkleur). Hele UI
 // moderner, liquid crystal / liquid glass achtig.
 // Spelschermen blijven één scherm zonder scrollen; lobby,
-// instellingen en lijsten scrollen met vaste balken onderaan
-// (reactiebalk + tabbalk blijven in de flow van de gemeten
-// app-shell, dus altijd bereikbaar, ook in Opera).
+// instellingen en lijsten scrollen met vaste balken onderaan.
+//
+// Vervolgfix (scriptversie q, echte-browser controle):
+// 1. Reactie- + tabbalk stonden in de scrollende lobby-flex en
+//    scrollden mee weg. Ze staan nu fixed onderaan binnen de
+//    gemeten app-hoogte (--app-top + --app-hoogte), content
+//    scrollt eronder met padding-bottom. Altijd zichtbaar.
+// 2. Code/Deel/Verlaten-rij (hero) staat buiten het scroll-
+//    gebied, vast onder de codebalk: geen overlap meer.
+// 3. Stoel-labels staan buiten het tafelblad (bovenste stoelen
+//    label erboven) in een leesbare donkere pill.
+// 4. Thema-previewkaarten dragen hun eigen kleuren in
+//    --lq-eigen-a/b, onafhankelijk van het actieve thema.
+// 5/6. Achtergrond-gloed was ongeldige CSS (var(--lq-a)+hexalpha:
+//    hex-alpha achter var() bestaat niet), waardoor de hele
+//    background-declaratie wegviel en alles zwart/donkergrijs
+//    bleef. Nu rgba-vars per thema: gloed + kaarttint kleuren
+//    zichtbaar mee en het glas (blur/transparantie) is te zien.
+// 7. Start-CTA's iets hoger boven de onderrand.
 // ============================================================
 
 function liquidClient(){
@@ -33,39 +49,68 @@ function liquidClient(){
  const st=document.createElement("style");
  st.id="lqStijl";
  st.textContent=`
- /* ---------- Thema-variabelen: hele UI kleurt mee ---------- */
+ /* ---------- Thema-variabelen: hele UI kleurt mee ----------
+    Let op: alpha-vars zijn echte rgba()-waarden. var(--lq-a)+hexalpha
+    (hex-alpha achter var) is ongeldig en liet de hele
+    achtergrond-declaratie wegvallen (zwart in elk thema). */
  html body{--lq-a:#ff8c1a;--lq-b:#e85d04;--lq-glow:#ffb35c;
-  --lq-bg1:#3a1c05;--lq-bg2:#140a02;--lq-dim:#ffd9ae;--lq-tekst:#fff6ea}
+  --lq-bg1:#4a2408;--lq-bg2:#1c0d03;--lq-dim:#ffd9ae;--lq-tekst:#fff6ea;
+  --lq-gloed-a:rgba(255,140,26,.62);--lq-gloed-b:rgba(232,93,4,.5);
+  --lq-gloed-c:rgba(255,179,92,.34);--lq-kaart:rgba(255,140,26,.2);
+  --lq-kaart2:rgba(232,93,4,.13);--lq-tafel-a:rgba(255,140,26,.72);
+  --lq-tafel-b:rgba(232,93,4,.62)}
  html body[data-liquid-thema="paars"]{--lq-a:#a855f7;--lq-b:#6d28d9;--lq-glow:#e879f9;
-  --lq-bg1:#2a1052;--lq-bg2:#0d0618;--lq-dim:#e9d5ff;--lq-tekst:#faf5ff}
+  --lq-bg1:#341463;--lq-bg2:#120826;--lq-dim:#e9d5ff;--lq-tekst:#faf5ff;
+  --lq-gloed-a:rgba(168,85,247,.62);--lq-gloed-b:rgba(109,40,217,.52);
+  --lq-gloed-c:rgba(232,121,249,.36);--lq-kaart:rgba(168,85,247,.22);
+  --lq-kaart2:rgba(109,40,217,.15);--lq-tafel-a:rgba(168,85,247,.72);
+  --lq-tafel-b:rgba(109,40,217,.62)}
  html body[data-liquid-thema="ijs"]{--lq-a:#38bdf8;--lq-b:#2563eb;--lq-glow:#a5f3fc;
-  --lq-bg1:#082f49;--lq-bg2:#04121f;--lq-dim:#bae6fd;--lq-tekst:#f0f9ff}
+  --lq-bg1:#0a3a5c;--lq-bg2:#051a2c;--lq-dim:#bae6fd;--lq-tekst:#f0f9ff;
+  --lq-gloed-a:rgba(56,189,248,.6);--lq-gloed-b:rgba(37,99,235,.52);
+  --lq-gloed-c:rgba(165,243,252,.34);--lq-kaart:rgba(56,189,248,.2);
+  --lq-kaart2:rgba(37,99,235,.15);--lq-tafel-a:rgba(56,189,248,.7);
+  --lq-tafel-b:rgba(37,99,235,.62)}
  html body[data-liquid-thema="groen"]{--lq-a:#34d399;--lq-b:#059669;--lq-glow:#a7f3d0;
-  --lq-bg1:#052e22;--lq-bg2:#03130e;--lq-dim:#a7f3d0;--lq-tekst:#ecfdf5}
+  --lq-bg1:#073b2b;--lq-bg2:#041a12;--lq-dim:#a7f3d0;--lq-tekst:#ecfdf5;
+  --lq-gloed-a:rgba(52,211,153,.58);--lq-gloed-b:rgba(5,150,105,.52);
+  --lq-gloed-c:rgba(167,243,208,.32);--lq-kaart:rgba(52,211,153,.2);
+  --lq-kaart2:rgba(5,150,105,.14);--lq-tafel-a:rgba(52,211,153,.7);
+  --lq-tafel-b:rgba(5,150,105,.62)}
  html body[data-liquid-thema="roze"]{--lq-a:#f472b6;--lq-b:#db2777;--lq-glow:#fbcfe8;
-  --lq-bg1:#3b0a24;--lq-bg2:#170510;--lq-dim:#fbcfe8;--lq-tekst:#fdf2f8}
+  --lq-bg1:#4a0e2e;--lq-bg2:#200714;--lq-dim:#fbcfe8;--lq-tekst:#fdf2f8;
+  --lq-gloed-a:rgba(244,114,182,.6);--lq-gloed-b:rgba(219,39,119,.52);
+  --lq-gloed-c:rgba(251,207,232,.34);--lq-kaart:rgba(244,114,182,.21);
+  --lq-kaart2:rgba(219,39,119,.14);--lq-tafel-a:rgba(244,114,182,.72);
+  --lq-tafel-b:rgba(219,39,119,.62)}
  html body[data-liquid-thema="goud"]{--lq-a:#f5c451;--lq-b:#b8860b;--lq-glow:#fde68a;
-  --lq-bg1:#2e2105;--lq-bg2:#120c02;--lq-dim:#fde68a;--lq-tekst:#fffbeb}
+  --lq-bg1:#3d2c07;--lq-bg2:#1a1203;--lq-dim:#fde68a;--lq-tekst:#fffbeb;
+  --lq-gloed-a:rgba(245,196,81,.58);--lq-gloed-b:rgba(184,134,11,.52);
+  --lq-gloed-c:rgba(253,230,138,.34);--lq-kaart:rgba(245,196,81,.2);
+  --lq-kaart2:rgba(184,134,11,.14);--lq-tafel-a:rgba(245,196,81,.72);
+  --lq-tafel-b:rgba(184,134,11,.62)}
  html body{background:
-  radial-gradient(ellipse 90% 55% at 50% -8%,var(--lq-a)55,transparent 65%),
-  radial-gradient(ellipse 70% 45% at 110% 105%,var(--lq-b)44,transparent 60%),
-  radial-gradient(ellipse 60% 40% at -10% 80%,var(--lq-glow)22,transparent 60%),
+  radial-gradient(ellipse 95% 58% at 50% -8%,var(--lq-gloed-a),transparent 66%),
+  radial-gradient(ellipse 75% 48% at 112% 106%,var(--lq-gloed-b),transparent 62%),
+  radial-gradient(ellipse 65% 42% at -12% 82%,var(--lq-gloed-c),transparent 62%),
+  radial-gradient(ellipse 55% 36% at 88% 30%,var(--lq-gloed-c),transparent 64%),
   linear-gradient(180deg,var(--lq-bg1),var(--lq-bg2))!important;
   color:var(--lq-tekst)!important}
 
  /* ---------- Liquid glass: kaarten, balken, tegels ---------- */
  html body .card,html body .brand,html body #codeBar,html body .tabs,
  html body #reactBar,html body #selCtaBalk{
-  background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 45%,rgba(255,255,255,.09))!important;
-  border:1px solid rgba(255,255,255,.28)!important;border-radius:24px!important;
-  backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),
-   0 18px 40px rgba(0,0,0,.45)!important}
+  background:linear-gradient(150deg,rgba(255,255,255,.2),var(--lq-kaart) 42%,var(--lq-kaart2) 78%,rgba(255,255,255,.07))!important;
+  border:1px solid rgba(255,255,255,.34)!important;border-radius:24px!important;
+  backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.1),
+   inset 1px 0 0 rgba(255,255,255,.16),0 18px 40px rgba(0,0,0,.42)!important}
  html body .player,html body .game-tile,html body .game-stage,
  html body .question-card,html body .ux-preview,html body .vb-strip{
-  background:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.04))!important;
-  border:1px solid rgba(255,255,255,.22)!important;border-radius:18px!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px rgba(0,0,0,.35)!important}
+  background:linear-gradient(150deg,rgba(255,255,255,.16),var(--lq-kaart2) 60%,rgba(255,255,255,.05))!important;
+  border:1px solid rgba(255,255,255,.26)!important;border-radius:18px!important;
+  backdrop-filter:blur(12px) saturate(170%);-webkit-backdrop-filter:blur(12px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 10px 24px rgba(0,0,0,.34)!important}
  html body input,html body select{
   background:rgba(0,0,0,.32)!important;color:var(--lq-tekst)!important;
   border:1px solid rgba(255,255,255,.3)!important;border-radius:16px!important;
@@ -73,8 +118,10 @@ function liquidClient(){
  html body .hint,html body .note,html body .muted{color:var(--lq-dim)!important}
  html body .eyebrow{color:var(--lq-glow)!important}
  /* Primaire knoppen: thema-gradient met glans */
- html body button:not(.avatar-choice):not(.choice):not(.geo-choice):not(.tab)
-  :not(.ux-chip):not(.ux-swatch):not(.secondary):not(.ghost){
+ /* Let op: alle :not() op één regel. Een regeleinde ertussen is
+    een descendant-combinator: dan krijgt alles IN een knop
+    (zoals de thema-previewbalken) de actieve themagradient. */
+ html body button:not(.avatar-choice):not(.choice):not(.geo-choice):not(.tab):not(.ux-chip):not(.ux-swatch):not(.secondary):not(.ghost):not(.lq-thema){
   background:linear-gradient(160deg,var(--lq-glow),var(--lq-a) 45%,var(--lq-b))!important;
   color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.35);
   border:1px solid rgba(255,255,255,.45)!important;border-radius:18px!important;
@@ -99,6 +146,10 @@ function liquidClient(){
  html body .sel-gekozen-tekst{background:linear-gradient(150deg,#fff,rgba(255,255,255,.82))!important}
 
  /* ---------- Startscherm: geen vink, karakters groter ---------- */
+ html body button.avatar-choice{
+  background:linear-gradient(150deg,rgba(255,255,255,.15),var(--lq-kaart2))!important}
+ html body button.avatar-choice.selected{
+  background:linear-gradient(150deg,var(--lq-gloed-a),rgba(255,255,255,.14))!important}
  html body #setup button.avatar-choice.selected::after{content:none!important;display:none!important}
  html body #setup button.avatar-choice{min-height:78px;padding:7px 2px;border-radius:18px!important;
   background:linear-gradient(150deg,rgba(255,255,255,.12),rgba(255,255,255,.04))!important;
@@ -106,7 +157,7 @@ function liquidClient(){
  html body #setup .avatar-choice .portrait{width:clamp(42px,11.5vw,56px);height:clamp(42px,11.5vw,56px)}
  html body #setup button.avatar-choice span{font-size:11px!important;color:var(--lq-tekst)!important}
  html body #setup button.avatar-choice.selected{
-  background:linear-gradient(150deg,var(--lq-a)66,rgba(255,255,255,.1))!important;
+  background:linear-gradient(150deg,var(--lq-gloed-a),rgba(255,255,255,.14))!important;
   box-shadow:0 0 0 3px #fff,0 0 0 6px var(--lq-a),0 14px 30px rgba(0,0,0,.5)!important}
  @media (max-height:700px){
   html body #setup button.avatar-choice{min-height:64px}
@@ -120,7 +171,13 @@ function liquidClient(){
  /* ---------- Lobby mag scrollen, balken altijd bereikbaar ---------- */
  html body[data-inroom]:not([data-ingame]) #lobby{
   overflow-y:auto!important;overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+  /* Content scrollt onder de vaste balken door en blijft aan het
+     einde volledig bereikbaar: balkhoogte + marge als padding. */
+  padding-bottom:calc(var(--lq-balken-hoogte,124px) + 16px);
+  scroll-padding-top:10px;scroll-padding-bottom:calc(var(--lq-balken-hoogte,124px) + 16px)}
+ html body[data-inroom]:not([data-ingame]) #lobby .panel,
+ html body[data-inroom]:not([data-ingame]) #lobby .card{scroll-margin-top:10px}
  html body[data-inroom]:not([data-ingame]) #lobby::-webkit-scrollbar{display:none}
  html body[data-inroom]:not([data-ingame]) .panel{flex:none;overflow:visible}
  html body[data-inroom]:not([data-ingame]) .panel.active{display:flex;flex-direction:column;gap:8px}
@@ -148,28 +205,96 @@ function liquidClient(){
  html body[data-inroom]:not([data-ingame]) .player-name{
   white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
   overflow-wrap:anywhere}
- /* Reactie- en tabbalk blijven in de shell-flow onderaan: vast in beeld */
- html body[data-inroom]:not([data-ingame]) #reactBar,
- html body[data-inroom]:not([data-ingame]) .tabs{flex:none}
+ /* Reactie- en tabbalk: echt fixed onderaan BINNEN de gemeten
+    app-hoogte. top = --app-top + --app-hoogte - balkoffset, dus
+    ook als Opera-balken bewegen blijven ze volledig zichtbaar en
+    tikbaar, bovenaan de lobby en in de spellenbibliotheek.
+    (In de scroll-flex scrollden ze mee weg: dat was de bug.)
+    Hoogtes vast: tabbalk 58 + 6 marge, reactiebalk 54 + 6 gap. */
+ html body{--lq-balken-hoogte:124px}
+ html body[data-inroom] .tabs,html body[data-inroom] #reactBar{
+  position:fixed!important;left:10px;right:10px;max-width:620px;margin:0 auto;
+  z-index:55;box-sizing:border-box}
+ html body[data-inroom] .tabs{height:58px;padding:4px;gap:6px;
+  top:calc(var(--app-top,0px) + var(--app-hoogte,100svh) - 64px)}
+ html body[data-inroom] button.tab{min-height:0!important;height:100%}
+ html body[data-inroom] #reactBar{height:54px;padding:3px;gap:6px;
+  top:calc(var(--app-top,0px) + var(--app-hoogte,100svh) - 124px)}
+ html body[data-inroom] #reactBar button{min-height:0!important;height:100%}
+ /* In een spel: tabbalk weg, reactiebalk alleen onderaan vast;
+    het spelscherm houdt er ruimte voor vrij (één scherm). */
+ html body[data-ingame] .tabs{display:none!important}
+ html body[data-ingame] #reactBar{
+  top:calc(var(--app-top,0px) + var(--app-hoogte,100svh) - 60px)}
+ html body[data-ingame] #lobby{padding-bottom:66px}
+ /* Buiten een kamer bestaan de balken niet op het startscherm */
+ html body:not([data-inroom]) .tabs{display:none!important}
+ /* Code/Deel/Verlaten-rij staat buiten het scrollgebied, vast
+    onder de codebalk in de shell: scrollen kan er nooit onder
+    schuiven of koppen afsnijden. */
+ html body #codeBar{order:0}
+ html body #lqLobbyKop{flex:none;order:1;padding:7px 10px;text-align:left}
+ html body #lobby,html body #setup{order:2}
+ html body #lqLobbyKop .topbar{display:none}
+ html body #lqLobbyKop .eyebrow{display:none}
+ html body #lqLobbyKop .status{justify-content:flex-start;margin:1px 0 0;font-size:11px}
+ html body:not([data-inroom]) #lqLobbyKop{display:none!important}
+ html body[data-ingame] #lqLobbyKop{display:none!important}
+ /* Terug naar start: huis-knop links in de codebalk, altijd
+    bereikbaar (lobby én spel), ruim tikdoel. */
+ html body #lqStartKnop{flex:none;width:48px;min-width:48px;height:44px;
+  min-height:44px;padding:0;font-size:21px;line-height:1}
+ /* Bevestiging bij kamer verlaten: overlay binnen gemeten hoogte */
+ #lqStartOverlay{position:fixed;left:0;right:0;top:var(--app-top,0px);
+  height:var(--app-hoogte,100svh);z-index:80;display:none;
+  align-items:center;justify-content:center;padding:18px;
+  background:rgba(8,4,1,.66);backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px)}
+ #lqStartOverlay.lq-open{display:flex}
+ #lqStartKaart{max-width:380px;width:100%;padding:20px!important;text-align:center}
+ #lqStartKaart h2{margin:0 0 8px;font-size:20px}
+ #lqStartKaart .actions{display:grid;grid-template-columns:1fr;gap:9px;margin-top:14px}
+ #lqStartKaart button{min-height:54px;font-size:16px}
+ /* Startscherm-CTA's: iets meer lucht boven de onderrand,
+    nog steeds fixed binnen de gemeten hoogte. */
+ html body #selCtaBalk{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+ html body #setup{padding-bottom:90px}
+ @media (max-height:640px){html body #setup{padding-bottom:84px}}
 
  /* ---------- De tafel: samen aan één tafel ---------- */
  #lqTafelKaart{padding:12px!important}
  #lqTafelKaart h2{font-size:17px;margin:0 0 2px}
- #lqTafel{position:relative;height:320px;margin-top:6px}
- #lqTafelBlad{position:absolute;left:13%;right:13%;top:15%;bottom:15%;
+ #lqTafel{position:relative;height:348px;margin:26px 0 26px}
+ /* Blad kleiner dan de stoelenkring: labels vallen erbuiten.
+    Glasachtig: transparante thema-gradient + blur + glans,
+    geen vlak dekkend oranje meer. */
+ #lqTafelBlad{position:absolute;left:22%;right:22%;top:24%;bottom:24%;
   border-radius:50%;
-  background:radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.3),rgba(255,255,255,.07) 55%,rgba(0,0,0,.25)),
-   linear-gradient(160deg,var(--lq-a),var(--lq-b));
-  border:2px solid rgba(255,255,255,.5);
-  box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -18px 34px rgba(0,0,0,.4),
+  background:radial-gradient(ellipse at 50% 34%,rgba(255,255,255,.42),rgba(255,255,255,.1) 52%,rgba(0,0,0,.22)),
+   linear-gradient(160deg,var(--lq-tafel-a),var(--lq-tafel-b));
+  border:2px solid rgba(255,255,255,.55);
+  backdrop-filter:blur(10px) saturate(170%);-webkit-backdrop-filter:blur(10px) saturate(170%);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.6),inset 0 -18px 34px rgba(0,0,0,.38),
    0 24px 44px rgba(0,0,0,.5)}
  #lqTafelMidden{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   text-align:center;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5);width:56%}
  #lqTafelMidden .lq-code{font-size:30px;font-weight:900;letter-spacing:7px}
  #lqTafelMidden .lq-sub{font-size:12px;font-weight:700;opacity:.95}
  #lqTafelDeel{margin-top:7px;min-height:46px;padding:7px 14px;font-size:14px}
- .lq-stoel{position:absolute;transform:translate(-50%,-50%);width:76px;
-  text-align:center;z-index:2}
+ .lq-stoel{position:absolute;transform:translate(-50%,-50%);width:88px;
+  text-align:center;z-index:2;display:flex;flex-direction:column;
+  align-items:center;gap:3px}
+ /* Bovenste stoelen: label BOVEN het portret, dus buiten het blad
+    in plaats van eroverheen richting tafelmitten. */
+ .lq-stoel.lq-boven{flex-direction:column-reverse}
+ /* Zijstoelen schuiven iets naar binnen zodat labels niet
+    tegen/over de kaartrand vallen */
+ .lq-stoel.lq-rechts{transform:translate(-68%,-50%)}
+ .lq-stoel.lq-links{transform:translate(-32%,-50%)}
+ .lq-label{max-width:92px;padding:3px 7px;border-radius:12px;
+  background:rgba(10,6,2,.62);border:1px solid rgba(255,255,255,.28);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:0 6px 16px rgba(0,0,0,.4)}
  .lq-stoel .lq-portret{position:relative;width:56px;height:56px;margin:0 auto;
   border-radius:50%;padding:3px;
   background:linear-gradient(150deg,rgba(255,255,255,.5),rgba(255,255,255,.12));
@@ -184,9 +309,17 @@ function liquidClient(){
  .lq-dot{position:absolute;right:-1px;bottom:1px;width:15px;height:15px;border-radius:50%;
   background:#4ade80;border:3px solid rgba(0,0,0,.55)}
  .lq-stoel.lq-offline .lq-dot{background:#9ca3af}
- .lq-naam{margin-top:3px;font-size:12px;font-weight:850;line-height:1.15;color:var(--lq-tekst);
+ .lq-naam{font-size:12px;font-weight:850;line-height:1.15;color:#fff;
   text-shadow:0 1px 5px rgba(0,0,0,.7);overflow-wrap:anywhere}
- .lq-punten{font-size:11px;font-weight:750;color:var(--lq-glow)}
+ .lq-punten{font-size:11px;font-weight:750;line-height:1.2;color:var(--lq-glow);
+  overflow-wrap:anywhere}
+ /* Veel spelers (tot 12): portretten en labels compacter zodat
+    niets overlapt, ook niet met lange namen. */
+ #lqTafel.lq-veel .lq-stoel{width:76px}
+ #lqTafel.lq-veel .lq-portret{width:44px;height:44px}
+ #lqTafel.lq-veel .lq-label{max-width:80px;padding:2px 5px}
+ #lqTafel.lq-veel .lq-naam{font-size:11px}
+ #lqTafel.lq-veel .lq-punten{font-size:10px}
  .lq-stoel.lq-vrij .lq-portret{background:rgba(255,255,255,.06);
   border:2px dashed rgba(255,255,255,.45);box-shadow:none;
   display:grid;place-items:center;font-size:24px;color:rgba(255,255,255,.75)}
@@ -194,24 +327,35 @@ function liquidClient(){
 
  /* ---------- Thema-keuze met preview ---------- */
  #uxThemas{display:grid!important;grid-template-columns:1fr 1fr;gap:9px}
- button.lq-thema{min-height:92px!important;padding:10px!important;text-align:left;
+ /* Elke previewkaart draagt haar EIGEN themakleuren in
+    --lq-eigen-a/b (inline per kaart gezet): kaart én preview-
+    balken blijven dus altijd de eigen kleur tonen, ongeacht
+    welk thema actief is. */
+ html body button.lq-thema{min-height:92px!important;padding:10px!important;text-align:left;
   border-radius:20px!important;position:relative;overflow:hidden;
+  background:linear-gradient(150deg,var(--lq-eigen-a),var(--lq-eigen-b))!important;
   border:2px solid rgba(255,255,255,.35)!important;color:#fff!important;
   text-shadow:0 1px 4px rgba(0,0,0,.55);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 26px rgba(0,0,0,.4)!important}
- button.lq-thema .lq-thema-naam{display:block;font-size:15px;font-weight:900}
- button.lq-thema .lq-mini{display:flex;gap:5px;margin-top:9px}
- button.lq-thema .lq-mini i{display:block;height:16px;flex:1;border-radius:7px;
-  background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.5)}
- button.lq-thema .lq-mini i.lq-mini-knop{flex:1.6}
- button.lq-thema.gekozen{border-color:#fff!important;transform:scale(1.03);
+ html body button.lq-thema .lq-thema-naam{display:block;font-size:15px;font-weight:900}
+ html body button.lq-thema .lq-mini{display:flex;gap:5px;margin-top:9px}
+ html body button.lq-thema .lq-mini i{display:block;height:16px;flex:1;border-radius:7px;
+  border:1px solid rgba(255,255,255,.55)}
+ html body button.lq-thema .lq-mini i.lq-mini-kaart{
+  background:linear-gradient(150deg,rgba(255,255,255,.55),rgba(255,255,255,.18))!important}
+ html body button.lq-thema .lq-mini i.lq-mini-knop{flex:1.6;
+  background:linear-gradient(90deg,var(--lq-eigen-a),var(--lq-eigen-b))!important}
+ html body button.lq-thema .lq-mini i.lq-mini-accent{background:var(--lq-eigen-b)!important}
+ html body button.lq-thema.gekozen{
+  background:linear-gradient(150deg,var(--lq-eigen-a),var(--lq-eigen-b))!important;border-color:#fff!important;transform:scale(1.03);
   box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(0,0,0,.65),0 16px 32px rgba(0,0,0,.5)!important}
- button.lq-thema.gekozen::after{content:"✓";position:absolute;top:7px;right:9px;
+ html body button.lq-thema.gekozen::after{content:"✓";position:absolute;top:7px;right:9px;
   width:25px;height:25px;display:grid;place-items:center;border-radius:50%;
   background:#fff;color:#10121b;font-size:15px;font-weight:900}
  @media (prefers-reduced-motion:reduce){
   html body .card,html body .tabs,html body #reactBar{backdrop-filter:none;-webkit-backdrop-filter:none}
-  button.lq-thema.gekozen{transform:none}}
+  html body button.lq-thema.gekozen{
+  background:linear-gradient(150deg,var(--lq-eigen-a),var(--lq-eigen-b))!important;transform:none}}
  body[data-effects="off"] .card,body[data-effects="off"] .tabs,
  body[data-effects="off"] #reactBar{backdrop-filter:none;-webkit-backdrop-filter:none}
  `;
@@ -242,11 +386,11 @@ function liquidClient(){
   if(doos){
    doos.innerHTML=THEMAS.map(t=>
     `<button type="button" class="lq-thema" data-lq-thema="${t.id}" `+
-    `style="background:linear-gradient(150deg,${t.a},${t.b})!important" `+
+    `style="--lq-eigen-a:${t.a};--lq-eigen-b:${t.b}" `+
     `aria-label="Thema ${t.naam}">`+
     `<span class="lq-thema-naam">${t.naam}</span>`+
-    `<span class="lq-mini"><i></i><i class="lq-mini-knop" `+
-    `style="background:linear-gradient(90deg,${t.a},${t.b})"></i><i></i></span></button>`
+    `<span class="lq-mini"><i class="lq-mini-kaart"></i>`+
+    `<i class="lq-mini-knop"></i><i class="lq-mini-accent"></i></span></button>`
    ).join("");
    qsa("[data-lq-thema]",doos).forEach(b=>b.onclick=()=>{
     thema=b.dataset.lqThema;
@@ -264,6 +408,71 @@ function liquidClient(){
   }
  }catch(e){}
  pasThemaToe();
+
+ // ---------- Vaste balken uit het scrollgebied halen ----------
+ // Hero (code/Deel/Verlaten), tabbalk en reactiebalk zaten in de
+ // scrollende #lobby: balken scrollden mee weg en koppen schoven
+ // onder de bovenbalk. Nu: hero vast in de shell boven het
+ // scrollgebied, balken fixed onderaan (zie CSS hierboven).
+ try{
+  const main=document.querySelector("main");
+  const lobby=$("lobby");
+  const hero=lobby?.querySelector?.(":scope > .card.hero");
+  if(main&&lobby&&hero&&hero.parentNode===lobby){
+   hero.id="lqLobbyKop";
+   main.insertBefore(hero,lobby);
+  }
+  const tabs=document.querySelector(".tabs");
+  if(main&&tabs&&tabs.parentNode!==main)main.appendChild(tabs);
+  const react=$("reactBar");
+  if(main&&react&&react.parentNode!==main)main.appendChild(react);
+ }catch(e){}
+
+ // ---------- Terug naar de startpagina ----------
+ // Huis-knop linksboven in de codebalk. In een kamer eerst
+ // bevestigen (je verlaat de kamer echt), buiten een kamer
+ // direct naar start. Naam/karakter op het startscherm blijven
+ // staan; de kamerstate wordt netjes opgeruimd via Verlaten.
+ try{
+  const codeBar=$("codeBar");
+  const startKnop=el("button","","🏠");
+  startKnop.type="button";startKnop.id="lqStartKnop";
+  startKnop.setAttribute?.("aria-label","Terug naar de startpagina");
+  startKnop.title="Terug naar de startpagina";
+  if(codeBar)codeBar.prepend(startKnop);
+  const overlay=el("div");overlay.id="lqStartOverlay";
+  overlay.innerHTML=`<div class="card" id="lqStartKaart" role="dialog" aria-modal="true">
+   <h2>🏠 Terug naar start?</h2>
+   <p class="hint">Je verlaat deze kamer. Je naam en karakter blijven bewaard op de startpagina.</p>
+   <div class="actions">
+    <button type="button" id="lqStartJa">Ja, naar de startpagina</button>
+    <button type="button" class="secondary" id="lqStartNee">Blijf in de kamer</button>
+   </div></div>`;
+  document.body.appendChild(overlay);
+  const inKamer=()=>document.body.hasAttribute?.("data-inroom");
+  function toonStart(){
+   overlay.classList.remove("lq-open");
+   qsa(".es-overlay.es-open").forEach(o=>o.classList.remove("es-open"));
+   try{if(typeof restoreLobby==="function")restoreLobby()}catch(e){}
+   const leave=$("leave");
+   if(leave)leave.click();
+   else{
+    $("lobby")?.classList?.add("hidden");
+    $("setup")?.classList?.remove("hidden");
+   }
+   document.body.removeAttribute?.("data-inroom");
+   document.body.removeAttribute?.("data-ingame");
+   const lobby=$("lobby");
+   if(lobby)lobby.scrollTop=0;
+  }
+  startKnop.onclick=()=>{
+   if(inKamer())overlay.classList.add("lq-open");
+   else toonStart();
+  };
+  $("lqStartJa").onclick=toonStart;
+  $("lqStartNee").onclick=()=>overlay.classList.remove("lq-open");
+  overlay.onclick=ev=>{if(ev.target===overlay)overlay.classList.remove("lq-open")};
+ }catch(e){}
 
  // ---------- De tafel in de lobby ----------
  const tafelKaart=el("div","card");tafelKaart.id="lqTafelKaart";
@@ -285,7 +494,9 @@ function liquidClient(){
  };
  function stoelPositie(i,aantal){
   const hoek=(-90+(360/Math.max(aantal,1))*i)*Math.PI/180;
-  return[50+43*Math.cos(hoek),50+40*Math.sin(hoek)];
+  // Kring ruim buiten het blad (blad: 22%-78% x 24%-76%):
+  // portret + label blijven zo buiten het tafelblad.
+  return[50+44*Math.cos(hoek),50+42*Math.sin(hoek),Math.sin(hoek),Math.cos(hoek)];
  }
  function tekenTafel(d){
   const tafel=$("lqTafel");
@@ -293,6 +504,7 @@ function liquidClient(){
   qsa(".lq-stoel",tafel).forEach(n=>n.remove?.());
   const spelers=(d?.players||[]).slice(0,12);
   const stoelen=Math.min(12,Math.max(6,spelers.length+2));
+  tafel.classList.toggle("lq-veel",stoelen>8);
   const code=(typeof room!=="undefined"&&room)||d?.code||"";
   const codeEl=$("lqTafelCode");
   if(codeEl)codeEl.textContent=code||"····";
@@ -301,9 +513,14 @@ function liquidClient(){
    ?"1 speler aan tafel · nodig vrienden uit"
    :spelers.length+" spelers aan tafel";
   for(let i=0;i<stoelen;i++){
-   const[x,y]=stoelPositie(i,stoelen);
+   const[x,y,sin,cos]=stoelPositie(i,stoelen);
    const p=spelers[i];
    const stoel=el("div","lq-stoel");
+   // Bovenste helft: label boven het portret (buiten het blad),
+   // onderste helft: label eronder (ook buiten het blad).
+   if(sin<-0.3)stoel.classList.add("lq-boven");
+   if(cos>0.9)stoel.classList.add("lq-rechts");
+   if(cos<-0.9)stoel.classList.add("lq-links");
    stoel.style.left=x+"%";stoel.style.top=y+"%";
    if(p){
     const a=(typeof AVATARS!=="undefined"?AVATARS:[]).find(v=>v.id===p.avatar)
@@ -313,11 +530,11 @@ function liquidClient(){
     stoel.innerHTML=
      `<div class="lq-portret">${p.host?'<span class="lq-kroon">👑</span>':""}`+
      `${a&&typeof avatarSvg==="function"?avatarSvg(a):""}<span class="lq-dot"></span></div>`+
-     `<div class="lq-naam">${escapeHtml(p.name||"Speler")}${p.id===playerId?" (jij)":""}</div>`+
-     `<div class="lq-punten">${p.host?"Partyleader · ":""}${p.connected?"Aan tafel":"Even weg"} · ${p.score||0} pt</div>`;
+     `<div class="lq-label"><div class="lq-naam">${escapeHtml(p.name||"Speler")}${p.id===playerId?" (jij)":""}</div>`+
+     `<div class="lq-punten">${p.host?"Partyleader · ":""}${p.connected?"Aan tafel":"Even weg"} · ${p.score||0} pt</div></div>`;
    }else{
     stoel.classList.add("lq-vrij");
-    stoel.innerHTML=`<div class="lq-portret">+</div><div class="lq-naam">Vrije stoel</div>`;
+    stoel.innerHTML=`<div class="lq-portret">+</div><div class="lq-label"><div class="lq-naam">Vrije stoel</div></div>`;
     stoel.setAttribute?.("aria-label","Vrije stoel, nodig een vriend uit");
    }
    tafel.appendChild(stoel);

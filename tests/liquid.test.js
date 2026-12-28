@@ -3,6 +3,11 @@
 // echte tafel waar scrollen mag met vaste balken, volledige
 // kleurthema's die het hele UI omkleuren, liquid-glass stijl.
 // Spelschermen blijven één scherm zonder scrollen.
+// Vervolgfix (scriptversie q, echte-browser controle): balken
+// echt fixed binnen gemeten hoogte, geen bovenbalk-overlap,
+// stoel-labels buiten het blad, preview eigen kleuren, thema-
+// gloed/kaarten kleuren echt mee (ongeldige var+hexalpha weg),
+// sterker liquid glass, CTA-marge onderaan.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Script } from "node:vm";
@@ -25,15 +30,15 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/liquid.js?v=20261228p");
+const js = await haal("/liquid.js?v=20261228q");
 
-test("bouwvolgorde: liquid als allerlaatste client-laag; versie p; route", async () => {
+test("bouwvolgorde: liquid als allerlaatste client-laag; versie q; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
   assert.ok(bouw.indexOf("feesthal-liquid.js") > bouw.indexOf("feesthal-plezier.js"));
   assert.ok(bouw.indexOf("feesthal-liquid.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/liquid.js?v=20261228p"));
-  assert.ok(!pagina.includes("20261228o"), "geen oude scriptversie o meer");
+  assert.ok(pagina.includes("/liquid.js?v=20261228q"));
+  assert.ok(!pagina.includes("20261228p"), "geen oude scriptversie p meer");
   assert.ok(pagina.indexOf("/liquid.js") > pagina.indexOf("/plezier.js"),
     "liquid als laatste script");
   assert.ok(js.startsWith("var __name="), "__name-helper aanwezig");
@@ -60,8 +65,33 @@ test("lobby scrollt, spelscherm niet, balken blijven bereikbaar", () => {
     "klassement volledig zichtbaar in scrollgebied, niet afgesneden");
   assert.match(js, /\.player-name\{[^}]*white-space:normal!important/,
     "namen niet afkappen");
-  assert.match(js, /#reactBar,\s*html body\[data-inroom\]:not\(\[data-ingame\]\) \.tabs\{flex:none\}/,
-    "reactie- en tabbalk vast onderaan in de shell");
+  assert.match(js, /\[data-inroom\] \.tabs,html body\[data-inroom\] #reactBar\{\s*position:fixed!important/,
+    "reactie- en tabbalk echt fixed, niet in de scroll-flex");
+  assert.match(js, /\.tabs\{height:58px[^}]*top:calc\(var\(--app-top,0px\) \+ var\(--app-hoogte,100svh\) - 64px\)\}/,
+    "tabbalk fixed binnen gemeten app-hoogte");
+  assert.match(js, /#reactBar\{height:54px[^}]*top:calc\(var\(--app-top,0px\) \+ var\(--app-hoogte,100svh\) - 124px\)\}/,
+    "reactiebalk fixed boven tabbalk binnen gemeten app-hoogte");
+  assert.match(js, /padding-bottom:calc\(var\(--lq-balken-hoogte,124px\) \+ 16px\)/,
+    "scrollcontent heeft padding onder de vaste balken");
+  assert.match(js, /\[data-ingame\] \.tabs\{display:none!important\}/,
+    "tabbalk weg in spel, reactiebalk blijft");
+  assert.match(js, /\[data-ingame\] #reactBar\{\s*top:calc\(var\(--app-top,0px\) \+ var\(--app-hoogte,100svh\) - 60px\)\}/,
+    "reactiebalk in spel fixed onderaan");
+  assert.match(js, /main\.appendChild\(tabs\)/, "tabbalk uit scrollgebied gehaald");
+  assert.match(js, /main\.appendChild\(react\)/, "reactiebalk uit scrollgebied gehaald");
+  assert.match(js, /body:not\(\[data-inroom\]\) \.tabs\{display:none!important\}/,
+    "geen tabbalk op startscherm");
+});
+
+test("geen bovenbalk-overlap: hero buiten scrollgebied, scroll-padding", () => {
+  assert.match(js, /hero\.id="lqLobbyKop"/, "code/Deel/Verlaten-rij gemarkeerd");
+  assert.match(js, /main\.insertBefore\(hero,lobby\)/,
+    "hero vast in shell boven het scrollgebied");
+  assert.match(js, /#lqLobbyKop\{flex:none/, "hero krimpt/scrollt niet mee");
+  assert.match(js, /scroll-padding-top:10px/, "scrollgebied begint onder bovenbalk");
+  assert.match(js, /scroll-margin-top:10px/, "koppen nooit onder bovenbalk");
+  assert.match(js, /\[data-ingame\] #lqLobbyKop\{display:none!important\}/,
+    "hero weg in spel");
 });
 
 test("echte lobby: tafel met stoelen, kroon, vrije stoelen, deel/QR", () => {
@@ -73,6 +103,25 @@ test("echte lobby: tafel met stoelen, kroon, vrije stoelen, deel/QR", () => {
     "stoelen tot 12, lege stoelen als uitnodiging");
   assert.match(js, /p\.host\?"Partyleader/, "host herkenbaar aan tafel");
   assert.match(js, /p\.connected\?"Aan tafel":"Even weg"/, "klaar/online-status zichtbaar");
+  // Stoel-labels volledig buiten het blad, leesbaar, ook bij 12 spelers
+  assert.match(js, /#lqTafelBlad\{position:absolute;left:22%;right:22%;top:24%;bottom:24%/,
+    "tafelblad kleiner dan stoelenkring");
+  assert.match(js, /return\[50\+44\*Math\.cos\(hoek\),50\+42\*Math\.sin\(hoek\)/,
+    "stoelenkring ruim buiten het blad");
+  assert.match(js, /\.lq-stoel\.lq-boven\{flex-direction:column-reverse\}/,
+    "bovenste stoelen: label boven portret, buiten blad");
+  assert.match(js, /if\(sin<-0\.3\)stoel\.classList\.add\("lq-boven"\)/,
+    "bovenste helft krijgt label erboven");
+  assert.match(js, /\.lq-label\{[^}]*background:rgba\(10,6,2,\.62\)/,
+    "label in donkere pill met contrast");
+  assert.match(js, /class="lq-label"><div class="lq-naam">/,
+    "naam + subtekst samen in label-pill");
+  assert.match(js, /#lqTafel\.lq-veel \.lq-portret\{width:44px/,
+    "bij veel spelers compacter, geen overlap");
+  assert.match(js, /tafel\.classList\.toggle\("lq-veel",stoelen>8\)/,
+    "compacte modus vanaf 9 stoelen tot 12");
+  assert.match(js, /\.lq-naam\{[^}]*overflow-wrap:anywhere/,
+    "lange namen breken netjes in de pill");
 });
 
 test("volledige thema's kleuren hele UI om, oude accentkeuze weg", () => {
@@ -83,7 +132,24 @@ test("volledige thema's kleuren hele UI om, oude accentkeuze weg", () => {
     }
   }
   assert.match(js, /--lq-a:#ff8c1a/, "oranje is standaard");
-  assert.match(js, /background:[\s\S]{0,200}var\(--lq-a\)/, "achtergrond volgt thema");
+  assert.match(js, /background:[\s\S]{0,200}var\(--lq-gloed-a\)/,
+    "achtergrond-gloed volgt thema");
+  assert.ok(!/var\(--lq-[a-z]+\)[0-9a-f]{2}\b/.test(js),
+    "geen ongeldige var+hexalpha meer (dat maakte alles zwart)");
+  // Elk thema: eigen gloed- en kaarttint-vars, dus achtergrond én
+  // kaarten kleuren zichtbaar mee (niet alleen accenten)
+  for (const id of ["paars", "ijs", "groen", "roze", "goud"]) {
+    const blok = js.match(new RegExp(
+      `\\[data-liquid-thema="${id}"\\]\\{[^}]*\\}`))?.[0] || "";
+    assert.match(blok, /--lq-gloed-a:rgba\(/, id + " eigen achtergrond-gloed");
+    assert.match(blok, /--lq-kaart:rgba\(/, id + " eigen kaarttint");
+    assert.match(blok, /--lq-bg1:#/, id + " eigen achtergrondbasis");
+    assert.match(blok, /--lq-tafel-a:rgba\(/, id + " eigen tafelkleur");
+  }
+  assert.match(js, /--lq-gloed-a:rgba\(255,140,26,\.62\)/,
+    "oranje standaard-gloed");
+  assert.match(js, /\.card,[^}]*background:linear-gradient\(150deg,rgba\(255,255,255,\.2\),var\(--lq-kaart\)/,
+    "kaarten getint met themakleur");
   assert.match(js, /button:not\(\.avatar-choice\)[\s\S]{0,300}var\(--lq-b\)/,
     "knoppen volgen thema");
   assert.match(js, /data-lq-thema/, "thema-keuze met preview in Uiterlijk");
@@ -95,9 +161,70 @@ test("volledige thema's kleuren hele UI om, oude accentkeuze weg", () => {
   assert.match(js, /neon:"paars"/, "oude thema-ids gemigreerd");
 });
 
+test("thema-preview: eigen kleuren per kaart, los van actief thema", () => {
+  assert.match(js, /style="--lq-eigen-a:\$\{t\.a\};--lq-eigen-b:\$\{t\.b\}"/,
+    "elke kaart draagt eigen themakleuren inline");
+  assert.match(js, /button\.lq-thema\{[^}]*background:linear-gradient\(150deg,var\(--lq-eigen-a\),var\(--lq-eigen-b\)\)!important/,
+    "previewkaart in eigen kleur");
+  assert.match(js, /i\.lq-mini-knop\{[^}]*background:linear-gradient\(90deg,var\(--lq-eigen-a\),var\(--lq-eigen-b\)\)!important/,
+    "previewbalk in eigen kleur, niet actief thema");
+  assert.match(js, /i\.lq-mini-accent\{background:var\(--lq-eigen-b\)!important\}/,
+    "accentbalk in eigen kleur");
+  assert.match(js, /:not\(\.lq-thema\)\{/,
+    "primaire-knopregel overschrijft previewkaarten niet");
+  assert.match(js, /button:not\(\.avatar-choice\)[^\n]*:not\(\.lq-thema\)\{/,
+    "alle :not() op één regel, geen descendant-combinator in knoppen");
+  assert.match(js, /button\.lq-thema\.gekozen\{\s*background:linear-gradient\(150deg,var\(--lq-eigen-a\)/,
+    "ook gekozen previewkaart houdt eigen kleur");
+  for (const [a, b] of [["#ff8c1a", "#e85d04"], ["#a855f7", "#6d28d9"],
+    ["#38bdf8", "#2563eb"], ["#34d399", "#059669"],
+    ["#f472b6", "#db2777"], ["#f5c451", "#b8860b"]]) {
+    assert.ok(js.includes(`a:"${a}",b:"${b}"`), `eigen kleuren ${a}/${b}`);
+  }
+});
+
 test("liquid glass: blur, transparantie, glans, reduced-motion", () => {
-  assert.match(js, /backdrop-filter:blur\(14px\) saturate\(160%\)/, "glas-blur op kaarten/balken");
-  assert.match(js, /inset 0 1px 0 rgba\(255,255,255,\.45\)/, "glans-highlight");
+  assert.match(js, /backdrop-filter:blur\(18px\) saturate\(180%\)/,
+    "sterke glas-blur op kaarten/balken");
+  assert.match(js, /inset 0 1px 0 rgba\(255,255,255,\.55\)/, "glans-highlight");
+  assert.match(js, /\.player,[^}]*backdrop-filter:blur\(12px\) saturate\(170%\)/,
+    "ook tegels/rijen glasachtig");
+  assert.match(js, /#lqTafelBlad\{[^}]*linear-gradient\(160deg,var\(--lq-tafel-a\),var\(--lq-tafel-b\)\)/,
+    "tafel glasachtige gradient, niet vlak dekkend");
+  assert.match(js, /#lqTafelBlad\{[^}]*backdrop-filter:blur\(10px\)/,
+    "tafel met blur");
+  assert.ok(!/#lqTafelBlad\{[^}]*linear-gradient\(160deg,var\(--lq-a\),var\(--lq-b\)\)/.test(js),
+    "geen vlak dekkende tafel meer");
   assert.match(js, /prefers-reduced-motion:reduce\)\{[^}]*backdrop-filter:none/,
     "reduced-motion zet blur uit");
+});
+
+test("terug naar start: huis-knop in bovenbalk, bevestiging in kamer", () => {
+  assert.match(js, /startKnop\.id="lqStartKnop"/, "huis-knop aanwezig");
+  assert.match(js, /codeBar\.prepend\(startKnop\)/,
+    "links in de altijd zichtbare codebalk");
+  assert.match(js, /#lqStartKnop\{[^}]*min-width:48px[^}]*min-height:44px/,
+    "tikdoel minstens 44px");
+  assert.match(js, /aria-label","Terug naar de startpagina"/,
+    "herkenbaar label");
+  assert.match(js, /if\(inKamer\(\)\)overlay\.classList\.add\("lq-open"\);\s*else toonStart\(\);/,
+    "bevestiging in kamer, direct buiten kamer");
+  assert.match(js, /Je verlaat deze kamer/, "bevestigingstekst eerlijk");
+  assert.match(js, /id="lqStartJa"/, "ja-knop in bevestiging");
+  assert.match(js, /id="lqStartNee"/, "blijf-knop in bevestiging");
+  assert.match(js, /#lqStartOverlay\{position:fixed[^}]*height:var\(--app-hoogte,100svh\)/,
+    "bevestiging binnen gemeten hoogte, knoppen bereikbaar");
+  assert.match(js, /if\(leave\)leave\.click\(\)/,
+    "kamer netjes verlaten via bestaande Verlaten-route");
+  assert.match(js, /removeAttribute\?\.\("data-inroom"\)/,
+    "kamerstate opgeruimd na terugkeer");
+  assert.match(js, /removeAttribute\?\.\("data-ingame"\)/,
+    "spelstate opgeruimd na terugkeer");
+});
+
+test("startscherm: CTA-marge onderaan binnen gemeten hoogte", () => {
+  assert.match(js, /#selCtaBalk\{bottom:calc\(14px \+ env\(safe-area-inset-bottom,0px\)\)\}/,
+    "CTA-balk 14px boven onderrand in plaats van 6px");
+  assert.match(js, /#setup\{padding-bottom:90px\}/,
+    "scrollruimte onder startcontent voor CTA + marge");
 });
