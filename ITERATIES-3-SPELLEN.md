@@ -122,3 +122,12 @@ oordeel of het zin heeft (houden/terugdraaien).
     was onzichtbaar). Ja.
 40. Reactiebalk groter (62px, emoji 25px), dubbele instellingen
     opgeruimd (dode accentkeuze weg, geluid/trillen gesync). Ja.
+
+## Ronde P — dooritereren (Frank: "Ga door")
+41. Teken: +24 Nederlandse tafelwoorden (appelflap, chocoladeletter,
+    paasei, kerstboom, stroopwafel). Ja.
+42. Mr White: +20 woordparen dicht bij elkaar (appelflap/oliebol,
+    stamppot/hutspot, paasei/chocoladeletter). Ja.
+43. Beginners: geo legt uit waarom bevestigen uit staat tot er
+    een pin staat; teken herinnert dat ieders poging zichtbaar is;
+    Mr White herhaalt de één-hintwoord-regel tijdens hints. Ja.

@@ -1,4 +1,4 @@
-// Ronde O (scriptversie aj): feestdag-aanloopfases (na Kerst
+// Ronde O (scriptversie ak): feestdag-aanloopfases (na Kerst
 // direct oud en nieuw), Mr White-geheim + tekening overleven
 // herstart, klaar-strip Mr White, foutmeldingen zichtbaar,
 // reactiebalk groter, dubbele instellingen opgeruimd.
@@ -157,20 +157,20 @@ test("foutmeldingen zichtbaar, reactiebalk groter, instellingen dedupe", () => {
   assert.ok(o.includes("syncGeluid"), "geluid gesynchroniseerd");
 });
 
-test("ronde O bedraad: bouw, route en scriptversie aj", async () => {
+test("ronde O bedraad: bouw, route en scriptversie ak", async () => {
   const bouw = lees("bouw.mjs");
   const eindblok = lees("src/onderdelen/feesthal-eindblok.js");
   const index = lees("src/index.js");
   assert.ok(bouw.includes('"feesthal-ronde-o.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-o.js"'), "route bestaat");
   assert.ok(eindblok.includes("RONDE_O_JS"), "client-script geserveerd");
-  assert.ok(eindblok.includes("20261228aj"), "scriptversie aj");
+  assert.ok(eindblok.includes("20261228ak"), "scriptversie ak");
   assert.ok(!eindblok.includes("20261228ai"), "oude versie weg");
   assert.ok(index.includes("RONDE_O_JS"), "in gebouwde index");
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-o.js?v=20261228aj"), "in pagina");
+  assert.ok(pagina.includes("/ronde-o.js?v=20261228ak"), "in pagina");
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-o.js?v=20261228aj"), {})).text();
+    new Request("https://x/ronde-o.js?v=20261228ak"), {})).text();
   assert.ok(js.includes("roFout"), "ronde-o.js serveert nieuwe inhoud");
 });
