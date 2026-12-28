@@ -31,7 +31,7 @@
 // ---------- Server: ronde-C-state ----------
 function rcData(room){
  if(!room.data.rc)room.data.rc={album:[],albumOpen:false,albumIndex:0,
-  panoModus:"wereld",panoNiveau:"normaal"};
+  panoModus:"wereld",panoNiveau:"normaal",panoBeweging:"bewegen"};
  return room.data.rc;
 }
 const RC_MODI=["nl","europa","wereld"];
@@ -166,6 +166,7 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   const rc=rcData(this);
   if(RC_MODI.includes(p.modus))rc.panoModus=p.modus;
   if(RC_NIVEAUS.includes(p.niveau))rc.panoNiveau=p.niveau;
+  if(["bewegen","vast"].includes(p.beweging))rc.panoBeweging=p.beweging;
   return this.commit();
  }
  if(p&&me&&p.type==="rcAlbum"&&me.host){
@@ -225,7 +226,7 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
  const m=rcBaseState.call(this,viewerId);
  if(!this.data)return m;
  const rc=rcData(this);
- m.rc={panoModus:rc.panoModus,panoNiveau:rc.panoNiveau,
+ m.rc={panoModus:rc.panoModus,panoNiveau:rc.panoNiveau,panoBeweging:rc.panoBeweging||"bewegen",
   albumAantal:rc.album.length,albumOpen:rc.albumOpen,
   albumIndex:rc.albumIndex,
   // Tekeningen zijn zwaar: album alleen meesturen als het open staat.
@@ -654,6 +655,9 @@ function rondeCClient(){
    `<button type="button" class="rc-chip" data-rc-modus="${id}" aria-pressed="false">${label}</button>`).join("")}</div>
   <div class="rc-chips" id="rcNiveaus">${NIVEAUS.map(([id,label])=>
    `<button type="button" class="rc-chip" data-rc-niveau="${id}" aria-pressed="false">${label}</button>`).join("")}</div>
+  <div class="rc-chips" id="rcBeweging">
+   <button type="button" class="rc-chip" data-rc-beweging="bewegen" aria-pressed="false">🚶 Bewegen</button>
+   <button type="button" class="rc-chip" data-rc-beweging="vast" aria-pressed="false">🚫 Niet bewegen</button></div>
   <p class="rc-sub" id="rcModusUitleg"></p>
   <div class="rc-kop">📺 Tv aan tafel?</div>
   <p class="rc-sub">Open de tv-modus op een groot scherm: iedereen ziet het spel, de stand en straks het avondalbum. De tv speelt niet mee en ziet geen geheimen.</p>
@@ -667,6 +671,8 @@ function rondeCClient(){
   b.onclick=()=>send("rcPanoKeuze",{modus:b.dataset.rcModus}));
  strip.querySelectorAll("[data-rc-niveau]").forEach(b=>
   b.onclick=()=>send("rcPanoKeuze",{niveau:b.dataset.rcNiveau}));
+ strip.querySelectorAll("[data-rc-beweging]").forEach(b=>
+  b.onclick=()=>send("rcPanoKeuze",{beweging:b.dataset.rcBeweging}));
  $("rcTvLink").onclick=async()=>{
   try{await navigator.clipboard.writeText(tvUrl());
    $("rcTvLink").textContent="✓ Tv-link gekopieerd";
@@ -737,6 +743,12 @@ function rondeCClient(){
    });
    strip.querySelectorAll("[data-rc-niveau]").forEach(b=>{
     const gekozen=b.dataset.rcNiveau===(rc.panoNiveau||"normaal");
+    b.classList.toggle("gekozen",gekozen);
+    b.setAttribute("aria-pressed",String(gekozen));
+    b.disabled=!host;
+   });
+   strip.querySelectorAll("[data-rc-beweging]").forEach(b=>{
+    const gekozen=b.dataset.rcBeweging===(rc.panoBeweging||"bewegen");
     b.classList.toggle("gekozen",gekozen);
     b.setAttribute("aria-pressed",String(gekozen));
     b.disabled=!host;

@@ -1001,9 +1001,9 @@ const PANO_PLEKKEN=[
 // met de kaart startend op Nederland. Zodra er meer NL-plekken
 // gecureerd zijn, schuiven die vanzelf vooraan.
 const PANO_MODI={
- nl:{label:"🇳🇱 Nederland",schaalKm:60,kaart:[[52.15,5.3],7]},
- europa:{label:"🇪🇺 Europa",schaalKm:700,kaart:[[50.5,10],4]},
- wereld:{label:"🌍 Wereld",schaalKm:2500,kaart:[[20,0],2]},
+ nl:{label:"🇳🇱 Nederland",schaalKm:60,hintKm:25,kaart:[[52.15,5.3],7]},
+ europa:{label:"🇪🇺 Europa",schaalKm:700,hintKm:250,kaart:[[50.5,10],4]},
+ wereld:{label:"🌍 Wereld",schaalKm:2500,hintKm:750,kaart:[[20,0],2]},
 };
 const PANO_NL_CENTRUM={lat:52.15,lon:5.3};
 function panoPool(modus,niveau){
@@ -1132,7 +1132,7 @@ Object.assign(FeesthalRoom.prototype,{
    if(deck.length<this.roundsFor("pano")){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
    this.freshStartIfNeeded();
    this.data.gameStarted=true;
-   this.pano={deck,answer:null,guesses:{},modus};
+   this.pano={deck,answer:null,guesses:{},modus,beweging:rcKeuze.panoBeweging==="vast"?"vast":"bewegen",hints:{},hintRonde:{}};
    this.panoSetRound(0);
    return true;
   }
@@ -1142,7 +1142,35 @@ Object.assign(FeesthalRoom.prototype,{
    if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return true;
    this.pano.guesses[id]={lat,lon};
    g.guesses[id]=true;
+   // Ronde AW (GeoGuessr-duel-les): eerste pin kapt de klok
+   // op nog 20s, zodat de tafel niet wacht tot endsAt als
+   // bijna iedereen vaststaat. Eén keer per ronde, geen
+   // extra berichten: lift mee op deze commit/broadcast.
+   if(!g.pinTimer&&g.klokGestart&&g.endsAt>Date.now()+20000
+    &&Object.keys(g.guesses).length<g.participants.length){
+    g.pinTimer=true;g.endsAt=Date.now()+20000;
+    this.meerSay?.("📍 Eerste pin staat vast — nog 20 seconden voor de rest!");
+   }
    await this.autoReveal();
+   return true;
+  }
+  if(p.type==="panoHint"){
+   // WorldGuessr-les: 2 hints per spel, cirkel als zoekgebied,
+   // halve punten deze ronde. Server kiest een verschoven
+   // middelpunt zodat de cirkel het antwoord niet exact lekt.
+   if(g?.id!=="pano"||g.phase!=="playing"||g.revealed||!g.participants.includes(id)||g.guesses[id])return true;
+   this.pano.hints=this.pano.hints||{};this.pano.hintRonde=this.pano.hintRonde||{};
+   if(this.pano.hintRonde[id]===g.round)return true;
+   if((this.pano.hints[id]||0)>=2){fail("Je hints zijn op (2 per spel).");return true}
+   const a=this.pano.answer;if(!a)return true;
+   const radiusKm=(PANO_MODI[g.modus]||PANO_MODI.wereld).hintKm;
+   const hoek=Math.random()*Math.PI*2,afstand=radiusKm*(0.25+Math.random()*0.45);
+   const dLat=afstand*Math.cos(hoek)/111;
+   const dLon=afstand*Math.sin(hoek)/(111*Math.max(0.25,Math.cos(a.lat*Math.PI/180)));
+   this.pano.hints[id]=(this.pano.hints[id]||0)+1;
+   this.pano.hintRonde[id]=g.round;
+   this.pano.hintCirkel=this.pano.hintCirkel||{};
+   this.pano.hintCirkel[id]={lat:a.lat+dLat,lon:a.lon+dLon,radiusKm,round:g.round};
    return true;
   }
   if(p.type==="panoGeladen"){
@@ -1194,7 +1222,7 @@ Object.assign(FeesthalRoom.prototype,{
   const item=this.pano.deck[n];
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
-  this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),modus:this.pano.modus||"wereld",
+  this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),modus:this.pano.modus||"wereld",beweging:this.pano.beweging||"bewegen",
    current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2,
     // Mapillary-hoofdroute: alleen het beeld-id naar spelers,
     // geen coördinaten/adreslabels die de plek verraden.
@@ -1219,14 +1247,33 @@ Object.assign(FeesthalRoom.prototype,{
   for(const pid of g.participants){
    const gs=this.pano.guesses[pid],km=gs?distKm(gs,a):null;
    const schaal=(PANO_MODI[g.modus]||PANO_MODI.wereld).schaalKm;
-   const geoPts=gs?Math.round(5000*Math.exp(-km/schaal)):0;
+   let geoPts=gs?(km<=0.025?5000:Math.round(5000*Math.exp(-km/schaal))):0;
+   const oordeelGeo=geoPts;
+   const hintGebruikt=this.pano.hintRonde?.[pid]===g.round;
+   if(hintGebruikt)geoPts=Math.floor(geoPts/2);
    const pts=Math.round(geoPts/5);
    personal[pid]=pts;
-   g.results[pid]={km:km==null?null:Math.round(km*10)/10,lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts,geoPoints:geoPts};
+   g.results[pid]={km:km==null?null:Math.round(km*10)/10,lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts,geoPoints:geoPts,hint:hintGebruikt,
+    oordeel:km==null?"Geen pin":km<=0.025?"🎯 Voltreffer!":oordeelGeo>=4500?"🔥 Bijna exact":oordeelGeo>=3500?"👏 Sterk":oordeelGeo>=2000?"🙂 Goede regio":oordeelGeo>=800?"🌍 Ver weg":"🧭 Andere kant van de wereld"};
   }
   this.award(g,personal,this.data.settings.games.pano);
  }
 });
+
+// Hintcirkel is privé: alleen de aanvrager ziet hem, tv/publiek niet.
+const panoBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=panoBaseState.call(this,viewerId);
+ const g=m?.game;
+ if(g?.id==="pano"){
+  const doetMee=Array.isArray(g.participants)&&g.participants.includes(viewerId);
+  g.hintsOver=doetMee?Math.max(0,2-(this.pano?.hints?.[viewerId]||0)):0;
+  const cirkel=this.pano?.hintCirkel?.[viewerId];
+  g.mijnHint=doetMee&&cirkel&&cirkel.round===g.round&&!g.revealed?cirkel:null;
+  g.hintGebruikt=doetMee&&this.pano?.hintRonde?.[viewerId]===g.round;
+ }
+ return m;
+};
 
 // ---------- Browserkant: draait in de pagina via /pano.js ----------
 function panoClient(){
@@ -1414,6 +1461,7 @@ function panoClient(){
        <button type="button" id="panoZoomIn" aria-label="Inzoomen">+</button>
        <button type="button" id="panoZoomUit" aria-label="Uitzoomen">−</button>
        <button type="button" id="panoNoord" aria-label="Naar het noorden" title="Naar het noorden">🧭</button>
+       <button type="button" id="panoStart" class="hidden" aria-label="Terug naar startpunt" title="Terug naar startpunt">🏁</button>
       </div>
       <button type="button" id="panoNaarKaart" class="pano-wissel">🗺️ Kaart</button>
      </div>
@@ -1423,7 +1471,7 @@ function panoClient(){
       <button type="button" id="panoNaarFoto" class="pano-wissel">🌍 Foto</button>
      </div>
     </div>
-    <p class="hint pano-hint">Sleep om rond te kijken. Tik op de kaart voor je pin — die wordt dan groot. Moeilijkheid: ${"⭐".repeat(g.current?.niveau||2)}${"☆".repeat(3-(g.current?.niveau||2))}</p>
+    <p class="hint pano-hint">Kijk eerst rond: taal op borden, verkeerskant, kenteken, planten en bouwstijl verraden het land. Tik op de kaart voor je pin — die wordt dan groot. Moeilijkheid: ${"⭐".repeat(g.current?.niveau||2)}${"☆".repeat(3-(g.current?.niveau||2))}</p>
     <div id="panoStatus" class="hint" style="margin-top:6px"></div>
     <div id="panoActions" class="actions" style="margin-top:6px"></div>
     <p id="panoClock" class="pano-klok"></p>
@@ -1433,7 +1481,16 @@ function panoClient(){
    const klokTik=()=>{
     const el=$("panoClock");if(!el||!P||P.g.revealed)return;
     const cur=P.g;
-    el.textContent=(!cur.klokGestart&&Date.now()<(cur.laadTot||0)?"⏳ Foto laden… de klok start zodra het beeld er is":"Nog "+Math.max(0,Math.ceil((cur.endsAt-Date.now())/1000))+" seconden");
+    const rest=Math.ceil((cur.endsAt-Date.now())/1000);
+    // Ronde AW: geplaatste pin telt altijd. Op T-2s automatisch
+    // bevestigen, zodat een goede pin nooit 0 scoort omdat je
+    // vergat op Bevestig te tikken.
+    if(cur.klokGestart&&rest<=2&&rest>=-5&&P.pin
+     &&!cur.guesses?.[playerId]&&!P.autoPin){
+     P.autoPin=true;
+     send("panoGuess",{lat:P.pin.lat,lng:P.pin.lng});
+    }
+    el.textContent=(!cur.klokGestart&&Date.now()<(cur.laadTot||0)?"⏳ Foto laden… de klok start zodra het beeld er is":(cur.pinTimer?"📍 Pin-timer: nog ":"Nog ")+Math.max(0,rest)+" seconden"+(P.pin&&!cur.guesses?.[playerId]?" · je pin wordt automatisch bevestigd":""));
    };
    klokTik();P.clock=setInterval(klokTik,500);
    initRound(k);
@@ -1603,12 +1660,26 @@ function panoClient(){
     accessToken:svConfig.mapillaryToken,
     container:vak,
     imageId:String(g.current.mapillaryId),
-    trackResize:true,
+    trackResize:false,combinedPanning:false,imageTiling:true,
     component:{
-     attribution:true,cover:false,direction:true,sequence:true,
+     attribution:true,cover:false,
+     direction:g.beweging!=="vast"?{distinguishSequence:true,minWidth:180,maxWidth:320}:false,
+     sequence:{visible:false,playing:false},
+     cache:g.beweging!=="vast"?{depth:{sequence:2,spherical:1,step:1,turn:1}}:false,
+     keyboard:{keyPlay:false,keySequenceNavigation:false,
+      keySpatialNavigation:g.beweging!=="vast",keyZoom:true},
+     pointer:{dragPan:true,touchZoom:true},
+     fallback:{image:true,navigation:g.beweging!=="vast"},
      marker:false,popup:false,slider:false,spatial:false,tag:false,
-     zoom:false,bearing:false
+     zoom:false,bearing:true
     }});
+   // Ronde AW: terug-naar-start (GeoGuessr-vlag). Je pin telt
+   // vanaf het startpunt, ook als je de straat uit liep.
+   const startKnop=$("panoStart");
+   if(startKnop&&g.beweging!=="vast"){
+    startKnop.classList.remove("hidden");
+    startKnop.onclick=()=>{try{P.mly?.moveTo(String(g.current.mapillaryId))}catch(e){}};
+   }
    P.mly.on("load",meld);
    P.mly.on("image",meld);
    // Als Mapillary traag/fout is: foto-fallback in plaats van zwart.
@@ -1616,7 +1687,7 @@ function panoClient(){
     try{P.mly&&P.mly.remove()}catch(e){}P.mly=null;initFotoViewer(k);
    }},12000);
    const st=$("panoStatus");
-   if(st&&!g.revealed)st.textContent="Loop door de straat met de pijlen en kijk rond. Tik op de kaart voor je pin.";
+   if(st&&!g.revealed)st.textContent=g.beweging==="vast"?"🚫 Niet bewegen: kijk alleen rond vanaf dit punt. Tik op de kaart voor je pin.":"Loop door de straat met de pijlen en kijk rond. Tik op de kaart voor je pin.";
    return true;
   }catch(e){
    try{P&&P.mly&&P.mly.remove()}catch(err){}
@@ -1768,11 +1839,25 @@ function panoClient(){
    renderReveal(g);
   }else{
    st.style.display="";
-   st.textContent=locked?"✓ Je pin staat vast. Wachten op de anderen.":(P.pin?"Bevestig je pin, of klik nog eens om hem te verplaatsen.":"Klik op de kaart om je pin te zetten.");
+   const klaar=Object.keys(g.guesses||{}).length,totaal=(g.participants||[]).length;
+   st.textContent=(locked?"✓ Je pin staat vast. Wachten op de anderen.":(P.pin?"Bevestig je pin, of klik nog eens om hem te verplaatsen.":"Klik op de kaart om je pin te zetten."))
+    +` · 📍 ${klaar}/${totaal} pins vast`
+    +(g.beweging==="vast"?" · 🚫 niet bewegen":"");
    acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig mijn pin</button>`)
+    +(!locked&&!g.hintGebruikt&&(g.hintsOver||0)>0?`<button id="panoHint" class="secondary">💡 Hint (${g.hintsOver} over, halve punten)</button>`:"")
     +(me?.host?'<button id="panoRevealHost" class="secondary">Onthul nu</button>':"");
+   if(P.map&&g.mijnHint&&P.hintSleutel!==g.round+":"+g.mijnHint.lat){
+    P.hintSleutel=g.round+":"+g.mijnHint.lat;
+    if(P.hintCirkel)P.hintCirkel.remove();
+    P.hintCirkel=L.circle([g.mijnHint.lat,g.mijnHint.lon],
+     {radius:g.mijnHint.radiusKm*1000,color:"#ffd166",weight:2,fillOpacity:0.12})
+     .addTo(P.map).bindTooltip("💡 Hint: zoek in deze cirkel");
+    zetModus("kaart");
+    try{P.map.fitBounds(P.hintCirkel.getBounds(),{padding:[24,24]})}catch(e){}
+   }
   }
   $("panoSubmit")?.addEventListener("click",()=>{if(P.pin)send("panoGuess",{lat:P.pin.lat,lng:P.pin.lng})});
+  $("panoHint")?.addEventListener("click",()=>send("panoHint"));
   $("panoRevealHost")?.addEventListener("click",()=>send("panoReveal"));
   $("panoNext")?.addEventListener("click",()=>send("nextPano"));
   $("panoEnd")?.addEventListener("click",()=>send("endGame"));
@@ -1782,7 +1867,7 @@ function panoClient(){
   const a=g.answer||{};
   $("panoResults").innerHTML=Object.entries(g.results||{}).sort((x,y)=>y[1].points-x[1].points).map(([pid,r])=>{
    const pl=state?.players?.find(x=>x.id===pid);
-   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}</span><span class="score">${r.geoPoints??r.points} / 5000 geo · +${r.points} avond</span></div>`;
+   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}${r.oordeel?" · "+escapeHtml(r.oordeel):""}${r.hint?" · 💡 hint":""}</span><span class="score">${r.geoPoints??r.points} / 5000 geo · +${r.points} avond</span></div>`;
   }).join("")||'<p class="hint">Geen pins geplaatst.</p>';
   $("panoCredit").innerHTML=a.name
    ?`Locatie: <strong>${escapeHtml(a.name)}</strong><br>Foto: ${escapeHtml(a.credit||"")}${a.license?" · "+escapeHtml(a.license):""} · <a href="${escapeHtml(a.creditUrl||"#")}" target="_blank" rel="noopener">bekijk de bron ↗</a>`

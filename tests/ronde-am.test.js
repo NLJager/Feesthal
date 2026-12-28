@@ -99,12 +99,13 @@ test("mapillary client: bewegen aan, attributie aan, geen cover/labels, foto-fal
  const pano=lees("feesthal-pano.js");
  assert.match(pano,/mapillary-js@4\.1\.1\/dist\/mapillary\.js/);
  assert.match(pano,/new Viewer\(\{/);
- assert.match(pano,/direction:true,sequence:true/,"pijlen + sequence om te bewegen");
+ assert.match(pano,/direction:g\.beweging!=="vast"\?\{distinguishSequence:true/,"pijlen om te bewegen, uit bij niet-bewegen");
+ assert.match(pano,/sequence:\{visible:false/,"sequence-balk verborgen, navigatie via pijlen");
  assert.match(pano,/attribution:true,cover:false/);
  assert.match(pano,/zoom:false/,"geen dubbele zoomknoppen");
  assert.match(pano,/Loop door de straat met de pijlen/);
  assert.match(pano,/P\.mly\.remove\(\)/,"viewer opruimen");
  assert.match(pano,/initFotoViewer\(k\)/,"fallback bij fout/traag");
  const paginaVersie=lees("feesthal-eindblok.js");
- assert.match(paginaVersie,/20261228bn/);
+ assert.match(paginaVersie,/20261228bt/);
 });

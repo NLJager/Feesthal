@@ -9,7 +9,7 @@ const GAME_IDS=["higher","geo","draw","estimate"];
 // Alle tien spellen: instellingen (timer/modus/teams) bestaan voor elk spel,
 // ook voor pano en de extra-spellen die via panoMessage/extraMessage starten.
 const ALL_GAME_IDS=["higher","geo","draw","estimate","pano","rekenen","stroop","spreuk","quiz","reflex","bluf","waarschijnlijk","golf","zeg","emoji","wie"];
-const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:40,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8,bluf:45,waarschijnlijk:30,golf:40,zeg:30,emoji:20,wie:90};
+const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:60,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8,bluf:45,waarschijnlijk:30,golf:40,zeg:30,emoji:20,wie:90};
 const ROUNDS={higher:8,geo:8,estimate:8,draw:5,pano:5,rekenen:8,stroop:8,spreuk:8,quiz:8,reflex:5,bluf:5,waarschijnlijk:6,golf:6,zeg:6,emoji:8,wie:4};
 const REVEAL=new Map([["reveal","higher"],["geoReveal","geo"],["estimateReveal","estimate"],["drawReveal","draw"]]);
 const NEXT=new Map([["nextGeo","geo"],["nextEstimate","estimate"],["nextDraw","draw"]]);

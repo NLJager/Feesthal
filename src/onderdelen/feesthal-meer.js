@@ -30,6 +30,10 @@ function meerSuccess(g){
  const out={};
  if(g.id==="higher")for(const pid of g.participants)out[pid]=g.answers[pid]===g.question.correct;
  else if(g.id==="draw")for(const pid of g.guessers)out[pid]=!!g.guesses[pid];
+ // Ronde AW: combo's gelden voor alle 3 spellen van Frank.
+ // Waar ben ik?: goede regio (2000+ geo) telt als raak.
+ else if(g.id==="pano")for(const pid of g.participants)out[pid]=(g.results?.[pid]?.geoPoints||0)>=2000;
+ else if(g.id==="mrwhite")for(const pid of g.participants)out[pid]=(g.results?.[pid]?.points||0)>=150;
  else if(g.id==="geo"||(EXTRA_IDS.includes(g.id)&&g.id!=="reflex")||["bluf","waarschijnlijk","golf","zeg","emoji","wie","duel"].includes(g.id))for(const pid of g.participants)out[pid]=!!g.results?.[pid]?.correct;
  else return null;
  return out;

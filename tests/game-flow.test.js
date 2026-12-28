@@ -285,7 +285,7 @@ test("goed raden geeft individuele punten en een bonus aan de tekenaar", async (
   await room.handleMessage(guesserSocket, JSON.stringify({ type: "drawGuess", word: g.secretWord.toUpperCase() }));
   assert.equal(room.data.game.revealed, true);
   assert.equal(room.data.players[guesser].score, 1000);
-  assert.equal(room.data.players[g.drawerId].score, 200); // nieuw: 200 pt per goede gok
+  assert.equal(room.data.players[g.drawerId].score, 300); // ronde-at: 120 per rader + 180 snelheidsbonus
   assert.equal(room.data.game.results[guesser], 1000);
   assert.equal(storage.alarm, room.data.game.autoNextAt, "auto-doorgaan-alarm na onthulling");
   assert.equal(room.stateMessage(guesser).game.secretWord, g.secretWord);
@@ -475,7 +475,7 @@ test("Teken & Raad geeft de tekenbonus in teammodus alleen aan de tekenaar zelf"
   assert.equal(g.drawerId, "p1");
   await room.handleMessage(sockets[2], JSON.stringify({ type: "drawGuess", word: g.secretWord }));
   assert.equal(room.data.players.p3.score, 1000);
-  assert.equal(room.data.players.p1.score, 200); // nieuw: 200 pt per goede gok, alleen voor de tekenaar
+  assert.equal(room.data.players.p1.score, 300); // ronde-at: 120 + 180 snelheidsbonus, alleen tekenaar
   assert.equal(room.data.players.p2.score, 0);
 });
 

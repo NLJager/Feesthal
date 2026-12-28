@@ -347,3 +347,95 @@ oordeel of het zin heeft (houden/terugdraaien).
   GitHub/chat; config geeft alleen-lezen client-token alleen mee als
   Mapillary-route actief is. Zonder token speelt foto-route eerlijk door.
 - Scriptversie bj.
+
+## Ronde AU — professionele game feel / show-regie
+- Onderzoek Jackbox/Kahoot/game-feel: host trekt mee, pauzes
+  laten tafel reageren, geluid bouwt spanning, podium als
+  ceremonie, juice in lagen (klein bij tik, groot alleen op
+  beloningsmoment, stilte tijdens denken).
+- Tik-pop/scale-punch, zwevende +punten met stijgende
+  toonladder naar winstgrootte, hartslag-spanning laatste
+  10s + Henk droogjes op 10s, onthulling-lichtflits.
+- Podium: confetti-kanonnen van opzij, spotlight-sweep,
+  bas-fanfare/whoosh, Henk benoemt kampioen + nummer 2.
+- Henk presentator bij spelstart (3 spellen, droog) en
+  Mr White-stemfase; avond-voortgangsstippen lobby/podium.
+- Client-only, geen extra DO-verkeer (limiet op tot 01:00);
+  respecteert mute/trillen/effecten-uit/reduced-motion.
+
+## Ronde AS — functies alles, telefoon-only
+- Frank: "Voeg functies alles toe", correctie geen TV-modus.
+- TV-ingangen verwijderd/gestript, Extra-paneel op telefoon:
+  statistieken, avondalbum/uitnodiging delen, eigen teken- en
+  Mr White-woorden bewaren + voorstel naar chat, toegankelijkheid
+  (grote tekst/contrast/minder beweging), Henk-zin + trillen.
+- Client-side, geen extra DO-verbruik. Tests ronde-as 3/3 groen.
+
+## Ronde AT — Teken & Raad professioneler (onderzoek skribbl/Gartic/Drawful)
+- Woordkeuze makkelijk/normaal/pittig met puntenfactor
+  1 / 1,25 / 1,5; startwoord makkelijk, wisselen is risico nemen.
+- Score op snelheid + volgorde; tekenaar 120 per rader
+  (×factor) + snelheidsbonus eerste rader, cap 1200.
+- Tempo: helft geraden -> nog max 20s, op één na -> max 10s.
+- Anti-lek: woord in chat geblokkeerd (tekenaar/al-goed),
+  raders naar raadveld; dubbele gok geen feed-spam;
+  privé bijna alleen bij 1 letter verschil.
+- Duimpje voor tekening (+25 tekenaar, 1x per speler),
+  overslaan stemmen bij vastgelopen tekenaar.
+- Letterhints gespreid (eerste/laatste/midden), nooit alles open.
+- Geen telefoonketen toegevoegd: dat is een ander spel dat
+  Frank niet heeft aangegeven.
+
+## Ronde AV — Mr White professioneler (script br)
+- Onderzoek: Mr White/Undercover-regels, Spyfall, Among Us,
+  Werewolf, Avalon; 3 parallelle audits (regels/balans,
+  social-deduction UX, woordbank/flow).
+- Woordbank opgeschoond: ongerichte dedup, categorie verklapt
+  nooit het woord (Klazienaveen/Zwartemeer), brede categorieen,
+  synoniemparen geschrapt, ~60 nieuwe tafelparen.
+- Balans: max 2 stemmingen (3 bij 9-12), minstens 2 burger-
+  hints voor White, geen White-herhaling, categorie-cooldown.
+- Gelijkspel: verdedigingsspotlight -> herstemming.
+- Bewijsbord stemhistorie, tribune-voorspelling uitgeschakeld.
+- Punten: burgers 200, goed stemmen +100, overleven 400,
+  raden 300 (+150 partner), tribune +100.
+- Geen Undercover-rol toegevoegd.
+
+## Ronde AW — audit-ronde (script bs)
+- 3 parallelle audits (geo vs GeoGuessr/WorldGuessr, lobby/
+  UI vs Jackbox/Kahoot, performance/DO). Alleen fixes +
+  bewezen mechanieken, geen nieuwe spellen, geen TV.
+- Geo: eerste pin kapt klok op 20s (pin-timer, duel-les),
+  geplaatste pin wordt op T-2s auto-bevestigd (scoorde 0
+  als je Bevestig vergat), oordeel op echte afstand i.p.v.
+  hint-gehalveerde punten, default speeltijd 40->60s,
+  Mapillary live kompas + 🏁 terug-naar-startpunt.
+- Combo/streak geldt nu voor alle 3 spellen (was alleen
+  Teken & Raad): geo goede regio, Mr White 150+ punten.
+- Bugs: AU-spanning las verouderde endsAt (+30s/pauze),
+  AS-uitnodiging deelde link zonder kamercode, AS-contrast
+  body-filter brak vaste balken in scrollende lobby,
+  AS-rustig liet oneindige animaties razendsnel lopen,
+  AS-intervals zonder hidden-guard + Extra-knop bovenaan.
+- Betrouwbaarheid/DO: connect() generatie-guard (oude
+  socket sluit, vervangen socket plant geen retry meer),
+  CONNECTING-deadline 5s bij wifi-wissel (iOS).
+
+## Ronde AX — telefoon-polish (script bt)
+- 3 parallelle onderzoeken: geo-beginners/herhaling
+  (GeoGuessr/WorldGuessr), ready/countdown/deelkaarten
+  (Jackbox/Kahoot/Gartic), performance (web.dev tap-targets,
+  AudioContext iOS/Opera).
+- Raakvlakken min. 44px op coarse pointers + focus-ring.
+- Eén gedeelde AudioContext (singleton boven geluidsmix),
+  synchroon unlock bij eerste tik, herarm na achtergrond
+  (iOS 'interrupted').
+- Avondalbum als deelbare PNG-afbeelding (1080x1350,
+  navigator.share files, download-fallback).
+- Henk geo-checklist: één kijktip per ronde tijdens
+  Waar ben ik? (rijrichting/schrift/weglijnen/kentekens).
+- Client-only, geen DO-verkeer. Restpunten: geo
+  shuffle-bag + land-cooldown server-side, hintknop met
+  puntenkosten, ready-check "toch starten (x/y)",
+  synchrone countdown op absolute servertijd, scripts
+  bundelen tot chunks.

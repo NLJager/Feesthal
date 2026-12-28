@@ -38,7 +38,7 @@ test("ronde-ab geserveerd versie aw, Henk overal, geen Mr FEESTHAL",async()=>{
  new Script(js.replace(/^var __name.*$/m,""));
  assert.match(js,/strokesOngewijzigd/);
  const pagina=await(await worker.fetch(new Request("https://feesthal.test/"),{},{})).text();
- assert.match(pagina,/\/ronde-ab\.js\?v=20261228bn/);
+ assert.match(pagina,/\/ronde-ab\.js\?v=20261228bt/);
  for(const f of ["feesthal-ronde-z.js","feesthal-ronde-n.js","feesthal-ronde-i.js","feesthal-ronde-aa.js"]){
   assert.doesNotMatch(lees(f),/Mr FEESTHAL/,f);
  }
@@ -71,6 +71,7 @@ test("foute gok stuurt geen hele tekening opnieuw; undo wel",async()=>{
 test("save schrijft één keer per save, secret compleet",async()=>{
  const{room,storage}=await maakKamer(2);
  storage.puts=0;
+ room.data._saveTest=(room.data._saveTest||0)+1; // echte wijziging: dedupe (ronde AR) slaat identieke save over
  await room.save();
  assert.equal(storage.puts,1);
  const bewaard=storage.values.get("data");
