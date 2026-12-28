@@ -1794,14 +1794,36 @@ function panoPool(modus,niveau){
  }
  return uit;
 }
-async function fetchPanoDeck(n,modus="wereld",niveau="normaal"){
+function panoStad(x){
+ // "Domplein bij de Domtoren, Utrecht" -> "utrecht".
+ const delen=String(x?.name||"").split(",");
+ return delen[delen.length-1].trim().toLowerCase();
+}
+async function fetchPanoDeck(n,modus="wereld",niveau="normaal",vermijd=[]){
  // Alleen gecureerde buitenplekken, nooit twee keer dezelfde.
- let deck=panoPool(modus,niveau).slice(0,Math.max(1,n));
- if(deck.length<Math.max(1,n)){ // niveau te smal: verbreed
-  const extra=shuffle(PANO_PLEKKEN.filter(x=>!deck.includes(x)));
-  deck=[...deck,...extra].slice(0,Math.max(1,n));
- }
- return deck;
+ // Ronde AY (shuffle-bag-les GeoGuessr/WorldGuessr): plekken
+ // uit recente potjes in deze kamer (vermijd) komen pas weer
+ // als de verse pool op is, en nooit twee keer dezelfde stad
+ // in één potje (Utrecht/Amsterdam hebben meerdere foto's).
+ const doel=Math.max(1,n);
+ const gezien=new Set(vermijd||[]);
+ const pool=panoPool(modus,niveau);
+ const deck=[],steden=new Set();
+ const neem=(lijst,skipGezien,skipStad)=>{
+  for(const x of lijst){
+   if(deck.length>=doel)return;
+   if(deck.includes(x))continue;
+   if(skipGezien&&gezien.has(x.img))continue;
+   if(skipStad&&steden.has(panoStad(x)))continue;
+   deck.push(x);steden.add(panoStad(x));
+  }
+ };
+ neem(pool,true,true);
+ neem(pool,false,true); // verse pool op: herhaling mag, stad niet
+ neem(shuffle(PANO_PLEKKEN),false,true); // niveau te smal: verbreed
+ neem(pool,false,false);
+ neem(shuffle(PANO_PLEKKEN),false,false);
+ return deck.slice(0,doel);
 }
 const panoImgKlein=img=>String(img).replace("/1920px-","/1280px-"); // Wikimedia staat alleen standaard thumb-breedtes toe (2048/1024 geven 400)
 
@@ -1890,8 +1912,13 @@ Object.assign(FeesthalRoom.prototype,{
    if(this.connectedIds().length<1){fail("Er is nog niemand verbonden.");return true}
    const rcKeuze=this.data.rc||{};
    const modus=PANO_MODI[rcKeuze.panoModus]?rcKeuze.panoModus:"wereld";
-   const deck=await mapillaryDeck(await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau),this.env);
+   const deck=await mapillaryDeck(await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau,this.data.geoGezien||[]),this.env);
    if(deck.length<this.roundsFor("pano")){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
+   // Herhalingsgeheugen per kamer (max ~5 potjes): wie opnieuw
+   // speelt ziet eerst verse plekken. Alleen img-sleutels,
+   // geen coördinaten; lift mee op de bestaande commit.
+   this.data.geoGezien=[...(this.data.geoGezien||[]),
+    ...deck.map(x=>x.img)].slice(-25);
    this.freshStartIfNeeded();
    this.data.gameStarted=true;
    this.pano={deck,answer:null,guesses:{},modus,beweging:rcKeuze.panoBeweging==="vast"?"vast":"bewegen",hints:{},hintRonde:{}};
@@ -1959,7 +1986,11 @@ Object.assign(FeesthalRoom.prototype,{
    if(g?.id!=="pano"||g.phase!=="playing"||g.revealed)return true;
    if(Object.keys(g.guesses||{}).length){fail("Er staat al een pin vast, deze foto kan niet meer worden overgeslagen.");return true}
    const gebruikt=new Set(this.pano.deck.map(x=>x.img));
-   const kandidaat=panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau).find(x=>!gebruikt.has(x.img));
+   const recent=new Set(this.data.geoGezien||[]);
+   const kandidaat=panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau)
+    .find(x=>!gebruikt.has(x.img)&&!recent.has(x.img))
+    ||panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau)
+    .find(x=>!gebruikt.has(x.img));
    if(!kandidaat){fail("Geen vervangende foto gevonden.");return true}
    const [vervanger]=await mapillaryDeck([kandidaat],this.env);
    this.pano.deck[g.round]=vervanger;
@@ -21526,6 +21557,131 @@ function rondeAxClient(){
 }
 const RONDE_AX_JS="("+rondeAxClient.toString()+")();";
 // ============================================================
+// RONDE AY — ready-check als sociaal signaal + persoonlijke
+// deelkaart (script bu).
+// Onderzoek Jackbox/Kahoot/Gartic/skribbl: geen harde
+// ready-poort; de host start soeverein, maar een bevestiging
+// die bij naam noemt wie nog niet klaar is voorkomt
+// per-ongeluk-starten zonder de tafel te blokkeren.
+// Geo-kant (server, feesthal-pano.js): shuffle-bag-
+// herhalingsgeheugen per kamer + nooit 2x dezelfde stad in
+// een potje (GeoGuessr/WorldGuessr-les).
+// Client-only hier, geen extra DO-verkeer. Alleen Franks
+// 3 spellen, geen TV-modus.
+// ============================================================
+function rondeAyClient(){
+ const $=id=>document.getElementById(id);
+
+ // ---------- "Toch starten (x/y klaar)?" ----------
+ // Alleen als de ready-knop echt gebruikt wordt (minstens
+ // 1 klaar) maar niet iedereen klaar is. Niemand klaar =
+ // ready wordt niet gebruikt, host start gewoon (Jackbox).
+ try{
+  const ayBaseSend=send;
+  send=function(type,data){
+   if(type==="startGame"||type==="avondStart"){
+    try{
+     const spelers=((typeof state!=="undefined"&&state?.players)||[])
+      .filter(p=>p.connected!==false);
+     const ready=(typeof state!=="undefined"&&state?.rb?.ready)||{};
+     const klaar=spelers.filter(p=>ready[p.id]);
+     const niet=spelers.filter(p=>!ready[p.id]);
+     if(spelers.length>1&&klaar.length>=1&&niet.length){
+      const namen=niet.map(p=>p.name||"iemand").join(", ");
+      if(!confirm("🧹 Henk: "+namen+(niet.length===1?" is":" zijn")+
+       " nog niet klaar ("+klaar.length+"/"+spelers.length+
+       " klaar). Toch starten?"))return false;
+     }
+    }catch(e){}
+   }
+   return ayBaseSend(type,data);
+  };
+ }catch(e){}
+
+ // ---------- Persoonlijke deelkaart ----------
+ // Jackbox/Kahoot-les: naast het groepsalbum een eigen
+ // kaart met je plek, punten en een Henk-regel om te delen.
+ const spelersGesorteerd=()=>{try{
+  return [...((typeof state!=="undefined"&&state?.players)||[])]
+   .sort((a,b)=>(b.score||0)-(a.score||0))}catch(e){return[]}};
+ function mijnKaartCanvas(){
+  const ps=spelersGesorteerd();
+  const ik=ps.find(p=>p.id===(typeof playerId!=="undefined"?playerId:null))
+   ||ps[0]||{name:"Speler",score:0};
+  const plek=ps.indexOf(ik)+1;
+  const c=document.createElement("canvas");
+  c.width=1080;c.height=1350;
+  const x=c.getContext("2d");
+  const g=x.createLinearGradient(0,0,0,1350);
+  g.addColorStop(0,"#3a1c07");g.addColorStop(1,"#160a01");
+  x.fillStyle=g;x.fillRect(0,0,1080,1350);
+  x.fillStyle="#f59e0b";x.fillRect(0,0,1080,18);
+  x.textAlign="center";
+  x.fillStyle="#ffe6c7";
+  x.font="900 76px system-ui,sans-serif";
+  x.fillText("🍺 Feesthal",540,150);
+  x.font="160px system-ui,sans-serif";
+  x.fillText(String(ik.avatar||"🎭"),540,400);
+  x.fillStyle="#ffe6c7";
+  x.font="900 88px system-ui,sans-serif";
+  x.fillText(String(ik.name||"Speler").slice(0,16),540,540);
+  const medaille=plek===1?"🥇":plek===2?"🥈":plek===3?"🥉":"#"+plek;
+  x.fillStyle="#fbbf24";
+  x.font="900 110px system-ui,sans-serif";
+  x.fillText(medaille+"  "+(ik.score||0)+" punten",540,700);
+  x.fillStyle="#ffe6c7";
+  x.font="700 42px system-ui,sans-serif";
+  const henk=plek===1?"🧹 Henk: kampioen. Ik veeg de confetti wel op.":
+   plek===ps.length&&ps.length>1?"🧹 Henk: laatste, maar wel aanwezig. Telt ook.":
+   "🧹 Henk: netjes gespeeld. Volgende keer hoger.";
+  x.fillText(henk,540,830);
+  if(ps[0]&&ps[0]!==ik){
+   x.font="600 38px system-ui,sans-serif";
+   x.fillStyle="#fbbf24";
+   x.fillText("Winnaar: "+String(ps[0].name||"").slice(0,16)+
+    " ("+(ps[0].score||0)+")",540,930);
+  }
+  x.fillStyle="#fbbf24";x.font="700 36px system-ui,sans-serif";
+  x.fillText("Waar ben ik? · Teken & Raad · Mr White",540,1240);
+  x.fillStyle="#ffe6c7";x.font="600 32px system-ui,sans-serif";
+  x.fillText("Klazienaveen wint altijd.",540,1300);
+  return c;
+ }
+ async function deelMijnKaart(){
+  const c=mijnKaartCanvas();
+  const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+  if(!blob)return;
+  const bestand=new File([blob],"feesthal-mijn-kaart.png",
+   {type:"image/png"});
+  try{
+   if(navigator.canShare&&navigator.canShare({files:[bestand]})){
+    await navigator.share({files:[bestand],
+     title:"Mijn Feesthal-kaart"});
+    return;
+   }
+  }catch(e){if(e?.name==="AbortError")return}
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="feesthal-mijn-kaart.png";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  window.__fhToast?.("Kaart bewaard",
+   "De afbeelding staat in je downloads.",{duur:3000});
+ }
+ const zetKnop=()=>{
+  if($("ayMijnKaart"))return;
+  const doel=$("axAlbumFoto")||$("asAlbum");if(!doel)return;
+  const b=document.createElement("button");
+  b.id="ayMijnKaart";
+  b.textContent="📸 Deel mijn kaart";
+  b.onclick=deelMijnKaart;
+  doel.after(b);
+ };
+ zetKnop();
+ setInterval(()=>{if(!document.hidden)zetKnop()},2000);
+}
+const RONDE_AY_JS="("+rondeAyClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -21535,7 +21691,7 @@ const RONDE_AX_JS="("+rondeAxClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261228bt";
+const SCRIPT_VERSIE="20261228bu";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -21562,7 +21718,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bt"></script><script src="/extras.js?v=20261228bt"></script><script src="/telefoon.js?v=20261228bt"></script><script src="/meer.js?v=20261228bt"></script><script src="/alles.js?v=20261228bt"></script><script src="/feest.js?v=20261228bt"></script><script src="/zaterdag.js?v=20261228bt"></script><script src="/ux.js?v=20261228bt"></script><script src="/verbeter.js?v=20261228bt"></script><script src="/selectie.js?v=20261228bt"></script><script src="/features.js?v=20261228bt"></script><script src="/eenscherm.js?v=20261228bt"></script><script src="/plezier.js?v=20261228bt"></script><script src="/liquid.js?v=20261228bt"></script><script src="/ronde-a.js?v=20261228bt"></script><script src="/ronde-b.js?v=20261228bt"></script><script src="/ronde-c.js?v=20261228bt"></script><script src="/ronde-d.js?v=20261228bt"></script><script src="/ronde-e.js?v=20261228bt"></script><script src="/ronde-h.js?v=20261228bt"></script><script src="/ronde-i.js?v=20261228bt"></script><script src="/ronde-j.js?v=20261228bt"></script><script src="/ronde-k.js?v=20261228bt"></script><script src="/ronde-l.js?v=20261228bt"></script><script src="/ronde-n.js?v=20261228bt"></script><script src="/ronde-o.js?v=20261228bt"></script><script src="/ronde-p.js?v=20261228bt"></script><script src="/ronde-q.js?v=20261228bt"></script><script src="/ronde-r.js?v=20261228bt"></script><script src="/ronde-s.js?v=20261228bt"></script><script src="/ronde-t.js?v=20261228bt"></script><script src="/ronde-u.js?v=20261228bt"></script><script src="/ronde-v.js?v=20261228bt"></script><script src="/ronde-w.js?v=20261228bt"></script><script src="/ronde-x.js?v=20261228bt"></script><script src="/ronde-y.js?v=20261228bt"></script><script src="/ronde-z.js?v=20261228bt"></script><script src="/ronde-aa.js?v=20261228bt"></script><script src="/ronde-ab.js?v=20261228bt"></script><script src="/ronde-ac.js?v=20261228bt"></script><script src="/ronde-ad.js?v=20261228bt"></script><script src="/ronde-ae.js?v=20261228bt"></script><script src="/ronde-af.js?v=20261228bt"></script><script src="/ronde-ag.js?v=20261228bt"></script><script src="/ronde-ah.js?v=20261228bt"></script><script src="/ronde-ai.js?v=20261228bt"></script><script src="/ronde-aj.js?v=20261228bt"></script><script src="/ronde-ak.js?v=20261228bt"></script><script src="/ronde-ap.js?v=20261228bt"></script><script src="/ronde-av.js?v=20261228bt"></script><script src="/ronde-aq.js?v=20261228bt"></script><script src="/ronde-at.js?v=20261228bt"></script><script src="/ronde-as.js?v=20261228bt"></script><script src="/ronde-ar.js?v=20261228bt"></script><script src="/ronde-au.js?v=20261228bt"></script><script src="/ronde-al.js?v=20261228bt"></script><script src="/ronde-an.js?v=20261228bt"></script><script src="/ronde-ax.js?v=20261228bt"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bu"></script><script src="/extras.js?v=20261228bu"></script><script src="/telefoon.js?v=20261228bu"></script><script src="/meer.js?v=20261228bu"></script><script src="/alles.js?v=20261228bu"></script><script src="/feest.js?v=20261228bu"></script><script src="/zaterdag.js?v=20261228bu"></script><script src="/ux.js?v=20261228bu"></script><script src="/verbeter.js?v=20261228bu"></script><script src="/selectie.js?v=20261228bu"></script><script src="/features.js?v=20261228bu"></script><script src="/eenscherm.js?v=20261228bu"></script><script src="/plezier.js?v=20261228bu"></script><script src="/liquid.js?v=20261228bu"></script><script src="/ronde-a.js?v=20261228bu"></script><script src="/ronde-b.js?v=20261228bu"></script><script src="/ronde-c.js?v=20261228bu"></script><script src="/ronde-d.js?v=20261228bu"></script><script src="/ronde-e.js?v=20261228bu"></script><script src="/ronde-h.js?v=20261228bu"></script><script src="/ronde-i.js?v=20261228bu"></script><script src="/ronde-j.js?v=20261228bu"></script><script src="/ronde-k.js?v=20261228bu"></script><script src="/ronde-l.js?v=20261228bu"></script><script src="/ronde-n.js?v=20261228bu"></script><script src="/ronde-o.js?v=20261228bu"></script><script src="/ronde-p.js?v=20261228bu"></script><script src="/ronde-q.js?v=20261228bu"></script><script src="/ronde-r.js?v=20261228bu"></script><script src="/ronde-s.js?v=20261228bu"></script><script src="/ronde-t.js?v=20261228bu"></script><script src="/ronde-u.js?v=20261228bu"></script><script src="/ronde-v.js?v=20261228bu"></script><script src="/ronde-w.js?v=20261228bu"></script><script src="/ronde-x.js?v=20261228bu"></script><script src="/ronde-y.js?v=20261228bu"></script><script src="/ronde-z.js?v=20261228bu"></script><script src="/ronde-aa.js?v=20261228bu"></script><script src="/ronde-ab.js?v=20261228bu"></script><script src="/ronde-ac.js?v=20261228bu"></script><script src="/ronde-ad.js?v=20261228bu"></script><script src="/ronde-ae.js?v=20261228bu"></script><script src="/ronde-af.js?v=20261228bu"></script><script src="/ronde-ag.js?v=20261228bu"></script><script src="/ronde-ah.js?v=20261228bu"></script><script src="/ronde-ai.js?v=20261228bu"></script><script src="/ronde-aj.js?v=20261228bu"></script><script src="/ronde-ak.js?v=20261228bu"></script><script src="/ronde-ap.js?v=20261228bu"></script><script src="/ronde-av.js?v=20261228bu"></script><script src="/ronde-aq.js?v=20261228bu"></script><script src="/ronde-at.js?v=20261228bu"></script><script src="/ronde-as.js?v=20261228bu"></script><script src="/ronde-ar.js?v=20261228bu"></script><script src="/ronde-au.js?v=20261228bu"></script><script src="/ronde-al.js?v=20261228bu"></script><script src="/ronde-an.js?v=20261228bu"></script><script src="/ronde-ax.js?v=20261228bu"></script><script src="/ronde-ay.js?v=20261228bu"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
@@ -21616,6 +21772,7 @@ export default{
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);
+  if(u.pathname==="/ronde-ay.js")return jsResponse(RONDE_AY_JS,u);
   if(u.pathname==="/ronde-aq.js")return jsResponse(RONDE_AQ_JS,u);
   if(u.pathname==="/ronde-au.js")return jsResponse(RONDE_AU_JS,u);
   if(u.pathname==="/ronde-av.js")return jsResponse(RONDE_AV_JS,u);

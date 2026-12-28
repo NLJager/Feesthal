@@ -439,3 +439,24 @@ oordeel of het zin heeft (houden/terugdraaien).
   puntenkosten, ready-check "toch starten (x/y)",
   synchrone countdown op absolute servertijd, scripts
   bundelen tot chunks.
+
+## Ronde AY — geo-herhaling, ready-check, deelkaart (script bu)
+- 3 parallelle onderzoeken: geo herhaling/beginners
+  (GeoGuessr/WorldGuessr/OpenGuessr), lobby ready-check +
+  synchrone countdown (Jackbox/Kahoot/Gartic/skribbl),
+  eigen woorden/deelkaart/performance (Drawful/skribbl/
+  Kahoot/Wordle).
+- Geo shuffle-bag: herhalingsgeheugen per kamer
+  (geoGezien, laatste 25 plekken ~5 potjes) — verse plekken
+  eerst, herhaling alleen als pool op is; nooit 2x dezelfde
+  stad in een potje; kapotte-foto-vervanger vermijdt recent.
+- Ready-check als sociaal signaal, geen poort: host-start
+  met deels klaar -> bevestiging noemt bij naam wie nog
+  niet klaar is ("Toch starten? x/y"); niemand klaar =
+  gewoon starten. Persoonlijke deelkaart (PNG, plek/
+  punten/Henk-regel) naast groepsalbum.
+- Restpunten: eigen woorden echt in spel met
+  eerlijkheidsregel (indiener geen punten/eigen woord
+  toewijzen), hint-ladder i.p.v. halvering, land-fase
+  beginners, scripts bundelen+hash, tekst-deelkaart,
+  countdown op absoluut servertijdstip + klokoffset.

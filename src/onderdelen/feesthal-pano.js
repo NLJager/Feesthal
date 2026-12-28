@@ -1032,14 +1032,36 @@ function panoPool(modus,niveau){
  }
  return uit;
 }
-async function fetchPanoDeck(n,modus="wereld",niveau="normaal"){
+function panoStad(x){
+ // "Domplein bij de Domtoren, Utrecht" -> "utrecht".
+ const delen=String(x?.name||"").split(",");
+ return delen[delen.length-1].trim().toLowerCase();
+}
+async function fetchPanoDeck(n,modus="wereld",niveau="normaal",vermijd=[]){
  // Alleen gecureerde buitenplekken, nooit twee keer dezelfde.
- let deck=panoPool(modus,niveau).slice(0,Math.max(1,n));
- if(deck.length<Math.max(1,n)){ // niveau te smal: verbreed
-  const extra=shuffle(PANO_PLEKKEN.filter(x=>!deck.includes(x)));
-  deck=[...deck,...extra].slice(0,Math.max(1,n));
- }
- return deck;
+ // Ronde AY (shuffle-bag-les GeoGuessr/WorldGuessr): plekken
+ // uit recente potjes in deze kamer (vermijd) komen pas weer
+ // als de verse pool op is, en nooit twee keer dezelfde stad
+ // in één potje (Utrecht/Amsterdam hebben meerdere foto's).
+ const doel=Math.max(1,n);
+ const gezien=new Set(vermijd||[]);
+ const pool=panoPool(modus,niveau);
+ const deck=[],steden=new Set();
+ const neem=(lijst,skipGezien,skipStad)=>{
+  for(const x of lijst){
+   if(deck.length>=doel)return;
+   if(deck.includes(x))continue;
+   if(skipGezien&&gezien.has(x.img))continue;
+   if(skipStad&&steden.has(panoStad(x)))continue;
+   deck.push(x);steden.add(panoStad(x));
+  }
+ };
+ neem(pool,true,true);
+ neem(pool,false,true); // verse pool op: herhaling mag, stad niet
+ neem(shuffle(PANO_PLEKKEN),false,true); // niveau te smal: verbreed
+ neem(pool,false,false);
+ neem(shuffle(PANO_PLEKKEN),false,false);
+ return deck.slice(0,doel);
 }
 const panoImgKlein=img=>String(img).replace("/1920px-","/1280px-"); // Wikimedia staat alleen standaard thumb-breedtes toe (2048/1024 geven 400)
 
@@ -1128,8 +1150,13 @@ Object.assign(FeesthalRoom.prototype,{
    if(this.connectedIds().length<1){fail("Er is nog niemand verbonden.");return true}
    const rcKeuze=this.data.rc||{};
    const modus=PANO_MODI[rcKeuze.panoModus]?rcKeuze.panoModus:"wereld";
-   const deck=await mapillaryDeck(await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau),this.env);
+   const deck=await mapillaryDeck(await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau,this.data.geoGezien||[]),this.env);
    if(deck.length<this.roundsFor("pano")){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
+   // Herhalingsgeheugen per kamer (max ~5 potjes): wie opnieuw
+   // speelt ziet eerst verse plekken. Alleen img-sleutels,
+   // geen coördinaten; lift mee op de bestaande commit.
+   this.data.geoGezien=[...(this.data.geoGezien||[]),
+    ...deck.map(x=>x.img)].slice(-25);
    this.freshStartIfNeeded();
    this.data.gameStarted=true;
    this.pano={deck,answer:null,guesses:{},modus,beweging:rcKeuze.panoBeweging==="vast"?"vast":"bewegen",hints:{},hintRonde:{}};
@@ -1197,7 +1224,11 @@ Object.assign(FeesthalRoom.prototype,{
    if(g?.id!=="pano"||g.phase!=="playing"||g.revealed)return true;
    if(Object.keys(g.guesses||{}).length){fail("Er staat al een pin vast, deze foto kan niet meer worden overgeslagen.");return true}
    const gebruikt=new Set(this.pano.deck.map(x=>x.img));
-   const kandidaat=panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau).find(x=>!gebruikt.has(x.img));
+   const recent=new Set(this.data.geoGezien||[]);
+   const kandidaat=panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau)
+    .find(x=>!gebruikt.has(x.img)&&!recent.has(x.img))
+    ||panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau)
+    .find(x=>!gebruikt.has(x.img));
    if(!kandidaat){fail("Geen vervangende foto gevonden.");return true}
    const [vervanger]=await mapillaryDeck([kandidaat],this.env);
    this.pano.deck[g.round]=vervanger;
