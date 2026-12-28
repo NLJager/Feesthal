@@ -9,7 +9,7 @@ const lees = p => readFileSync(wortel + p, "utf8");
 
 test("ronde S: rustig menu, één onderwerp tegelijk", () => {
   const s = lees("src/onderdelen/feesthal-ronde-s.js");
-  for (const titel of ["Jij", "Thema", "Geluid en trillen", "Feestdagen", "Kamer"])
+  for (const titel of ["Jij", "Uiterlijk", "Geluid en trillen", "Feestdagen", "Kamer"])
     assert.ok(s.includes(`titel:"${titel}"`), titel);
   assert.ok(s.includes("rs-menu") && s.includes("← Terug"));
   // Oude chip-balk verborgen, menu vervangt hem
@@ -52,7 +52,7 @@ test("ronde S: beginners-uitleg één keer, sluiten is gezien", () => {
 test("ronde S: worker serveert ronde-s.js versie an", async () => {
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-s.js?v=20261228bh"));
+  assert.ok(pagina.includes("/ronde-s.js?v=20261228bi"));
   const js = await (await worker.fetch(
     new Request("https://x/ronde-s.js"), {})).text();
   assert.ok(js.includes("rs-instellingen") && js.includes("__name"));

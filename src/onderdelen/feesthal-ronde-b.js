@@ -760,7 +760,7 @@ function rondeBClient(){
    if(hint)hint.textContent=me?.host
     ?"Jij bent partyleader: presets gelden voor de hele kamer."
     :"👑 Alleen de partyleader kan presets voor de kamer kiezen. "+
-     "Je eigen geluid en thema regel je bij 🎨 Uiterlijk.";
+     "Je eigen geluid en uiterlijk regel je bij ⚙️ Instellingen.";
    presets.querySelectorAll("[data-rb-preset],[data-rb-tempo],[data-rb-pittig]")
     .forEach(b=>{b.disabled=!me?.host});
    // Avondknoppen volgen de preset-lengte (Kort 3 / Klassiek 5 / Marathon 7)

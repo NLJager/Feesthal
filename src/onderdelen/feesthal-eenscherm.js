@@ -900,7 +900,7 @@ function eenschermClient(){
   const kaart=document.querySelector("#panel-look .card");
   if(kaart){
    const secties=qsa(":scope > .setting-section",kaart);
-   const labels=[["karakter","🙋 Karakter"],["thema","🌈 Thema"],
+   const labels=[["karakter","🙋 Karakter"],["thema","🌈 Uiterlijk"],
     ["geluid","🔊 Geluid"],["host","👑 Iedereen"]];
    const panes={};
    secties.forEach((s,i)=>{

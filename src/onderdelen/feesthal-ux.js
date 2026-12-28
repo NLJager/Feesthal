@@ -126,7 +126,7 @@ function uxClient(){
   if(tabNamen[b.dataset.tab])b.textContent=tabNamen[b.dataset.tab];
  });
  const lookTab=document.createElement("button");
- lookTab.className="tab";lookTab.dataset.tab="look";lookTab.textContent="🎨 Uiterlijk";
+ lookTab.className="tab";lookTab.dataset.tab="look";lookTab.textContent="⚙️ Instellingen";
  tabsBalk.appendChild(lookTab);
  const lookPanel=document.createElement("section");
  lookPanel.className="panel";lookPanel.id="panel-look";
@@ -151,7 +151,7 @@ function uxClient(){
  lookPanel.innerHTML=`<div class="card">
   <button class="ghost ux-terug" id="lookTerug">← Terug naar de lobby</button>
   <div class="eyebrow">Alleen op jouw telefoon</div>
-  <h2>🎨 Uiterlijk</h2>
+  <h2>⚙️ Instellingen</h2>
   <p class="hint">Alles hieronder geldt alleen voor jou en werkt meteen, zonder opnieuw laden.</p>
   <div class="ux-preview" id="uxPreview"></div>
   <div class="setting-section"><h3>🙋 Wie ben je?</h3>
@@ -162,7 +162,7 @@ function uxClient(){
    <p class="note">Jouw kleur in de spelerslijst:</p>
    <div class="ux-swatches" id="uxKleuren"></div>
   </div>
-  <div class="setting-section"><h3>🌈 Thema</h3>
+  <div class="setting-section"><h3>🌈 Uiterlijk</h3>
    <div class="ux-chips" id="uxThemas"></div>
    <p class="note">Accentkleur van de knoppen:</p>
    <div class="ux-swatches" id="uxAccenten"></div>
@@ -267,7 +267,7 @@ function uxClient(){
   const kop=adminCard.querySelector("h2");
   if(kop)kop.textContent="👑 Leader";
   const uitleg=adminCard.querySelector(".hint");
-  if(uitleg)uitleg.textContent="Alles voor de hele kamer. Wijzigingen worden meteen opgeslagen. Je eigen uiterlijk regel je bij 🎨 Uiterlijk.";
+  if(uitleg)uitleg.textContent="Alles voor de hele kamer. Wijzigingen worden meteen opgeslagen. Je eigen keuzes regel je bij ⚙️ Instellingen.";
   const terug=document.createElement("button");
   terug.className="ghost ux-terug";terug.textContent="← Terug naar de lobby";
   terug.onclick=()=>gaNaarTab("home");

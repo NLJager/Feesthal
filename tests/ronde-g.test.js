@@ -20,7 +20,7 @@ test("presetblok: geen dubbele geluid/thema-chips meer", () => {
     "dubbele sectiekop weg");
   assert.ok(rondeB.includes("data-rb-preset") && rondeB.includes("data-rb-tempo")
     && rondeB.includes("data-rb-pittig"), "echte presets blijven");
-  assert.ok(rondeB.includes("Je eigen geluid en thema regel je bij 🎨 Uiterlijk"),
+  assert.ok(rondeB.includes("Je eigen geluid en uiterlijk regel je bij ⚙️ Instellingen"),
     "verwijzing naar de ene logische plek");
   assert.ok(ux.includes('id="uxGeluid"'), "geluid blijft in Uiterlijk");
   assert.ok(liquid.includes("data-lq-thema"), "thema's blijven in Uiterlijk");
@@ -39,8 +39,8 @@ test("Leader-controls disabled voor niet-hosts, navigatie blijft", () => {
 });
 
 test("scriptversie ac overal (ronde H) in gebouwde index", () => {
-  assert.ok(eindblok.includes("20261228bh"));
+  assert.ok(eindblok.includes("20261228bi"));
   assert.ok(!eindblok.includes("20261228ab"));
-  assert.ok(index.includes("20261228bh"));
+  assert.ok(index.includes("20261228bi"));
   assert.ok(!index.includes("data-rb-thema"), "gebouwde index zonder dubbele chips");
 });

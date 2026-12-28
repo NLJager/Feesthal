@@ -4819,7 +4819,7 @@ function uxClient(){
   if(tabNamen[b.dataset.tab])b.textContent=tabNamen[b.dataset.tab];
  });
  const lookTab=document.createElement("button");
- lookTab.className="tab";lookTab.dataset.tab="look";lookTab.textContent="🎨 Uiterlijk";
+ lookTab.className="tab";lookTab.dataset.tab="look";lookTab.textContent="⚙️ Instellingen";
  tabsBalk.appendChild(lookTab);
  const lookPanel=document.createElement("section");
  lookPanel.className="panel";lookPanel.id="panel-look";
@@ -4844,7 +4844,7 @@ function uxClient(){
  lookPanel.innerHTML=`<div class="card">
   <button class="ghost ux-terug" id="lookTerug">← Terug naar de lobby</button>
   <div class="eyebrow">Alleen op jouw telefoon</div>
-  <h2>🎨 Uiterlijk</h2>
+  <h2>⚙️ Instellingen</h2>
   <p class="hint">Alles hieronder geldt alleen voor jou en werkt meteen, zonder opnieuw laden.</p>
   <div class="ux-preview" id="uxPreview"></div>
   <div class="setting-section"><h3>🙋 Wie ben je?</h3>
@@ -4855,7 +4855,7 @@ function uxClient(){
    <p class="note">Jouw kleur in de spelerslijst:</p>
    <div class="ux-swatches" id="uxKleuren"></div>
   </div>
-  <div class="setting-section"><h3>🌈 Thema</h3>
+  <div class="setting-section"><h3>🌈 Uiterlijk</h3>
    <div class="ux-chips" id="uxThemas"></div>
    <p class="note">Accentkleur van de knoppen:</p>
    <div class="ux-swatches" id="uxAccenten"></div>
@@ -4960,7 +4960,7 @@ function uxClient(){
   const kop=adminCard.querySelector("h2");
   if(kop)kop.textContent="👑 Leader";
   const uitleg=adminCard.querySelector(".hint");
-  if(uitleg)uitleg.textContent="Alles voor de hele kamer. Wijzigingen worden meteen opgeslagen. Je eigen uiterlijk regel je bij 🎨 Uiterlijk.";
+  if(uitleg)uitleg.textContent="Alles voor de hele kamer. Wijzigingen worden meteen opgeslagen. Je eigen keuzes regel je bij ⚙️ Instellingen.";
   const terug=document.createElement("button");
   terug.className="ghost ux-terug";terug.textContent="← Terug naar de lobby";
   terug.onclick=()=>gaNaarTab("home");
@@ -7781,7 +7781,7 @@ function eenschermClient(){
   const kaart=document.querySelector("#panel-look .card");
   if(kaart){
    const secties=qsa(":scope > .setting-section",kaart);
-   const labels=[["karakter","🙋 Karakter"],["thema","🌈 Thema"],
+   const labels=[["karakter","🙋 Karakter"],["thema","🌈 Uiterlijk"],
     ["geluid","🔊 Geluid"],["host","👑 Iedereen"]];
    const panes={};
    secties.forEach((s,i)=>{
@@ -10703,7 +10703,7 @@ function rondeBClient(){
    if(hint)hint.textContent=me?.host
     ?"Jij bent partyleader: presets gelden voor de hele kamer."
     :"👑 Alleen de partyleader kan presets voor de kamer kiezen. "+
-     "Je eigen geluid en thema regel je bij 🎨 Uiterlijk.";
+     "Je eigen geluid en uiterlijk regel je bij ⚙️ Instellingen.";
    presets.querySelectorAll("[data-rb-preset],[data-rb-tempo],[data-rb-pittig]")
     .forEach(b=>{b.disabled=!me?.host});
    // Avondknoppen volgen de preset-lengte (Kort 3 / Klassiek 5 / Marathon 7)
@@ -15273,7 +15273,7 @@ function rondeNClient(){
    ${aftelTekst?`<div class="rn-kop" style="font-size:15px">⏳ ${aftelTekst}</div>`:""}
    <div class="rn-sub">${subTekst}</div>
    <div class="rn-eenheid">Tip voor de partyleader: zet de punt-eenheid
-    ${aanloop?"in de aanloop":"vandaag"} op <b>${f.eenheid}</b> (in Uiterlijk).</div>
+    ${aanloop?"in de aanloop":"vandaag"} op <b>${f.eenheid}</b> (in Instellingen).</div>
    <div class="rn-eenheid">Henk de Hausmeister gooit af en toe een gespreksstarter in de chat.</div>`;
   try{
    const home=$("panel-home");
@@ -16192,7 +16192,7 @@ function rondeSClient(){
 
   maakMenu("panel-look",[
    {index:0,titel:"Jij",sub:"Naam en karakter, als in de kleedkamer"},
-   {index:1,titel:"Thema",sub:"Kleuren en landen voor de hele lobby"},
+   {index:1,titel:"Uiterlijk",sub:"Thema, kleuren en landen voor de hele lobby"},
    {index:2,titel:"Geluid en trillen",sub:"Mengpaneel voor dit toestel"},
    {pane:feestPane,titel:"Feestdagen",sub:"Kalender: banner en decoratie leven mee"},
    {index:3,titel:"Kamer",sub:"Voor iedereen: punten en moeilijkheid"},
@@ -18948,8 +18948,8 @@ function rondeAiClient(){
    });
   // Feestdag-tip wees naar de oude plek van de punt-eenheid.
   qsa(".rn-eenheid").forEach(el=>{
-   if(/punt-eenheid/.test(el.textContent||"")&&/Uiterlijk/.test(el.textContent||""))
-    el.textContent=el.textContent.replace("(in Uiterlijk)",
+   if(/punt-eenheid/.test(el.textContent||"")&&/Instellingen/.test(el.textContent||""))
+    el.textContent=el.textContent.replace("(in Instellingen)",
      "(bij Leader > Kamer & spelers)");
   });
  }
@@ -19491,7 +19491,7 @@ const RONDE_AL_JS="("+rondeAlClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261228bh";
+const SCRIPT_VERSIE="20261228bi";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -19505,7 +19505,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bh"></script><script src="/extras.js?v=20261228bh"></script><script src="/telefoon.js?v=20261228bh"></script><script src="/meer.js?v=20261228bh"></script><script src="/alles.js?v=20261228bh"></script><script src="/feest.js?v=20261228bh"></script><script src="/zaterdag.js?v=20261228bh"></script><script src="/ux.js?v=20261228bh"></script><script src="/verbeter.js?v=20261228bh"></script><script src="/selectie.js?v=20261228bh"></script><script src="/features.js?v=20261228bh"></script><script src="/eenscherm.js?v=20261228bh"></script><script src="/plezier.js?v=20261228bh"></script><script src="/liquid.js?v=20261228bh"></script><script src="/ronde-a.js?v=20261228bh"></script><script src="/ronde-b.js?v=20261228bh"></script><script src="/ronde-c.js?v=20261228bh"></script><script src="/ronde-d.js?v=20261228bh"></script><script src="/ronde-e.js?v=20261228bh"></script><script src="/ronde-h.js?v=20261228bh"></script><script src="/ronde-i.js?v=20261228bh"></script><script src="/ronde-j.js?v=20261228bh"></script><script src="/ronde-k.js?v=20261228bh"></script><script src="/ronde-l.js?v=20261228bh"></script><script src="/ronde-n.js?v=20261228bh"></script><script src="/ronde-o.js?v=20261228bh"></script><script src="/ronde-p.js?v=20261228bh"></script><script src="/ronde-q.js?v=20261228bh"></script><script src="/ronde-r.js?v=20261228bh"></script><script src="/ronde-s.js?v=20261228bh"></script><script src="/ronde-t.js?v=20261228bh"></script><script src="/ronde-u.js?v=20261228bh"></script><script src="/ronde-v.js?v=20261228bh"></script><script src="/ronde-w.js?v=20261228bh"></script><script src="/ronde-x.js?v=20261228bh"></script><script src="/ronde-y.js?v=20261228bh"></script><script src="/ronde-z.js?v=20261228bh"></script><script src="/ronde-aa.js?v=20261228bh"></script><script src="/ronde-ab.js?v=20261228bh"></script><script src="/ronde-ac.js?v=20261228bh"></script><script src="/ronde-ad.js?v=20261228bh"></script><script src="/ronde-ae.js?v=20261228bh"></script><script src="/ronde-af.js?v=20261228bh"></script><script src="/ronde-ag.js?v=20261228bh"></script><script src="/ronde-ah.js?v=20261228bh"></script><script src="/ronde-ai.js?v=20261228bh"></script><script src="/ronde-aj.js?v=20261228bh"></script><script src="/ronde-ak.js?v=20261228bh"></script><script src="/ronde-al.js?v=20261228bh"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bi"></script><script src="/extras.js?v=20261228bi"></script><script src="/telefoon.js?v=20261228bi"></script><script src="/meer.js?v=20261228bi"></script><script src="/alles.js?v=20261228bi"></script><script src="/feest.js?v=20261228bi"></script><script src="/zaterdag.js?v=20261228bi"></script><script src="/ux.js?v=20261228bi"></script><script src="/verbeter.js?v=20261228bi"></script><script src="/selectie.js?v=20261228bi"></script><script src="/features.js?v=20261228bi"></script><script src="/eenscherm.js?v=20261228bi"></script><script src="/plezier.js?v=20261228bi"></script><script src="/liquid.js?v=20261228bi"></script><script src="/ronde-a.js?v=20261228bi"></script><script src="/ronde-b.js?v=20261228bi"></script><script src="/ronde-c.js?v=20261228bi"></script><script src="/ronde-d.js?v=20261228bi"></script><script src="/ronde-e.js?v=20261228bi"></script><script src="/ronde-h.js?v=20261228bi"></script><script src="/ronde-i.js?v=20261228bi"></script><script src="/ronde-j.js?v=20261228bi"></script><script src="/ronde-k.js?v=20261228bi"></script><script src="/ronde-l.js?v=20261228bi"></script><script src="/ronde-n.js?v=20261228bi"></script><script src="/ronde-o.js?v=20261228bi"></script><script src="/ronde-p.js?v=20261228bi"></script><script src="/ronde-q.js?v=20261228bi"></script><script src="/ronde-r.js?v=20261228bi"></script><script src="/ronde-s.js?v=20261228bi"></script><script src="/ronde-t.js?v=20261228bi"></script><script src="/ronde-u.js?v=20261228bi"></script><script src="/ronde-v.js?v=20261228bi"></script><script src="/ronde-w.js?v=20261228bi"></script><script src="/ronde-x.js?v=20261228bi"></script><script src="/ronde-y.js?v=20261228bi"></script><script src="/ronde-z.js?v=20261228bi"></script><script src="/ronde-aa.js?v=20261228bi"></script><script src="/ronde-ab.js?v=20261228bi"></script><script src="/ronde-ac.js?v=20261228bi"></script><script src="/ronde-ad.js?v=20261228bi"></script><script src="/ronde-ae.js?v=20261228bi"></script><script src="/ronde-af.js?v=20261228bi"></script><script src="/ronde-ag.js?v=20261228bi"></script><script src="/ronde-ah.js?v=20261228bi"></script><script src="/ronde-ai.js?v=20261228bi"></script><script src="/ronde-aj.js?v=20261228bi"></script><script src="/ronde-ak.js?v=20261228bi"></script><script src="/ronde-al.js?v=20261228bi"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);

@@ -68,7 +68,7 @@ test("audit-fixes: voorkeuren, geluid, rondes, koppen", () => {
 });
 
 test("scriptversie aa overal", () => {
-  assert.ok(eindblok.includes("20261228bh"));
+  assert.ok(eindblok.includes("20261228bi"));
   assert.ok(!eindblok.includes("20261228z\""), "geen oude versie meer");
 });
 

@@ -12,7 +12,7 @@ oudjaar-modus in de lobby: aftellen tot middernacht, proost-knop,
 oudjaar-vragen voor in de chat en om twaalf uur vuurwerk op elk
 scherm. Vooraf testen kan met `?oudjaar=1` achter de link. Het
 telefoonscherm blijft tijdens de avond wakker (Wake Lock);
-uitzetten kan bij 🎨 Uiterlijk.
+uitzetten kan bij ⚙️ Instellingen.
 
 ## Een zaterdagavond draaien (voor Frank)
 
@@ -35,7 +35,7 @@ uitzetten kan bij 🎨 Uiterlijk.
    partyleader, lege stoelen zijn uitnodigingen). De lobby mag scrollen;
    reactie- en tabbalk blijven altijd onderaan in beeld. Spelschermen
    passen op één scherm zonder scrollen.
-6. Iedereen kan bij **🎨 Uiterlijk** (onderin) eigen karakter, kleur, thema,
+6. Iedereen kan bij **⚙️ Instellingen** (onderin) eigen karakter, kleur, thema,
    geluid en animaties instellen, inclusief geluidsmix (muziek/effecten/stem apart, lobby-muziek als loop, presentator-stem optioneel). De thema's (oranje, paars, ijs, groen,
    roze, goud) kleuren de hele app om in liquid-glass stijl. Dat geldt
    alleen voor de eigen telefoon.
@@ -63,7 +63,7 @@ uitzetten kan bij 🎨 Uiterlijk.
    vrij is, schuif je met één tik aan als speler.
 10. Als partyleader regel je bij **👑 Partyleader** de wedstrijd (einddoel),
    per spel de speeltijd/teams en het klassement. Puntnaam, valuta en
-   moeilijkheid staan bij 🎨 Uiterlijk onder "Voor iedereen aan tafel".
+   moeilijkheid staan bij ⚙️ Instellingen onder "Voor iedereen aan tafel".
    Alles slaat automatisch op.
 
 ## De 3 spellen van Frank
@@ -106,9 +106,9 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
 - **Geen technische labels meer.** "Verbonden · spelmotor v2" en de
   "Nieuwe versie"-badge zijn weg; de status zegt gewoon
   "Verbonden ✓ klaar om te spelen". Versie-info staat netjes onderaan
-  🎨 Uiterlijk.
+  ⚙️ Instellingen.
 - **Eén plek voor uiterlijk.** Thema, accentkleur, karakter, kleur, geluid,
-  animaties en grote tekst staan samen bij 🎨 Uiterlijk, met live voorbeeld,
+  animaties en grote tekst staan samen bij ⚙️ Instellingen, met live voorbeeld,
   bewaard op het toestel (localStorage) en direct toegepast. Puntnaam,
   valuta en moeilijkheid gelden voor iedereen en staan daarom in een apart
   partyleader-blok op datzelfde scherm.
@@ -122,7 +122,7 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
   podium-ranglijst). Lange schermen zijn heringedeeld: lobby met
   segmenten (Spelers / Stand / Eigen vragen) en chat als overlay,
   spellenbibliotheek als raster met categoriechips, partyleader- en
-  Uiterlijk als accordeons, podium met Ranglijst/Stemmen.
+  Instellingen als accordeons, podium met Ranglijst/Stemmen.
   Geverifieerd op 360×740 en 390×844.
 - **Showlaag.** Een presentator geeft grappige Nederlandse commentaren,
   confetti en geluid markeren goede antwoorden en het podium, de finale
@@ -174,7 +174,7 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
   telefoon-layout, meer (stemmen/combo's), alles (moeilijkheid/badges/geluid),
   fix (persistentie van geheimen, host-overdracht), feest (vragenbank/valuta/
   oranje thema), **zaterdag** (6 nieuwe spellen + avondmodus + pauze),
-  **ux** (flow, Uiterlijk, visuele afwerking), **verbeter**
+  **ux** (flow, Instellingen, visuele afwerking), **verbeter**
   (join-link/QR, host-controls, onthullingsritme), **selectie**
   (keuze-zichtbaarheid), **features** (reactieregen, kamer op slot,
   eigen vragen), **eenscherm** (één-telefoonscherm-shell), **plezier** (presentator,

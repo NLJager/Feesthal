@@ -326,7 +326,7 @@ test("ronde-e client geserveerd, geldige syntax, versie y", async () => {
   assert.doesNotThrow(() => new Script(js), "syntactisch geldig");
   assert.ok(js.includes("Duel aan tafel"));
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-e\.js\?v=20261228bh/);
+  assert.match(pagina, /\/ronde-e\.js\?v=20261228bi/);
   assert.ok(!pagina.includes("20261228x"), "geen oude versie meer");
 });
 

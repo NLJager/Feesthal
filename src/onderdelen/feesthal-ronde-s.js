@@ -202,7 +202,7 @@ function rondeSClient(){
 
   maakMenu("panel-look",[
    {index:0,titel:"Jij",sub:"Naam en karakter, als in de kleedkamer"},
-   {index:1,titel:"Thema",sub:"Kleuren en landen voor de hele lobby"},
+   {index:1,titel:"Uiterlijk",sub:"Thema, kleuren en landen voor de hele lobby"},
    {index:2,titel:"Geluid en trillen",sub:"Mengpaneel voor dit toestel"},
    {pane:feestPane,titel:"Feestdagen",sub:"Kalender: banner en decoratie leven mee"},
    {index:3,titel:"Kamer",sub:"Voor iedereen: punten en moeilijkheid"},

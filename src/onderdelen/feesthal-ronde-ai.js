@@ -46,8 +46,8 @@ function rondeAiClient(){
    });
   // Feestdag-tip wees naar de oude plek van de punt-eenheid.
   qsa(".rn-eenheid").forEach(el=>{
-   if(/punt-eenheid/.test(el.textContent||"")&&/Uiterlijk/.test(el.textContent||""))
-    el.textContent=el.textContent.replace("(in Uiterlijk)",
+   if(/punt-eenheid/.test(el.textContent||"")&&/Instellingen/.test(el.textContent||""))
+    el.textContent=el.textContent.replace("(in Instellingen)",
      "(bij Leader > Kamer & spelers)");
   });
  }

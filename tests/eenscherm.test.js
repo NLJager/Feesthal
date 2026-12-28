@@ -27,7 +27,7 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/eenscherm.js?v=20261228bh");
+const js = await haal("/eenscherm.js?v=20261228bi");
 
 test("bouwvolgorde: eenscherm als laatste client-laag; versie n; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
@@ -36,7 +36,7 @@ test("bouwvolgorde: eenscherm als laatste client-laag; versie n; route", async (
   assert.ok(bouw.indexOf("feesthal-eenscherm.js") < bouw.indexOf("feesthal-eindblok.js"),
     "eenscherm vóór eindblok");
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/eenscherm.js?v=20261228bh"), "eenscherm.js met versie n");
+  assert.ok(pagina.includes("/eenscherm.js?v=20261228bi"), "eenscherm.js met versie n");
   assert.ok(!pagina.includes("20261228m"), "geen oude scriptversie m meer");
   assert.ok(pagina.indexOf("/eenscherm.js") > pagina.indexOf("/features.js"),
     "eenscherm als laatste script");
@@ -131,9 +131,9 @@ test("spellenbibliotheek: raster van 3 + categoriechips, hele tegel start", () =
   assert.match(js, /\.ux-cat\{display:none\}/, "categoriekoppen vervangen door chips");
 });
 
-test("partyleader + uiterlijk: accordeons/segmenten in plaats van lange lijsten", () => {
+test("leader + instellingen: accordeons/segmenten in plaats van lange lijsten", () => {
   for (const label of ["🏆 Wedstrijd", "🎮 Per spel", "🧹 Klassement", "🐢 Rustig",
-                       "🙋 Karakter", "🌈 Thema", "🔊 Geluid", "👑 Iedereen"]) {
+                       "🙋 Karakter", "🌈 Uiterlijk", "🔊 Geluid", "👑 Iedereen"]) {
     assert.ok(js.includes(label), `segment ${label}`);
   }
   assert.match(js, /segmentBalk/, "gedeelde segmentbalk-logica");
