@@ -39,8 +39,8 @@ test("Leader-controls disabled voor niet-hosts, navigatie blijft", () => {
 });
 
 test("scriptversie ac overal (ronde H) in gebouwde index", () => {
-  assert.ok(eindblok.includes("20261228ai"));
+  assert.ok(eindblok.includes("20261228aj"));
   assert.ok(!eindblok.includes("20261228ab"));
-  assert.ok(index.includes("20261228ai"));
+  assert.ok(index.includes("20261228aj"));
   assert.ok(!index.includes("data-rb-thema"), "gebouwde index zonder dubbele chips");
 });

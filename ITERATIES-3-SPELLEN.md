@@ -107,3 +107,18 @@ oordeel of het zin heeft (houden/terugdraaien).
     centrering blijft staan. Ja.
 35. Mr White: partnerwoord wint niet meer, pauze geldt ook hier,
     host-overslaan corrumpeert de partij niet meer. Ja.
+
+## Ronde O — feestdag-aanloop + audit-open punten (Frank)
+36. Feestdagen leven mee met de aanloop, niet alleen de dag:
+    Advent -> Kerst, intocht -> 5 dec, week voor Pasen, dagen
+    voor Hemelvaart/Pinksteren/Driekoningen, en na Kerst direct
+    aftellen naar Oud en Nieuw (27-30 dec, "Nog X dagen tot
+    Oudjaar", oliebollen). Banner/decor/vragen/eenheid volgen
+    de fase; ?feestdag=x-aanloop en ?datum=JJJJ-MM-DD om te zien. Ja.
+37. Mr White-geheim + tekening overleven Durable Object-herstart
+    (data.secret, nooit naar spelers; lek-test na herstart). Ja, P0.
+38. Klaar-strip klopt per Mr White-fase (was altijd 0/N). Ja.
+39. Foutmeldingen altijd zichtbaar als toast (afgekeurde hint
+    was onzichtbaar). Ja.
+40. Reactiebalk groter (62px, emoji 25px), dubbele instellingen
+    opgeruimd (dode accentkeuze weg, geluid/trillen gesync). Ja.

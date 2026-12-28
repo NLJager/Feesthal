@@ -1,5 +1,6 @@
-// Ronde N (scriptversie ai): automatische feestdag-aanpassingen
-// (christelijke feestdagen in Nederland + Sinterklaas).
+// Ronde N+O (scriptversie aj): automatische feestdag-aanpassingen
+// (christelijke feestdagen in Nederland + Sinterklaas), met
+// aanloopfases: na Kerst direct aftellen naar Oud en Nieuw.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -67,11 +68,21 @@ test("aan/uit-schakelaar en datum-simulatie", () => {
     "?feestdag=... simulatie voor Frank");
 });
 
-test("ronde N bedraad: bouw, route en scriptversie ai", () => {
+test("ronde N bedraad: bouw, route en scriptversie aj", () => {
   assert.ok(bouw.includes('"feesthal-ronde-n.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-n.js"'), "route bestaat");
   assert.ok(eindblok.includes("RONDE_N_JS"), "client-script geserveerd");
-  assert.ok(eindblok.includes("20261228ai"), "scriptversie ai");
-  assert.ok(!eindblok.includes("20261228ah"), "oude versie weg");
+  assert.ok(eindblok.includes("20261228aj"), "scriptversie aj");
+  assert.ok(!eindblok.includes("20261228ai"), "oude versie weg");
   assert.ok(index.includes("RONDE_N_JS"), "in gebouwde index");
+});
+
+test("aanloopfases: dagen ernaartoe leven mee", () => {
+  assert.ok(rondeN.includes('inAanloop(new Date(j,11,31),4,"oudennieuw")'),
+    "27-30 dec: aanloop oud en nieuw");
+  assert.ok(rondeN.includes("Aftellen naar Oud en Nieuw!"));
+  assert.ok(rondeN.includes("aanloopKop") && rondeN.includes("aanloopSub"),
+    "eigen aanloopteksten");
+  assert.ok(rondeN.includes("dagenTot"), "aftellen in dagen");
+  assert.ok(rondeN.includes('params.get("datum")'), "datum-simulatie");
 });
