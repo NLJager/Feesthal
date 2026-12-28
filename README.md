@@ -23,16 +23,22 @@ Live: https://feesthal.franklankhorst123.workers.dev/
    op het podium stemt iedereen dan op het volgende spel.
 4. Even een biertje halen? De partyleader tikt tijdens een spel op
    **⏸️ Pauze** — de klok staat stil en niemand verliest punten.
-5. Iedereen kan bij **🎨 Uiterlijk** (onderin) eigen karakter, kleur, thema,
-   geluid en animaties instellen. Dat geldt alleen voor de eigen telefoon.
-6. Tijdens een spel ziet iedereen hoeveel spelers klaar zijn en op wie er
+5. In de lobby zie je iedereen **samen aan één tafel** zitten (👑 =
+   partyleader, lege stoelen zijn uitnodigingen). De lobby mag scrollen;
+   reactie- en tabbalk blijven altijd onderaan in beeld. Spelschermen
+   passen op één scherm zonder scrollen.
+6. Iedereen kan bij **🎨 Uiterlijk** (onderin) eigen karakter, kleur, thema,
+   geluid en animaties instellen. De thema's (oranje, paars, ijs, groen,
+   roze, goud) kleuren de hele app om in liquid-glass stijl. Dat geldt
+   alleen voor de eigen telefoon.
+7. Tijdens een spel ziet iedereen hoeveel spelers klaar zijn en op wie er
    nog gewacht wordt, met een timerbalk. Na de onthulling gaat het spel na
    15 seconden vanzelf door (de partyleader kan versnellen of blijven
    hangen). De partyleader kan ook **+30s** geven, een **ronde overslaan**,
    iemand **uit de kamer zetten** (🚪) of het partyleaderschap
    **overdragen** (👑) via de spelerslijst, en **rustige timers** (1,5×
    tijd) aanzetten bij de instellingen.
-7. Als partyleader regel je bij **👑 Partyleader** de wedstrijd (einddoel),
+8. Als partyleader regel je bij **👑 Partyleader** de wedstrijd (einddoel),
    per spel de speeltijd/teams en het klassement. Puntnaam, valuta en
    moeilijkheid staan bij 🎨 Uiterlijk onder "Voor iedereen aan tafel".
    Alles slaat automatisch op.
