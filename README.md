@@ -37,7 +37,7 @@ Live: https://feesthal.franklankhorst123.workers.dev/
    moeilijkheid staan bij 🎨 Uiterlijk onder "Voor iedereen aan tafel".
    Alles slaat automatisch op.
 
-## De 15 spellen
+## De 16 spellen
 
 | Spel | Hoe het werkt |
 |---|---|
@@ -46,6 +46,7 @@ Live: https://feesthal.franklankhorst123.workers.dev/
 | 🎚️ **Golflengte** | De zender ziet een geheime plek op een schaal (bijv. Koud ⟷ Heet) en geeft één hint; de rest zet een slider. |
 | 🗣️ **Zeg hetzelfde** | Iedereen schrijft één woord bij een categorie. Match met iemand = punten. |
 | 😀 **Emoji-raadsel** | Welke zin zeggen deze emoji's? Snel goed is meer punten. |
+| 🎭 **Wie ben ik?** | Iedereen ziet jouw geheime identiteit, behalve jijzelf. Stel ja/nee-vragen aan tafel en raad wie je bent. |
 | ↕ Hoger of Lager | Welke van de twee heeft het hoogste getal? |
 | 🌍 Wereldraadsel | Drie aanwijzingen, vier antwoorden, één beroemde plek. |
 | ✎ Teken & Raad | Eén tekent live, de rest raadt. |
@@ -75,6 +76,37 @@ op het volgende spel vanaf het podium.
 - **Instellingen navigeerbaar.** Partyleader-scherm is gegroepeerd
   (Wedstrijd / Per spel / Klassement) met snelknoppen, terugknop, grote
   tikdoelen en automatisch opslaan. De dode "teamindeling"-keuze is weg.
+- **Alles past op één telefoonscherm.** Vaste app-shell van 100dvh:
+  compacte kopbalk, flexibel contentgebied, reactiebalk en tabbalk
+  onderaan. De pagina scrollt nooit; alleen interne lijsten mogen
+  scrollen (chatgeschiedenis, spelers-/uitslaglijsten bij 12 spelers,
+  podium-ranglijst). Lange schermen zijn heringedeeld: lobby met
+  segmenten (Spelers / Stand / Eigen vragen) en chat als overlay,
+  spellenbibliotheek als raster met categoriechips, partyleader- en
+  uiterlijk-instellingen als accordeons, podium met Ranglijst/Stemmen.
+  Geverifieerd op 360×740 en 390×844.
+- **Showlaag.** Een presentator geeft grappige Nederlandse commentaren,
+  confetti en geluid markeren goede antwoorden en het podium, de finale
+  krijgt spotlight/tromgeroffel/fanfare/applaus, en via de chat kun je
+  complimenten of plagerijen sturen. Rustige weergave en mute worden
+  gerespecteerd.
+- **🎲 Tafelkaarten.** Tussen de spellen door trek je via de chat (🎲) een
+  kaart — 😂 Lach, 🍺 Proost, 🤥 Bluf, 💪 Durf of 🌷 Klazienaveen (60 kaarten).
+  De Feesthal wijst automatisch iemand aan tafel aan; met één tik staat de
+  kaart in de groepschat, zodat de hele tafel meedoet. Geen spel starten,
+  geen punten, gewoon lach.
+- **🎡 Rad van de tafel.** Kan de tafel niet kiezen? Draai via de chat (🎡)
+  voor wie begint, welk van de 16 spellen er komt, of een taak voor iemand
+  aan tafel (drankjes halen, bitterballen, proost op Klazienaveen). Met
+  tromgeroffel en confetti; de uitkomst gaat met één tik naar de groepschat,
+  zodat niemand eronderuit kan.
+- **🏅 Eretitels van de avond.** Kleine ceremonie tussen de spellen door:
+  kies iemand aan tafel en een smaak (🏆 Held, 😂 Lach, 🍺 Tafelheld of
+  🎲 Verrassing), onthul met fanfare een eretitel — van "Legende van
+  Klazienaveen" tot "Officieel snackbewaker tegen Bruno" (30 titels, nooit
+  twee keer dezelfde) — en stuur hem naar de groepschat. De plezier-knoppen
+  (💌 Compliment, 🎲 Tafelkaart, 🎡 Rad, 🏅 Eretitel) staan gelabeld in een
+  balk onder de chatkop.
 - **Flow als mobiele speler.** Startscherm: eerst naam/karakter, dan pas
   nieuwe avond of code (codeveld altijd zichtbaar, naam/karakter onthouden).
   Lobby: avondkaart + één grote spelknop. Spellen in vier categorieën, hele
@@ -102,15 +134,22 @@ op het volgende spel vanaf het podium.
 - Onderdelen: backend, pano (Waar ligt dit?), spellen-v4 (5 extra spellen),
   telefoon-layout, meer (stemmen/combo's), alles (moeilijkheid/badges/geluid),
   fix (persistentie van geheimen, host-overdracht), feest (vragenbank/valuta/
-  oranje thema), **zaterdag** (5 nieuwe spellen + avondmodus + pauze),
-  **ux** (flow, Uiterlijk & voorkeuren, visuele afwerking), eindblok (routes).
+  oranje thema), **zaterdag** (6 nieuwe spellen + avondmodus + pauze),
+  **ux** (flow, Uiterlijk & voorkeuren, visuele afwerking), **verbeter**
+  (join-link/QR, host-controls, onthullingsritme), **selectie**
+  (keuze-zichtbaarheid), **features** (reactieregen, kamer op slot,
+  eigen vragen), **eenscherm** (één-telefoonscherm-shell), **plezier** (presentator,
+  confetti, complimenten/plagen, tafelkaarten, rad van de tafel, eretitels,
+  finale-drama), eindblok (routes).
 - Geheimen (echte antwoorden, bluf-auteurs, golflengte-doel) staan alleen
   server-side in `data.secret` en gaan nooit mee in de status naar spelers.
 - Vragenbank in `src/vragen.json` (gevuld; niet overschrijven).
 
 ## Tests
 
-`npm test` (Node 22+) — 84 tests: alle 15 spellen end-to-end met gesimuleerde
+`npm test` (Node 22+) — 134 tests: alle 16 spellen end-to-end met gesimuleerde
 spelers, avondmodus, pauze, profiel, capaciteit, client-render van elk spel
-tegen een DOM-stub, en UX-controles (labels, categorieën, geen badge).
+tegen een DOM-stub, UX-controles (labels, categorieën, geen badge) en
+layout-contracten voor de één-scherm-UI (geen paginascroll, alleen
+interne lijsten scrollen, tikdoelen ≥44px).
 Nieuwe spellen volgen [het game-engine-contract](docs/GAME_ENGINE.md).

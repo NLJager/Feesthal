@@ -8,8 +8,8 @@
 const GAME_IDS=["higher","geo","draw","estimate"];
 // Alle tien spellen: instellingen (timer/modus/teams) bestaan voor elk spel,
 // ook voor pano en de extra-spellen die via panoMessage/extraMessage starten.
-const ALL_GAME_IDS=["higher","geo","draw","estimate","pano","rekenen","stroop","spreuk","quiz","reflex","bluf","waarschijnlijk","golf","zeg","emoji"];
-const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:40,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8,bluf:45,waarschijnlijk:30,golf:40,zeg:30,emoji:20};
+const ALL_GAME_IDS=["higher","geo","draw","estimate","pano","rekenen","stroop","spreuk","quiz","reflex","bluf","waarschijnlijk","golf","zeg","emoji","wie"];
+const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:40,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8,bluf:45,waarschijnlijk:30,golf:40,zeg:30,emoji:20,wie:90};
 const ROUNDS={geo:8,estimate:8,draw:5,pano:5};
 const REVEAL=new Map([["reveal","higher"],["geoReveal","geo"],["estimateReveal","estimate"],["drawReveal","draw"]]);
 const NEXT=new Map([["nextGeo","geo"],["nextEstimate","estimate"],["nextDraw","draw"]]);
@@ -527,7 +527,7 @@ export class FeesthalRoom{
   else if(g.id==="geo")this.revealGeo();
   else if(g.id==="draw")this.revealDraw();
   else if(g.id==="pano")this.revealPano();
-  else if(["bluf","waarschijnlijk","golf","zeg","emoji"].includes(g.id)&&typeof this.zatReveal==="function")this.zatReveal();
+  else if(["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(g.id)&&typeof this.zatReveal==="function")this.zatReveal();
   else if(typeof this.extraReveal==="function")this.extraReveal();
   // Doel bereikt? Dan volgt het podium pas als de host na de onthulling
   // op "volgende" drukt (goalDone in de next-handlers), zodat spelers

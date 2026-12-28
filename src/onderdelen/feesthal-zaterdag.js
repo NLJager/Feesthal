@@ -10,9 +10,9 @@
 // (zie feesthal-fix.js), nooit in de status naar spelers.
 // ============================================================
 
-const ZAT={bluf:{rounds:5},waarschijnlijk:{rounds:6},golf:{rounds:6},zeg:{rounds:6},emoji:{rounds:8}};
+const ZAT={bluf:{rounds:5},waarschijnlijk:{rounds:6},golf:{rounds:6},zeg:{rounds:6},emoji:{rounds:8},wie:{rounds:4}};
 const ZAT_IDS=Object.keys(ZAT);
-const ZAT_NAMES={bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel"};
+const ZAT_NAMES={bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel",wie:"Wie ben ik?"};
 const ALLE_NAMEN={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"Waar ligt dit?",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",...ZAT_NAMES};
 
 // Blufquiz: [zin met ___, echt antwoord]. Eigen zinnen, antwoorden
@@ -157,6 +157,45 @@ const EMOJI=[
 ["🍻🎉🪩","Feestavond met vrienden","Verjaardag","Discotheek","Café"]
 ];
 
+
+// Wie ben ik?: iedereen ziet de identiteit van de anderen, behalve
+// die van zichzelf. Stel ja/nee-vragen aan tafel en raad wie je bent.
+// [emoji, identiteit, categorie]
+const WIE=[
+["🦁","Leeuw","Dier"],["🐧","Pinguïn","Dier"],["🦒","Giraffe","Dier"],["🐙","Octopus","Dier"],
+["🦉","Uil","Dier"],["🐷","Varken","Dier"],["🦊","Vos","Dier"],["🐢","Schildpad","Dier"],
+["🎅","Sinterklaas","Personage"],["🏴‍☠️","Piraat","Personage"],["🧙","Tovenaar","Personage"],
+["👸","Prinses","Personage"],["🦸","Superheld","Personage"],["🧛","Vampier","Personage"],
+["🤖","Robot","Personage"],["👽","Alien","Personage"],["🧑‍🚀","Astronaut","Beroep"],
+["👨‍🍳","Kok","Beroep"],["👩‍⚕️","Dokter","Beroep"],["👮","Politieagent","Beroep"],
+["🧑‍🚒","Brandweerman","Beroep"],["👨‍🏫","Leraar","Beroep"],["🦷","Tandarts","Beroep"],
+["🎤","Zanger","Beroep"],["⚽","Voetballer","Beroep"],["🍕","Pizza","Eten"],
+["🍦","IJsje","Eten"],["🧀","Kaas","Eten"],["🍌","Banaan","Eten"],["🌭","Hotdog","Eten"],
+["🎂","Verjaardagstaart","Eten"],["🍟","Patat","Eten"],["🚲","Fiets","Voorwerp"],
+["☂️","Paraplu","Voorwerp"],["🎸","Gitaar","Voorwerp"],["📱","Telefoon","Voorwerp"],
+["🕰️","Klok","Voorwerp"],["🚀","Raket","Voorwerp"],["🏰","Kasteel","Plek"],
+["🌋","Vulkaan","Plek"],["🏝️","Onbewoond eiland","Plek"],["🎪","Circus","Plek"],
+["⚓","Kapitein","Beroep"],["🕵️","Detective","Personage"],["🧜","Zeemeermin","Personage"],
+["🐲","Draak","Personage"],["🦄","Eenhoorn","Dier"],["🍄","Paddenstoel","Natuur"],
+["🌻","Zonnebloem","Natuur"],["❄️","Sneeuwpop","Personage"],
+["🐶","Bruno de beagle","Dier"],["🦩","Flamingo","Dier"],["🦔","Egel","Dier"],
+["🦭","Zeehond","Dier"],["🦜","Papegaai","Dier"],["🐄","Koe","Dier"],
+["🦓","Zebra","Dier"],["🐺","Wolf","Dier"],["🦇","Vleermuis","Dier"],
+["🎩","Goochelaar","Personage"],["🧟","Zombie","Personage"],["👻","Spook","Personage"],
+["🧚","Fee","Personage"],["🎅","Kerstman","Personage"],["🦸‍♀️","Superheldin","Personage"],
+["🕺","Disco-danser","Personage"],["🧑‍🌾","Boer","Beroep"],["🧑‍🎨","Kunstenaar","Beroep"],
+["🧑‍🔬","Wetenschapper","Beroep"],["💈","Kapper","Beroep"],["🧑‍⚖️","Rechter","Beroep"],
+["🏋️","Gewichtheffer","Beroep"],["🧀","Kaasboer","Beroep"],["🍺","Bierbrouwer","Beroep"],
+["🥞","Pannenkoek","Eten"],["🍩","Donut","Eten"],["🧇","Wafel","Eten"],
+["🌮","Taco","Eten"],["🍣","Sushi","Eten"],["🥒","Augurk","Eten"],
+["🧅","Ui","Eten"],["🍰","Gebakje","Eten"],["🎺","Trompet","Voorwerp"],
+["🧭","Kompas","Voorwerp"],["🔦","Zaklamp","Voorwerp"],["🪁","Vlieger","Voorwerp"],
+["🛼","Rolschaats","Voorwerp"],["🧸","Knuffelbeer","Voorwerp"],["🏖️","Strand","Plek"],
+["🎡","Reuzenrad","Plek"],["🏟️","Stadion","Plek"],["🌉","Brug","Plek"],
+["⛺","Tent","Plek"],["🌈","Regenboog","Natuur"],["⛈️","Onweersbui","Natuur"],
+["🌵","Cactus","Natuur"],["🍁","Herfstblad","Natuur"]
+];
+
 const zatNorm=v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ");
 const zatDeck=bank=>shuffle(bank.map((_,i)=>i));
 
@@ -201,6 +240,16 @@ Object.assign(FeesthalRoom.prototype,{
    await this.autoReveal();
    return true;
   }
+  if(p.type==="zKies"&&g.id==="wie"){
+   const idx=Number(p.value);
+   const opties=this.zat.optiesPerSpeler?.[id]||[];
+   if(!Number.isInteger(idx)||!opties[idx])return true;
+   this.zat.picks[id]=opties[idx];
+   this.zat.times[id]=Date.now();
+   g.guesses[id]=true;
+   await this.autoReveal();
+   return true;
+  }
   if(p.type==="zKies"&&(g.id==="waarschijnlijk"||g.id==="emoji")){
    if(g.id==="waarschijnlijk"){
     if(!g.participants.includes(String(p.value)))return true;
@@ -226,8 +275,8 @@ Object.assign(FeesthalRoom.prototype,{
   return false;
  },
  zatStart(id){
-  const bank={bluf:BLUF,waarschijnlijk:WAARSCHIJNLIJK,golf:GOLF,zeg:ZEG,emoji:EMOJI}[id];
-  this.zat={deck:zatDeck(bank),fakes:{},votes:{},options:[],words:{},picks:{},times:{},hint:null,target:null,answer:null};
+  const bank={bluf:BLUF,waarschijnlijk:WAARSCHIJNLIJK,golf:GOLF,zeg:ZEG,emoji:EMOJI,wie:WIE}[id];
+  this.zat={deck:zatDeck(bank),fakes:{},votes:{},options:[],words:{},picks:{},times:{},hint:null,target:null,answer:null,identiteiten:{},optiesPerSpeler:{}};
   this.zatRound(id,0);
  },
  zatRound(id,n){
@@ -245,6 +294,22 @@ Object.assign(FeesthalRoom.prototype,{
     links:GOLF[idx][0],rechts:GOLF[idx][1],zenderId:ids[n%ids.length]};
   }
   else if(id==="zeg"){this.data.game={...basis,fase:"schrijf",prompt:ZEG[idx]}}
+  else if(id==="wie"){
+   // Unieke identiteit per speler; opties: eigen identiteit + 3 afleiders
+   // uit dezelfde categorie (of willekeurig als de categorie te klein is).
+   const ids=basis.participants;
+   const gekozen=shuffle(WIE.map((_,i)=>i)).slice(0,ids.length);
+   z.identiteiten={};z.optiesPerSpeler={};
+   ids.forEach((pid,i)=>{
+    const eigen=WIE[gekozen[i]];
+    z.identiteiten[pid]=eigen;
+    const zelfdeCat=shuffle(WIE.filter(w=>w[2]===eigen[2]&&w[1]!==eigen[1]));
+    const rest=shuffle(WIE.filter(w=>w[2]!==eigen[2]));
+    const afleiders=[...zelfdeCat,...rest].slice(0,3);
+    z.optiesPerSpeler[pid]=shuffle([eigen,...afleiders]).map(w=>w[0]+" "+w[1]);
+   });
+   this.data.game={...basis,fase:"raad",prompt:"Wie ben ik?"};
+  }
   else{const e=EMOJI[idx];z.answer=e[1];this.data.game={...basis,fase:"kies",prompt:e[0],options:shuffle(e.slice(1))}}
  },
  // Fase-overgang of onthulling; één ingang voor timer, host en iedereen-klaar.
@@ -334,6 +399,17 @@ Object.assign(FeesthalRoom.prototype,{
     const pts=match>0?400+match*200:0;
     personal[pid]=pts;
     g.results[pid]={points:pts,correct:match>0,woord:w||null,match};
+   }
+  }else if(g.id==="wie"){
+   for(const pid of g.participants){
+    const eigen=z.identiteiten[pid];
+    const keuze=z.picks[pid]||null;
+    const correct=!!eigen&&keuze===eigen[0]+" "+eigen[1];
+    const duur=Math.max(1,g.endsAt-g.startedAt);
+    const snelheid=correct&&z.times[pid]?Math.round(400*(1-(z.times[pid]-g.startedAt)/duur)):0;
+    const pts=correct?800+Math.max(0,snelheid):0;
+    personal[pid]=pts;
+    g.results[pid]={points:pts,correct,identiteit:eigen?eigen[0]+" "+eigen[1]:null,keuze};
    }
   }else if(g.id==="emoji"){
    for(const pid of g.participants){
@@ -443,6 +519,15 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
   if(g.id==="golf"){
    if(viewerId===g.zenderId)g.doel=this.zat?.target??null;else delete g.doel;
   }
+  if(g.id==="wie"){
+   const ident=this.zat?.identiteiten||{};
+   g.anderen=(g.participants||[]).filter(pid=>pid!==viewerId)
+    .map(pid=>({id:pid,naam:this.data.players[pid]?.name||"Speler",
+     identiteit:ident[pid]?ident[pid][0]+" "+ident[pid][1]:"?"}));
+   g.opties=this.zat?.optiesPerSpeler?.[viewerId]||[];
+   g.categorie=ident[viewerId]?ident[viewerId][2]:null;
+   delete g.identiteiten;
+  }
   if(g.id==="bluf"&&g.fase==="stem"){
    const mijn=this.zat?.options?.findIndex(o=>o.author===viewerId);
    g.mijnOptie=mijn>=0?mijn:null;
@@ -457,7 +542,7 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
 };
 
 // ---------- Avondmodus: reeks spellen, tussenstanden, finale ----------
-const AVOND_POOL=["bluf","draw","waarschijnlijk","quiz","golf","estimate","zeg","higher","emoji","spreuk","geo","rekenen","stroop","reflex"];
+const AVOND_POOL=["bluf","draw","waarschijnlijk","quiz","golf","estimate","zeg","higher","emoji","wie","spreuk","geo","rekenen","stroop","reflex"];
 Object.assign(FeesthalRoom.prototype,{
  async avondStart(p){
   const g=this.data.game;
@@ -546,6 +631,7 @@ FeesthalRoom.prototype.makePodium=function(){
   if(combo&&(combo.maxCombo||0)>=3)titels.push({naam:combo.name,titel:`🔥 Combo-koning(in) ×${combo.maxCombo}`});
   const rondes=Object.values(this.data.players).sort((a,b)=>(b.wins||0)-(a.wins||0))[0];
   if(rondes&&(rondes.wins||0)>0)titels.push({naam:rondes.name,titel:`⭐ ${rondes.wins}× rondewinnaar`});
+  if(ranking[1])titels.push({naam:ranking[1].name,titel:"🥈 Net niet… maar wat een avond!"});
   if(ranking.length>2)titels.push({naam:ranking.at(-1).name,titel:"🍺 Bierhaler van de avond"});
   g.titels=titels;
  }
@@ -558,7 +644,8 @@ function zaterdagClient(){
   {id:"waarschijnlijk",name:"Meest waarschijnlijke…",icon:"👉",desc:"Wie aan tafel past het beste bij de vraag? Stemmen maar!",tag:"6 rondes · stemspel"},
   {id:"golf",name:"Golflengte",icon:"🎚️",desc:"De zender ziet een geheime plek op de schaal en geeft één hint. Waar zit het?",tag:"6 rondes · hint & slider"},
   {id:"zeg",name:"Zeg hetzelfde",icon:"🗣️",desc:"Iedereen schrijft één woord bij de categorie. Match met iemand = punten!",tag:"6 rondes · snel denken"},
-  {id:"emoji",name:"Emoji-raadsel",icon:"😀",desc:"Welke zin zeggen deze emoji's? Snel goed is meer punten.",tag:"8 rondes · raden"}
+  {id:"emoji",name:"Emoji-raadsel",icon:"😀",desc:"Welke zin zeggen deze emoji's? Snel goed is meer punten.",tag:"8 rondes · raden"},
+  {id:"wie",name:"Wie ben ik?",icon:"🎭",desc:"Iedereen ziet wie jij bent, behalve jijzelf. Stel ja/nee-vragen aan tafel!",tag:"4 rondes · vragen & raden"}
  ];
  const info=id=>GAMES.find(x=>x.id===id);
  let Z=null;
@@ -697,6 +784,7 @@ function zaterdagClient(){
    if(g.id==="bluf")detail=(r.bluf?"Bluf: “"+escapeHtml(r.bluf)+"”":"Geen bluf")+(r.gevangen?" · "+r.gevangen+"× iemand laten trappen 🎣":"");
    else if(g.id==="waarschijnlijk")detail=(r.keuze?"Stemde op "+escapeHtml(r.keuze):"Geen stem")+" · kreeg "+(r.stemmen||0)+" stem"+(r.stemmen===1?"":"men");
    else if(g.id==="golf")detail=r.zender?"De zender 🎙️":r.waarde==null?"Geen gok":"Zette op "+r.waarde+" ("+r.afstand+" ernaast)";
+   else if(g.id==="wie")detail=(r.correct?"✓ Was: ":"Was: ")+escapeHtml(r.identiteit||"?")+(r.keuze&&!r.correct?" · gokte: "+escapeHtml(r.keuze):"");
    else if(g.id==="zeg")detail=r.woord?"“"+escapeHtml(r.woord)+"”"+(r.match?" · match met "+r.match+" speler"+(r.match>1?"s":"")+" 🎉":" · niemand zei dit"):"Geen woord";
    else detail=r.value==null?"Geen antwoord":(r.correct?"✓ ":"✗ ")+escapeHtml(r.value);
    return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${detail}</span><span class="score">${r.points} ${escapeHtml(pointUnit())}</span></div>`;
@@ -757,6 +845,14 @@ function zaterdagClient(){
     <p class="hint">Schrijf één woord. Zegt iemand hetzelfde? Dan scoren jullie allebei!</p>`
     +(klaar?'<p class="hint" style="font-size:16px">✓ Ingeleverd. Wachten op de anderen…</p>'
       :`<form id="zForm" class="chatrow"><input id="zInput" maxlength="60" placeholder="Jouw woord…" autocomplete="off"><button type="submit">Lever in</button></form>`);
+  }else if(g.id==="wie"){
+   body=`<p class="hint wie-hint" style="text-align:center">🎭 Stel <b>ja/nee-vragen</b> aan tafel. Jij bent een <b>${escapeHtml(g.categorie||"mysterie")}</b>… maar wie?</p>
+    <div class="players wie-anderen" style="margin:6px 0">`
+    +(g.anderen||[]).map(a=>`<div class="player"><span class="player-name">${escapeHtml(a.naam)}</span><span class="score">${escapeHtml(a.identiteit)}</span></div>`).join("")
+    +`</div><p class="hint wie-hint" style="text-align:center">👆 Zo zien de anderen eruit. En jij bent…</p>
+    <div class="geo-choices">`
+    +(g.opties||[]).map((o,i)=>`<button class="choice geo-choice ${Z.pick===i?"picked":""}" data-kies="${i}" ${klaar?"disabled":""}>${escapeHtml(o)}</button>`).join("")
+    +"</div>"+(klaar?'<p class="hint">✓ Geraden! Wachten op de anderen…</p>':"");
   }else if(g.id==="emoji"){
    body=`<div style="font-size:56px;text-align:center;margin:14px 0">${escapeHtml(g.prompt)}</div>
     <p class="hint" style="text-align:center">Wat zeggen deze emoji's?</p>
@@ -768,6 +864,7 @@ function zaterdagClient(){
   if(g.revealed){
    let kop="Uitslag";
    if(g.id==="bluf")kop="Het echte antwoord: "+escapeHtml(g.answer||"—");
+   else if(g.id==="wie")kop="🎭 Iedereen onthuld!";
    else if(g.id==="emoji")kop="Het was: "+escapeHtml(g.answer||"—");
    else if(g.id==="waarschijnlijk")kop=g.winnaars?.length?"Meeste stemmen: "+g.winnaars.map(escapeHtml).join(" & "):"Niemand stemde";
    else if(g.id==="golf")kop="Het punt stond op "+g.doel+" · hint: “"+escapeHtml(g.hint||"")+"”";
@@ -800,7 +897,7 @@ function zaterdagClient(){
   };
   document.querySelectorAll("#zBox [data-stem]").forEach(b=>b.onclick=()=>{Z.pick=Number(b.dataset.stem);send("zStem",{value:Z.pick})});
   document.querySelectorAll("#zBox [data-kies]").forEach(b=>b.onclick=()=>{
-   Z.pick=g.id==="emoji"?Number(b.dataset.kies):b.dataset.kies;
+   Z.pick=(g.id==="emoji"||g.id==="wie")?Number(b.dataset.kies):b.dataset.kies;
    send("zKies",{value:Z.pick});
   });
   const sl=$("zSlider");

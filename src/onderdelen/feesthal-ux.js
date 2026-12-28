@@ -114,7 +114,7 @@ function uxClient(){
 
  // ---------- Tabs: begrijpelijke namen + Uiterlijk erbij ----------
  const tabsBalk=document.querySelector(".tabs");
- const tabNamen={home:"🏠 Lobby",games:"🎮 Spellen",admin:"👑 Partyleader"};
+ const tabNamen={home:"🏠 Lobby",games:"🎮 Spellen",admin:"👑 Leader"};
  document.querySelectorAll("[data-tab]").forEach(b=>{
   if(tabNamen[b.dataset.tab])b.textContent=tabNamen[b.dataset.tab];
  });
@@ -172,7 +172,7 @@ function uxClient(){
    <p class="note">Alleen de partyleader ziet dit. Deze keuzes gelden voor de hele kamer.</p>
    <div id="uxHostSecties"></div>
   </div>
-  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 15 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
+  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 16 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
  </div>`;
  $("lookTerug").onclick=()=>gaNaarTab("home");
 
@@ -305,7 +305,7 @@ function uxClient(){
 
  // ---------- Spellenbibliotheek in categorieën, hele kaart tikbaar ----------
  const CATEGORIEEN=[
-  ["🤥 Bluf & stemmen",["bluf","waarschijnlijk","zeg"]],
+  ["🤥 Bluf & stemmen",["bluf","waarschijnlijk","zeg","wie"]],
   ["🧠 Kennis & schatten",["quiz","spreuk","higher","estimate","geo"]],
   ["⚡ Snelheid & reflex",["rekenen","stroop","reflex","emoji"]],
   ["🎨 Creatief & kijken",["draw","pano","golf"]]

@@ -13,7 +13,7 @@ async function haal(pad) {
 
 test("pagina laadt ux.js met nieuwe versie, selectie en features als laatste", async () => {
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/ux.js?v=20261227i"));
+  assert.ok(pagina.includes("/ux.js?v=20261228m"));
   assert.ok(pagina.indexOf("/ux.js") > pagina.indexOf("/zaterdag.js"), "ux na zaterdag");
   assert.ok(pagina.indexOf("/verbeter.js") > pagina.indexOf("/ux.js"), "verbeter na ux");
   const js = await haal("/ux.js");
@@ -57,7 +57,7 @@ test("instellingen gegroepeerd met terugknop en automatisch opslaan", async () =
   }
 });
 
-test("spellenbibliotheek in categorieën met alle 15 spellen", async () => {
+test("spellenbibliotheek in categorieën met alle 16 spellen", async () => {
   const js = await haal("/ux.js");
   for (const cat of ["Bluf & stemmen", "Kennis & schatten", "Snelheid & reflex", "Creatief & kijken"]) {
     assert.ok(js.includes(cat), `categorie ${cat}`);

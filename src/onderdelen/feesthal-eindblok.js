@@ -15,7 +15,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261227i"></script><script src="/extras.js?v=20261227i"></script><script src="/telefoon.js?v=20261227i"></script><script src="/meer.js?v=20261227i"></script><script src="/alles.js?v=20261227i"></script><script src="/feest.js?v=20261227i"></script><script src="/zaterdag.js?v=20261227i"></script><script src="/ux.js?v=20261227i"></script><script src="/verbeter.js?v=20261227i"></script><script src="/selectie.js?v=20261227i"></script><script src="/features.js?v=20261227i"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228m"></script><script src="/extras.js?v=20261228m"></script><script src="/telefoon.js?v=20261228m"></script><script src="/meer.js?v=20261228m"></script><script src="/alles.js?v=20261228m"></script><script src="/feest.js?v=20261228m"></script><script src="/zaterdag.js?v=20261228m"></script><script src="/ux.js?v=20261228m"></script><script src="/verbeter.js?v=20261228m"></script><script src="/selectie.js?v=20261228m"></script><script src="/features.js?v=20261228m"></script><script src="/eenscherm.js?v=20261228m"></script><script src="/plezier.js?v=20261228m"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -28,6 +28,8 @@ export default{
   if(u.pathname==="/verbeter.js")return jsResponse(VERBETER_JS);
   if(u.pathname==="/selectie.js")return jsResponse(SELECTIE_JS);
   if(u.pathname==="/features.js")return jsResponse(FEATURES_JS);
+  if(u.pathname==="/eenscherm.js")return jsResponse(EENSCHERM_JS);
+  if(u.pathname==="/plezier.js")return jsResponse(PLEZIER_JS);
 
   // Alltime-klassement (aparte opslag)
   if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");

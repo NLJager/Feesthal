@@ -199,8 +199,8 @@ const GEO_LOCATIONS=[
 const GAME_IDS=["higher","geo","draw","estimate"];
 // Alle tien spellen: instellingen (timer/modus/teams) bestaan voor elk spel,
 // ook voor pano en de extra-spellen die via panoMessage/extraMessage starten.
-const ALL_GAME_IDS=["higher","geo","draw","estimate","pano","rekenen","stroop","spreuk","quiz","reflex","bluf","waarschijnlijk","golf","zeg","emoji"];
-const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:40,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8,bluf:45,waarschijnlijk:30,golf:40,zeg:30,emoji:20};
+const ALL_GAME_IDS=["higher","geo","draw","estimate","pano","rekenen","stroop","spreuk","quiz","reflex","bluf","waarschijnlijk","golf","zeg","emoji","wie"];
+const DEFAULT_TIMERS={higher:40,geo:40,draw:90,estimate:40,pano:40,rekenen:15,stroop:10,spreuk:20,quiz:20,reflex:8,bluf:45,waarschijnlijk:30,golf:40,zeg:30,emoji:20,wie:90};
 const ROUNDS={geo:8,estimate:8,draw:5,pano:5};
 const REVEAL=new Map([["reveal","higher"],["geoReveal","geo"],["estimateReveal","estimate"],["drawReveal","draw"]]);
 const NEXT=new Map([["nextGeo","geo"],["nextEstimate","estimate"],["nextDraw","draw"]]);
@@ -737,7 +737,7 @@ export class FeesthalRoom{
   else if(g.id==="geo")this.revealGeo();
   else if(g.id==="draw")this.revealDraw();
   else if(g.id==="pano")this.revealPano();
-  else if(["bluf","waarschijnlijk","golf","zeg","emoji"].includes(g.id)&&typeof this.zatReveal==="function")this.zatReveal();
+  else if(["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(g.id)&&typeof this.zatReveal==="function")this.zatReveal();
   else if(typeof this.extraReveal==="function")this.extraReveal();
   // Doel bereikt? Dan volgt het podium pas als de host na de onthulling
   // op "volgende" drukt (goalDone in de next-handlers), zodat spelers
@@ -1422,7 +1422,7 @@ function meerSuccess(g){
  const out={};
  if(g.id==="higher")for(const pid of g.participants)out[pid]=g.answers[pid]===g.question.correct;
  else if(g.id==="draw")for(const pid of g.guessers)out[pid]=!!g.guesses[pid];
- else if(g.id==="geo"||(EXTRA_IDS.includes(g.id)&&g.id!=="reflex")||["bluf","waarschijnlijk","golf","zeg","emoji"].includes(g.id))for(const pid of g.participants)out[pid]=!!g.results?.[pid]?.correct;
+ else if(g.id==="geo"||(EXTRA_IDS.includes(g.id)&&g.id!=="reflex")||["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(g.id))for(const pid of g.participants)out[pid]=!!g.results?.[pid]?.correct;
  else return null;
  return out;
 }
@@ -1504,7 +1504,7 @@ FeesthalRoom.prototype.meerStart=async function(){
  else if(pick==="draw")this.startDraw(0,null);
  else if(pick==="estimate")this.startEstimate(0,shuffle(ESTIMATE_QUESTIONS.map((_,i)=>i)));
  else if(pick==="pano")await this.panoMessage({type:"startGame",gameId:"pano"},host.id,host,fail);
- else if(["bluf","waarschijnlijk","golf","zeg","emoji"].includes(pick))await this.zatMessage({type:"startGame",gameId:pick},host.id,host,fail);
+ else if(["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(pick))await this.zatMessage({type:"startGame",gameId:pick},host.id,host,fail);
  else await this.extraMessage({type:"startGame",gameId:pick},host.id,host,fail);
  this.votes={};
  if(this.data.game?.id===pick)this.meerSay("Volgend spel: "+MEER_NAMES[pick]);
@@ -1555,7 +1555,8 @@ function meerClient(){
   {id:"waarschijnlijk",name:"Meest waarschijnlijke…",icon:"👉"},
   {id:"golf",name:"Golflengte",icon:"🎚️"},
   {id:"zeg",name:"Zeg hetzelfde",icon:"🗣️"},
-  {id:"emoji",name:"Emoji-raadsel",icon:"😀"}
+  {id:"emoji",name:"Emoji-raadsel",icon:"😀"},
+  {id:"wie",name:"Wie ben ik?",icon:"🎭"}
  ];
  let MV=null;
 
@@ -2238,9 +2239,9 @@ const FEEST_JS="("+feestClient.toString()+")();";
 // (zie feesthal-fix.js), nooit in de status naar spelers.
 // ============================================================
 
-const ZAT={bluf:{rounds:5},waarschijnlijk:{rounds:6},golf:{rounds:6},zeg:{rounds:6},emoji:{rounds:8}};
+const ZAT={bluf:{rounds:5},waarschijnlijk:{rounds:6},golf:{rounds:6},zeg:{rounds:6},emoji:{rounds:8},wie:{rounds:4}};
 const ZAT_IDS=Object.keys(ZAT);
-const ZAT_NAMES={bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel"};
+const ZAT_NAMES={bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel",wie:"Wie ben ik?"};
 const ALLE_NAMEN={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",estimate:"Schat het!",pano:"Waar ligt dit?",rekenen:"Snelrekenen",stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",reflex:"Wachten op groen",...ZAT_NAMES};
 
 // Blufquiz: [zin met ___, echt antwoord]. Eigen zinnen, antwoorden
@@ -2385,6 +2386,45 @@ const EMOJI=[
 ["🍻🎉🪩","Feestavond met vrienden","Verjaardag","Discotheek","Café"]
 ];
 
+
+// Wie ben ik?: iedereen ziet de identiteit van de anderen, behalve
+// die van zichzelf. Stel ja/nee-vragen aan tafel en raad wie je bent.
+// [emoji, identiteit, categorie]
+const WIE=[
+["🦁","Leeuw","Dier"],["🐧","Pinguïn","Dier"],["🦒","Giraffe","Dier"],["🐙","Octopus","Dier"],
+["🦉","Uil","Dier"],["🐷","Varken","Dier"],["🦊","Vos","Dier"],["🐢","Schildpad","Dier"],
+["🎅","Sinterklaas","Personage"],["🏴‍☠️","Piraat","Personage"],["🧙","Tovenaar","Personage"],
+["👸","Prinses","Personage"],["🦸","Superheld","Personage"],["🧛","Vampier","Personage"],
+["🤖","Robot","Personage"],["👽","Alien","Personage"],["🧑‍🚀","Astronaut","Beroep"],
+["👨‍🍳","Kok","Beroep"],["👩‍⚕️","Dokter","Beroep"],["👮","Politieagent","Beroep"],
+["🧑‍🚒","Brandweerman","Beroep"],["👨‍🏫","Leraar","Beroep"],["🦷","Tandarts","Beroep"],
+["🎤","Zanger","Beroep"],["⚽","Voetballer","Beroep"],["🍕","Pizza","Eten"],
+["🍦","IJsje","Eten"],["🧀","Kaas","Eten"],["🍌","Banaan","Eten"],["🌭","Hotdog","Eten"],
+["🎂","Verjaardagstaart","Eten"],["🍟","Patat","Eten"],["🚲","Fiets","Voorwerp"],
+["☂️","Paraplu","Voorwerp"],["🎸","Gitaar","Voorwerp"],["📱","Telefoon","Voorwerp"],
+["🕰️","Klok","Voorwerp"],["🚀","Raket","Voorwerp"],["🏰","Kasteel","Plek"],
+["🌋","Vulkaan","Plek"],["🏝️","Onbewoond eiland","Plek"],["🎪","Circus","Plek"],
+["⚓","Kapitein","Beroep"],["🕵️","Detective","Personage"],["🧜","Zeemeermin","Personage"],
+["🐲","Draak","Personage"],["🦄","Eenhoorn","Dier"],["🍄","Paddenstoel","Natuur"],
+["🌻","Zonnebloem","Natuur"],["❄️","Sneeuwpop","Personage"],
+["🐶","Bruno de beagle","Dier"],["🦩","Flamingo","Dier"],["🦔","Egel","Dier"],
+["🦭","Zeehond","Dier"],["🦜","Papegaai","Dier"],["🐄","Koe","Dier"],
+["🦓","Zebra","Dier"],["🐺","Wolf","Dier"],["🦇","Vleermuis","Dier"],
+["🎩","Goochelaar","Personage"],["🧟","Zombie","Personage"],["👻","Spook","Personage"],
+["🧚","Fee","Personage"],["🎅","Kerstman","Personage"],["🦸‍♀️","Superheldin","Personage"],
+["🕺","Disco-danser","Personage"],["🧑‍🌾","Boer","Beroep"],["🧑‍🎨","Kunstenaar","Beroep"],
+["🧑‍🔬","Wetenschapper","Beroep"],["💈","Kapper","Beroep"],["🧑‍⚖️","Rechter","Beroep"],
+["🏋️","Gewichtheffer","Beroep"],["🧀","Kaasboer","Beroep"],["🍺","Bierbrouwer","Beroep"],
+["🥞","Pannenkoek","Eten"],["🍩","Donut","Eten"],["🧇","Wafel","Eten"],
+["🌮","Taco","Eten"],["🍣","Sushi","Eten"],["🥒","Augurk","Eten"],
+["🧅","Ui","Eten"],["🍰","Gebakje","Eten"],["🎺","Trompet","Voorwerp"],
+["🧭","Kompas","Voorwerp"],["🔦","Zaklamp","Voorwerp"],["🪁","Vlieger","Voorwerp"],
+["🛼","Rolschaats","Voorwerp"],["🧸","Knuffelbeer","Voorwerp"],["🏖️","Strand","Plek"],
+["🎡","Reuzenrad","Plek"],["🏟️","Stadion","Plek"],["🌉","Brug","Plek"],
+["⛺","Tent","Plek"],["🌈","Regenboog","Natuur"],["⛈️","Onweersbui","Natuur"],
+["🌵","Cactus","Natuur"],["🍁","Herfstblad","Natuur"]
+];
+
 const zatNorm=v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ");
 const zatDeck=bank=>shuffle(bank.map((_,i)=>i));
 
@@ -2429,6 +2469,16 @@ Object.assign(FeesthalRoom.prototype,{
    await this.autoReveal();
    return true;
   }
+  if(p.type==="zKies"&&g.id==="wie"){
+   const idx=Number(p.value);
+   const opties=this.zat.optiesPerSpeler?.[id]||[];
+   if(!Number.isInteger(idx)||!opties[idx])return true;
+   this.zat.picks[id]=opties[idx];
+   this.zat.times[id]=Date.now();
+   g.guesses[id]=true;
+   await this.autoReveal();
+   return true;
+  }
   if(p.type==="zKies"&&(g.id==="waarschijnlijk"||g.id==="emoji")){
    if(g.id==="waarschijnlijk"){
     if(!g.participants.includes(String(p.value)))return true;
@@ -2454,8 +2504,8 @@ Object.assign(FeesthalRoom.prototype,{
   return false;
  },
  zatStart(id){
-  const bank={bluf:BLUF,waarschijnlijk:WAARSCHIJNLIJK,golf:GOLF,zeg:ZEG,emoji:EMOJI}[id];
-  this.zat={deck:zatDeck(bank),fakes:{},votes:{},options:[],words:{},picks:{},times:{},hint:null,target:null,answer:null};
+  const bank={bluf:BLUF,waarschijnlijk:WAARSCHIJNLIJK,golf:GOLF,zeg:ZEG,emoji:EMOJI,wie:WIE}[id];
+  this.zat={deck:zatDeck(bank),fakes:{},votes:{},options:[],words:{},picks:{},times:{},hint:null,target:null,answer:null,identiteiten:{},optiesPerSpeler:{}};
   this.zatRound(id,0);
  },
  zatRound(id,n){
@@ -2473,6 +2523,22 @@ Object.assign(FeesthalRoom.prototype,{
     links:GOLF[idx][0],rechts:GOLF[idx][1],zenderId:ids[n%ids.length]};
   }
   else if(id==="zeg"){this.data.game={...basis,fase:"schrijf",prompt:ZEG[idx]}}
+  else if(id==="wie"){
+   // Unieke identiteit per speler; opties: eigen identiteit + 3 afleiders
+   // uit dezelfde categorie (of willekeurig als de categorie te klein is).
+   const ids=basis.participants;
+   const gekozen=shuffle(WIE.map((_,i)=>i)).slice(0,ids.length);
+   z.identiteiten={};z.optiesPerSpeler={};
+   ids.forEach((pid,i)=>{
+    const eigen=WIE[gekozen[i]];
+    z.identiteiten[pid]=eigen;
+    const zelfdeCat=shuffle(WIE.filter(w=>w[2]===eigen[2]&&w[1]!==eigen[1]));
+    const rest=shuffle(WIE.filter(w=>w[2]!==eigen[2]));
+    const afleiders=[...zelfdeCat,...rest].slice(0,3);
+    z.optiesPerSpeler[pid]=shuffle([eigen,...afleiders]).map(w=>w[0]+" "+w[1]);
+   });
+   this.data.game={...basis,fase:"raad",prompt:"Wie ben ik?"};
+  }
   else{const e=EMOJI[idx];z.answer=e[1];this.data.game={...basis,fase:"kies",prompt:e[0],options:shuffle(e.slice(1))}}
  },
  // Fase-overgang of onthulling; één ingang voor timer, host en iedereen-klaar.
@@ -2562,6 +2628,17 @@ Object.assign(FeesthalRoom.prototype,{
     const pts=match>0?400+match*200:0;
     personal[pid]=pts;
     g.results[pid]={points:pts,correct:match>0,woord:w||null,match};
+   }
+  }else if(g.id==="wie"){
+   for(const pid of g.participants){
+    const eigen=z.identiteiten[pid];
+    const keuze=z.picks[pid]||null;
+    const correct=!!eigen&&keuze===eigen[0]+" "+eigen[1];
+    const duur=Math.max(1,g.endsAt-g.startedAt);
+    const snelheid=correct&&z.times[pid]?Math.round(400*(1-(z.times[pid]-g.startedAt)/duur)):0;
+    const pts=correct?800+Math.max(0,snelheid):0;
+    personal[pid]=pts;
+    g.results[pid]={points:pts,correct,identiteit:eigen?eigen[0]+" "+eigen[1]:null,keuze};
    }
   }else if(g.id==="emoji"){
    for(const pid of g.participants){
@@ -2671,6 +2748,15 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
   if(g.id==="golf"){
    if(viewerId===g.zenderId)g.doel=this.zat?.target??null;else delete g.doel;
   }
+  if(g.id==="wie"){
+   const ident=this.zat?.identiteiten||{};
+   g.anderen=(g.participants||[]).filter(pid=>pid!==viewerId)
+    .map(pid=>({id:pid,naam:this.data.players[pid]?.name||"Speler",
+     identiteit:ident[pid]?ident[pid][0]+" "+ident[pid][1]:"?"}));
+   g.opties=this.zat?.optiesPerSpeler?.[viewerId]||[];
+   g.categorie=ident[viewerId]?ident[viewerId][2]:null;
+   delete g.identiteiten;
+  }
   if(g.id==="bluf"&&g.fase==="stem"){
    const mijn=this.zat?.options?.findIndex(o=>o.author===viewerId);
    g.mijnOptie=mijn>=0?mijn:null;
@@ -2685,7 +2771,7 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
 };
 
 // ---------- Avondmodus: reeks spellen, tussenstanden, finale ----------
-const AVOND_POOL=["bluf","draw","waarschijnlijk","quiz","golf","estimate","zeg","higher","emoji","spreuk","geo","rekenen","stroop","reflex"];
+const AVOND_POOL=["bluf","draw","waarschijnlijk","quiz","golf","estimate","zeg","higher","emoji","wie","spreuk","geo","rekenen","stroop","reflex"];
 Object.assign(FeesthalRoom.prototype,{
  async avondStart(p){
   const g=this.data.game;
@@ -2774,6 +2860,7 @@ FeesthalRoom.prototype.makePodium=function(){
   if(combo&&(combo.maxCombo||0)>=3)titels.push({naam:combo.name,titel:`🔥 Combo-koning(in) ×${combo.maxCombo}`});
   const rondes=Object.values(this.data.players).sort((a,b)=>(b.wins||0)-(a.wins||0))[0];
   if(rondes&&(rondes.wins||0)>0)titels.push({naam:rondes.name,titel:`⭐ ${rondes.wins}× rondewinnaar`});
+  if(ranking[1])titels.push({naam:ranking[1].name,titel:"🥈 Net niet… maar wat een avond!"});
   if(ranking.length>2)titels.push({naam:ranking.at(-1).name,titel:"🍺 Bierhaler van de avond"});
   g.titels=titels;
  }
@@ -2786,7 +2873,8 @@ function zaterdagClient(){
   {id:"waarschijnlijk",name:"Meest waarschijnlijke…",icon:"👉",desc:"Wie aan tafel past het beste bij de vraag? Stemmen maar!",tag:"6 rondes · stemspel"},
   {id:"golf",name:"Golflengte",icon:"🎚️",desc:"De zender ziet een geheime plek op de schaal en geeft één hint. Waar zit het?",tag:"6 rondes · hint & slider"},
   {id:"zeg",name:"Zeg hetzelfde",icon:"🗣️",desc:"Iedereen schrijft één woord bij de categorie. Match met iemand = punten!",tag:"6 rondes · snel denken"},
-  {id:"emoji",name:"Emoji-raadsel",icon:"😀",desc:"Welke zin zeggen deze emoji's? Snel goed is meer punten.",tag:"8 rondes · raden"}
+  {id:"emoji",name:"Emoji-raadsel",icon:"😀",desc:"Welke zin zeggen deze emoji's? Snel goed is meer punten.",tag:"8 rondes · raden"},
+  {id:"wie",name:"Wie ben ik?",icon:"🎭",desc:"Iedereen ziet wie jij bent, behalve jijzelf. Stel ja/nee-vragen aan tafel!",tag:"4 rondes · vragen & raden"}
  ];
  const info=id=>GAMES.find(x=>x.id===id);
  let Z=null;
@@ -2925,6 +3013,7 @@ function zaterdagClient(){
    if(g.id==="bluf")detail=(r.bluf?"Bluf: “"+escapeHtml(r.bluf)+"”":"Geen bluf")+(r.gevangen?" · "+r.gevangen+"× iemand laten trappen 🎣":"");
    else if(g.id==="waarschijnlijk")detail=(r.keuze?"Stemde op "+escapeHtml(r.keuze):"Geen stem")+" · kreeg "+(r.stemmen||0)+" stem"+(r.stemmen===1?"":"men");
    else if(g.id==="golf")detail=r.zender?"De zender 🎙️":r.waarde==null?"Geen gok":"Zette op "+r.waarde+" ("+r.afstand+" ernaast)";
+   else if(g.id==="wie")detail=(r.correct?"✓ Was: ":"Was: ")+escapeHtml(r.identiteit||"?")+(r.keuze&&!r.correct?" · gokte: "+escapeHtml(r.keuze):"");
    else if(g.id==="zeg")detail=r.woord?"“"+escapeHtml(r.woord)+"”"+(r.match?" · match met "+r.match+" speler"+(r.match>1?"s":"")+" 🎉":" · niemand zei dit"):"Geen woord";
    else detail=r.value==null?"Geen antwoord":(r.correct?"✓ ":"✗ ")+escapeHtml(r.value);
    return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${detail}</span><span class="score">${r.points} ${escapeHtml(pointUnit())}</span></div>`;
@@ -2985,6 +3074,14 @@ function zaterdagClient(){
     <p class="hint">Schrijf één woord. Zegt iemand hetzelfde? Dan scoren jullie allebei!</p>`
     +(klaar?'<p class="hint" style="font-size:16px">✓ Ingeleverd. Wachten op de anderen…</p>'
       :`<form id="zForm" class="chatrow"><input id="zInput" maxlength="60" placeholder="Jouw woord…" autocomplete="off"><button type="submit">Lever in</button></form>`);
+  }else if(g.id==="wie"){
+   body=`<p class="hint wie-hint" style="text-align:center">🎭 Stel <b>ja/nee-vragen</b> aan tafel. Jij bent een <b>${escapeHtml(g.categorie||"mysterie")}</b>… maar wie?</p>
+    <div class="players wie-anderen" style="margin:6px 0">`
+    +(g.anderen||[]).map(a=>`<div class="player"><span class="player-name">${escapeHtml(a.naam)}</span><span class="score">${escapeHtml(a.identiteit)}</span></div>`).join("")
+    +`</div><p class="hint wie-hint" style="text-align:center">👆 Zo zien de anderen eruit. En jij bent…</p>
+    <div class="geo-choices">`
+    +(g.opties||[]).map((o,i)=>`<button class="choice geo-choice ${Z.pick===i?"picked":""}" data-kies="${i}" ${klaar?"disabled":""}>${escapeHtml(o)}</button>`).join("")
+    +"</div>"+(klaar?'<p class="hint">✓ Geraden! Wachten op de anderen…</p>':"");
   }else if(g.id==="emoji"){
    body=`<div style="font-size:56px;text-align:center;margin:14px 0">${escapeHtml(g.prompt)}</div>
     <p class="hint" style="text-align:center">Wat zeggen deze emoji's?</p>
@@ -2996,6 +3093,7 @@ function zaterdagClient(){
   if(g.revealed){
    let kop="Uitslag";
    if(g.id==="bluf")kop="Het echte antwoord: "+escapeHtml(g.answer||"—");
+   else if(g.id==="wie")kop="🎭 Iedereen onthuld!";
    else if(g.id==="emoji")kop="Het was: "+escapeHtml(g.answer||"—");
    else if(g.id==="waarschijnlijk")kop=g.winnaars?.length?"Meeste stemmen: "+g.winnaars.map(escapeHtml).join(" & "):"Niemand stemde";
    else if(g.id==="golf")kop="Het punt stond op "+g.doel+" · hint: “"+escapeHtml(g.hint||"")+"”";
@@ -3028,7 +3126,7 @@ function zaterdagClient(){
   };
   document.querySelectorAll("#zBox [data-stem]").forEach(b=>b.onclick=()=>{Z.pick=Number(b.dataset.stem);send("zStem",{value:Z.pick})});
   document.querySelectorAll("#zBox [data-kies]").forEach(b=>b.onclick=()=>{
-   Z.pick=g.id==="emoji"?Number(b.dataset.kies):b.dataset.kies;
+   Z.pick=(g.id==="emoji"||g.id==="wie")?Number(b.dataset.kies):b.dataset.kies;
    send("zKies",{value:Z.pick});
   });
   const sl=$("zSlider");
@@ -3156,7 +3254,7 @@ function uxClient(){
 
  // ---------- Tabs: begrijpelijke namen + Uiterlijk erbij ----------
  const tabsBalk=document.querySelector(".tabs");
- const tabNamen={home:"🏠 Lobby",games:"🎮 Spellen",admin:"👑 Partyleader"};
+ const tabNamen={home:"🏠 Lobby",games:"🎮 Spellen",admin:"👑 Leader"};
  document.querySelectorAll("[data-tab]").forEach(b=>{
   if(tabNamen[b.dataset.tab])b.textContent=tabNamen[b.dataset.tab];
  });
@@ -3214,7 +3312,7 @@ function uxClient(){
    <p class="note">Alleen de partyleader ziet dit. Deze keuzes gelden voor de hele kamer.</p>
    <div id="uxHostSecties"></div>
   </div>
-  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 15 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
+  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 16 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
  </div>`;
  $("lookTerug").onclick=()=>gaNaarTab("home");
 
@@ -3347,7 +3445,7 @@ function uxClient(){
 
  // ---------- Spellenbibliotheek in categorieën, hele kaart tikbaar ----------
  const CATEGORIEEN=[
-  ["🤥 Bluf & stemmen",["bluf","waarschijnlijk","zeg"]],
+  ["🤥 Bluf & stemmen",["bluf","waarschijnlijk","zeg","wie"]],
   ["🧠 Kennis & schatten",["quiz","spreuk","higher","estimate","geo"]],
   ["⚡ Snelheid & reflex",["rekenen","stroop","reflex","emoji"]],
   ["🎨 Creatief & kijken",["draw","pano","golf"]]
@@ -3563,14 +3661,14 @@ ZEG.push(
 // Deck begint bij nog-niet-gespeelde vragen in deze kamer; pas als
 // de bank op is, begint de lijst opnieuw (zoals quiz/spreuk al deden).
 FeesthalRoom.prototype.zatStart=function(id){
- const bank={bluf:BLUF,waarschijnlijk:WAARSCHIJNLIJK,golf:GOLF,zeg:ZEG,emoji:EMOJI}[id];
+ const bank={bluf:BLUF,waarschijnlijk:WAARSCHIJNLIJK,golf:GOLF,zeg:ZEG,emoji:EMOJI,wie:WIE}[id];
  const rondes=ZAT[id].rounds;
  let gebruikt=(this.data.zatUsed=this.data.zatUsed||{})[id]||[];
  let vers=bank.map((_,i)=>i).filter(i=>!gebruikt.includes(i));
  if(vers.length<rondes){gebruikt=[];vers=bank.map((_,i)=>i)}
  const deck=[...shuffle(vers),...shuffle(gebruikt)];
  this.data.zatUsed[id]=[...gebruikt,...deck.slice(0,rondes)];
- this.zat={deck,fakes:{},votes:{},options:[],words:{},picks:{},times:{},hint:null,target:null,answer:null};
+ this.zat={deck,fakes:{},votes:{},options:[],words:{},picks:{},times:{},hint:null,target:null,answer:null,identiteiten:{},optiesPerSpeler:{}};
  this.zatRound(id,0);
 };
 
@@ -4154,7 +4252,7 @@ function verbeterClient(){
    if(!g.revealed&&g.phase==="playing"){
     // alles.js speelt rondegeluid voor de andere spellen; de
     // zaterdagspellen sloegen dat over (wrapper-volgorde), die doen wij.
-    if(["bluf","waarschijnlijk","golf","zeg","emoji"].includes(g.id))SFX.ronde();
+    if(["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(g.id))SFX.ronde();
     if(g.round===0&&(g.endsAt-g.startedAt)>=20000)countdown();
     if(g.drawerId===playerId||g.zenderId===playerId)tril(120);
    }
@@ -4165,7 +4263,7 @@ function verbeterClient(){
    if(mijn&&typeof mijn.correct==="boolean"){
     if(mijn.correct){SFX.goed();tril(60)}else{SFX.fout();tril([40,40,40])}
    }else if(mijn&&(mijn.points||0)>0){SFX.goed();tril(60)}
-   else if(["bluf","waarschijnlijk","golf","zeg","emoji"].includes(g.id))SFX.onthul();
+   else if(["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(g.id))SFX.onthul();
    // Gefaseerde onthulling: uitslagregels komen één voor één op
    box.classList?.add("vb-stagger");
   }
@@ -5157,6 +5255,1714 @@ function featuresClient() {
 }
 const FEATURES_JS = "(" + featuresClient.toString() + ")();";
 // ============================================================
+// FEESTHAL één scherm (alleen browserkant, laatste client-laag)
+// Frank: "pagina's veel te lang, moet binnen 1 telefoonscherm
+// passen zonder scrollen."
+//
+// Vaste app-shell van 100dvh: compacte kopbalk, flexibel
+// contentgebied, reactiebalk + tabbalk onderaan in de flow
+// (niet fixed, dus nooit overlappend). De pagina zelf scrollt
+// nooit; alleen interne lijsten mogen scrollen als het echt
+// niet anders kan: chatgeschiedenis, spelers-/klassementlijst
+// (12 spelers), uitslaglijsten, podium-ranglijst, eigen-vragen-
+// lijst en teamindeling. Lange schermen zijn heringedeeld met
+// segmenten/accordeons en filters in plaats van alleen kleiner
+// gemaakt:
+// - start: karakterraster (5 kolommen) + naam + code + CTA
+// - lobby: uitnodiging compact (QR/deel als overlay), avond +
+//   spelknop vast, segmenten Spelers / Stand / Eigen vragen,
+//   chat als overlay met ongelezen-teller
+// - spellenbibliotheek: raster van 3 kolommen + categoriechips
+// - partyleader: accordeon Wedstrijd / Per spel / Klassement /
+//   Rustige timers
+// - uiterlijk: segmenten Karakter / Thema / Geluid / Voor
+//   iedereen (met subsegmenten)
+// - spellen: vraag, opties, timer en klaar-teller tegelijk in
+//   beeld; uitslaglijst scrollt intern; CTA's onderaan vast
+// - podium: top-3 compact, segmenten Ranglijst / Stemmen,
+//   doorgaan-knop onderaan vast
+// Selectie-zichtbaarheid (dubbele ring, ✓, dimmen, Gekozen-
+// tekst) en alle features blijven intact: deze laag laadt als
+// laatste en herindeelt alleen de bestaande DOM.
+// ============================================================
+
+function eenschermClient(){
+ const st=document.createElement("style");
+ st.id="esStijl";
+ st.textContent=`
+ /* ================= App-shell: nooit paginascroll ================= */
+ html,body{height:100%}
+ html body{height:100vh;height:100svh;height:100dvh;overflow:hidden!important;
+  overscroll-behavior:none}
+ html body main{height:100%;max-width:640px;margin:0 auto;overflow:hidden;
+  display:flex;flex-direction:column;gap:6px;
+  padding:calc(6px + env(safe-area-inset-top,0px)) 10px calc(6px + env(safe-area-inset-bottom,0px))}
+ html body .card{margin:0;padding:12px;border-radius:18px}
+ html body button{min-height:48px}
+ html body input,html body select{min-height:48px;padding:10px 12px}
+ html body label{margin:6px 0 4px}
+ html body .hint,html body .note{font-size:13px;line-height:1.35}
+ html body h2{line-height:1.2}
+
+ /* Compacte merkrij op het startscherm, weg in de kamer */
+ html body .brand{flex:none;display:flex;align-items:center;gap:10px;text-align:left;
+  padding:7px 12px;margin:0;border-radius:18px}
+ html body .brand-mark{width:36px;height:36px;font-size:15px;border-radius:12px;flex:none}
+ html body .brand h1{font-size:22px;margin:0;letter-spacing:3px}
+ html body .brand p,html body .brand .eyebrow{display:none}
+ html body[data-inroom] .brand{display:none}
+ html body #codeBar{flex:none;margin:0;padding:4px 8px;min-height:48px}
+
+ html body #setup,html body #lobby{flex:1 1 auto;min-height:0;display:flex;
+  flex-direction:column;gap:6px;overflow:hidden}
+ html body #setup.hidden,html body #lobby.hidden{display:none!important}
+ html body[data-inroom] main,html body[data-inroom]:not([data-ingame]) main{
+  padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
+ html body[data-ingame] main{height:100%;max-width:640px;margin:0 auto;
+  padding:calc(6px + env(safe-area-inset-top,0px)) 10px calc(6px + env(safe-area-inset-bottom,0px))}
+
+ /* Tabbalk + reactiebalk in de flow onderaan: nooit overlappend */
+ html body .tabs{position:static!important;flex:none;order:10;margin:0;
+  padding:4px;gap:6px;border-radius:16px}
+ html body button.tab{min-height:52px;flex:1;padding:6px 2px;font-size:13px}
+ html body #reactBar{position:static!important;flex:none;order:9;margin:0;padding:4px;gap:6px}
+ html body[data-inroom]:not([data-ingame]) #reactBar{bottom:auto!important}
+ html body #reactBar button{min-height:48px!important}
+ html body .panel{flex:1 1 auto;min-height:0;overflow:hidden;order:2}
+ html body .panel.active{display:flex;flex-direction:column;gap:6px}
+ html body #gameView{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;order:2}
+ html body #gameView.hidden{display:none!important}
+ html body[data-ingame] #lobby{flex:1 1 auto;min-height:0}
+ html body[data-ingame] #gameView>.card{flex:1 1 auto;min-height:0;display:flex;
+  flex-direction:column;margin:0;padding:10px;overflow:hidden}
+ html body[data-ingame] #gameView .topbar{flex:none;margin:0 0 2px}
+ html body #backLobby,html body #pauzeKnop{min-height:44px;padding:6px 10px}
+
+ /* Segmenten en accordeon-chips */
+ .es-segment{display:flex;gap:6px;flex:none}
+ .es-segment button{flex:1;min-height:48px;padding:6px 2px;font-size:13px;font-weight:800;
+  border-radius:13px;background:#241a12!important;color:#ffe6c7!important;
+  border:1px solid #6b4a26!important;box-shadow:none!important;position:relative}
+ .es-segment button.es-aan{background:#ffffff!important;color:#10121b!important;
+  box-shadow:0 0 0 3px #10121b,0 6px 16px #0009!important}
+ .es-pane{flex:1 1 auto;min-height:0;display:none;flex-direction:column;gap:6px;overflow:hidden}
+ .es-pane.es-aan{display:flex}
+
+ /* ================= Startscherm ================= */
+ html body #setup .hero{display:none} /* start/join staan in de CTA-balk, codeveld is zichtbaar */
+ html body #setup .card{flex:none}
+ html body #setup .es-karakterkaart{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ html body #setup .es-karakterkaart h2{font-size:17px;margin:0}
+ html body #setup .es-karakterkaart .hint{display:none}
+ html body #avatarGrid{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ html body .avatar-grid{grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px;
+  padding:8px 6px 4px;align-content:start}
+ html body button.avatar-choice{min-height:62px;padding:5px 2px;border-radius:14px}
+ html body .avatar-choice .portrait{width:36px;height:36px}
+ html body .avatar-choice span{font-size:10px;margin-top:2px;line-height:1.1}
+ html body .sel-gekozen-tekst{margin:6px 0 0;padding:7px 10px;font-size:14px}
+ html body #setup #joinBox{display:flex;align-items:center;gap:10px;padding:9px 12px}
+ html body #setup #joinBox h2{font-size:15px;margin:0;white-space:nowrap}
+ html body #setup #joinBox label{display:none}
+ html body #setup #joinBox input{flex:1;min-width:0;text-align:center}
+ html body #selCtaBalk{position:static;flex:none;margin:0;padding:8px}
+ html body #selCtaBalk button{min-height:56px;font-size:15px;padding:8px 6px}
+
+ /* ================= Lobby ================= */
+ html body #lobby>.card.hero{flex:none;order:1;padding:8px 12px;text-align:left}
+ html body #lobby>.card.hero .topbar{min-height:0}
+ html body #lobby>.card.hero .eyebrow{font-size:11px}
+ html body #leave{min-height:44px;padding:6px 10px}
+ html body #roomInvite{display:flex;align-items:center;gap:10px}
+ html body #roomInvite.hidden{display:none!important}
+ html body #roomInvite .roomcode{font-size:26px;letter-spacing:5px;text-align:left}
+ html body #roomInvite p{display:none}
+ html body #roomInvite #copy{display:none}
+ html body #lobby>.card.hero .eyebrow{display:none}
+ html body #leave{margin-left:auto}
+ html body #lobby .status{justify-content:flex-start;margin:2px 0 0}
+ html body #esDeelKnop{width:auto;min-height:48px;padding:8px 12px;font-size:14px}
+ html body #panel-home #avondKaart{flex:none;padding:9px 12px}
+ html body #avondKaart h2{font-size:16px;margin:2px 0 6px}
+ html body #avondKaart .hint{font-size:12px;margin:2px 0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ html body #avondKaart .actions{display:flex;gap:6px}
+ html body #avondKaart .actions button{flex:1;min-height:48px;padding:6px 4px;font-size:14px}
+ html body #avondStop{width:100%;min-height:48px}
+ html body #uxKiesSpel{flex:none;width:100%;min-height:54px!important;font-size:18px;margin:0!important}
+ html body #panel-home .card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ html body #panel-home .card h2{font-size:16px;margin:0}
+ html body #panel-home .card .note{display:none}
+ html body #players,html body #scores,html body #lbList{flex:1 1 auto;min-height:0;
+  overflow-y:auto;overscroll-behavior:contain;display:grid;
+  grid-template-columns:1fr 1fr;gap:6px;align-content:start;margin-top:8px;padding:2px}
+ html body.es-host #players{grid-template-columns:1fr}
+ html body .player{padding:6px 8px;gap:7px;border-radius:12px;min-height:46px;min-width:0}
+ html body .mini-portrait{width:32px;height:32px}
+ html body .player-name{font-size:14px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;min-width:0}
+ html body .player-meta{font-size:11px;white-space:nowrap}
+ html body .score{font-size:12px;white-space:nowrap;margin-left:auto}
+ html body .vb-mini{min-width:44px;min-height:44px}
+ html body #ftKaart{overflow:hidden}
+ html body #ftKaart h2{margin-top:8px}
+ html body #ftKaart .hint{font-size:12px}
+ html body #ftEigenHint{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ html body #ftEigenLijst{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ html body .ft-eigen-rij{margin:6px 0}
+ html body #ftEigenKnop{min-height:50px}
+ html body #ftSlotKnop{min-height:48px;width:100%}
+
+ /* Chat + QR/deel als overlay over het hele scherm */
+ .es-overlay{position:fixed;inset:0;height:100dvh;z-index:70;display:none;
+  flex-direction:column;gap:8px;background:#100a04f5;backdrop-filter:blur(8px);
+  padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px))}
+ .es-overlay.es-open{display:flex}
+ .es-overlay-kop{display:flex;align-items:center;gap:10px;flex:none}
+ .es-overlay-kop h2{font-size:19px;margin:0;flex:1}
+ .es-overlay-kop button{width:auto;min-height:48px;padding:8px 14px}
+ html body #esChat .card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ html body #esChat .card>h2{display:none}
+ html body #chatlog{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;
+  overscroll-behavior:contain}
+ html body #chatform{flex:none;margin-top:8px;scroll-margin-bottom:0}
+ html body #chatform button{min-height:52px}
+ html body #esInvite .vb-invite{flex:1 1 auto;min-height:0;overflow-y:auto;margin:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+ html body #esInvite .vb-invite canvas{max-width:min(62vw,240px);max-height:38dvh;width:auto}
+ html body #esInvite .vb-row{width:100%}
+ html body #esChatKnop{position:relative}
+ html body #esChatBadge{position:absolute;top:-7px;right:-4px;min-width:24px;height:24px;
+  padding:0 6px;border-radius:999px;background:#e63946;color:#fff;font-size:13px;
+  font-weight:900;display:none;place-items:center;box-shadow:0 0 0 3px #10121b}
+ html body #esChatBadge.es-zichtbaar{display:grid}
+
+ /* ================= Spellenbibliotheek ================= */
+ html body #panel-games .card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ html body #panel-games .card>.eyebrow{display:none}
+ html body #panel-games .card>h2{font-size:18px;margin:0}
+ html body #panel-games .card>.hint{font-size:12px;margin:2px 0 0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html body .ux-cat{display:none}
+ html body #esSpelRaster{flex:1 1 auto;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;display:grid;grid-template-columns:repeat(3,1fr);
+  gap:7px;align-content:stretch;padding:8px 3px 3px}
+ html body .game-tile{flex-direction:column;align-items:flex-start;gap:2px;margin:0;
+  padding:7px;min-height:0;border-radius:15px;overflow:hidden}
+ html body .game-tile.es-verborgen{display:none!important}
+ html body .game-art{width:30px;height:30px;min-width:30px;font-size:18px;border-radius:10px}
+ html body .game-tile h3{font-size:13px;line-height:1.15;margin:2px 0 0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ html body .game-tile p{font-size:11px;line-height:1.25;flex:0 1 auto;min-height:0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ html body .game-tile .eyebrow{display:none}
+ /* Hele tegel is de startknop (host); losse Start-knop blijft in de DOM
+    voor de bestaande logica maar neemt geen schermruimte meer in. */
+ html body .game-tile button{display:none}
+ html body #gameNotice{flex:none}
+ html body #gameNotice:empty{display:none}
+ html body #roomCodeFooter{display:none!important}
+
+ /* ================= Partyleader + Uiterlijk ================= */
+ html body #panel-admin .card,html body #panel-look .card{flex:1 1 auto;min-height:0;
+  display:flex;flex-direction:column;overflow:hidden}
+ html body .ux-terug{display:none}
+ html body #panel-admin .card>h2,html body #panel-look .card>h2{font-size:18px;margin:0}
+ html body #panel-admin .card>.hint,html body #panel-look .card>.hint,
+ html body #panel-admin .card>.eyebrow,html body #panel-look .card>.eyebrow,
+ html body #panel-look .card>p.note{display:none}
+ html body .es-pane>.setting-section{flex:1 1 auto;min-height:0;display:flex;
+  flex-direction:column;overflow:hidden}
+ html body .setting-section{border-top:0;padding:8px 0 2px;margin:0}
+ html body .setting-section h3{font-size:16px;margin:0 0 2px}
+ html body .setting-section .note{font-size:12px;margin:2px 0}
+ html body .setting-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ html body #adminnote{flex:none;min-height:18px}
+ html body #teamAssign{min-height:0;display:flex;flex-direction:column}
+ html body #teamAssign.hidden{display:none!important}
+ html body #teamGrid{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  grid-template-columns:1fr 1fr;gap:6px}
+ html body .team-box{padding:7px}
+ html body .ux-preview{flex:none;padding:8px 12px;gap:10px;border-radius:16px}
+ html body .ux-preview .portrait{width:46px;height:46px}
+ html body #uxAvatars{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ html body .ux-chips{gap:7px;margin:6px 0;padding:8px 6px 4px}
+ html body button.ux-chip{min-height:50px;flex:1 1 42%;min-width:0;font-size:14px;padding:7px 6px}
+ html body .ux-swatches{gap:8px;margin:5px 0;padding:8px 6px 4px}
+ html body button.ux-swatch{width:48px;height:48px;min-width:48px;min-height:48px}
+ html body #panel-look .es-pane .setting-section{flex:1 1 auto;min-height:0;
+  display:flex;flex-direction:column;overflow:hidden}
+ html body #uxHostSecties{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ html body #uxHostSecties .setting-section{overflow-y:auto;overscroll-behavior:contain}
+
+ /* ================= Spelschermen ================= */
+ html body[data-ingame] #gameContent{flex:1 1 auto;min-height:0;display:flex;
+  flex-direction:column;gap:6px;overflow:hidden!important;padding:0}
+ html body[data-ingame] #gameContent>*{flex:none;min-height:0}
+ html body[data-ingame] #xBox,html body[data-ingame] #zBox{flex:1 1 auto;min-height:0;
+  display:flex;flex-direction:column;gap:6px;overflow:hidden}
+ html body[data-ingame] #xBox>*,html body[data-ingame] #zBox>*{flex:none;min-height:0}
+ html body[data-ingame] .game-stage{padding:10px;margin:0!important;border-radius:16px;
+  min-height:0;overflow:hidden}
+ html body[data-ingame] #gameContent>p.eyebrow{display:none}
+ html body[data-ingame] .game-stage:has(.question-card)>.hint{display:none}
+ html body[data-ingame] h2{margin:3px 0!important}
+ html body .es-groot-prompt{font-size:clamp(34px,11vw,48px)!important;margin:4px 0!important;
+  line-height:1.15;text-align:center}
+ html body[data-ingame] #gameContent>.game-stage:last-of-type{flex:0 1 auto;
+  display:flex;flex-direction:column;overflow:hidden;min-height:0}
+ html body[data-ingame] h2{font-size:clamp(18px,5.6vw,25px);margin:3px 0;line-height:1.2}
+ html body[data-ingame] .live-score{margin:0 auto;padding:4px 13px;font-size:13px}
+ html body[data-ingame] .live-score strong{font-size:19px}
+ html body[data-ingame] .big-number{font-size:clamp(30px,9vw,42px);margin:0;line-height:1.1}
+ html body[data-ingame] .hint,html body[data-ingame] .note{margin:2px 0;font-size:13px;line-height:1.35}
+ html body[data-ingame] .eyebrow{font-size:11px;margin:1px 0}
+ html body[data-ingame] .question-card{padding:11px;margin-top:8px}
+ html body[data-ingame] .versus{flex:1 1 auto;min-height:0;margin:6px 0;gap:8px;
+  padding:8px 6px 4px;align-items:stretch}
+ html body[data-ingame] .versus .choice{height:100%;font-size:16px}
+ html body[data-ingame] .versus .eyebrow{align-self:center}
+ html body[data-ingame] button.choice,html body[data-ingame] button.geo-choice{
+  min-height:56px!important;font-size:16px!important;padding:9px 7px}
+ html body[data-ingame] .geo-choices{margin:2px 0;gap:7px;padding:8px 6px 4px}
+ html body[data-ingame] .geo-choices:has(>button:nth-child(5)){
+  grid-template-columns:repeat(3,1fr)}
+ html body[data-ingame] .geo-choices:has(>button:nth-child(5)) button.geo-choice{
+  min-height:52px!important;font-size:14px!important;padding:7px 4px}
+ html body[data-ingame] .actions{display:flex;gap:8px;margin:auto 0 0!important}
+ html body[data-ingame] .actions button{flex:1;min-height:52px;padding:9px 6px}
+ html body[data-ingame] .chatrow{margin-top:4px}
+ html body[data-ingame] .chatrow button{min-height:52px}
+ html body[data-ingame] #xClock,html body[data-ingame] #zClock,
+ html body[data-ingame] #gameClock,html body[data-ingame] #geoClock,
+ html body[data-ingame] #estimateClock,html body[data-ingame] #drawClock,
+ html body[data-ingame] #panoClock{font-size:19px!important;margin:2px 0!important;min-height:24px}
+ html body[data-ingame] .vb-strip{margin:0;padding:7px 11px;font-size:13px;line-height:1.35}
+ html body[data-ingame] .vb-bar{margin:5px 0}
+ html body[data-ingame] .vb-host{margin:6px 0 0;gap:7px}
+ html body[data-ingame] .vb-host button{min-height:48px;min-width:0}
+ html body[data-ingame] #vbStrip{display:flex;flex-direction:column;gap:5px}
+ html body[data-ingame] #ftEigenBadge{flex:none}
+ /* Uitslaglijsten: alleen deze lijsten scrollen intern */
+ html body[data-ingame] #gameContent .players{display:grid;grid-template-columns:1fr 1fr;
+  gap:6px;align-content:start;overflow-y:auto!important;overscroll-behavior:contain;
+  flex:1 1 auto;min-height:0;max-height:none!important;margin:4px 0;padding:2px}
+ html body[data-ingame] #gameContent .game-stage .players{flex:1 1 auto}
+ html body[data-ingame] #drawCanvas{flex:1 1 auto;min-height:120px;height:auto!important;
+  width:100%;margin:0!important}
+ html body[data-ingame] #panoView{flex:1.15 1 0;min-height:96px;height:auto!important}
+ html body[data-ingame] #panoMap{flex:1 1 0;min-height:96px;height:auto!important}
+ html body[data-ingame] #panoResults:empty{display:none}
+ html body[data-ingame] #panoCredit{flex:none;font-size:11px;margin:0}
+ html body[data-ingame] #xGo,html body[data-ingame] #xWait{flex:1 1 auto!important;
+  min-height:150px!important}
+ html body[data-ingame] input[type="range"]{min-height:48px;padding:0}
+ html body[data-ingame] .setting-row label{display:none}
+ html body[data-ingame] #drawColor{padding:4px}
+ /* Podium */
+ html body[data-ingame] .confetti{display:none}
+ html body[data-ingame] #gameContent>.game-stage>p.hint{display:none}
+ html body[data-ingame] .podium{margin:8px auto 0;gap:6px;width:100%}
+ html body[data-ingame] .podium .portrait{width:42px;height:42px}
+ html body[data-ingame] .podium-name{font-size:13px;margin:3px 0 0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html body[data-ingame] .podium-points{font-size:12px}
+ html body[data-ingame] .podium-col:nth-child(1) .podium-step{height:42px}
+ html body[data-ingame] .podium-col:nth-child(2) .podium-step{height:62px}
+ html body[data-ingame] .podium-col:nth-child(3) .podium-step{height:32px}
+ html body[data-ingame] .podium-step{font-size:19px}
+ html body .sel-ranglijst{margin:0;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ html body .sel-ranglijst h3{font-size:15px;margin:0 0 6px}
+ html body .sel-rang-lijst{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;
+  overscroll-behavior:contain;gap:6px}
+ html body .sel-rang-rij{min-height:46px}
+ html body #meerVote{margin:0}
+ html body .meer-grid{grid-template-columns:repeat(3,1fr);gap:7px;padding:8px 6px 4px}
+ html body .meer-grid button{min-height:46px;font-size:13px;padding:6px 4px}
+ html body #voteStart{width:100%;min-height:50px;margin-top:7px}
+ html body #esPodiumCta{flex:none;display:none;gap:8px;margin-top:auto}
+ html body #esPodiumCta:has(>button:not(.hidden)){display:flex}
+ html body #esPodiumCta:empty{display:none}
+ html body #esPodiumCta button{flex:1;min-height:54px;margin:0!important}
+ html body #avondPodium{flex:none}
+ html body #avondPodium .players{max-height:24dvh}
+ html body #allesBadges{flex:none}
+ html body #allesBadges .players{max-height:18dvh}
+ .es-pod-pane{flex:1 1 auto;min-height:0;display:none;flex-direction:column;gap:6px;overflow:hidden}
+ .es-pod-pane.es-aan{display:flex}
+ .es-pod-pane.es-scroll{overflow-y:auto;overscroll-behavior:contain}
+
+ /* --- Ronde 2: gemeten op 360x740, alles krimpt mee --- */
+ html body .avatar-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ html body button.avatar-choice{min-height:56px;min-width:0}
+ html body .avatar-choice .portrait{width:32px;height:32px}
+ html body .avatar-choice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html body #codeBar{padding:2px 6px;min-height:48px}
+ html body #cbCode,html body #cbSnd,html body #vbTril{min-height:44px}
+ html body #lobby>.card.hero{padding:7px 10px}
+ html body #lobby>.card.hero .topbar{display:none}
+ html body #leave{margin-left:0}
+ html body #lobby .status{font-size:11px;margin:1px 0 0}
+ html body #avondKaart .eyebrow{display:none}
+ html body #avondKaart h2{margin:0 0 4px}
+ html body #avondKaart .hint{-webkit-line-clamp:1;margin:1px 0 5px}
+ html body #uxKiesSpel{min-height:50px!important}
+ html body .es-segment button{height:48px}
+ html body #reactBar{padding:3px}
+ html body .tabs{padding:3px}
+ html body button.tab{min-height:50px}
+ html body #setup #joinBox input{min-height:48px;font-size:24px}
+ html body .ux-preview{padding:6px 10px}
+ html body .ux-preview .portrait{width:40px;height:40px}
+ html body #panel-look .es-pane .setting-section>h3,
+ html body #panel-look .es-pane .setting-section>label,
+ html body #panel-look .es-pane .setting-section>.note{display:none}
+ html body button.ux-swatch{width:46px;height:46px;min-width:46px;min-height:46px}
+ /* Eigen vragen compact */
+ html body #ftKaart>.eyebrow,html body #ftEigenHint{display:none}
+ html body #ftKaart h2{margin:6px 0 2px;font-size:15px}
+ html body .ft-slotrij{display:flex;align-items:center;gap:8px}
+ html body #ftSlotStatus{flex:1;margin:0}
+ html body #ftSlotKnop{width:auto;flex:none}
+ html body #ftEigenMelding:empty{display:none}
+ html body .ft-eigen-rij{margin:4px 0}
+ /* Spel: alles mag krimpen, alleen lijsten scrollen */
+ html body[data-ingame] #gameContent>*,html body[data-ingame] #xBox>*,
+ html body[data-ingame] #zBox>*{flex:0 1 auto}
+ html body .es-spelkop{display:flex;align-items:center;gap:8px;flex:none}
+ html body .es-spelkop .eyebrow{flex:1;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+ html body .es-spelkop .live-score{margin:0;flex:none}
+ html body[data-ingame] .hint{display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+ html body[data-ingame] button.choice,html body[data-ingame] button.geo-choice{
+  min-height:50px!important}
+ html body[data-ingame] .geo-choices:has(>button:nth-child(5)) button.geo-choice{
+  min-height:46px!important;font-size:13px!important}
+ html body[data-ingame] #gameContent .players{min-height:88px}
+ html body[data-ingame] #drawCanvas{flex:1 1 0;min-height:104px}
+ html body[data-ingame] .vb-host button{min-height:44px}
+ html body[data-ingame] .actions button{min-height:50px}
+ html body[data-ingame] #drawColor,html body[data-ingame] #drawWidth{min-height:44px}
+ html body[data-es-onthuld="1"] button.choice,
+ html body[data-es-onthuld="1"] button.geo-choice{min-height:44px!important;font-size:14px!important}
+ html body[data-es-onthuld="1"] #gameContent h2{font-size:clamp(17px,5vw,22px)}
+ html body #gameContent:has(#panoResults:not(:empty)) #panoView,
+ html body #gameContent:has(#panoResults:not(:empty)) #panoMap{min-height:58px}
+ html body #panoCredit{display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+ /* Podium-pane vult echt de resterende hoogte */
+ html body[data-ingame] #gameContent>.es-pod-pane{flex:1 1 auto;min-height:0}
+ html body[data-ingame] #gameContent>.es-segment,
+ html body[data-ingame] #gameContent>#esPodiumCta{flex:none}
+ html body[data-ingame] .podium svg{width:40px;height:40px}
+ html body[data-ingame] #gameContent>.game-stage h2{font-size:23px}
+
+ /* --- Ronde 3: onthullingen en podium echt passend --- */
+ html body .es-pane,html body .es-pod-pane{flex:1 1 0}
+ html body[data-ingame] #gameContent>.es-pod-pane{flex:1 1 0}
+ html body[data-ingame] #gameContent .players{grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  flex:1 1 0}
+ html body[data-ingame] .player-meta{overflow:hidden;text-overflow:ellipsis;min-width:0}
+ html body #players,html body #scores,html body #lbList{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);flex:1 1 0}
+ html body.es-host #players{grid-template-columns:minmax(0,1fr)}
+ html body #avatarGrid,html body #uxAvatars,html body #esSpelRaster{flex:1 1 0}
+ html body[data-ingame] #vbStrip{flex-direction:row;flex-wrap:wrap;align-items:center}
+ html body[data-ingame] #vbStrip .vb-strip{flex:1 1 auto;min-width:0}
+ html body[data-ingame] #vbStrip .vb-bar{flex:1 1 100%;margin:2px 0}
+ html body[data-ingame] #vbStrip .vb-host{margin:0;flex:none}
+ html body[data-ingame] #vbStrip .vb-host button{padding:6px 10px;font-size:14px}
+ html body[data-es-onthuld="1"] .game-stage>p.hint{display:none}
+ html body[data-es-onthuld="1"] .game-stage>p{display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden;margin:2px 0}
+ html body[data-es-onthuld="1"] .versus{flex:none}
+ html body[data-ingame] #drawCanvas{min-height:84px}
+ html body[data-es-onthuld="1"] #drawCanvas{min-height:64px}
+ html body .es-tekenrij{display:flex;gap:6px;flex:none}
+ html body .es-tekenrij>*{flex:1;min-width:0}
+ html body .es-tekenrij button{min-height:46px;padding:6px 4px;font-size:14px}
+ html body[data-ingame] .game-stage .big-number{font-size:clamp(28px,8vw,38px)}
+
+ /* Selectie zette #gameContent>* op flex:0 0 auto!important; dat moet
+    hier echt wijken, anders krimpt er niets in het spelscherm. */
+ html body[data-ingame] #gameContent>*,html body[data-ingame] #xBox>*,
+ html body[data-ingame] #zBox>*{flex:0 1 auto!important;min-height:0!important}
+ html body[data-ingame] #gameContent>.es-pod-pane{flex:1 1 0!important}
+ html body[data-ingame] #gameContent .players{flex:1 1 0!important}
+ html body[data-ingame] #drawCanvas{flex:1 1 0!important}
+ html body[data-ingame] #panoView{flex:1.15 1 0!important}
+ html body[data-ingame] #panoMap{flex:1 1 0!important}
+ html body[data-ingame] .versus{flex:1 1 0!important}
+ html body[data-es-onthuld="1"] .versus{flex:0 1 auto!important}
+ html body[data-ingame] #xGo,html body[data-ingame] #xWait{flex:1 1 0!important}
+ html body[data-ingame] #gameContent>.game-stage>p{display:none}
+ html body[data-ingame] #gameContent>.game-stage h2{font-size:23px!important;margin:2px 0!important}
+ html body[data-ingame] .podium-col:nth-child(2) .podium-step{height:54px}
+ html body[data-ingame] .podium-col:nth-child(1) .podium-step{height:38px}
+ html body[data-ingame] .podium-col:nth-child(3) .podium-step{height:28px}
+ html body .es-tekenrij button{font-size:13px;white-space:nowrap;overflow:hidden}
+
+ html body .sel-ranglijst{flex:1 1 0;min-height:0}
+ html body .sel-rang-lijst{flex:1 1 0;min-height:0}
+ html body #allesBadges .players{max-height:74px}
+ html body[data-ingame] #gameContent>.game-stage{padding:8px 10px}
+ html body[data-ingame] #gameContent>.game-stage>.eyebrow{display:none}
+ html body[data-ingame] .podium{margin-top:4px}
+ html body[data-ingame] .podium .portrait{width:38px;height:38px}
+
+ html body #allesBadges .players{max-height:52px}
+ html body #avondPodium .eyebrow,html body #avondPodium .hint{display:none}
+ html body #avondPodium h3{font-size:15px;margin:2px 0}
+ html body #avondPodium .players{max-height:104px;min-height:0}
+ html body[data-ingame] #gameContent .game-stage .players{min-height:44px}
+ html body[data-ingame] #gameContent p:empty{display:none}
+
+ html body #panel-look .card>h2{display:none}
+ html body .ux-preview{padding:4px 10px}
+ html body #panel-home .es-pane .card:first-child{flex:1.5 1 0}
+ html body #panel-home .es-pane .card:last-child{flex:1 1 0}
+ html body #allesBadges .eyebrow{display:none}
+ html body #allesBadges .players{max-height:46px;margin-top:4px}
+ html body[data-es-onthuld="1"] .game-stage:last-of-type .big-number{display:none}
+ html body[data-es-onthuld="1"] .game-stage p{margin:1px 0}
+ html body[data-ingame] .game-stage a{font-size:12px}
+ /* Visuele ronde: tekst echt zichtbaar binnen tegels en rijen */
+ html body .game-tile{flex-direction:row;align-items:center;gap:6px;padding:6px;
+  min-height:0!important}
+ html body .game-tile>div{min-width:0;flex:1 1 auto}
+ html body .game-art{width:32px;height:32px;min-width:32px;font-size:19px;overflow:hidden;flex:none}
+ html body .game-tile h3{font-size:11.5px;line-height:1.12;margin:0;max-width:100%;
+  hyphens:auto;overflow-wrap:break-word;-webkit-line-clamp:3}
+ html body .game-tile p{display:none}
+ @media (min-height:800px){
+  html body .game-tile p{display:-webkit-box;font-size:10px;line-height:1.2;
+   -webkit-line-clamp:2;margin-top:2px}
+ }
+ html body button.avatar-choice{min-height:64px}
+ html body button.avatar-choice span{display:block;width:100%;font-size:9px!important;
+  line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  letter-spacing:-.2px;min-height:10px}
+ html body #cbCode,html body #cbSnd,html body #vbTril{
+  background:transparent!important;box-shadow:none!important;border:0!important;
+  color:#ffe6c7!important}
+ html body #cbCode{letter-spacing:1px}
+ html body #cbNum{margin:0 5px}
+ html body #zBox .wie-anderen{min-height:96px!important}
+ html body #zBox .wie-hint{-webkit-line-clamp:1!important}
+ html body .vb-mini{background:transparent!important;box-shadow:none!important;
+  border:0!important;width:44px;height:44px;padding:0;flex:none}
+ html body #players .player:has(.vb-mini) .player-meta{display:none}
+ html body #players .player-name{flex:1 1 auto}
+ html body button.tab{font-size:12px;padding:6px 1px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+ @media (prefers-reduced-motion:reduce){.es-overlay{backdrop-filter:none}}
+ `;
+ document.head.appendChild(st);
+
+ // Bestaande bug: Wereldraadsel-onthulling riep geoContinent() aan,
+ // maar die functie bestaat alleen server-side -> scherm crashte.
+ if(typeof geoContinent!=="function"){
+  const CONTINENT={Frankrijk:"Europa",Italië:"Europa",Spanje:"Europa",
+   Duitsland:"Europa",Engeland:"Europa","Verenigd Koninkrijk":"Europa",
+   Nederland:"Europa",België:"Europa",Griekenland:"Europa",Portugal:"Europa",
+   Oostenrijk:"Europa",Zwitserland:"Europa",Noorwegen:"Europa",Zweden:"Europa",
+   Denemarken:"Europa",Finland:"Europa",Ierland:"Europa",Polen:"Europa",
+   Tsjechië:"Europa",Hongarije:"Europa",Kroatië:"Europa",IJsland:"Europa",
+   "Verenigde Staten":"Noord-Amerika",Canada:"Noord-Amerika",Mexico:"Noord-Amerika",
+   Brazilië:"Zuid-Amerika",Argentinië:"Zuid-Amerika",Peru:"Zuid-Amerika",
+   Chili:"Zuid-Amerika",Japan:"Azië",China:"Azië",India:"Azië",
+   Thailand:"Azië",Vietnam:"Azië",Indonesië:"Azië",Turkije:"Azië",
+   Egypte:"Afrika","Zuid-Afrika":"Afrika",Marokko:"Afrika",Kenia:"Afrika",
+   Australië:"Oceanië","Nieuw-Zeeland":"Oceanië"};
+  window.geoContinent=land=>CONTINENT[land]||"de wereld";
+ }
+ const qsa=(sel,root)=>{try{return [...(root||document).querySelectorAll(sel)]}catch(e){return[]}};
+ const el=(tag,cls,tekst)=>{const n=document.createElement(tag);if(cls)n.className=cls;
+  if(tekst!=null)n.textContent=tekst;return n};
+
+ // Segmentbalk: knoppen wisselen panes, aria-pressed mee
+ function segmentBalk(items,opWissel){
+  const balk=el("div","es-segment");
+  balk.setAttribute?.("role","tablist");
+  items.forEach(([id,label],i)=>{
+   const b=el("button",i===0?"es-aan":"",label);
+   b.type="button";b.dataset.esSeg=id;
+   b.setAttribute?.("aria-pressed",i===0?"true":"false");
+   b.onclick=()=>{
+    qsa("button",balk).forEach(x=>{
+     const aan=x===b;
+     x.classList.toggle("es-aan",aan);
+     x.setAttribute?.("aria-pressed",aan?"true":"false");
+    });
+    opWissel(id);
+   };
+   balk.appendChild(b);
+  });
+  return balk;
+ }
+ function toonPane(panes,id){
+  Object.entries(panes).forEach(([k,p])=>p?.classList?.toggle("es-aan",k===id));
+ }
+
+ // ---------- Startscherm: karakterkaart herkenbaar maken ----------
+ try{
+  const grid=$("avatarGrid");
+  grid?.closest?.(".card")?.classList?.add("es-karakterkaart");
+ }catch(e){}
+
+ // ---------- Chat als overlay + knop in de reactiebalk ----------
+ let ongelezen=0;
+ const chatOverlay=el("div","es-overlay");chatOverlay.id="esChat";
+ const chatKop=el("div","es-overlay-kop");
+ chatKop.appendChild(el("h2","","💬 Groepschat"));
+ const chatSluit=el("button","secondary","Sluiten ✕");chatSluit.type="button";
+ chatSluit.onclick=()=>chatOverlay.classList.remove("es-open");
+ chatKop.appendChild(chatSluit);
+ chatOverlay.appendChild(chatKop);
+ document.body.appendChild(chatOverlay);
+ try{
+  const chatKaart=$("chatlog")?.closest?.(".card");
+  if(chatKaart)chatOverlay.appendChild(chatKaart);
+ }catch(e){}
+ const chatKnop=el("button","","💬");chatKnop.type="button";chatKnop.id="esChatKnop";
+ chatKnop.setAttribute?.("aria-label","Groepschat openen");
+ const badge=el("span","","");badge.id="esChatBadge";chatKnop.appendChild(badge);
+ chatKnop.onclick=()=>{
+  ongelezen=0;badge.classList.remove("es-zichtbaar");
+  chatOverlay.classList.add("es-open");
+  const log=$("chatlog");if(log)log.scrollTop=log.scrollHeight;
+ };
+ $("reactBar")?.appendChild(chatKnop);
+ const basisAdd=addMessage;
+ addMessage=function(m){
+  basisAdd(m);
+  if(!chatOverlay.classList.contains("es-open")&&m?.name!=="Feesthal"){
+   ongelezen++;badge.textContent=String(Math.min(ongelezen,99));
+   badge.classList.add("es-zichtbaar");
+  }
+ };
+
+ // ---------- QR/deel als overlay, compacte uitnodigingsrij ----------
+ const inviteOverlay=el("div","es-overlay");inviteOverlay.id="esInvite";
+ const inviteKop=el("div","es-overlay-kop");
+ inviteKop.appendChild(el("h2","","📱 Vrienden uitnodigen"));
+ const inviteSluit=el("button","secondary","Sluiten ✕");inviteSluit.type="button";
+ inviteSluit.onclick=()=>inviteOverlay.classList.remove("es-open");
+ inviteKop.appendChild(inviteSluit);
+ inviteOverlay.appendChild(inviteKop);
+ document.body.appendChild(inviteOverlay);
+ const deelKnop=el("button","secondary","📱 Deel / QR");deelKnop.type="button";
+ deelKnop.id="esDeelKnop";
+ deelKnop.onclick=()=>inviteOverlay.classList.add("es-open");
+ try{$("copy")?.before?.(deelKnop)}catch(e){}
+ try{const inv=$("roomInvite"),leave=$("leave");
+  if(inv&&leave)inv.appendChild(leave);}catch(e){}
+ function verplaatsInvite(){
+  const inv=$("vbInvite");
+  if(inv&&inv.parentElement!==inviteOverlay)inviteOverlay.appendChild(inv);
+ }
+
+ // ---------- Lobby-home: segmenten Spelers / Stand / Eigen vragen ----------
+ try{
+  const home=$("panel-home");
+  const spelersKaart=$("players")?.closest?.(".card");
+  const standKaart=$("scores")?.closest?.(".card");
+  const lbKaart=$("lbList")?.closest?.(".card");
+  const ftKaart=$("ftKaart");
+  const avond=$("avondKaart"),kies=$("uxKiesSpel");
+  if(home&&spelersKaart&&standKaart){
+   const panes={};
+   const maakPane=(id,kaarten)=>{
+    const p=el("div","es-pane"+(id==="spelers"?" es-aan":""));
+    kaarten.forEach(k=>{if(k)p.appendChild(k)});
+    panes[id]=p;return p;
+   };
+   const balk=segmentBalk(
+    [["spelers","👥 Spelers"],["stand","🏆 Stand"],["eigen","✍️ Eigen vragen"]],
+    id=>toonPane(panes,id));
+   // Vaste volgorde: avond, spelknop, segmenten, pane
+   [avond,kies,balk,
+    maakPane("spelers",[spelersKaart]),
+    maakPane("stand",[standKaart,lbKaart]),
+    maakPane("eigen",[ftKaart]),
+   ].forEach(n=>{if(n)home.appendChild(n)});
+  }
+ }catch(e){}
+
+ // ---------- Spellenbibliotheek: raster + categoriechips ----------
+ try{
+  const kaart=document.querySelector("#panel-games .card");
+  if(kaart){
+   const CATS=[
+    ["alles","Alles"],["bluf","🤥 Bluf"],["kennis","🧠 Kennis"],
+    ["snelheid","⚡ Snelheid"],["creatief","🎨 Creatief"]];
+   const SPEL_CAT={bluf:"bluf",waarschijnlijk:"bluf",zeg:"bluf",wie:"bluf",
+    quiz:"kennis",spreuk:"kennis",higher:"kennis",estimate:"kennis",geo:"kennis",
+    rekenen:"snelheid",stroop:"snelheid",reflex:"snelheid",emoji:"snelheid",
+    draw:"creatief",pano:"creatief",golf:"creatief"};
+   const raster=el("div","");raster.id="esSpelRaster";
+   const tegels=qsa(".game-tile",kaart);
+   tegels.forEach(t=>{
+    const knop=t.querySelector?.("button[id]");
+    let id=t.dataset?.game||"";
+    if(!id&&knop)id=({startHigher:"higher",startGeo:"geo",startDraw:"draw",
+     startEstimate:"estimate",startPano:"pano"})[knop.id]
+     ||knop.id.replace(/^start_?/,"").toLowerCase();
+    t.dataset.esCat=SPEL_CAT[id]||"kennis";
+    raster.appendChild(t);
+   });
+   const zetRijen=()=>{
+    const zichtbaar=tegels.filter(t=>!t.classList.contains("es-verborgen")).length;
+    const rijen=Math.max(1,Math.ceil(zichtbaar/3));
+    if(raster.style)raster.style.gridTemplateRows="repeat("+rijen+",minmax(0,1fr))";
+   };
+   zetRijen();
+   const balk=segmentBalk(CATS,id=>{
+    tegels.forEach(t=>t.classList.toggle("es-verborgen",
+     id!=="alles"&&t.dataset.esCat!==id));
+    zetRijen();
+   });
+   const hint=kaart.querySelector?.(".hint");
+   if(hint)hint.textContent="Tik op een spel om te starten (partyleader) · 2–12 spelers";
+   const notice=$("gameNotice");
+   kaart.insertBefore?.(balk,notice||null);
+   kaart.insertBefore?.(raster,notice||null);
+  }
+ }catch(e){}
+
+ // ---------- Partyleader: accordeon in plaats van lange lijst ----------
+ try{
+  const kaart=document.querySelector("#panel-admin .card");
+  if(kaart){
+   const secties=qsa(".setting-section",kaart).filter(s=>s.id!=="uxHostBlok");
+   const namen=secties.map(s=>{
+    if(s.querySelector?.("#goal"))return["wedstrijd","🏆 Wedstrijd"];
+    if(s.querySelector?.("#adminGame"))return["perspel","🎮 Per spel"];
+    if(s.querySelector?.("#resetScores"))return["klassement","🧹 Klassement"];
+    if(s.querySelector?.("#vbRustig"))return["rustig","🐢 Rustig"];
+    return["sec"+Math.random().toString(36).slice(2,7),
+     (s.querySelector?.("h3")?.textContent||"Instellingen").trim()];
+   });
+   const panes={};
+   secties.forEach((s,i)=>{
+    const p=el("div","es-pane"+(i===0?" es-aan":""));
+    p.appendChild(s);panes[namen[i][0]]=p;
+   });
+   const balk=segmentBalk(namen,id=>toonPane(panes,id));
+   const kop=kaart.querySelector?.("h2");
+   if(kop)kop.after?.(balk);else kaart.prepend?.(balk);
+   Object.values(panes).forEach(p=>kaart.appendChild(p));
+   const note=$("adminnote");if(note)kaart.appendChild(note);
+   // Oude snelknoppen-nav (scrollde naar secties) is nu overbodig
+   qsa(".ux-chips",kaart).forEach(n=>{if(n.querySelector?.("[data-nav]"))n.remove?.()});
+  }
+ }catch(e){}
+
+ // ---------- Uiterlijk: segmenten Karakter / Thema / Geluid / Host ----------
+ try{
+  const kaart=document.querySelector("#panel-look .card");
+  if(kaart){
+   const secties=qsa(":scope > .setting-section",kaart);
+   const labels=[["karakter","🙋 Karakter"],["thema","🌈 Thema"],
+    ["geluid","🔊 Geluid"],["host","👑 Iedereen"]];
+   const panes={};
+   secties.forEach((s,i)=>{
+    const id=(labels[i]||["sec"+i,""])[0];
+    const p=el("div","es-pane"+(i===0?" es-aan":""));
+    p.appendChild(s);panes[id]=p;
+   });
+   const balk=segmentBalk(labels.slice(0,secties.length),id=>toonPane(panes,id));
+   const preview=$("uxPreview");
+   if(preview)preview.after?.(balk);
+   Object.values(panes).forEach(p=>kaart.appendChild(p));
+   // Host-secties (punten/valuta/moeilijkheid) als subsegmenten
+   const hostSecties=qsa("#uxHostSecties > .setting-section");
+   if(hostSecties.length>1){
+    const subPanes={};
+    const subLabels=hostSecties.map((s,i)=>{
+     const id="host"+i;
+     const p=el("div","es-pane"+(i===0?" es-aan":""));
+     p.appendChild(s);subPanes[id]=p;
+     const kop=(s.querySelector?.("h3")?.textContent||"").replace(/^[^A-Za-zÀ-ÿ]+/,"").trim();
+     return[id,kop.split(" ")[0]||("Deel "+(i+1))];
+    });
+    const subBalk=segmentBalk(subLabels,id=>toonPane(subPanes,id));
+    const hostDoos=$("uxHostSecties");
+    hostDoos?.prepend?.(subBalk);
+    Object.values(subPanes).forEach(p=>hostDoos?.appendChild(p));
+   }
+  }
+ }catch(e){}
+
+ // ---------- Podium: segmenten Ranglijst/Stemmen + CTA onderaan ----------
+ function podiumInrichten(){
+  const box=$("gameContent");
+  if(!box||box.querySelector?.("#esPodiumSegment"))return;
+  const rang=$("selRanglijst"),stem=$("meerVote"),
+        avond=$("avondPodium"),badges=avond?null:$("allesBadges");
+  if(avond)$("allesBadges")?.remove?.();
+  if(!rang&&!stem)return;
+  const cta=el("div","");cta.id="esPodiumCta";
+  ["continueGame","avondNext","avondStop2","avondKlaar"].forEach(id=>{
+   const b=$(id);if(b)cta.appendChild(b);
+  });
+  const panes={};
+  const rangPane=el("div","es-pod-pane es-aan");
+  [avond,rang,badges].forEach(n=>{if(n)rangPane.appendChild(n)});
+  panes.rang=rangPane;
+  let balk=null;
+  if(stem){
+   const stemPane=el("div","es-pod-pane es-scroll");
+   stemPane.appendChild(stem);panes.stem=stemPane;
+   balk=segmentBalk([["rang","🏆 Ranglijst"],["stem","🗳️ Stemmen"]],
+    id=>toonPane(panes,id));
+   balk.id="esPodiumSegment";
+  }else{
+   rangPane.id="esPodiumSegment";
+  }
+  if(balk)box.appendChild(balk);
+  box.appendChild(rangPane);
+  if(panes.stem)box.appendChild(panes.stem);
+  box.appendChild(cta);
+ }
+
+ // ---------- Bijwerken na elke render ----------
+ const basisState=renderState;
+ renderState=function(d){
+  basisState(d);
+  try{
+   const me=(d.players||[]).find(p=>p.id===playerId);
+   document.body.classList.toggle("es-host",!!me?.host);
+   verplaatsInvite();
+  }catch(e){}
+ };
+ function spelKop(){
+  const box=$("xBox")||$("zBox")||$("gameContent");
+  const live=box?.querySelector?.(":scope > .live-score");
+  if(!live||live.parentElement?.classList?.contains("es-spelkop"))return;
+  const kop=el("div","es-spelkop");
+  live.before?.(kop);
+  const eyebrow=kop.previousElementSibling;
+  if(eyebrow?.classList?.contains("eyebrow"))kop.appendChild(eyebrow);
+  kop.appendChild(live);
+ }
+ const basisGame=renderGame;
+ renderGame=function(g){
+  basisGame(g);
+  try{
+   document.body.dataset.esOnthuld=g?.revealed?"1":"";
+   spelKop();
+   if(g?.id==="geo"&&g.revealed){
+    const box=$("gameContent");
+    box?.querySelector?.(".game-stage")?.classList?.add("hidden");
+    $("geoChoices")?.classList?.add("hidden");
+    $("geoClock")?.classList?.add("hidden");
+   }
+   if(g?.id==="draw"&&g.revealed){
+    const next=$("nextDraw"),acts=document.querySelector("#gameContent .actions");
+    if(next&&acts)acts.appendChild(next);
+   }
+   if(g?.id==="pano"&&g.revealed)$("panoView")?.classList?.add("hidden");
+   if(g?.id==="draw"&&!g.revealed){
+    const kleur=$("drawColor")?.closest?.(".setting-row");
+    const undo=$("drawUndo")?.closest?.(".actions");
+    if(kleur&&undo&&!kleur.classList.contains("es-tekenrij")){
+     kleur.classList.add("es-tekenrij");
+     [...undo.children].forEach(b=>kleur.appendChild(b));
+     undo.remove?.();
+     const reveal=$("drawRevealHost");
+     if(reveal)kleur.appendChild(reveal);
+     const kort=(id,tekst)=>{const b=$(id);if(b)b.textContent=tekst};
+     kort("drawUndo","↩ Terug");kort("drawClear","🧹 Wis bord");
+     kort("drawRevealHost","⏭ Onthul");
+    }
+   }
+   if(g?.id==="podium")podiumInrichten();
+   qsa("#gameContent [style]").forEach(n=>{
+    if(/font-size:\s*(5[0-9]|4[6-9])px/.test(n.getAttribute?.("style")||""))
+     n.classList?.add("es-groot-prompt");
+   });
+   verplaatsInvite();
+   // Pano/kaart en canvas opnieuw laten meten op de flex-hoogte
+   if(typeof window!=="undefined"&&window.dispatchEvent&&typeof Event==="function")
+    window.dispatchEvent(new Event("resize"));
+  }catch(e){}
+ };
+ try{verplaatsInvite()}catch(e){}
+}
+const EENSCHERM_JS="("+eenschermClient.toString()+")();";
+// ============================================================
+// FEESTHAL plezier (alleen browserkant, laatste client-laag)
+// De show-laag bovenop de één-scherm-shell:
+// - presentator met grappige Nederlandse teksten op de momenten
+//   dat het ertoe doet (ronde, onthulling, podium, avondstart)
+// - confetti bij goed antwoord, podium en finale (respecteert
+//   rustige weergave / reduced motion)
+// - complimenten & plagen via de chat (💌), gericht aan tafel
+// - tafelkaarten (🎲): trek een lach/proost/bluf/durf/Klazienaveen-
+//   kaart, wijs automatisch iemand aan tafel aan en stuur hem naar
+//   de groepschat — lach tussen de spellen door, zonder spel te starten
+// - rad van de tafel (🎡): draai voor wie begint, welk spel er komt
+//   of een taak voor de tafel (drankjes halen, bitterballen, proost)
+//   — beslist eerlijk en met tromgeroffel wat de tafel niet kan kiezen
+// - eretitels van de avond (🏅): kies iemand aan tafel, onthul met
+//   fanfare een eretitel (held/lach/tafelheld) en stuur hem naar de
+//   groepschat — kleine ceremonie tussen de spellen door
+// De vier plezier-knoppen staan gelabeld in een balk onder de
+// chatkop, zodat ze vindbaar zijn zonder de kop vol te proppen.
+// - finale-drama: spotlight, tromgeroffel, fanfare, applaus en
+//   een deel-knop voor het kampioensmoment
+// - lobby-ticker met subtiele Klazienaveen-grapjes
+// - score-pop en comeback-alert
+// Alles past binnen het ene telefoonscherm: toasts en overlays
+// zijn fixed en verlengen de pagina nooit.
+// ============================================================
+
+function plezierClient(){
+ const st=document.createElement("style");
+ st.id="plStijl";
+ st.textContent=`
+ #plPresentator{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top,0px));
+  transform:translate(-50%,-14px);z-index:85;max-width:92vw;padding:10px 16px;
+  border-radius:999px;background:#ffffff;color:#241407;font-size:15px;font-weight:850;
+  text-align:center;box-shadow:0 12px 30px #000a;opacity:0;pointer-events:none;
+  transition:opacity .22s ease,transform .22s ease}
+ #plPresentator.pl-zichtbaar{opacity:1;transform:translate(-50%,0)}
+ .pl-confetti{position:fixed;top:-24px;z-index:86;pointer-events:none;
+  animation:plVal linear forwards}
+ @keyframes plVal{to{transform:translateY(108dvh) rotate(720deg);opacity:.15}}
+ body[data-effects="off"] .pl-confetti{display:none}
+ #plSpotlight{position:fixed;inset:0;z-index:64;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse 62% 46% at 50% 38%,transparent 0 46%,#000c 78%);
+  transition:opacity .8s ease}
+ #plSpotlight.pl-aan{opacity:1}
+ .pl-score-pop{animation:plPop .45s ease}
+ @keyframes plPop{35%{transform:scale(1.14)}}
+ body[data-effects="off"] .pl-score-pop{animation:none}
+ #plCompliment .pl-lijst{flex:1 1 auto;min-height:0;overflow-y:auto;
+  display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+ #plCompliment .pl-lijst button{min-height:54px;font-size:15px;text-align:left;
+  padding:10px 14px}
+ #plCompliment .pl-kop{color:#ffe6c7;font-size:14px;font-weight:800;margin:6px 0 0}
+ #plTafelkaart .pl-chips{display:flex;flex-wrap:wrap;gap:8px;flex:none}
+ #plTafelkaart .pl-chip{min-height:44px;width:auto;padding:8px 13px;
+  border-radius:999px;font-size:15px;font-weight:800}
+ #plTafelkaart .pl-chip.pl-gekozen{outline:3px solid #ffffff;outline-offset:2px;
+  box-shadow:0 0 0 6px #ff7a00;font-weight:950}
+ #plTafelkaart .pl-kaart{flex:1 1 auto;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;text-align:center;
+  background:linear-gradient(160deg,#fff7e8,#ffd9a0);color:#241407;
+  border-radius:22px;padding:22px 18px;box-shadow:0 16px 38px #0009}
+ #plTafelkaart .pl-kaart-soort{font-size:15px;font-weight:950;
+  letter-spacing:.06em;text-transform:uppercase;color:#9a4a00}
+ #plTafelkaart .pl-kaart-tekst{font-size:clamp(22px,6.4vw,30px);
+  line-height:1.28;font-weight:900}
+ #plTafelkaart .pl-kaart-wie{font-size:17px;font-weight:850;
+  background:#241407;color:#ffe6c7;border-radius:999px;padding:8px 16px}
+ #plTafelkaart .pl-kaart-knoppen{display:flex;gap:10px;flex:none}
+ #plTafelkaart .pl-kaart-knoppen button{flex:1;min-height:56px;font-size:17px}
+ .pl-kaart-pop{animation:plKaartPop .42s ease}
+ @keyframes plKaartPop{0%{transform:scale(.92) rotate(-1.6deg)}
+  55%{transform:scale(1.03) rotate(1deg)}}
+ body[data-effects="off"] .pl-kaart-pop{animation:none}
+ #plRad .pl-chips{display:flex;flex-wrap:wrap;gap:8px;flex:none}
+ #plRad .pl-chip{min-height:44px;width:auto;padding:8px 13px;
+  border-radius:999px;font-size:15px;font-weight:800}
+ #plRad .pl-chip.pl-gekozen{outline:3px solid #ffffff;outline-offset:2px;
+  box-shadow:0 0 0 6px #ff7a00;font-weight:950}
+ #plRad .pl-rad-vak{flex:1 1 auto;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;text-align:center;
+  background:radial-gradient(circle at 50% 32%,#fff7e8,#ffd9a0 72%);
+  color:#241407;border-radius:22px;padding:22px 18px;
+  box-shadow:0 16px 38px #0009}
+ #plRad .pl-rad-wiel{font-size:54px;line-height:1}
+ #plRad .pl-rad-draait .pl-rad-wiel{animation:plRadDraai .7s linear infinite}
+ @keyframes plRadDraai{to{transform:rotate(360deg)}}
+ body[data-effects="off"] #plRad .pl-rad-draait .pl-rad-wiel{animation:none}
+ #plRad .pl-rad-uitkomst{font-size:clamp(24px,7vw,34px);
+  line-height:1.25;font-weight:950}
+ #plRad .pl-rad-sub{font-size:16px;font-weight:850;color:#9a4a00}
+ #plRad .pl-rad-knoppen{display:flex;gap:10px;flex:none}
+ #plRad .pl-rad-knoppen button{flex:1;min-height:56px;font-size:17px}
+ #plRad .pl-rad-knoppen button:disabled{opacity:.45}
+ #plBalk{display:flex;gap:8px;flex:none}
+ #plBalk button{flex:1;min-height:48px;padding:8px 4px;font-size:14px;
+  font-weight:850;white-space:nowrap;overflow:hidden}
+ #plEretitel .pl-kop{color:#ffe6c7;font-size:14px;font-weight:800;margin:2px 0 0}
+ #plEretitel .pl-chips{display:flex;flex-wrap:wrap;gap:8px;flex:none}
+ #plEretitel .pl-speler-chips{flex:0 1 auto;min-height:0;max-height:140px;
+  overflow-y:auto;overscroll-behavior:contain}
+ #plEretitel .pl-chip{min-height:44px;width:auto;padding:8px 13px;
+  border-radius:999px;font-size:15px;font-weight:800}
+ #plEretitel .pl-chip.pl-gekozen{outline:3px solid #ffffff;outline-offset:2px;
+  box-shadow:0 0 0 6px #ff7a00;font-weight:950}
+ #plEretitel .pl-ere-vak{flex:1 1 auto;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;text-align:center;
+  background:radial-gradient(circle at 50% 30%,#fff7e8,#ffd9a0 74%);
+  color:#241407;border-radius:22px;padding:22px 18px;
+  box-shadow:0 16px 38px #0009}
+ #plEretitel .pl-ere-medaille{font-size:54px;line-height:1}
+ #plEretitel .pl-ere-wie{font-size:17px;font-weight:850;color:#9a4a00}
+ #plEretitel .pl-ere-titel{font-size:clamp(24px,7vw,34px);
+  line-height:1.25;font-weight:950}
+ #plEretitel .pl-ere-knoppen{display:flex;gap:10px;flex:none}
+ #plEretitel .pl-ere-knoppen button{flex:1;min-height:56px;font-size:17px}
+ #plEretitel .pl-ere-knoppen button:disabled{opacity:.45}
+ @media (prefers-reduced-motion:reduce){
+  .pl-confetti{display:none}#plPresentator{transition:none}
+  .pl-score-pop{animation:none}#plSpotlight{transition:none}
+  .pl-kaart-pop{animation:none}
+  #plRad .pl-rad-draait .pl-rad-wiel{animation:none}}
+ `;
+ document.head.appendChild(st);
+
+ const qsa=(sel,root)=>{try{return [...(root||document).querySelectorAll(sel)]}catch(e){return[]}};
+ const kies=a=>a[Math.floor(Math.random()*a.length)];
+ const rustig=()=>document.body.dataset.effects==="off"
+  ||(typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+
+ // ---------- Geluid: fanfare, tromgeroffel, applaus ----------
+ let AC=null;
+ const ac=()=>{try{
+  if(localStorage.getItem("feesthal-mute")==="1")return null;
+  if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state!=="running")AC.resume();
+  return AC;
+ }catch(e){return null}};
+ function toon(freq,delay,dur,vol,type){
+  const c=ac();if(!c)return;
+  const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+delay;
+  o.type=type||"triangle";o.frequency.value=freq;
+  g.gain.setValueAtTime(vol||.06,t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.03);
+ }
+ const fanfare=()=>[523,659,784,1047,784,1047,1319,1568]
+  .forEach((f,i)=>toon(f,i*.13,.22,.07));
+ const tromgeroffel=()=>{
+  const c=ac();if(!c)return;
+  for(let i=0;i<16;i++)toon(90+Math.random()*40,i*.07,.06,.09,"sine");
+ };
+ const applaus=()=>{
+  const c=ac();if(!c)return;
+  const duur=1.1,buf=c.createBuffer(1,c.sampleRate*duur,c.sampleRate);
+  const data=buf.getChannelData(0);
+  for(let i=0;i<data.length;i++)
+   data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,1.6)*.5;
+  const src=c.createBufferSource();src.buffer=buf;
+  const f=c.createBiquadFilter();f.type="bandpass";f.frequency.value=1400;
+  const g=c.createGain();g.gain.value=.16;
+  src.connect(f);f.connect(g);g.connect(c.destination);src.start();
+ };
+ const tril=patroon=>{try{
+  if(localStorage.getItem("feesthal-tril")!=="0"&&navigator.vibrate)
+   navigator.vibrate(patroon);
+ }catch(e){}};
+
+ // ---------- Presentator ----------
+ let presTimer=null;
+ function presenteer(tekst,ms){
+  let el=$("plPresentator");
+  if(!el){
+   el=document.createElement("div");el.id="plPresentator";
+   el.setAttribute?.("aria-live","polite");
+   document.body.appendChild(el);
+  }
+  el.textContent=tekst;
+  el.classList.add("pl-zichtbaar");
+  clearTimeout(presTimer);
+  presTimer=setTimeout(()=>el.classList.remove("pl-zichtbaar"),ms||3200);
+ }
+ const RONDE_TEKSTEN=[
+  "🎙️ Daar gaan we weer!","🎙️ De spanning stijgt aan tafel…",
+  "🎙️ Niemand knipperen nu!","🎙️ Dit wordt er eentje voor de boeken.",
+  "🎙️ Zet je schrap, sterren van de avond!","🎙️ De Feesthal houdt de adem in…",
+  "🎙️ Biertjes neer, ogen op het scherm!","🎙️ Wie durft, die wint!"];
+ const GOED_TEKSTEN=[
+  "🎉 BAM! Dat is raak!","🎉 Kijk dat eens, pure klasse!",
+  "🎉 De tafel ontploft!","🎉 Alsof je het wist! (Wist je het?)",
+  "🎉 Klazienaveen is trots op je!","🎉 Dat verdient een bitterbal!",
+  "🎉 Bruno blaft van blijdschap! 🐶"];
+ const FOUT_TEKSTEN=[
+  "😅 Oei. Dat was… creatief.","😅 De jury kijkt even de andere kant op.",
+  "😅 Volgende ronde, nieuwe kansen!","😅 Zelfs de beste struikelen wel eens.","😅 Dat antwoord gaat het archief in.",
+  "😅 Moedig. Fout, maar moedig."];
+ const WACHT_TEKSTEN=[
+  "🤔 Iemand denkt nog héél diep na…","⏳ De klok tikt, de tafel wacht…",
+  "🍺 Perfect moment voor een slokje.","🤫 Sst… er wordt gebluft.",
+  "🎲 De spanning is om te snijden."];
+
+ // ---------- Confetti ----------
+ function confetti(aantal){
+  if(rustig())return;
+  const tekens=["🎉","🎊","✨","🧡","🟠","🇳🇱","⭐","🎈"];
+  for(let i=0;i<(aantal||26);i++){
+   const s=document.createElement("span");
+   s.className="pl-confetti";s.textContent=kies(tekens);
+   s.style.left=(Math.random()*92)+"%";
+   s.style.fontSize=(14+Math.random()*14)+"px";
+   s.style.animationDuration=(1.7+Math.random()*1.5)+"s";
+   s.style.animationDelay=(Math.random()*.45)+"s";
+   document.body.appendChild(s);
+   setTimeout(()=>s.remove(),3800);
+  }
+ }
+
+ // ---------- Plezier-balk in de chat ----------
+ // Gelabelde knoppen onder de chatkop in plaats van losse emoji's
+ // in de kop: vindbaar, grote tikdoelen, en de kop blijft rustig
+ // op een smal telefoonscherm. Valt terug op de kop als de
+ // chat-overlay onverhoopt ontbreekt.
+ const plBalk=document.createElement("div");plBalk.id="plBalk";
+ let plBalkGeplaatst=false;
+ try{
+  const chatOverlay=document.querySelector("#esChat");
+  if(chatOverlay){
+   chatOverlay.insertBefore(plBalk,chatOverlay.children?.[1]||null);
+   plBalkGeplaatst=true;
+  }
+ }catch(e){}
+ function plezierKnop(id,label,aria,actie){
+  const b=document.createElement("button");
+  b.type="button";b.id=id;b.textContent=label;
+  b.setAttribute?.("aria-label",aria);
+  b.onclick=actie;
+  if(plBalkGeplaatst){plBalk.appendChild(b);return b}
+  try{
+   const chatKop=document.querySelector("#esChat .es-overlay-kop");
+   if(chatKop)chatKop.insertBefore?.(b,chatKop.lastElementChild);
+  }catch(e){}
+  return b;
+ }
+
+ // ---------- Complimenten & plagen ----------
+ const COMPLIMENTEN=[
+  "💌 Je bent echt een aanwinst voor deze tafel!",
+  "💌 Die lach van jou maakt de hele avond beter.",
+  "💌 Als er een prijs was voor gezelligheid, won jij hem.",
+  "💌 Je speelt als een kampioen, dat zie je zo.",
+  "💌 Zonder jou was dit maar een halve spelavond.",
+  "💌 Je bent officieel de MVP van Klazienaveen.",
+  "💌 Jij maakt zelfs verliezen gezellig.",
+  "💌 Als gezelligheid punten gaf, stond jij bovenaan."];
+ const PLAGEN=[
+  "😜 Die vorige ronde… zullen we het er maar niet over hebben?",
+  "😜 Je blufgezicht is echt hopeloos, en dat is prachtig.",
+  "😜 De bierhaler-trofee heeft je naam er al op staan.",
+  "😜 Zelfs Zwartemeer had die vraag goed gehad.",
+  "😜 Je speelt alsof de punten optioneel zijn.",
+  "😜 Dat was zo fout dat het bijna weer goed was.",
+  "😜 Je strategie is… een mysterie voor iedereen.",
+  "😜 De comeback van de eeuw begint nu, toch?"];
+ const sheet=document.createElement("div");
+ sheet.className="es-overlay";sheet.id="plCompliment";
+ const kop=document.createElement("div");kop.className="es-overlay-kop";
+ const titel=document.createElement("h2");titel.textContent="💌 Compliment of plaag";
+ const sluit=document.createElement("button");
+ sluit.className="secondary";sluit.type="button";sluit.textContent="Sluiten ✕";
+ sluit.onclick=()=>sheet.classList.remove("es-open");
+ kop.append(titel,sluit);sheet.appendChild(kop);
+ const lijst=document.createElement("div");lijst.className="pl-lijst";
+ const voegToe=(kopTekst,teksten)=>{
+  const h=document.createElement("p");h.className="pl-kop";h.textContent=kopTekst;
+  lijst.appendChild(h);
+  teksten.forEach(t=>{
+   const b=document.createElement("button");
+   b.type="button";b.className="secondary";b.textContent=t;
+   b.onclick=()=>{
+    const me=(state?.players||[]).find(p=>p.id===playerId);
+    send("chat",{text:t});
+    sheet.classList.remove("es-open");
+    presenteer(t.startsWith("💌")?"💌 Compliment verstuurd!":"😜 Plaag verstuurd!",2200);
+    tril(25);
+   };
+   lijst.appendChild(b);
+  });
+ };
+ voegToe("💌 Geef een compliment",COMPLIMENTEN);
+ voegToe("😜 Plaag de tafel",PLAGEN);
+ sheet.appendChild(lijst);
+ document.body.appendChild(sheet);
+ plezierKnop("plComplimentKnop","💌 Compliment",
+  "Compliment of plaag sturen",()=>sheet.classList.add("es-open"));
+
+ // ---------- Tafelkaarten: lach tussen de spellen door ----------
+ const TAFELKAARTEN={
+  "😂 Lach":[
+   "Doe je beste imitatie van iemand aan tafel. De tafel raadt wie.",
+   "Vertel in 20 seconden je meest gênante moment van dit jaar.",
+   "Praat de komende minuut als een sportcommentator over de tafel.",
+   "Doe alsof je een weerbericht presenteert over deze kamer.",
+   "Zing het refrein van het eerste liedje dat in je opkomt.",
+   "Beschrijf je buurman alsof het een natuurdocumentaire is.",
+   "Doe je beste dansmove zittend op je stoel. Vol overtuiging.",
+   "Vertel een mop. Niemand lacht? Dan vertelt de tafel er één terug.",
+   "Imiteer een dier tot iemand het raadt. Geluid verplicht.",
+   "Geef iedereen aan tafel een bijnaam en leg er één uit.",
+   "Doe alsof je een prijs wint en bedank de tafel overdreven emotioneel.",
+   "Spreek de volgende zin uit met een bekakt accent: de bitterballen zijn op."],
+  "🍺 Proost":[
+   "Proost op de persoon links van je en zeg waarom die geweldig is.",
+   "Iedereen heft het glas: op Klazienaveen! 🧡",
+   "Proost met je buurman zonder je ellebogen van tafel te halen.",
+   "De tafel kiest: wie verdient er nu een proost? Die persoon heft als eerste.",
+   "Proost op de verliezer van de vorige ronde. Comeback komt eraan!",
+   "Drink (of doe alsof) als een koning/koningin die net is gekroond.",
+   "Proost op Bruno! 🐶 Iedereen doet één blaf. Ja, echt.",
+   "Verzin een proostspreuk van maximaal vijf woorden. De tafel herhaalt hem.",
+   "Proost achterstevoren: glas omhoog, dan pas kijken naar wie je proost.",
+   "Iedereen proost op de persoon tegenover zich. Oogcontact verplicht!",
+   "Proost op de kok, de gastheer of degene met de lekkerste snacks.",
+   "Water telt ook: proost op morgen, dat we ons dit nog herinneren."],
+  "🤥 Bluf":[
+   "Vertel twee waarheden en één leugen over jezelf. De tafel stemt.",
+   "Bluf: hoeveel bitterballen passen er in deze kamer? Grootste bluf wint.",
+   "Verzin ter plekke een excuus waarom je te laat zou komen. Overtuig de tafel.",
+   "Doe alsof je een expert bent en leg uit hoe een koelkast écht werkt.",
+   "Bluf een feit over Klazienaveen. Klinkt het echt, dan telt het.",
+   "Verkoop de tafel een denkbeeldig product in 20 seconden.",
+   "Vertel een vakantieverhaal dat half waar is. Waar zit de leugen?",
+   "Doe alsof je de burgemeester bent en open officieel deze spelavond.",
+   "Bluf: wat staat er op de achterkant van je telefoon? Niemand mag kijken.",
+   "Verzin een nieuwe spelregel voor vanavond en verdedig hem bloedserieus.",
+   "Doe alsof je net een wereldrecord hebt gebroken. Welke? Jij kiest.",
+   "Vertel wat je gisteren at, maar maak er één spectaculair detail bij."],
+  "💪 Durf":[
+   "Kijk iemand 20 seconden aan zonder te lachen. Lukt het?",
+   "Doe 10 seconden je beste standbeeld. De tafel maakt een foto in gedachten.",
+   "Zeg het alfabet achterstevoren zo ver als je komt. Hardop!",
+   "Balanceer een lepel op je neus tot de volgende kaart.",
+   "Doe een compliment aan iedereen aan tafel, één voor één, zonder te stoppen.",
+   "Praat één minuut zonder de letter e. De tafel telt je fouten.",
+   "Doe alsof de vloer lava is tot de volgende ronde begint.",
+   "Laat de tafel je kapsel beoordelen met een cijfer. Accepteer het vonnis.",
+   "Fluit een liedje tot iemand het raadt. Geen hints!",
+   "Doe je beste robotdans, zittend, met geluidseffecten.",
+   "Noem in 15 seconden zoveel mogelijk dingen die oranje zijn.",
+   "Wissel één minuut van stoel met iemand. Nieuwe plek, nieuw geluk."],
+  "🌷 Klazienaveen":[
+   "Roep: Klazienaveen is het mooiste dorp van de wereld! De tafel antwoordt: JA!",
+   "Verzin een slogan voor Klazienaveen die op een bord langs de weg kan.",
+   "Doe alsof de geheime zender live is en kondig het volgende spel aan. 📻",
+   "Benoem drie dingen waar Klazienaveen beter in is dan Zwartemeer.",
+   "Zing of neurie een zelfverzonnen Klazienaveen-refrein van twee regels.",
+   "Vertel je mooiste herinnering aan Klazienaveen of deze streek.",
+   "Doe alsof je een toerist rondleidt: wat is dé bezienswaardigheid hier?",
+   "Verzin een nieuwe feestdag voor Klazienaveen. Wat vieren we en hoe?",
+   "Bruno krijgt een standbeeld: waar komt het te staan en wat staat erop? 🐶",
+   "Doe je beste Drentse uitspraak en vertaal hem voor de tafel.",
+   "Als Klazienaveen een eigen vlag kreeg: wat staat erop? Beschrijf hem.",
+   "Proost op de geheime zender en wie er vanavond allemaal meeluisteren. 📻"]
+ };
+ const kaartSheet=document.createElement("div");
+ kaartSheet.className="es-overlay";kaartSheet.id="plTafelkaart";
+ const kaartKop=document.createElement("div");kaartKop.className="es-overlay-kop";
+ const kaartTitel=document.createElement("h2");kaartTitel.textContent="🎲 Tafelkaart";
+ const kaartSluit=document.createElement("button");
+ kaartSluit.className="secondary";kaartSluit.type="button";
+ kaartSluit.textContent="Sluiten ✕";
+ kaartSluit.onclick=()=>kaartSheet.classList.remove("es-open");
+ kaartKop.append(kaartTitel,kaartSluit);kaartSheet.appendChild(kaartKop);
+ const chips=document.createElement("div");chips.className="pl-chips";
+ let gekozenSoort="Alles",huidigeKaart=null,vorigeKaart="";
+ const kaartVak=document.createElement("div");kaartVak.className="pl-kaart";
+ const kaartSoort=document.createElement("div");kaartSoort.className="pl-kaart-soort";
+ const kaartTekst=document.createElement("div");kaartTekst.className="pl-kaart-tekst";
+ const kaartWie=document.createElement("div");kaartWie.className="pl-kaart-wie";
+ kaartVak.append(kaartSoort,kaartTekst,kaartWie);
+ const trekKaart=(stil)=>{
+  const soorten=gekozenSoort==="Alles"?Object.keys(TAFELKAARTEN):[gekozenSoort];
+  let soort=kies(soorten),tekst=kies(TAFELKAARTEN[soort]);
+  for(let i=0;i<8&&tekst===vorigeKaart;i++){
+   soort=kies(soorten);tekst=kies(TAFELKAARTEN[soort]);
+  }
+  vorigeKaart=tekst;
+  const spelers=(typeof state!=="undefined"&&state?.players||[])
+   .filter(p=>p&&p.name&&p.connected!==false);
+  const wie=spelers.length?kies(spelers).name:"de hele tafel";
+  huidigeKaart={soort,tekst,wie};
+  kaartSoort.textContent=soort;
+  kaartTekst.textContent=tekst;
+  kaartWie.textContent="👉 Aan de beurt: "+wie;
+  kaartVak.classList.remove("pl-kaart-pop");
+  void kaartVak.offsetWidth;
+  kaartVak.classList.add("pl-kaart-pop");
+  if(!stil){tril(30);toon(660,0,.09,.045);toon(880,.09,.11,.05)}
+ };
+ const chipKnoppen={};
+ ["Alles",...Object.keys(TAFELKAARTEN)].forEach(soort=>{
+  const b=document.createElement("button");
+  b.type="button";b.className="secondary pl-chip";
+  b.onclick=()=>{gekozenSoort=soort;verversChips();trekKaart()};
+  chipKnoppen[soort]=b;chips.appendChild(b);
+ });
+ function verversChips(){
+  Object.entries(chipKnoppen).forEach(([soort,b])=>{
+   const aan=soort===gekozenSoort;
+   b.classList.toggle("pl-gekozen",aan);
+   b.setAttribute?.("aria-pressed",aan?"true":"false");
+   b.textContent=(aan?"✓ Gekozen: ":"")+(soort==="Alles"?"🎲 Alles":soort);
+  });
+ }
+ kaartSheet.appendChild(chips);
+ kaartSheet.appendChild(kaartVak);
+ const kaartKnoppen=document.createElement("div");
+ kaartKnoppen.className="pl-kaart-knoppen";
+ const nieuweKnop=document.createElement("button");
+ nieuweKnop.type="button";nieuweKnop.className="secondary";
+ nieuweKnop.textContent="🎲 Nieuwe kaart";
+ nieuweKnop.onclick=()=>trekKaart();
+ const stuurKnop=document.createElement("button");
+ stuurKnop.type="button";stuurKnop.textContent="📣 Stuur naar tafel";
+ stuurKnop.onclick=()=>{
+  if(!huidigeKaart)trekKaart();
+  const tekst=("🎲 Tafelkaart ("+huidigeKaart.soort+") voor "
+   +huidigeKaart.wie+": "+huidigeKaart.tekst).slice(0,240);
+  if(typeof send==="function")send("chat",{text:tekst});
+  kaartSheet.classList.remove("es-open");
+  presenteer("🎲 Kaart naar de tafel gestuurd!",2400);
+  confetti(14);tril([35,40,70]);
+ };
+ kaartKnoppen.append(nieuweKnop,stuurKnop);
+ kaartSheet.appendChild(kaartKnoppen);
+ document.body.appendChild(kaartSheet);
+ verversChips();trekKaart(true);
+ plezierKnop("plTafelkaartKnop","🎲 Tafelkaart","Tafelkaart trekken",
+  ()=>{trekKaart();kaartSheet.classList.add("es-open")});
+
+ // ---------- Rad van de tafel: het rad beslist ----------
+ const RAD_SPELLEN=["Hoger of Lager","Wereldraadsel","Teken & Raad",
+  "Schat het!","Waar ligt dit?","Snelrekenen","Kleurenkwis",
+  "Spreekwoorden","Weetjes-quiz","Wachten op groen","Blufquiz",
+  "Meest waarschijnlijke…","Golflengte","Zeg hetzelfde",
+  "Emoji-raadsel","Wie ben ik?"];
+ const RAD_TAKEN=[
+  "haalt de volgende ronde drankjes 🍺",
+  "zorgt voor bitterballen of iets lekkers 🍟",
+  "brengt een proost uit op Klazienaveen 🌷",
+  "kiest het volgende spel 🎮",
+  "doet de presentatie van het volgende spel 🎙️",
+  "haalt water voor de hele tafel 💧 (held!)",
+  "zet de muziek een tandje harder 🎶",
+  "vertelt een mop aan tafel 😂",
+  "is de officiële scheidsrechter van de volgende ronde ⚖️",
+  "mag als eerste een tafelkaart trekken 🎲",
+  "krijgt een applaus van de hele tafel 👏",
+  "kiest wie er na hem/haar aan de beurt is 👉",
+  "doet een dansje, zittend mag ook 💃",
+  "proost met iedereen aan tafel, één voor één 🍻",
+  "bewaakt de snacks tegen Bruno 🐶",
+  "roept: Klazienaveen is het mooiste dorp van de wereld! 🌷"];
+ const RAD_MODI={
+  "👤 Wie begint?":{
+   sub:"begint de volgende ronde!",
+   opties:()=>{
+    const spelers=(typeof state!=="undefined"&&state?.players||[])
+     .filter(p=>p&&p.name&&p.connected!==false).map(p=>p.name);
+    return spelers.length?spelers:["de hele tafel"];
+   }},
+  "🎮 Welk spel?":{
+   sub:"dat wordt het volgende spel!",
+   opties:()=>RAD_SPELLEN},
+  "🍺 Taak":{
+   sub:"de tafel heeft besloten!",
+   opties:()=>{
+    const spelers=(typeof state!=="undefined"&&state?.players||[])
+     .filter(p=>p&&p.name&&p.connected!==false).map(p=>p.name);
+    const wie=spelers.length?spelers:["De hele tafel"];
+    return wie.flatMap(naam=>RAD_TAKEN.map(taak=>naam+" "+taak));
+   }}
+ };
+ const radSheet=document.createElement("div");
+ radSheet.className="es-overlay";radSheet.id="plRad";
+ const radKop=document.createElement("div");radKop.className="es-overlay-kop";
+ const radTitel=document.createElement("h2");
+ radTitel.textContent="🎡 Rad van de tafel";
+ const radSluit=document.createElement("button");
+ radSluit.className="secondary";radSluit.type="button";
+ radSluit.textContent="Sluiten ✕";
+ radSluit.onclick=()=>radSheet.classList.remove("es-open");
+ radKop.append(radTitel,radSluit);radSheet.appendChild(radKop);
+ const radChips=document.createElement("div");radChips.className="pl-chips";
+ let radModus="👤 Wie begint?",radUitkomst="",radVorige="",radDraait=false;
+ const radVak=document.createElement("div");radVak.className="pl-rad-vak";
+ const radWiel=document.createElement("div");radWiel.className="pl-rad-wiel";
+ radWiel.textContent="🎡";
+ const radTekst=document.createElement("div");
+ radTekst.className="pl-rad-uitkomst";
+ radTekst.textContent="Draai aan het rad!";
+ const radSub=document.createElement("div");radSub.className="pl-rad-sub";
+ radSub.textContent="Het rad beslist, de tafel gehoorzaamt.";
+ radVak.append(radWiel,radTekst,radSub);
+ const radKnoppen=document.createElement("div");
+ radKnoppen.className="pl-rad-knoppen";
+ const draaiKnop=document.createElement("button");
+ draaiKnop.type="button";draaiKnop.textContent="🎡 Draai!";
+ const radStuurKnop=document.createElement("button");
+ radStuurKnop.type="button";radStuurKnop.className="secondary";
+ radStuurKnop.textContent="📣 Stuur naar tafel";
+ radStuurKnop.disabled=true;
+ radKnoppen.append(draaiKnop,radStuurKnop);
+ function radKlaar(uitkomst){
+  radDraait=false;radUitkomst=uitkomst;radVorige=uitkomst;
+  radTekst.textContent=uitkomst;
+  radSub.textContent=RAD_MODI[radModus].sub;
+  radVak.classList.remove("pl-rad-draait");
+  draaiKnop.disabled=false;radStuurKnop.disabled=false;
+  confetti(16);tril([40,40,90]);
+  toon(784,0,.14,.06);toon(1047,.13,.2,.065);
+ }
+ function draaiRad(){
+  if(radDraait)return;
+  const opties=RAD_MODI[radModus].opties();
+  let uitkomst=kies(opties);
+  for(let i=0;i<8&&opties.length>1&&uitkomst===radVorige;i++)
+   uitkomst=kies(opties);
+  radUitkomst="";radStuurKnop.disabled=true;
+  if(rustig()||opties.length<2){radKlaar(uitkomst);return}
+  radDraait=true;draaiKnop.disabled=true;
+  radVak.classList.add("pl-rad-draait");
+  radSub.textContent="Het rad draait… 🎡";
+  let stap=0;
+  const stappen=16+Math.floor(Math.random()*6);
+  const tik=()=>{
+   stap++;
+   if(stap>=stappen){radKlaar(uitkomst);return}
+   radTekst.textContent=kies(opties);
+   toon(440+stap*22,0,.05,.035,"square");
+   tril(8);
+   setTimeout(tik,55+stap*stap*1.15);
+  };
+  tik();
+ }
+ draaiKnop.onclick=draaiRad;
+ radStuurKnop.onclick=()=>{
+  if(!radUitkomst)return;
+  const tekst=("🎡 Rad van de tafel ("+radModus+"): "
+   +radUitkomst+" — "+RAD_MODI[radModus].sub).slice(0,240);
+  if(typeof send==="function")send("chat",{text:tekst});
+  radSheet.classList.remove("es-open");
+  presenteer("🎡 Het rad heeft gesproken!",2600);
+  confetti(14);tril([35,40,70]);
+ };
+ const radChipKnoppen={};
+ Object.keys(RAD_MODI).forEach(modus=>{
+  const b=document.createElement("button");
+  b.type="button";b.className="secondary pl-chip";
+  b.onclick=()=>{
+   if(radDraait)return;
+   radModus=modus;radVorige="";verversRadChips();
+   radTekst.textContent="Draai aan het rad!";
+   radSub.textContent="Het rad beslist, de tafel gehoorzaamt.";
+   radUitkomst="";radStuurKnop.disabled=true;
+  };
+  radChipKnoppen[modus]=b;radChips.appendChild(b);
+ });
+ function verversRadChips(){
+  Object.entries(radChipKnoppen).forEach(([modus,b])=>{
+   const aan=modus===radModus;
+   b.classList.toggle("pl-gekozen",aan);
+   b.setAttribute?.("aria-pressed",aan?"true":"false");
+   b.textContent=(aan?"✓ Gekozen: ":"")+modus;
+  });
+ }
+ verversRadChips();
+ radSheet.append(radChips,radVak,radKnoppen);
+ document.body.appendChild(radSheet);
+ plezierKnop("plRadKnop","🎡 Rad","Rad van de tafel draaien",
+  ()=>radSheet.classList.add("es-open"));
+
+ // ---------- Eretitels van de avond: kleine ceremonie ----------
+ const ERETITELS={
+  "🏆 Held":[
+   "Kampioen van de Feesthal",
+   "Legende van Klazienaveen 🌷",
+   "MVP van de tafel",
+   "Ster van de zaterdagavond ⭐",
+   "Meester van de comeback 🚀",
+   "Scherpschutter van de avond 🎯",
+   "Gouden brein van de tafel 🧠",
+   "Trots van de geheime zender 📻",
+   "Ereburger van Klazienaveen 🌷",
+   "Held van de laatste ronde 🔥"],
+  "😂 Lach":[
+   "Blufgezicht van het jaar 🤥",
+   "Kampioen creatief antwoorden",
+   "Officieel snackbewaker tegen Bruno 🐶",
+   "Meest verdachte speler aan tafel 👀",
+   "Kampioen bijna-goed 😅",
+   "Recordhouder net-niet",
+   "Grootmeester van de smoes",
+   "Levend standbeeld van de avond",
+   "Ster in verliezen met stijl",
+   "Hoofdverdachte van Zwartemeer 👀"],
+  "🍺 Tafelheld":[
+   "Bitterballenbaas van de avond 🍟",
+   "Proostmeester van Klazienaveen 🍻",
+   "Held van de drankronde 🍺",
+   "Bewaker van de snacks",
+   "Sfeermaker van de tafel 🎉",
+   "Beste gast aan tafel",
+   "Muziekchef van de avond 🎶",
+   "Scheidsrechter met het laatste woord ⚖️",
+   "Aanvoerder van de proost 🍻",
+   "Redder van de lege glazen"]
+ };
+ const ereSheet=document.createElement("div");
+ ereSheet.className="es-overlay";ereSheet.id="plEretitel";
+ const ereKop=document.createElement("div");ereKop.className="es-overlay-kop";
+ const ereTitelKop=document.createElement("h2");
+ ereTitelKop.textContent="🏅 Eretitel van de avond";
+ const ereSluit=document.createElement("button");
+ ereSluit.className="secondary";ereSluit.type="button";
+ ereSluit.textContent="Sluiten ✕";
+ ereSluit.onclick=()=>ereSheet.classList.remove("es-open");
+ ereKop.append(ereTitelKop,ereSluit);ereSheet.appendChild(ereKop);
+ const ereWieKop=document.createElement("p");ereWieKop.className="pl-kop";
+ ereWieKop.textContent="Wie krijgt de eretitel?";
+ const ereSpelerChips=document.createElement("div");
+ ereSpelerChips.className="pl-chips pl-speler-chips";
+ const ereSoortKop=document.createElement("p");ereSoortKop.className="pl-kop";
+ ereSoortKop.textContent="Wat voor titel?";
+ const ereSoortChips=document.createElement("div");
+ ereSoortChips.className="pl-chips";
+ let ereWie="",ereSoort="🎲 Verrassing",ereTitel="";
+ const ereUitgedeeld=new Set();
+ const ereVak=document.createElement("div");ereVak.className="pl-ere-vak";
+ const ereMedaille=document.createElement("div");
+ ereMedaille.className="pl-ere-medaille";ereMedaille.textContent="🏅";
+ const ereWieTekst=document.createElement("div");
+ ereWieTekst.className="pl-ere-wie";
+ const ereTitelTekst=document.createElement("div");
+ ereTitelTekst.className="pl-ere-titel";
+ ereVak.append(ereMedaille,ereWieTekst,ereTitelTekst);
+ const ereKnoppen=document.createElement("div");
+ ereKnoppen.className="pl-ere-knoppen";
+ const ereOnthulKnop=document.createElement("button");
+ ereOnthulKnop.type="button";ereOnthulKnop.textContent="🏅 Onthul eretitel";
+ const ereStuurKnop=document.createElement("button");
+ ereStuurKnop.type="button";ereStuurKnop.className="secondary";
+ ereStuurKnop.textContent="📣 Stuur naar tafel";
+ ereStuurKnop.disabled=true;
+ ereKnoppen.append(ereOnthulKnop,ereStuurKnop);
+ function ereReset(){
+  ereTitel="";ereStuurKnop.disabled=true;
+  ereWieTekst.textContent=ereWie?ereWie+" wordt…":"Kies iemand aan tafel";
+  ereTitelTekst.textContent="…en de eretitel is?";
+ }
+ function ereChip(label,aan,actie){
+  const b=document.createElement("button");
+  b.type="button";b.className="secondary pl-chip";
+  b.classList.toggle("pl-gekozen",aan);
+  b.setAttribute?.("aria-pressed",aan?"true":"false");
+  b.textContent=(aan?"✓ Gekozen: ":"")+label;
+  b.onclick=actie;
+  return b;
+ }
+ function verversEreSpelers(){
+  const spelers=(typeof state!=="undefined"&&state?.players||[])
+   .filter(p=>p&&p.name&&p.connected!==false).map(p=>p.name);
+  const namen=spelers.length?spelers:["de hele tafel"];
+  if(!namen.includes(ereWie))ereWie=kies(namen);
+  if(ereSpelerChips.replaceChildren)ereSpelerChips.replaceChildren();
+  else if(Array.isArray(ereSpelerChips.children))
+   ereSpelerChips.children.length=0;
+  namen.forEach(naam=>{
+   ereSpelerChips.appendChild(ereChip(naam,naam===ereWie,()=>{
+    ereWie=naam;verversEreSpelers();ereReset();tril(20);
+   }));
+  });
+ }
+ function verversEreSoorten(){
+  if(ereSoortChips.replaceChildren)ereSoortChips.replaceChildren();
+  else if(Array.isArray(ereSoortChips.children))
+   ereSoortChips.children.length=0;
+  ["🎲 Verrassing",...Object.keys(ERETITELS)].forEach(soort=>{
+   ereSoortChips.appendChild(ereChip(soort,soort===ereSoort,()=>{
+    ereSoort=soort;verversEreSoorten();ereReset();tril(20);
+   }));
+  });
+ }
+ ereOnthulKnop.onclick=()=>{
+  if(!ereWie)verversEreSpelers();
+  const pool=ereSoort==="🎲 Verrassing"
+   ?Object.values(ERETITELS).flat():ERETITELS[ereSoort];
+  let beschikbaar=pool.filter(t=>!ereUitgedeeld.has(t));
+  if(!beschikbaar.length){
+   pool.forEach(t=>ereUitgedeeld.delete(t));
+   beschikbaar=pool;
+  }
+  ereTitel=kies(beschikbaar);
+  ereUitgedeeld.add(ereTitel);
+  ereWieTekst.textContent=ereWie+" is vanaf nu:";
+  ereTitelTekst.textContent=ereTitel;
+  ereVak.classList.remove("pl-kaart-pop");
+  void ereVak.offsetWidth;
+  ereVak.classList.add("pl-kaart-pop");
+  ereStuurKnop.disabled=false;
+  fanfare();confetti(20);tril([50,50,120]);
+ };
+ ereStuurKnop.onclick=()=>{
+  if(!ereTitel||!ereWie)return;
+  const tekst=("🏅 Eretitel van de avond: "+ereWie
+   +" is vanaf nu "+ereTitel+"! 👏").slice(0,240);
+  if(typeof send==="function")send("chat",{text:tekst});
+  ereSheet.classList.remove("es-open");
+  presenteer("🏅 Eretitel uitgereikt!",2600);
+  confetti(14);tril([35,40,70]);
+ };
+ verversEreSpelers();verversEreSoorten();ereReset();
+ ereSheet.append(ereWieKop,ereSpelerChips,ereSoortKop,ereSoortChips,
+  ereVak,ereKnoppen);
+ document.body.appendChild(ereSheet);
+ plezierKnop("plEretitelKnop","🏅 Eretitel",
+  "Eretitel van de avond uitreiken",()=>{
+   verversEreSpelers();ereReset();
+   ereSheet.classList.add("es-open");
+  });
+
+ // ---------- Lobby-ticker met Klazienaveen-grapjes ----------
+ const TICKER=[
+  "Verbonden ✓ · Groeten uit Klazienaveen, mooiste dorp van de wereld 🌷",
+  "Verbonden ✓ · Zwartemeer kijkt jaloers toe 👀",
+  "Verbonden ✓ · Tip: bluf met een stalen gezicht 🤥",
+  "Verbonden ✓ · De geheime zender draait weer 📻",
+  "Verbonden ✓ · Bitterballen pauze mag altijd 🍺",
+  "Verbonden ✓ · Wie wordt er vanavond legendarisch? 🏆",
+  "Verbonden ✓ · Bruno houdt de stand bij 🐶",
+  "Verbonden ✓ · Verliezer haalt de volgende ronde 🍺"];
+ let tickerIdx=0;
+ setInterval(()=>{
+  const status=$("connection");
+  const inLobby=!$("lobby")?.classList?.contains("hidden")
+   &&$("gameView")?.classList?.contains("hidden");
+  if(!status||!inLobby)return;
+  if(!/Verbonden|klaar om te spelen|Klazienaveen|Zwartemeer|geheime zender|Bitterballen|legendarisch|stalen gezicht|Bruno|Verliezer haalt/.test(status.textContent))return;
+  tickerIdx=(tickerIdx+1)%TICKER.length;
+  status.textContent=TICKER[tickerIdx];
+ },6000);
+
+ // ---------- Momenten: ronde, onthulling, podium, finale ----------
+ let laatsteRonde="",laatsteOnthuld=false,laatstePodium=false,
+     laatsteScore=null,avondGezien=false,wachtGetoond="";
+ const basisState=renderState;
+ renderState=function(d){
+  basisState(d);
+  try{
+   const me=(d.players||[]).find(p=>p.id===playerId);
+   if(me&&laatsteScore!==null&&me.score!==laatsteScore){
+    qsa(".live-score").forEach(el=>{
+     el.classList.remove("pl-score-pop");
+     void el.offsetWidth;
+     el.classList.add("pl-score-pop");
+    });
+   }
+   if(me)laatsteScore=me.score;
+   if(d.avond&&!avondGezien){
+    avondGezien=true;
+    presenteer("🌙 De zaterdagavond begint! "+d.avond.total+" spellen, één kampioen.",4200);
+    confetti(20);
+   }
+   if(!d.avond)avondGezien=false;
+  }catch(e){}
+ };
+ const basisGame=renderGame;
+ renderGame=function(g){
+  basisGame(g);
+  try{
+   if(!g){laatstePodium=false;return}
+   if(g.id==="podium"){
+    if(!laatstePodium){
+     laatstePodium=true;
+     const kampioen=g.ranking?.[0];
+     if(g.avond?.finale){
+      presenteer("🏆 DE FINALE! "+(kampioen?kampioen.name+" is kampioen van de avond!":"Wat een avond!"),5200);
+      tromgeroffel();
+      setTimeout(()=>{fanfare();applaus();confetti(34)},900);
+      setTimeout(()=>confetti(22),1900);
+      let spot=$("plSpotlight");
+      if(!spot){spot=document.createElement("div");spot.id="plSpotlight";
+       document.body.appendChild(spot)}
+      spot.classList.add("pl-aan");
+      setTimeout(()=>spot.classList.remove("pl-aan"),5200);
+      tril([80,60,80,60,180]);
+      deelKnop(kampioen);
+     }else if(g.avond){
+      presenteer("🌙 Tussenstand! "+(kampioen?kampioen.name+" leidt de avond.":""),3600);
+      confetti(18);
+     }else{
+      presenteer("🏆 "+(kampioen?kampioen.name+" wint deze spelavond!":"Podium!"),4000);
+      fanfare();applaus();confetti(28);
+      deelKnop(kampioen);
+     }
+    }
+    return;
+   }
+   laatstePodium=false;
+   const sleutel=g.id+":"+(g.round??0)+":"+(g.fase||"")+":"+(g.startedAt||"");
+   if(sleutel!==laatsteRonde&&g.phase==="playing"&&!g.revealed){
+    laatsteRonde=sleutel;laatsteOnthuld=false;
+    if((g.round??0)===0&&!g.fase)presenteer(kies(RONDE_TEKSTEN),2600);
+    else if(g.fase&&["schrijf","hint"].includes(g.fase))presenteer(kies(RONDE_TEKSTEN),2400);
+   }
+   // Wachten op de rest, met humor (één keer per ronde/fase)
+   if(!g.revealed&&g.phase==="playing"&&g.guesses?.[playerId]
+      &&typeof g.doneCount==="number"&&g.doneCount<g.doneTotal
+      &&wachtGetoond!==sleutel){
+    wachtGetoond=sleutel;
+    setTimeout(()=>presenteer(kies(WACHT_TEKSTEN),2600),1400);
+   }
+   if(g.revealed&&!laatsteOnthuld){
+    laatsteOnthuld=true;
+    const mijn=g.results?.[playerId];
+    if(mijn&&typeof mijn.correct==="boolean"){
+     if(mijn.correct){
+      presenteer(kies(GOED_TEKSTEN),3000);confetti(24);tril([40,40,80]);
+     }else presenteer(kies(FOUT_TEKSTEN),3000);
+    }else if(mijn&&(mijn.points||0)>=700){
+     presenteer("🔥 Wat een score deze ronde!",3000);confetti(20);
+    }
+    // Comeback-alert: onderste speler pakt de meeste punten
+    const spelers=state?.players||[];
+    if(spelers.length>2&&g.results){
+     const gesorteerd=[...spelers].sort((a,b)=>(a.score||0)-(b.score||0));
+     const onderste=gesorteerd[0];
+     const beste=Object.entries(g.results)
+      .sort((a,b)=>(b[1].points||0)-(a[1].points||0))[0];
+     if(beste&&beste[0]===onderste.id&&(beste[1].points||0)>=600
+        &&onderste.id!==playerId)
+      setTimeout(()=>presenteer("🚀 Comeback-alert! "+onderste.name+" komt eraan!",3400),1600);
+    }
+   }
+   if(!g.revealed)laatsteOnthuld=false;
+  }catch(e){}
+ };
+ function deelKnop(kampioen){
+  const cta=$("esPodiumCta");
+  if(!cta||$("plDeel")||!kampioen)return;
+  const b=document.createElement("button");
+  b.type="button";b.id="plDeel";b.className="secondary";
+  b.textContent="📸 Deel kampioen";
+  b.onclick=async()=>{
+   const tekst="🏆 "+kampioen.name+" is kampioen van de Feesthal-avond met "
+    +(kampioen.score||0)+" punten! 🇳🇱🎉";
+   try{
+    if(navigator.share){await navigator.share({title:"Feesthal",text:tekst});return}
+    throw new Error("geen share");
+   }catch(e){
+    try{await navigator.clipboard.writeText(tekst);
+     b.textContent="✓ Gekopieerd!"}catch(e2){}
+   }
+  };
+  cta.appendChild(b);
+ }
+}
+const PLEZIER_JS="("+plezierClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -5173,7 +6979,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261227i"></script><script src="/extras.js?v=20261227i"></script><script src="/telefoon.js?v=20261227i"></script><script src="/meer.js?v=20261227i"></script><script src="/alles.js?v=20261227i"></script><script src="/feest.js?v=20261227i"></script><script src="/zaterdag.js?v=20261227i"></script><script src="/ux.js?v=20261227i"></script><script src="/verbeter.js?v=20261227i"></script><script src="/selectie.js?v=20261227i"></script><script src="/features.js?v=20261227i"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228m"></script><script src="/extras.js?v=20261228m"></script><script src="/telefoon.js?v=20261228m"></script><script src="/meer.js?v=20261228m"></script><script src="/alles.js?v=20261228m"></script><script src="/feest.js?v=20261228m"></script><script src="/zaterdag.js?v=20261228m"></script><script src="/ux.js?v=20261228m"></script><script src="/verbeter.js?v=20261228m"></script><script src="/selectie.js?v=20261228m"></script><script src="/features.js?v=20261228m"></script><script src="/eenscherm.js?v=20261228m"></script><script src="/plezier.js?v=20261228m"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -5186,6 +6992,8 @@ export default{
   if(u.pathname==="/verbeter.js")return jsResponse(VERBETER_JS);
   if(u.pathname==="/selectie.js")return jsResponse(SELECTIE_JS);
   if(u.pathname==="/features.js")return jsResponse(FEATURES_JS);
+  if(u.pathname==="/eenscherm.js")return jsResponse(EENSCHERM_JS);
+  if(u.pathname==="/plezier.js")return jsResponse(PLEZIER_JS);
 
   // Alltime-klassement (aparte opslag)
   if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");

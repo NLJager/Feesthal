@@ -132,14 +132,14 @@ ZEG.push(
 // Deck begint bij nog-niet-gespeelde vragen in deze kamer; pas als
 // de bank op is, begint de lijst opnieuw (zoals quiz/spreuk al deden).
 FeesthalRoom.prototype.zatStart=function(id){
- const bank={bluf:BLUF,waarschijnlijk:WAARSCHIJNLIJK,golf:GOLF,zeg:ZEG,emoji:EMOJI}[id];
+ const bank={bluf:BLUF,waarschijnlijk:WAARSCHIJNLIJK,golf:GOLF,zeg:ZEG,emoji:EMOJI,wie:WIE}[id];
  const rondes=ZAT[id].rounds;
  let gebruikt=(this.data.zatUsed=this.data.zatUsed||{})[id]||[];
  let vers=bank.map((_,i)=>i).filter(i=>!gebruikt.includes(i));
  if(vers.length<rondes){gebruikt=[];vers=bank.map((_,i)=>i)}
  const deck=[...shuffle(vers),...shuffle(gebruikt)];
  this.data.zatUsed[id]=[...gebruikt,...deck.slice(0,rondes)];
- this.zat={deck,fakes:{},votes:{},options:[],words:{},picks:{},times:{},hint:null,target:null,answer:null};
+ this.zat={deck,fakes:{},votes:{},options:[],words:{},picks:{},times:{},hint:null,target:null,answer:null,identiteiten:{},optiesPerSpeler:{}};
  this.zatRound(id,0);
 };
 
@@ -723,7 +723,7 @@ function verbeterClient(){
    if(!g.revealed&&g.phase==="playing"){
     // alles.js speelt rondegeluid voor de andere spellen; de
     // zaterdagspellen sloegen dat over (wrapper-volgorde), die doen wij.
-    if(["bluf","waarschijnlijk","golf","zeg","emoji"].includes(g.id))SFX.ronde();
+    if(["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(g.id))SFX.ronde();
     if(g.round===0&&(g.endsAt-g.startedAt)>=20000)countdown();
     if(g.drawerId===playerId||g.zenderId===playerId)tril(120);
    }
@@ -734,7 +734,7 @@ function verbeterClient(){
    if(mijn&&typeof mijn.correct==="boolean"){
     if(mijn.correct){SFX.goed();tril(60)}else{SFX.fout();tril([40,40,40])}
    }else if(mijn&&(mijn.points||0)>0){SFX.goed();tril(60)}
-   else if(["bluf","waarschijnlijk","golf","zeg","emoji"].includes(g.id))SFX.onthul();
+   else if(["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(g.id))SFX.onthul();
    // Gefaseerde onthulling: uitslagregels komen één voor één op
    box.classList?.add("vb-stagger");
   }

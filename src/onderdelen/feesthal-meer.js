@@ -25,7 +25,7 @@ function meerSuccess(g){
  const out={};
  if(g.id==="higher")for(const pid of g.participants)out[pid]=g.answers[pid]===g.question.correct;
  else if(g.id==="draw")for(const pid of g.guessers)out[pid]=!!g.guesses[pid];
- else if(g.id==="geo"||(EXTRA_IDS.includes(g.id)&&g.id!=="reflex")||["bluf","waarschijnlijk","golf","zeg","emoji"].includes(g.id))for(const pid of g.participants)out[pid]=!!g.results?.[pid]?.correct;
+ else if(g.id==="geo"||(EXTRA_IDS.includes(g.id)&&g.id!=="reflex")||["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(g.id))for(const pid of g.participants)out[pid]=!!g.results?.[pid]?.correct;
  else return null;
  return out;
 }
@@ -107,7 +107,7 @@ FeesthalRoom.prototype.meerStart=async function(){
  else if(pick==="draw")this.startDraw(0,null);
  else if(pick==="estimate")this.startEstimate(0,shuffle(ESTIMATE_QUESTIONS.map((_,i)=>i)));
  else if(pick==="pano")await this.panoMessage({type:"startGame",gameId:"pano"},host.id,host,fail);
- else if(["bluf","waarschijnlijk","golf","zeg","emoji"].includes(pick))await this.zatMessage({type:"startGame",gameId:pick},host.id,host,fail);
+ else if(["bluf","waarschijnlijk","golf","zeg","emoji","wie"].includes(pick))await this.zatMessage({type:"startGame",gameId:pick},host.id,host,fail);
  else await this.extraMessage({type:"startGame",gameId:pick},host.id,host,fail);
  this.votes={};
  if(this.data.game?.id===pick)this.meerSay("Volgend spel: "+MEER_NAMES[pick]);
@@ -158,7 +158,8 @@ function meerClient(){
   {id:"waarschijnlijk",name:"Meest waarschijnlijke…",icon:"👉"},
   {id:"golf",name:"Golflengte",icon:"🎚️"},
   {id:"zeg",name:"Zeg hetzelfde",icon:"🗣️"},
-  {id:"emoji",name:"Emoji-raadsel",icon:"😀"}
+  {id:"emoji",name:"Emoji-raadsel",icon:"😀"},
+  {id:"wie",name:"Wie ben ik?",icon:"🎭"}
  ];
  let MV=null;
 
