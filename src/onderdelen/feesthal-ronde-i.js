@@ -120,11 +120,11 @@ Object.assign(FeesthalRoom.prototype,{
   const volgorde=[];
   let pos=ids.indexOf(start);
   for(let i=0;i<ids.length;i++){volgorde.push(ids[pos%ids.length]);pos++}
-  this.mr.woord=woord;this.mr.rollen=rollen;this.mr.categorie=paar[2];
+  this.mr.woord=woord;this.mr.rollen=rollen;this.mr.categorie=paar[2];this.mr.paar=paar;
   const nu=Date.now();
   this.data.game={id:"mrwhite",phase:"playing",mrFase:"onthullen",
    round:n,total:this.roundsFor("mrwhite"),participants:ids,
-   levend:Object.fromEntries(ids.map(id=>[id,true])),
+   levend:Object.fromEntries(ids.map(id=>[id,true])),aantalWhites:aantalWhite,
    volgorde,beurt:0,hintRonde:1,hints:[],klaar:{},stemmen:{},
    stemTeller:0,gelijkspel:null,herstemming:false,stemRondesZonderUit:0,
    afgevallen:[],laatsteUit:null,poging:null,winnaar:null,
@@ -237,7 +237,7 @@ Object.assign(FeesthalRoom.prototype,{
    const hint=String(p.tekst||"").trim().slice(0,24);
    if(!hint||/\s/.test(hint)){fail("Geef precies één hintwoord, zonder spaties.");return true}
    const norm=mrNormaliseer(hint),woordNorm=mrNormaliseer(this.mr.woord);
-   if(this.mr.rollen[id]==="burger"&&(norm===woordNorm||woordNorm.includes(norm)&&norm.length>=4)){
+   if(norm===woordNorm||(norm.length>=4&&(woordNorm.includes(norm)||norm.includes(woordNorm)))){
     fail("Dat is (bijna) het geheime woord zelf. Kies een andere hint.");return true;
    }
    if(g.hints.some(h=>mrNormaliseer(h.tekst)===norm)){
@@ -264,7 +264,10 @@ Object.assign(FeesthalRoom.prototype,{
    if(g.mrFase!=="raden"||g.laatsteUit?.id!==id)return true;
    const poging=String(p.tekst||"").trim().slice(0,40);
    const norm=mrNormaliseer(poging),woordNorm=mrNormaliseer(this.mr.woord);
-   const correct=norm===woordNorm||norm===woordNorm+"s"||norm+"s"===woordNorm
+   const partner=mrNormaliseer(this.mr.paar?.find(w=>mrNormaliseer(w)!==woordNorm)||"");
+   const stam=s=>s.replace(/(en|s)$/,"");
+   const correct=norm===woordNorm||norm===partner
+    ||stam(norm)===stam(woordNorm)||stam(norm)===stam(partner)
     ||(woordNorm.length>=6&&mrEditAfstand(norm,woordNorm)<=1);
    g.poging={id,tekst:poging,correct};
    if(correct)this.mrEindePartij(g,"mrwhite-geraden");
@@ -411,13 +414,13 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  if(p&&me&&g?.id==="draw"){
   if(p.type==="drawPick"&&id===g.drawerId&&Array.isArray(g.keuze)
    &&Date.now()<(g.keuzeTot||0)&&!this.strokes.length
-   &&!Object.keys(g.guesses||{}).length){
+   &&!Object.keys(g.guesses||{}).length&&!(g.guessFeed||[]).length){
    const keuze=g.keuze.find(k=>k.word===p.word)||g.keuze[0];
    this.riKiesWoord(g,keuze);
    return this.commit();
   }
 
-  if(p.type==="drawFill"&&id===g.drawerId&&g.phase==="playing"&&!g.revealed){
+  if(p.type==="drawFill"&&id===g.drawerId&&g.phase==="playing"&&!g.revealed&&this.strokes.length<150){
    const kleur=/^#[0-9a-fA-F]{6}$/.test(p.color||"")?p.color:"#ffffff";
    const stroke={playerId:id,fill:kleur,color:kleur,width:1,points:[[0,0],[1,1]]};
    this.strokes.push(stroke);

@@ -46,13 +46,13 @@ const RK_MR_EXTRA=[
 for(const paar of RK_MR_EXTRA)
  if(!MR_WOORDEN.some(p=>p[0]===paar[0]&&p[1]===paar[1]))MR_WOORDEN.push(paar);
 
-// Mr White: burgers zien de categorie als extra houvast voor
-// hun hint (Mr White en publiek niet: dat zou hem helpen).
+// Mr White: alle deelnemers zien de categorie. Dat geeft
+// Mr White een anker en maakt het voor beginners eerlijker.
 const rkBaseState=FeesthalRoom.prototype.stateMessage;
 FeesthalRoom.prototype.stateMessage=function(viewerId){
  const m=rkBaseState.call(this,viewerId);
  const g=m.game;
- if(g?.id==="mrwhite"&&this.mr&&this.mr.rollen?.[viewerId]==="burger"
+ if(g?.id==="mrwhite"&&this.mr&&g.participants?.includes(viewerId)
     &&g.mrFase!=="einde")
   g.categorieHint=this.mr.categorie;
  return m;
@@ -100,8 +100,7 @@ function rondeKClient(){
    if(g.id==="mrwhite"&&g.categorieHint&&!$("rkCategorie")){
     const c=document.createElement("div");
     c.id="rkCategorie";c.className="rk-chip";
-    c.textContent="Categorie: "+g.categorieHint
-     +" — geef een hint die hierbij past, maar zeg het woord niet!";
+    c.textContent="Categorie: "+g.categorieHint+" — hint hierbij, zeg het woord niet!";
     inhoud.prepend(c);
    }
    // Teken & Raad: teller bij de raad-feed voor beginners.

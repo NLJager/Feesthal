@@ -9158,7 +9158,7 @@ function liquidClient(){
    const id=actief?.id,waarde=actief?.value;
    const sel=actief?.selectionStart;
    const uit=fn.apply(this,args);
-   if(id&&(id==="drawGuessInput"||id==="chatinput"||id==="estimateInput"||id==="xInput"||id==="zInput"||id==="reInput"||id==="rdZinInput"||id==="ftTekst"||id==="ftAntwoord"||id==="ftLinks"||id==="ftRechts"||id==="uxNaam")){
+   if(id&&(id==="drawGuessInput"||id==="chatinput"||id==="estimateInput"||id==="xInput"||id==="zInput"||id==="reInput"||id==="rdZinInput"||id==="ftTekst"||id==="ftAntwoord"||id==="ftLinks"||id==="ftRechts"||id==="uxNaam"||id==="riHintInput"||id==="riRaadInput")){
     const nieuw=$(id);
     if(nieuw&&nieuw!==actief){
      if(waarde!=null&&!nieuw.value)nieuw.value=waarde;
@@ -13518,11 +13518,11 @@ Object.assign(FeesthalRoom.prototype,{
   const volgorde=[];
   let pos=ids.indexOf(start);
   for(let i=0;i<ids.length;i++){volgorde.push(ids[pos%ids.length]);pos++}
-  this.mr.woord=woord;this.mr.rollen=rollen;this.mr.categorie=paar[2];
+  this.mr.woord=woord;this.mr.rollen=rollen;this.mr.categorie=paar[2];this.mr.paar=paar;
   const nu=Date.now();
   this.data.game={id:"mrwhite",phase:"playing",mrFase:"onthullen",
    round:n,total:this.roundsFor("mrwhite"),participants:ids,
-   levend:Object.fromEntries(ids.map(id=>[id,true])),
+   levend:Object.fromEntries(ids.map(id=>[id,true])),aantalWhites:aantalWhite,
    volgorde,beurt:0,hintRonde:1,hints:[],klaar:{},stemmen:{},
    stemTeller:0,gelijkspel:null,herstemming:false,stemRondesZonderUit:0,
    afgevallen:[],laatsteUit:null,poging:null,winnaar:null,
@@ -13635,7 +13635,7 @@ Object.assign(FeesthalRoom.prototype,{
    const hint=String(p.tekst||"").trim().slice(0,24);
    if(!hint||/\s/.test(hint)){fail("Geef precies één hintwoord, zonder spaties.");return true}
    const norm=mrNormaliseer(hint),woordNorm=mrNormaliseer(this.mr.woord);
-   if(this.mr.rollen[id]==="burger"&&(norm===woordNorm||woordNorm.includes(norm)&&norm.length>=4)){
+   if(norm===woordNorm||(norm.length>=4&&(woordNorm.includes(norm)||norm.includes(woordNorm)))){
     fail("Dat is (bijna) het geheime woord zelf. Kies een andere hint.");return true;
    }
    if(g.hints.some(h=>mrNormaliseer(h.tekst)===norm)){
@@ -13662,7 +13662,10 @@ Object.assign(FeesthalRoom.prototype,{
    if(g.mrFase!=="raden"||g.laatsteUit?.id!==id)return true;
    const poging=String(p.tekst||"").trim().slice(0,40);
    const norm=mrNormaliseer(poging),woordNorm=mrNormaliseer(this.mr.woord);
-   const correct=norm===woordNorm||norm===woordNorm+"s"||norm+"s"===woordNorm
+   const partner=mrNormaliseer(this.mr.paar?.find(w=>mrNormaliseer(w)!==woordNorm)||"");
+   const stam=s=>s.replace(/(en|s)$/,"");
+   const correct=norm===woordNorm||norm===partner
+    ||stam(norm)===stam(woordNorm)||stam(norm)===stam(partner)
     ||(woordNorm.length>=6&&mrEditAfstand(norm,woordNorm)<=1);
    g.poging={id,tekst:poging,correct};
    if(correct)this.mrEindePartij(g,"mrwhite-geraden");
@@ -13809,13 +13812,13 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  if(p&&me&&g?.id==="draw"){
   if(p.type==="drawPick"&&id===g.drawerId&&Array.isArray(g.keuze)
    &&Date.now()<(g.keuzeTot||0)&&!this.strokes.length
-   &&!Object.keys(g.guesses||{}).length){
+   &&!Object.keys(g.guesses||{}).length&&!(g.guessFeed||[]).length){
    const keuze=g.keuze.find(k=>k.word===p.word)||g.keuze[0];
    this.riKiesWoord(g,keuze);
    return this.commit();
   }
 
-  if(p.type==="drawFill"&&id===g.drawerId&&g.phase==="playing"&&!g.revealed){
+  if(p.type==="drawFill"&&id===g.drawerId&&g.phase==="playing"&&!g.revealed&&this.strokes.length<150){
    const kleur=/^#[0-9a-fA-F]{6}$/.test(p.color||"")?p.color:"#ffffff";
    const stroke={playerId:id,fill:kleur,color:kleur,width:1,points:[[0,0],[1,1]]};
    this.strokes.push(stroke);
@@ -14457,13 +14460,13 @@ const RK_MR_EXTRA=[
 for(const paar of RK_MR_EXTRA)
  if(!MR_WOORDEN.some(p=>p[0]===paar[0]&&p[1]===paar[1]))MR_WOORDEN.push(paar);
 
-// Mr White: burgers zien de categorie als extra houvast voor
-// hun hint (Mr White en publiek niet: dat zou hem helpen).
+// Mr White: alle deelnemers zien de categorie. Dat geeft
+// Mr White een anker en maakt het voor beginners eerlijker.
 const rkBaseState=FeesthalRoom.prototype.stateMessage;
 FeesthalRoom.prototype.stateMessage=function(viewerId){
  const m=rkBaseState.call(this,viewerId);
  const g=m.game;
- if(g?.id==="mrwhite"&&this.mr&&this.mr.rollen?.[viewerId]==="burger"
+ if(g?.id==="mrwhite"&&this.mr&&g.participants?.includes(viewerId)
     &&g.mrFase!=="einde")
   g.categorieHint=this.mr.categorie;
  return m;
@@ -14511,8 +14514,7 @@ function rondeKClient(){
    if(g.id==="mrwhite"&&g.categorieHint&&!$("rkCategorie")){
     const c=document.createElement("div");
     c.id="rkCategorie";c.className="rk-chip";
-    c.textContent="Categorie: "+g.categorieHint
-     +" — geef een hint die hierbij past, maar zeg het woord niet!";
+    c.textContent="Categorie: "+g.categorieHint+" — hint hierbij, zeg het woord niet!";
     inhoud.prepend(c);
    }
    // Teken & Raad: teller bij de raad-feed voor beginners.
@@ -14533,6 +14535,88 @@ function rondeKClient(){
 }
 const RONDE_K_JS="("+rondeKClient.toString()+")();";
 // ============================================================
+// FEESTHAL ronde L (scriptversie ag): audit-fixes aan de 3
+// aangegeven spellen. Mr White-tekst zichtbaar, klok tikt,
+// aantal Whites bekend, teken-tools overleven raadpogingen.
+// ============================================================
+function rondeLClient(){
+ const st=document.createElement("style");
+ st.textContent=`
+ /* Mr White zet instructies in <p> in de game-stage; de
+    één-scherm-CSS verbergt die. Uitzondering voor Mr White. */
+ html body[data-ingame] #gameContent>.game-stage:has(#riKaart)>p,
+ html body[data-ingame] #gameContent>.game-stage:has(.ri-hints)>p,
+ html body[data-ingame] #gameContent>.game-stage:has(.ri-stem)>p{
+  display:block!important}
+ html body[data-ingame] #riKlok{display:block!important;
+  font-size:15px;font-weight:850;text-align:center}
+ .rl-chip{display:inline-block;margin:6px 4px 6px 0;padding:7px 12px;
+  border-radius:999px;background:rgba(255,255,255,.16);
+  border:2px solid rgba(255,255,255,.35);font-weight:850;font-size:15px}`;
+ document.head.appendChild(st);
+
+ // Klokken echt laten tikken (Mr White + teken), alleen tekst.
+ setInterval(()=>{
+  try{
+   const g=state?.game;if(!g||!g.endsAt||g.revealed)return;
+   const rest=Math.max(0,Math.ceil((g.endsAt-Date.now())/1000));
+   const tekst="⏰ Nog "+rest+" seconden";
+   const a=$("riKlok");if(a)a.textContent=tekst;
+   const b=$("drawClock");if(b)b.textContent=tekst;
+  }catch(e){}
+ },1000);
+
+ // Teken-tools + feedback bewaren over rerenders heen: een
+ // raadpoging van iemand anders mag kleur/dikte/feedback van
+ // de tekenaar/rader niet resetten.
+ let bewaard={kleur:null,dikte:null,status:"",statusTot:0};
+ const rlBaseGame=renderGame;
+ renderGame=function(g){
+  const kleurVoor=$("drawColor")?.value;
+  const dikteVoor=$("drawWidth")?.value;
+  const statusVoor=$("drawStatus")?.textContent||"";
+  if(kleurVoor)bewaard.kleur=kleurVoor;
+  if(dikteVoor)bewaard.dikte=dikteVoor;
+  if(statusVoor){bewaard.status=statusVoor;bewaard.statusTot=Date.now()+6000}
+  rlBaseGame(g);
+  try{
+   if(g?.id==="draw"){
+    const c=$("drawColor"),w=$("drawWidth");
+    if(c&&bewaard.kleur)c.value=bewaard.kleur;
+    if(w&&bewaard.dikte)w.value=bewaard.dikte;
+    document.querySelectorAll("#riPalet [data-kleur]").forEach(b=>
+     b.classList.toggle("ri-gekozen",b.dataset.kleur===bewaard.kleur));
+    const s=$("drawStatus");
+    if(s&&!s.textContent&&bewaard.status&&Date.now()<bewaard.statusTot)
+     s.textContent=bewaard.status;
+   }
+   if(g?.id==="mrwhite"&&g.aantalWhites>1&&!$("rlWhites")){
+    const inhoud=$("gameContent");
+    if(inhoud){
+     const d=document.createElement("div");
+     d.id="rlWhites";d.className="rl-chip";
+     const levendWhite=g.mrFase==="einde"?""
+      :" — er is meer dan één Mr White aan tafel!";
+     d.textContent="🕵️🕵️ Let op: er zijn "+g.aantalWhites
+      +" Mr Whites in dit spel"+levendWhite;
+     inhoud.prepend(d);
+    }
+   }
+   if(g?.id==="mrwhite"&&g.mrFase==="eliminatie"
+      &&g.laatsteUit?.rol==="mrwhite"&&g.aantalWhites>1&&!$("rlNogEen")){
+    const inhoud=$("gameContent");
+    if(inhoud){
+     const d=document.createElement("div");
+     d.id="rlNogEen";d.className="rl-chip";
+     d.textContent="⚠️ Eén Mr White eruit, maar er zit er nog een aan tafel!";
+     inhoud.prepend(d);
+    }
+   }
+  }catch(e){/* ronde L mag het spel nooit breken */}
+ };
+}
+const RONDE_L_JS="("+rondeLClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -14549,7 +14633,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228af"></script><script src="/extras.js?v=20261228af"></script><script src="/telefoon.js?v=20261228af"></script><script src="/meer.js?v=20261228af"></script><script src="/alles.js?v=20261228af"></script><script src="/feest.js?v=20261228af"></script><script src="/zaterdag.js?v=20261228af"></script><script src="/ux.js?v=20261228af"></script><script src="/verbeter.js?v=20261228af"></script><script src="/selectie.js?v=20261228af"></script><script src="/features.js?v=20261228af"></script><script src="/eenscherm.js?v=20261228af"></script><script src="/plezier.js?v=20261228af"></script><script src="/liquid.js?v=20261228af"></script><script src="/ronde-a.js?v=20261228af"></script><script src="/ronde-b.js?v=20261228af"></script><script src="/ronde-c.js?v=20261228af"></script><script src="/ronde-d.js?v=20261228af"></script><script src="/ronde-e.js?v=20261228af"></script><script src="/ronde-h.js?v=20261228af"></script><script src="/ronde-i.js?v=20261228af"></script><script src="/ronde-j.js?v=20261228af"></script><script src="/ronde-k.js?v=20261228af"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ag"></script><script src="/extras.js?v=20261228ag"></script><script src="/telefoon.js?v=20261228ag"></script><script src="/meer.js?v=20261228ag"></script><script src="/alles.js?v=20261228ag"></script><script src="/feest.js?v=20261228ag"></script><script src="/zaterdag.js?v=20261228ag"></script><script src="/ux.js?v=20261228ag"></script><script src="/verbeter.js?v=20261228ag"></script><script src="/selectie.js?v=20261228ag"></script><script src="/features.js?v=20261228ag"></script><script src="/eenscherm.js?v=20261228ag"></script><script src="/plezier.js?v=20261228ag"></script><script src="/liquid.js?v=20261228ag"></script><script src="/ronde-a.js?v=20261228ag"></script><script src="/ronde-b.js?v=20261228ag"></script><script src="/ronde-c.js?v=20261228ag"></script><script src="/ronde-d.js?v=20261228ag"></script><script src="/ronde-e.js?v=20261228ag"></script><script src="/ronde-h.js?v=20261228ag"></script><script src="/ronde-i.js?v=20261228ag"></script><script src="/ronde-j.js?v=20261228ag"></script><script src="/ronde-k.js?v=20261228ag"></script><script src="/ronde-l.js?v=20261228ag"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -14574,6 +14658,7 @@ export default{
   if(u.pathname==="/ronde-i.js")return jsResponse(RONDE_I_JS);
   if(u.pathname==="/ronde-j.js")return jsResponse(RONDE_J_JS);
   if(u.pathname==="/ronde-k.js")return jsResponse(RONDE_K_JS);
+  if(u.pathname==="/ronde-l.js")return jsResponse(RONDE_L_JS);
 
   // Alltime-klassement (aparte opslag)
   if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");

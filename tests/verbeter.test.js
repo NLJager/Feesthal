@@ -222,9 +222,9 @@ test("comeback-bonus in de laatste ronde van de avondfinale", async () => {
 test("pagina en verbeter.js: join-link, QR, delen, trillen, versie h", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response('{"top":[]}') }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/verbeter.js?v=20261228af"), "verbeter.js met versie n");
+  assert.ok(pagina.includes("/verbeter.js?v=20261228ag"), "verbeter.js met versie n");
   assert.ok(pagina.indexOf("/verbeter.js") > pagina.indexOf("/ux.js"), "verbeter na ux");
-  const js = await (await worker.fetch(new Request("https://x/verbeter.js?v=20261228af"), env)).text();
+  const js = await (await worker.fetch(new Request("https://x/verbeter.js?v=20261228ag"), env)).text();
   assert.ok(js.startsWith("var __name="), "__name-helper behouden");
   for (const stuk of ["?kamer=", "navigator.share", "wa.me", "navigator.vibrate",
     "feesthal-kamer", "feesthal-voorkeuren", "vbQr", "meekijken", "doneCount",

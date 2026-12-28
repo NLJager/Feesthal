@@ -68,3 +68,11 @@ oordeel of het zin heeft (houden/terugdraaien).
 18. Mr White: categorie-chip alleen voor burgers (Mr White krijgt hem niet). Ja.
 19. Lobby: voetnoot "18 spellen" → "3 spellen". Ja.
     Nog niet: meer NL-geo-plekken (vereist visuele controle), Undercover (alleen op Franks aanwijzing).
+
+## Ronde L — audit-fixes
+20. Mr White: instructietekst + eindwoord + klok zichtbaar op telefoon (waren verborgen/bevroren). Ja, P0.
+21. Mr White: aantal Whites bekend bij 8+ spelers, waarschuwing dat er nog een zit. Ja.
+22. Mr White: hintcheck beide richtingen, partnerwoord + meervoud als raadpoging telt, categorie voor alle deelnemers. Ja.
+23. Mr White: typen behoudt focus in hint/raad-veld. Ja.
+24. Teken: kleur/dikte/feedback overleven raadpogingen van anderen. Ja, P0.
+25. Teken: woord wisselen geblokkeerd na eerste raadpoging; vullen telt mee voor lijnenlimiet. Ja.

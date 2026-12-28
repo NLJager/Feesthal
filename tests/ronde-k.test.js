@@ -10,7 +10,7 @@ test("ronde K geserveerd, versie af, alleen 3 spellen", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL",
     get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/ronde-k.js?v=20261228af"));
+  assert.ok(pagina.includes("/ronde-k.js?v=20261228ag"));
   const js = await (await worker.fetch(new Request("https://x/ronde-k.js"), env)).text();
   assert.ok(js.includes("__name"));
   for (const stuk of ["rkGeoTip", "Nieuwe tip", "rkCategorie",
@@ -44,8 +44,8 @@ test("geo-fixes ronde K: bediening boven, laadbuffer, parallel laden", () => {
   assert.ok(j.includes('querySelector("#startPano")'), "ronde-j kent geo-tegel");
 });
 
-test("Mr White categorie alleen voor burgers in bron", () => {
+test("Mr White categorie voor alle deelnemers in bron", () => {
   const k = lees("src/onderdelen/feesthal-ronde-k.js");
-  assert.match(k, /rollen\?\.\[viewerId\]==="burger"/);
+  assert.match(k, /participants\?\.\includes\(viewerId\)/);
   assert.ok(k.includes("categorieHint"));
 });
