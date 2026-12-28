@@ -331,3 +331,19 @@ oordeel of het zin heeft (houden/terugdraaien).
 110. Teken & Raad: alleen canvas krimpt/groeit, koppen en
      hostknoppen flex:none zonder overlap, canvas max-height
      cap weg, zoomknoppen 36px, banner/stappen weg in spel.
+
+
+## Ronde AM — gratis echte Street View (Mapillary-hoofdroute)
+- Frank: "Neem de beste keuze" voor gratis echte Street View.
+- Mapillary als hoofdroute: gratis client-token, geen betaalmethode;
+  server zoekt per gecureerde buitenplek dichtstbijzijnde 360-beeld
+  (<=200 m, alleen is_pano), spelers bewegen echt door de straat
+  (direction + sequence), attributie zichtbaar, geen adreslabels,
+  alleen beeld-id in state (geen antwoord-coördinaten).
+- Fallback: geen token/dekking/API-fout/traag -> Panoramax/Wikimedia
+  360-foto. Google JS API blijft klaar als sleutel + STREETVIEW_ROUTE=js
+  ooit komt; Mapillary wint van Google Embed (labels verraden plek).
+- Token alleen als Worker-secret MAPILLARY_CLIENT_TOKEN, nooit in
+  GitHub/chat; config geeft alleen-lezen client-token alleen mee als
+  Mapillary-route actief is. Zonder token speelt foto-route eerlijk door.
+- Scriptversie bj.

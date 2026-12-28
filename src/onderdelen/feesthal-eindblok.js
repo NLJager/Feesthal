@@ -8,7 +8,7 @@
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261228bi";
+const SCRIPT_VERSIE="20261228bj";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -22,7 +22,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bi"></script><script src="/extras.js?v=20261228bi"></script><script src="/telefoon.js?v=20261228bi"></script><script src="/meer.js?v=20261228bi"></script><script src="/alles.js?v=20261228bi"></script><script src="/feest.js?v=20261228bi"></script><script src="/zaterdag.js?v=20261228bi"></script><script src="/ux.js?v=20261228bi"></script><script src="/verbeter.js?v=20261228bi"></script><script src="/selectie.js?v=20261228bi"></script><script src="/features.js?v=20261228bi"></script><script src="/eenscherm.js?v=20261228bi"></script><script src="/plezier.js?v=20261228bi"></script><script src="/liquid.js?v=20261228bi"></script><script src="/ronde-a.js?v=20261228bi"></script><script src="/ronde-b.js?v=20261228bi"></script><script src="/ronde-c.js?v=20261228bi"></script><script src="/ronde-d.js?v=20261228bi"></script><script src="/ronde-e.js?v=20261228bi"></script><script src="/ronde-h.js?v=20261228bi"></script><script src="/ronde-i.js?v=20261228bi"></script><script src="/ronde-j.js?v=20261228bi"></script><script src="/ronde-k.js?v=20261228bi"></script><script src="/ronde-l.js?v=20261228bi"></script><script src="/ronde-n.js?v=20261228bi"></script><script src="/ronde-o.js?v=20261228bi"></script><script src="/ronde-p.js?v=20261228bi"></script><script src="/ronde-q.js?v=20261228bi"></script><script src="/ronde-r.js?v=20261228bi"></script><script src="/ronde-s.js?v=20261228bi"></script><script src="/ronde-t.js?v=20261228bi"></script><script src="/ronde-u.js?v=20261228bi"></script><script src="/ronde-v.js?v=20261228bi"></script><script src="/ronde-w.js?v=20261228bi"></script><script src="/ronde-x.js?v=20261228bi"></script><script src="/ronde-y.js?v=20261228bi"></script><script src="/ronde-z.js?v=20261228bi"></script><script src="/ronde-aa.js?v=20261228bi"></script><script src="/ronde-ab.js?v=20261228bi"></script><script src="/ronde-ac.js?v=20261228bi"></script><script src="/ronde-ad.js?v=20261228bi"></script><script src="/ronde-ae.js?v=20261228bi"></script><script src="/ronde-af.js?v=20261228bi"></script><script src="/ronde-ag.js?v=20261228bi"></script><script src="/ronde-ah.js?v=20261228bi"></script><script src="/ronde-ai.js?v=20261228bi"></script><script src="/ronde-aj.js?v=20261228bi"></script><script src="/ronde-ak.js?v=20261228bi"></script><script src="/ronde-al.js?v=20261228bi"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bj"></script><script src="/extras.js?v=20261228bj"></script><script src="/telefoon.js?v=20261228bj"></script><script src="/meer.js?v=20261228bj"></script><script src="/alles.js?v=20261228bj"></script><script src="/feest.js?v=20261228bj"></script><script src="/zaterdag.js?v=20261228bj"></script><script src="/ux.js?v=20261228bj"></script><script src="/verbeter.js?v=20261228bj"></script><script src="/selectie.js?v=20261228bj"></script><script src="/features.js?v=20261228bj"></script><script src="/eenscherm.js?v=20261228bj"></script><script src="/plezier.js?v=20261228bj"></script><script src="/liquid.js?v=20261228bj"></script><script src="/ronde-a.js?v=20261228bj"></script><script src="/ronde-b.js?v=20261228bj"></script><script src="/ronde-c.js?v=20261228bj"></script><script src="/ronde-d.js?v=20261228bj"></script><script src="/ronde-e.js?v=20261228bj"></script><script src="/ronde-h.js?v=20261228bj"></script><script src="/ronde-i.js?v=20261228bj"></script><script src="/ronde-j.js?v=20261228bj"></script><script src="/ronde-k.js?v=20261228bj"></script><script src="/ronde-l.js?v=20261228bj"></script><script src="/ronde-n.js?v=20261228bj"></script><script src="/ronde-o.js?v=20261228bj"></script><script src="/ronde-p.js?v=20261228bj"></script><script src="/ronde-q.js?v=20261228bj"></script><script src="/ronde-r.js?v=20261228bj"></script><script src="/ronde-s.js?v=20261228bj"></script><script src="/ronde-t.js?v=20261228bj"></script><script src="/ronde-u.js?v=20261228bj"></script><script src="/ronde-v.js?v=20261228bj"></script><script src="/ronde-w.js?v=20261228bj"></script><script src="/ronde-x.js?v=20261228bj"></script><script src="/ronde-y.js?v=20261228bj"></script><script src="/ronde-z.js?v=20261228bj"></script><script src="/ronde-aa.js?v=20261228bj"></script><script src="/ronde-ab.js?v=20261228bj"></script><script src="/ronde-ac.js?v=20261228bj"></script><script src="/ronde-ad.js?v=20261228bj"></script><script src="/ronde-ae.js?v=20261228bj"></script><script src="/ronde-af.js?v=20261228bj"></script><script src="/ronde-ag.js?v=20261228bj"></script><script src="/ronde-ah.js?v=20261228bj"></script><script src="/ronde-ai.js?v=20261228bj"></script><script src="/ronde-aj.js?v=20261228bj"></script><script src="/ronde-ak.js?v=20261228bj"></script><script src="/ronde-al.js?v=20261228bj"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
@@ -74,11 +74,16 @@ export default{
   if(u.pathname==="/ronde-ak.js")return jsResponse(RONDE_AK_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/api/streetview-config"){
-   // Nooit de sleutel zelf in config/state: alleen of hij er is
-   // en welke route actief is. Zonder sleutel: 360-foto's.
-   const sleutel=!!env?.GOOGLE_MAPS_API_KEY;
-   const route=!sleutel?"foto":(env?.STREETVIEW_ROUTE==="js"?"js":"embed");
-   return new Response(JSON.stringify({beschikbaar:sleutel,route,fallback:"360-foto"}),
+   // Route-keuze: Google JS alleen expliciet (labels uit), daarna
+   // gratis Mapillary-hoofdroute, daarna Google Embed, anders
+   // Panoramax/Wikimedia-360-foto. Google-sleutel nooit in config.
+   // Mapillary client-token is alleen-lezen en moet in de browser
+   // voor MapillaryJS; geef het alleen mee als die route actief is.
+   // Zet nooit het Mapillary client-secret in de Worker.
+   const route=streetviewRoute(env);
+   return new Response(JSON.stringify({
+    beschikbaar:route!=="foto",route,fallback:"360-foto",
+    mapillaryToken:route==="mapillary"?mapillaryToken(env):null}),
     {headers:{"content-type":"application/json","cache-control":"no-store"}});
   }
   if(u.pathname==="/api/maps-js-loader.js"){

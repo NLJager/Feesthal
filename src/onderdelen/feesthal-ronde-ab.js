@@ -91,10 +91,12 @@ function rondeABClient(){
   if(svStatus!==null){zet(svStatus);return}
   fetch("/api/streetview-config").then(r=>r.json()).then(d=>{
    svStatus=d.route==="js"?
-    "Actief via Maps JavaScript API: dekking wordt per plek gecontroleerd, zonder dekking valt het spel terug op de 360°-foto.":
+    "Actief via Google Maps JavaScript API: dekking wordt per plek gecontroleerd, zonder dekking valt het spel terug op de 360°-foto.":
+    d.route==="mapillary"?
+    "Actief via Mapillary (gratis): loop door straten waar Mapillary 360°-dekking heeft; zonder dekking valt het spel terug op de 360°-foto.":
     d.route==="embed"?
     "Actief via Google Street View (Embed): je kunt door straten lopen waar Google dekking heeft.":
-    "Nog niet actief: Frank kan een Google Maps API-sleutel in de Worker zetten (GOOGLE_MAPS_API_KEY, eventueel STREETVIEW_ROUTE=js). Tot dan spelen we met 360°-foto's.";
+    "Nog niet actief: zet een gratis Mapillary client-token als Worker-secret MAPILLARY_CLIENT_TOKEN (geen betaalmethode nodig). Tot dan spelen we met 360°-foto's.";
    zet(svStatus);
   }).catch(()=>zet("Status onbekend; 360°-foto's blijven werken."));
  };

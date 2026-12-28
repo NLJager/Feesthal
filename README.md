@@ -207,24 +207,40 @@ Nieuwe spellen volgen [het game-engine-contract](docs/GAME_ENGINE.md).
 
 ## Echte Street View (Waar ben ik?)
 
-Zonder sleutel speelt Waar ben ik? met gecureerde 360°-foto's.
-Met een Google Maps API-sleutel gebruikt het spel echte Google
-Street View via de Maps Embed API (gratis, onbeperkt gebruik;
-wel een Google Cloud-project met billing-account en de Maps
-Embed API ingeschakeld nodig). Je kunt dan door straten lopen,
-zoals de bewegende rondes van WorldGuessr.
+Beste gratis keuze: **Mapillary** als hoofdroute. Geen
+betaalmethode nodig, alleen een gratis client-token. De server
+zoekt per gecureerde buitenplek (wegen/pleinen) het
+dichtstbijzijnde Mapillary-360°-beeld (max. 200 m); spelers
+kunnen daarna echt door de straat bewegen met pijlen en
+sequence-navigatie. Geen dekking, API-fout of geen token:
+automatische terugval op de gecureerde Panoramax/Wikimedia
+360°-foto's. Modi Nederland/Europa/Wereld, pin, score en
+onthulling blijven hetzelfde; panorama en kaart wisselen
+om-en-om groot.
 
-Zo zet Frank het aan:
-1. Google Cloud Console: project maken, billing koppelen,
-   Maps Embed API inschakelen.
-2. API-sleutel maken en beperken: alleen Maps Embed API +
-   website-referrer `https://feesthal.franklankhorst123.workers.dev/*`.
-3. In Cloudflare Workers bij de Feesthal-worker een secret/variabele
-   `GOOGLE_MAPS_API_KEY` zetten met die sleutel en opnieuw deployen.
-4. In het spel onder Leader staat dan "Echte Street View: Actief".
+Zo zet Frank Mapillary aan:
+1. Maak een gratis Mapillary-account en registreer een
+   applicatie in het developer-dashboard
+   (mapillary.com/dashboard/developers).
+2. Kopieer het **client-token** (begint met `MLY|`). Niet het
+   client-secret gebruiken.
+3. Zet in Cloudflare Workers bij de Feesthal-worker een secret
+   `MAPILLARY_CLIENT_TOKEN` met dat token en deploy opnieuw.
+   Nooit in GitHub of chat zetten.
+4. In het spel onder Leader staat dan "Echte Street View:
+   Actief via Mapillary (gratis)".
 
-Let op: de sleutel staat in de embed-URL in de browser (zo werkt
-de Embed API); daarom is de referrer-beperking belangrijk. De
-locatie staat ook in die URL, net als bij WorldGuessr-iframes;
-wie de paginabron opent kan dus spieken. Aan tafel met vrienden
-is dat een erezaak.
+Let op: MapillaryJS heeft het alleen-lezen client-token in de
+browser nodig; de config-route geeft het alleen mee als de
+Mapillary-route actief is. Er staan geen adreslabels in beeld
+en spelers krijgen alleen een beeld-id, geen coördinaten van
+het antwoord. Mapillary-beelden zijn CC BY-SA 4.0; attributie
+blijft zichtbaar en de maker staat bij de onthulling.
+
+Google blijft als optie klaar: met `GOOGLE_MAPS_API_KEY` +
+`STREETVIEW_ROUTE=js` gebruikt het spel de Maps JavaScript API
+(adres/weglabels uit, dekking per plek gecontroleerd, foto als
+fallback). Dat vraagt een Google Cloud-project met
+betaalmethode. Zonder `STREETVIEW_ROUTE=js` wint Mapillary van
+de Google Embed-route, omdat Embed adres/labels toont die de
+plek verraden.

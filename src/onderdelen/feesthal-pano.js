@@ -1043,6 +1043,79 @@ async function fetchPanoDeck(n,modus="wereld",niveau="normaal"){
 }
 const panoImgKlein=img=>String(img).replace("/1920px-","/1280px-"); // Wikimedia staat alleen standaard thumb-breedtes toe (2048/1024 geven 400)
 
+// ---------- Gratis echte Street View: Mapillary (hoofdroute) ----------
+// Beste gratis keuze (Frank, 28-12): Mapillary heeft geen
+// betaalmethode nodig, alleen een gratis client-token uit het
+// developer-dashboard. De server zoekt per gecureerde buitenplek
+// (wegen/pleinen, visueel gecontroleerd) het dichtstbijzijnde
+// 360-beeld; spelers kunnen daarna echt door de straat bewegen
+// met MapillaryJS. Geen dekking/fout/token ontbreekt -> terugval
+// op Panoramax/Wikimedia-360-foto. Google JS API blijft klaar
+// als er ooit een sleutel + STREETVIEW_ROUTE=js komt (labels uit).
+// Token staat alleen als Worker-secret (MAPILLARY_CLIENT_TOKEN),
+// nooit in GitHub of chat. MapillaryJS heeft het client-token in
+// de browser nodig; dat is een alleen-lezen client-token, geen
+// client-secret. Zet dus nooit het secret in de Worker.
+function mapillaryToken(env){
+ return env?.MAPILLARY_CLIENT_TOKEN||env?.MAPILLARY_ACCESS_TOKEN||null;
+}
+function streetviewRoute(env){
+ if(env?.GOOGLE_MAPS_API_KEY&&env?.STREETVIEW_ROUTE==="js")return "js";
+ if(mapillaryToken(env))return "mapillary";
+ if(env?.GOOGLE_MAPS_API_KEY)return "embed";
+ return "foto";
+}
+async function mapillaryBeeld(item,token){
+ if(!token||!item||!Number.isFinite(item.lat)||!Number.isFinite(item.lon))return null;
+ // Twee zoekrondes: eerst strak rond de gecureerde plek, daarna
+ // iets ruimer. Alleen panorama's, alleen dichtbij (<=200 m),
+ // zodat startplek en antwoord eerlijk bij elkaar blijven.
+ for(const deltaLat of [0.0016,0.0032]){
+  const deltaLon=Math.min(0.0045,deltaLat/Math.max(0.25,Math.cos(item.lat*Math.PI/180)));
+  const bbox=[item.lon-deltaLon,item.lat-deltaLat,item.lon+deltaLon,item.lat+deltaLat]
+   .map(n=>n.toFixed(6)).join(",");
+  const url="https://graph.mapillary.com/images?fields="+
+   encodeURIComponent("id,computed_geometry,geometry,is_pano,creator,captured_at")+
+   "&bbox="+encodeURIComponent(bbox)+"&is_pano=true&limit=50";
+  let data=null;
+  try{
+   const ctrl=typeof AbortController!=="undefined"?new AbortController():null;
+   const klok=ctrl?setTimeout(()=>ctrl.abort(),6000):null;
+   const res=await fetch(url,{headers:{Authorization:"OAuth "+token},
+    ...(ctrl?{signal:ctrl.signal}:{})});
+   if(klok)clearTimeout(klok);
+   if(!res.ok)continue;
+   data=await res.json();
+  }catch(e){continue}
+  const kandidaten=(data?.data||[]).map(b=>{
+   const c=b.computed_geometry?.coordinates||b.geometry?.coordinates;
+   if(!b.id||b.is_pano===false||!Array.isArray(c))return null;
+   const beeld={id:String(b.id),lon:Number(c[0]),lat:Number(c[1]),
+    credit:b.creator?.username?b.creator.username+" via Mapillary":"Mapillary"};
+   beeld.afstandM=distKm(item,beeld)*1000;
+   return beeld;
+  }).filter(b=>b&&Number.isFinite(b.lat)&&Number.isFinite(b.lon)&&b.afstandM<=200)
+   .sort((a,b)=>a.afstandM-b.afstandM);
+  if(kandidaten.length)return kandidaten[0];
+ }
+ return null;
+}
+async function mapillaryDeck(deck,env){
+ const token=mapillaryToken(env);
+ const uit=(deck||[]).map(x=>({...x}));
+ if(!token||streetviewRoute(env)!=="mapillary")return uit;
+ await Promise.all(uit.map(async item=>{
+  const beeld=await mapillaryBeeld(item,token);
+  if(beeld){
+   item.mapillaryId=beeld.id;
+   item.mapillaryCredit=beeld.credit;
+   // Startplek = echt Mapillary-beeld; antwoord/score daarop.
+   item.lat=beeld.lat;item.lon=beeld.lon;
+  }
+ }));
+ return uit;
+}
+
 // Server-methoden voor de nieuwe modus. Geheime antwoorden blijven in geheugen, niet in de opslag.
 Object.assign(FeesthalRoom.prototype,{
  async panoMessage(p,id,me,fail){
@@ -1055,7 +1128,7 @@ Object.assign(FeesthalRoom.prototype,{
    if(this.connectedIds().length<1){fail("Er is nog niemand verbonden.");return true}
    const rcKeuze=this.data.rc||{};
    const modus=PANO_MODI[rcKeuze.panoModus]?rcKeuze.panoModus:"wereld";
-   const deck=await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau);
+   const deck=await mapillaryDeck(await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau),this.env);
    if(deck.length<this.roundsFor("pano")){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
    this.freshStartIfNeeded();
    this.data.gameStarted=true;
@@ -1096,8 +1169,9 @@ Object.assign(FeesthalRoom.prototype,{
    if(g?.id!=="pano"||g.phase!=="playing"||g.revealed)return true;
    if(Object.keys(g.guesses||{}).length){fail("Er staat al een pin vast, deze foto kan niet meer worden overgeslagen.");return true}
    const gebruikt=new Set(this.pano.deck.map(x=>x.img));
-   const vervanger=panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau).find(x=>!gebruikt.has(x.img));
-   if(!vervanger){fail("Geen vervangende foto gevonden.");return true}
+   const kandidaat=panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau).find(x=>!gebruikt.has(x.img));
+   if(!kandidaat){fail("Geen vervangende foto gevonden.");return true}
+   const [vervanger]=await mapillaryDeck([kandidaat],this.env);
    this.pano.deck[g.round]=vervanger;
    this.meerSay?.("📷 Kapotte foto overgeslagen, nieuwe locatie geladen.");
    this.panoSetRound(g.round);
@@ -1122,9 +1196,12 @@ Object.assign(FeesthalRoom.prototype,{
   const startedAt=Date.now();
   this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),modus:this.pano.modus||"wereld",
    current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2,
-    // Echte Street View (Google Maps Embed API, gratis) zodra er een
-    // sleutel in de Worker-env staat; zonder sleutel foto-fallback.
-    streetviewUrl:this.env?.GOOGLE_MAPS_API_KEY?
+    // Mapillary-hoofdroute: alleen het beeld-id naar spelers,
+    // geen coördinaten/adreslabels die de plek verraden.
+    mapillaryId:streetviewRoute(this.env)==="mapillary"?(item.mapillaryId||null):null,
+    // Google-routes alleen als ze echt gekozen zijn (JS expliciet,
+    // embed als er geen Mapillary-token is); anders foto-fallback.
+    streetviewUrl:["js","embed"].includes(streetviewRoute(this.env))?
      "https://www.google.com/maps/embed/v1/streetview?key="+
      encodeURIComponent(this.env.GOOGLE_MAPS_API_KEY)+
      "&location="+item.lat+","+item.lon+"&heading=0&pitch=0&fov=90":null},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,klokGestart:false,laadTot:startedAt+15000,endsAt:startedAt+15000+this.timer("pano")*1000/*laadbuffer: klok start pas als foto er is (panoGeladen), max 15s wachten*/};
@@ -1137,7 +1214,7 @@ Object.assign(FeesthalRoom.prototype,{
   const volgende=this.pano.deck[g.round+1];
   if(volgende)g.volgendeImg=panoImgKlein(volgende.img);
   if(!a)return;
-  g.answer={lat:a.lat,lon:a.lon,name:a.name,credit:a.credit,creditUrl:a.creditUrl,license:a.license};
+  g.answer={lat:a.lat,lon:a.lon,name:a.name,credit:a.mapillaryId?(a.mapillaryCredit||"Mapillary"):a.credit,creditUrl:a.mapillaryId?("https://www.mapillary.com/app/?pKey="+encodeURIComponent(a.mapillaryId)):a.creditUrl,license:a.mapillaryId?"CC BY-SA 4.0":a.license};
   const personal={};
   for(const pid of g.participants){
    const gs=this.pano.guesses[pid],km=gs?distKm(gs,a):null;
@@ -1177,7 +1254,11 @@ function panoClient(){
    "https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"],
   pannellumJs:["https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.js",
    "https://unpkg.com/pannellum@2.5.6/build/pannellum.js",
-   "https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"]
+   "https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"],
+  mapillaryCss:["https://unpkg.com/mapillary-js@4.1.1/dist/mapillary.css",
+   "https://cdn.jsdelivr.net/npm/mapillary-js@4.1.1/dist/mapillary.css"],
+  mapillaryJs:["https://unpkg.com/mapillary-js@4.1.1/dist/mapillary.js",
+   "https://cdn.jsdelivr.net/npm/mapillary-js@4.1.1/dist/mapillary.js"]
  };
 
  // Om-en-om groot (Frank, 28-12): wat je bedient wordt groot, de
@@ -1190,6 +1271,8 @@ function panoClient(){
   .pano-vak{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:16px;overflow:hidden;background:#0c0e15;
    transition:top .38s ease,left .38s ease,width .38s ease,height .38s ease,box-shadow .38s ease}
   #panoView,#panoMap{width:100%!important;height:100%!important;flex:none!important;min-height:0!important}
+  #panoView .mapillary-js{width:100%;height:100%}
+  #panoView .mapillary-attribution{font-size:10px;opacity:.85}
   #panoStage[data-modus="pano"] #panoViewWrap{z-index:1}
   #panoStage[data-modus="kaart"] #panoMapWrap{z-index:1}
   #panoStage[data-modus="pano"] #panoMapWrap,#panoStage[data-modus="kaart"] #panoViewWrap{
@@ -1224,7 +1307,8 @@ function panoClient(){
  let panoResizeKlok=null;
  const panoResize=()=>{clearTimeout(panoResizeKlok);panoResizeKlok=setTimeout(()=>{
   try{P&&P.map&&P.map.invalidateSize()}catch(e){}
-  try{P&&P.viewer&&P.viewer.resize()}catch(e){}},180)};
+  try{P&&P.viewer&&P.viewer.resize()}catch(e){}
+  try{P&&P.mly&&P.mly.resize()}catch(e){}},180)};
  window.addEventListener?.("resize",panoResize);
  window.visualViewport?.addEventListener("resize",panoResize);
  function zetModus(m){
@@ -1233,7 +1317,8 @@ function panoClient(){
   const stage=$("panoStage");if(stage)stage.dataset.modus=m;
   [60,200,420].forEach(ms=>setTimeout(()=>{if(!P)return;
    try{P.map&&P.map.invalidateSize()}catch(e){}
-   try{P.viewer&&P.viewer.resize()}catch(e){}},ms));
+   try{P.viewer&&P.viewer.resize()}catch(e){}
+   try{P.mly&&P.mly.resize()}catch(e){}},ms));
  }
  const loads={};
  const loadLib=(kind,src)=>loads[src]||(loads[src]=new Promise((res,rej)=>{
@@ -1277,7 +1362,7 @@ function panoClient(){
  // Knop in de spellenlijst en optie in het admin-paneel
  const tile=document.createElement("div");
  tile.className="game-tile";tile.dataset.game="pano";
- tile.innerHTML=`<div class="game-art">🌐</div><div><h3>🌍 Waar ben ik?</h3><p>Geo-raadspel: kijk rond in een echte 360°-foto en zet je pin op de wereldkaart. Hoe dichterbij, hoe meer punten (max 5000).</p><span class="eyebrow">5 rondes · 360° + wereldkaart</span></div><button id="startPano" class="hidden">Start</button>`;
+ tile.innerHTML=`<div class="game-art">🌐</div><div><h3>🌍 Waar ben ik?</h3><p>Geo-raadspel: loop door de straat of kijk rond in 360° en zet je pin op de wereldkaart. Hoe dichterbij, hoe meer punten (max 5000).</p><span class="eyebrow">5 rondes · 360° + wereldkaart</span></div><button id="startPano" class="hidden">Start</button>`;
  $("gameNotice").before(tile);
  $("startPano").onclick=()=>send("startGame",{gameId:"pano"});
  $("adminGame").add(new Option("🌍 Waar ben ik? (Geo-raadspel)","pano"));
@@ -1300,6 +1385,7 @@ function panoClient(){
   if(!P)return;
   clearInterval(P.clock);
   try{P.viewer&&P.viewer.destroy()}catch(e){}
+  try{P.mly&&P.mly.remove()}catch(e){}
   try{P.map&&P.map.remove()}catch(e){}
   P=null;
  }
@@ -1378,6 +1464,7 @@ function panoClient(){
  // met herstelknop in plaats van een zwart vlak.
  function initRound(k){
   const zoom=stap=>{
+   if(P.mly){P.mly.getZoom().then(z=>P.mly.setZoom(Math.max(0,Math.min(3,z+(stap<0?0.5:-0.5))))).catch(()=>{});return}
    if(P.sv){try{P.sv.setZoom(Math.max(0,Math.min(4,(P.sv.getZoom()||1)+(stap<0?0.5:-0.5))))}catch(e){}return}
    if(P.plat){P.platZoom=Math.max(1,Math.min(2.6,(P.platZoom||1)*(stap<0?1.25:0.8)));platPasToe();return}
    try{const v=P.viewer;v.setHfov(Math.max(35,Math.min(120,v.getHfov()+stap)))}catch(e){}
@@ -1385,6 +1472,7 @@ function panoClient(){
   $("panoZoomIn")?.addEventListener("click",e=>{e.stopPropagation();zoom(-18)});
   $("panoZoomUit")?.addEventListener("click",e=>{e.stopPropagation();zoom(18)});
   $("panoNoord")?.addEventListener("click",e=>{e.stopPropagation();
+   if(P.mly){try{P.mly.setCenter([0.5,0.5]);P.mly.setZoom(0)}catch(err){}return}
    if(P.sv){try{P.sv.setPov({heading:0,pitch:0})}catch(e){}return}
    if(P.plat){P.platX=50;P.platY=50;platPasToe();return}
    try{P.viewer.setYaw(0);P.viewer.setPitch(0)}catch(err){}});
@@ -1490,8 +1578,60 @@ function panoClient(){
    return true;
   }catch(e){return false}
  }
+ async function mapillaryViewer(k,g){
+  // Gratis hoofdroute: MapillaryJS, echt bewegen met pijlen/
+  // sequence. Config levert alleen het alleen-lezen client-token
+  // als de route actief is; geen adreslabels in beeld.
+  if(!g.current?.mapillaryId)return false;
+  laadTekst("Street View laden…");
+  try{
+   if(!svConfig){
+    try{svConfig=await(await fetch("/api/streetview-config")).json()}
+    catch(e){svConfig={route:"foto"}}
+   }
+   if(svConfig.route!=="mapillary"||!svConfig.mapillaryToken)return false;
+   await Promise.all([loadMetFallback("css",LIBS.mapillaryCss),
+    loadMetFallback("js",LIBS.mapillaryJs)]);
+   if(!P||P.key!==k)return true;
+   const Viewer=window.mapillary?.Viewer;
+   if(!Viewer)return false;
+   const vak=$("panoView");if(!vak)return false;
+   vak.innerHTML="";
+   let klaar=false;
+   const meld=()=>{if(klaar)return;klaar=true;laadKlaar();meldGeladen()};
+   P.mly=new Viewer({
+    accessToken:svConfig.mapillaryToken,
+    container:vak,
+    imageId:String(g.current.mapillaryId),
+    trackResize:true,
+    component:{
+     attribution:true,cover:false,direction:true,sequence:true,
+     marker:false,popup:false,slider:false,spatial:false,tag:false,
+     zoom:false,bearing:false
+    }});
+   P.mly.on("load",meld);
+   P.mly.on("image",meld);
+   // Als Mapillary traag/fout is: foto-fallback in plaats van zwart.
+   setTimeout(()=>{if(P&&P.key===k&&!klaar){
+    try{P.mly&&P.mly.remove()}catch(e){}P.mly=null;initFotoViewer(k);
+   }},12000);
+   const st=$("panoStatus");
+   if(st&&!g.revealed)st.textContent="Loop door de straat met de pijlen en kijk rond. Tik op de kaart voor je pin.";
+   return true;
+  }catch(e){
+   try{P&&P.mly&&P.mly.remove()}catch(err){}
+   if(P)P.mly=null;
+   return false;
+  }
+ }
  async function initViewer(k,opnieuw){
   const g=P.g;
+  if(g.current?.mapillaryId){
+   const mlyUit=await mapillaryViewer(k,g);
+   if(mlyUit===true)return;
+   if(!P||P.key!==k)return;
+   return initFotoViewer(k);
+  }
   if(g.current?.streetviewUrl){
    const jsUit=await streetviewJs(k,g);
    if(jsUit===true)return;
@@ -1645,7 +1785,7 @@ function panoClient(){
    return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}</span><span class="score">${r.geoPoints??r.points} / 5000 geo · +${r.points} avond</span></div>`;
   }).join("")||'<p class="hint">Geen pins geplaatst.</p>';
   $("panoCredit").innerHTML=a.name
-   ?`Locatie: <strong>${escapeHtml(a.name)}</strong><br>Foto: ${escapeHtml(a.credit||"")}${a.license?" · "+escapeHtml(a.license):""} · <a href="${escapeHtml(a.creditUrl||"#")}" target="_blank" rel="noopener">bekijk op Wikimedia Commons ↗</a>`
+   ?`Locatie: <strong>${escapeHtml(a.name)}</strong><br>Foto: ${escapeHtml(a.credit||"")}${a.license?" · "+escapeHtml(a.license):""} · <a href="${escapeHtml(a.creditUrl||"#")}" target="_blank" rel="noopener">bekijk de bron ↗</a>`
    :"";
   const clock=$("panoClock");if(clock)clock.textContent="5000 geo-punten = 1000 avondpunten. Hoe dichterbij, hoe meer.";
  }

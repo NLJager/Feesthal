@@ -35,7 +35,7 @@ async function maakKamer(n=3){
 }
 
 test("ronde-ac geserveerd versie ax, lobby/Leader/toast aanwezig",async()=>{
- const js=await(await worker.fetch(new Request("https://feesthal.test/ronde-ac.js?v=20261228bi"),{},{})).text();
+ const js=await(await worker.fetch(new Request("https://feesthal.test/ronde-ac.js?v=20261228bj"),{},{})).text();
  new Script(js.replace(/^var __name.*$/m,""));
  assert.match(js,/Kamer & spelers/);
  assert.match(js,/acReady/);
@@ -43,14 +43,14 @@ test("ronde-ac geserveerd versie ax, lobby/Leader/toast aanwezig",async()=>{
  assert.match(js,/Kamercode gekopieerd/);
  assert.match(js,/#leave\{display:none/);
  const pagina=await(await worker.fetch(new Request("https://feesthal.test/"),{},{})).text();
- assert.match(pagina,/\/ronde-ac\.js\?v=20261228bi/);
+ assert.match(pagina,/\/ronde-ac\.js\?v=20261228bj/);
  assert.doesNotMatch(pagina,/20261228aw/);
 });
 
 test("scripts immutable alleen met huidige versie, HTML no-store",async()=>{
  const pagina=await worker.fetch(new Request("https://feesthal.test/"),{},{});
  assert.equal(pagina.headers.get("cache-control"),"no-store");
- const huidig=await worker.fetch(new Request("https://feesthal.test/ronde-ac.js?v=20261228bi"),{},{});
+ const huidig=await worker.fetch(new Request("https://feesthal.test/ronde-ac.js?v=20261228bj"),{},{});
  assert.match(huidig.headers.get("cache-control"),/immutable/);
  assert.match(huidig.headers.get("cache-control"),/max-age=31536000/);
  const oud=await worker.fetch(new Request("https://feesthal.test/ronde-ac.js?v=20261228aw"),{},{});
@@ -125,7 +125,7 @@ test("alarm: timerloze Mr White-fase loopt door via onAlarm als host weg is",asy
 
 test("streetview: config route eerlijk, geen sleutel in config, JS-loader inert zonder sleutel",async()=>{
  const cfg=await(await worker.fetch(new Request("https://feesthal.test/api/streetview-config"),{},{})).json();
- assert.deepEqual(cfg,{beschikbaar:false,route:"foto",fallback:"360-foto"});
+ assert.deepEqual(cfg,{beschikbaar:false,route:"foto",fallback:"360-foto",mapillaryToken:null});
  const cfgEmbed=await(await worker.fetch(new Request("https://feesthal.test/api/streetview-config"),
   {GOOGLE_MAPS_API_KEY:"TESTSLEUTEL"},{})).json();
  assert.equal(cfgEmbed.route,"embed");
