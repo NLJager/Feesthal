@@ -147,7 +147,7 @@ test("ronde W: lobby/instellingen CSS en bier-regen", () => {
 
 test("ronde W: worker serveert ronde-w.js versie ar", async () => {
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-w.js?v=20261228bl"));
+  assert.ok(pagina.includes("/ronde-w.js?v=20261228bm"));
   const js = await (await worker.fetch(new Request("https://x/ronde-w.js"), {})).text();
   assert.ok(js.includes("rwStijl") && js.includes("__name"));
 });

@@ -99,7 +99,12 @@ const delen = [kop().trim(), backend().trim(), ...VOLGORDE.map(f => lees(f).trim
 // QBANK-importregels uit de onderdelen en zet er precies één bovenaan,
 // met JSON-importattribuut (nodig voor Node-tests).
 const zonderQbank = delen.join("\n").replace(/^import QBANK[^\n]*\n?/gm, "");
-const tekst = 'import QBANK from "./vragen.json" with { type: "json" };\n\n\n' + zonderQbank + "\n";
+// Ronde AO: vragen.json (665 KB) niet meer in de startup-bundle.
+// Alleen slapende oude spellen (quiz/schat/hoger) gebruikten QBANK;
+// Franks 3 spellen niet. De grote JSON-parse bij elke koude
+// Durable Object-start liet live kamer-routes crashen (500/1101,
+// client: "Ongeldig antwoord"). Bestand blijft in de repo staan.
+const tekst = 'const QBANK={quiz:[],estimate:[],higher:[]};\n\n\n' + zonderQbank + "\n";
 
 const aantal = (tekst.match(/^export default\{/gm) || []).length;
 if (aantal !== 1) throw new Error(`"export default{" komt ${aantal}x voor, verwacht 1`);

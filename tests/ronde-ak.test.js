@@ -169,8 +169,8 @@ test("finale-gelijkspel: gedeelde kampioenen, geen 'net niet' voor nummer 2", as
 test("ronde-ak script wordt geserveerd en staat in de pagina", async () => {
   const pagina = await (await worker.fetch(
     new Request("https://feesthal.test/"), {}, {})).text();
-  assert.match(pagina, /\/ronde-ak\.js\?v=20261228bl/);
+  assert.match(pagina, /\/ronde-ak\.js\?v=20261228bm/);
   const js = await (await worker.fetch(
-    new Request("https://feesthal.test/ronde-ak.js?v=20261228bl"), {}, {})).text();
+    new Request("https://feesthal.test/ronde-ak.js?v=20261228bm"), {}, {})).text();
   assert.match(js, /avondPodium/);
 });
