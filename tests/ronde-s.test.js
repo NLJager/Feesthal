@@ -45,14 +45,14 @@ test("ronde S: feestdag-aanloop kort, geen 20 dagen", () => {
 
 test("ronde S: beginners-uitleg één keer, sluiten is gezien", () => {
   const j = lees("src/onderdelen/feesthal-ronde-j.js");
-  assert.ok(j.includes("markeer(g.id);toonUitleg(g.id)"));
+  assert.ok(!j.includes("markeer(g.id);toonUitleg(g.id)")); // ronde AA: pas gezien bij sluiten
   assert.ok(j.includes("e.target===ov"));
 });
 
 test("ronde S: worker serveert ronde-s.js versie an", async () => {
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-s.js?v=20261228au"));
+  assert.ok(pagina.includes("/ronde-s.js?v=20261228av"));
   const js = await (await worker.fetch(
     new Request("https://x/ronde-s.js"), {})).text();
   assert.ok(js.includes("rs-instellingen") && js.includes("__name"));

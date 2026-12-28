@@ -94,7 +94,7 @@ function rondeJClient(){
     tegel.appendChild(knop);
    });
    if(!g||!UITLEG[g.id])return;
-   if(!gezien()[g.id]){markeer(g.id);toonUitleg(g.id);}
+   if(!gezien()[g.id]){toonUitleg(g.id);}
    const rest=g.endsAt?Math.max(0,Math.ceil((g.endsAt-Date.now())/1000)):null;
    const tijd=rest!==null&&rest<=10&&!g.revealed
     ?` <span class="rj-tijd">⏰ Nog ${rest} seconden!</span>`:"";

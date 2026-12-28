@@ -263,3 +263,17 @@ oordeel of het zin heeft (houden/terugdraaien).
     (plus-tijd blijft), publiek blokkeert onthulling niet,
     solo Waar ben ik? ook opnieuw spelen, lege teken-
     raadpool (teams) onthult niet direct. Ja.
+
+## Ronde AA — audit-P0's (script av)
+92. Hostovername buitenste laag: elk bericht/alarm/leave
+    triggert na 90s respijt, ook Mr White-acties. Ja, P0.
+93. Timerloze fases: Mr White eliminatie/einde en laatste
+    onthulling lopen automatisch door als host weg is. Ja.
+94. Tekenaar-respijt 25s: banner/melding, terugkeer geeft
+    verloren tijd terug, anders onthullen + auto-door. Ja.
+95. Live lijnsegmenten tijdens tekenen (throttled, alleen
+    broadcast, geen opslag); raders zien de lijn groeien. Ja.
+96. Werelddeck gestratificeerd (wereld/europa/wereld/nl/
+    europa), makkelijk heeft nu ook wereldplekken. Ja.
+97. Uitleg-overlay waarschuwt dat klok doorloopt; gezien
+    pas bij sluiten, niet vooraf. Ja.

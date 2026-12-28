@@ -1017,8 +1017,20 @@ function panoPool(modus,niveau){
   // in een geschudde kopgroep zodat het niet elke avond dezelfde is.
   return [...nl,...shuffle(grens.slice(0,14)),...grens.slice(14)];
  }
- if(modus==="europa")pool=pool.filter(x=>x.regio!=="wereld");
- return shuffle(pool);
+ if(modus==="europa")return shuffle(pool.filter(x=>x.regio!=="wereld"));
+ // Wereld gestratificeerd: echt wereldwijd, niet 88% Europa.
+ // Niveau verbreden binnen regio wereld (makkelijk had 0 wereld).
+ const wereld=shuffle(PANO_PLEKKEN.filter(x=>x.regio==="wereld"));
+ const europa=shuffle(pool.filter(x=>x.regio==="europa"));
+ const nl=shuffle(pool.filter(x=>x.regio==="nl"));
+ const patroon=[wereld,europa,wereld,nl,europa];
+ const uit=[];let i=0;
+ while(uit.length<PANO_PLEKKEN.length){
+  const rij=patroon[i%patroon.length];i++;
+  if(rij.length)uit.push(rij.shift());
+  if(!wereld.length&&!europa.length&&!nl.length)break;
+ }
+ return uit;
 }
 async function fetchPanoDeck(n,modus="wereld",niveau="normaal"){
  // Alleen gecureerde buitenplekken, nooit twee keer dezelfde.
