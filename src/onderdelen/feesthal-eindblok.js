@@ -8,7 +8,7 @@
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261228bm";
+const SCRIPT_VERSIE="20261228bn";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -22,7 +22,12 @@ async function kamerFetch(env,code,pad,opties){
   return await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(pad,opties);
  }catch(e){
   console.error("Feesthal kamerfout",e);
-  return json({error:"De kamer kon niet worden gestart. Probeer het opnieuw. ("+String(e?.message||e).slice(0,180)+")"},502);
+  const melding=String(e?.message||e);
+  // Echte oorzaak 28-12: gratis Durable Objects-daglimiet op.
+  // Eerlijk in het Nederlands, geen "Ongeldig antwoord" meer.
+  if(/Exceeded allowed volume|free tier/i.test(melding))
+   return json({error:"De gratis serverlimiet voor vandaag is bereikt, dus een lobby starten lukt nu niet. Na 01:00 (Nederlandse tijd) kan het weer, of upgrade Cloudflare Workers naar Paid."},503);
+  return json({error:"De kamer kon niet worden gestart. Probeer het opnieuw. ("+melding.slice(0,180)+")"},502);
  }
 }
 export default{
@@ -30,7 +35,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bm"></script><script src="/extras.js?v=20261228bm"></script><script src="/telefoon.js?v=20261228bm"></script><script src="/meer.js?v=20261228bm"></script><script src="/alles.js?v=20261228bm"></script><script src="/feest.js?v=20261228bm"></script><script src="/zaterdag.js?v=20261228bm"></script><script src="/ux.js?v=20261228bm"></script><script src="/verbeter.js?v=20261228bm"></script><script src="/selectie.js?v=20261228bm"></script><script src="/features.js?v=20261228bm"></script><script src="/eenscherm.js?v=20261228bm"></script><script src="/plezier.js?v=20261228bm"></script><script src="/liquid.js?v=20261228bm"></script><script src="/ronde-a.js?v=20261228bm"></script><script src="/ronde-b.js?v=20261228bm"></script><script src="/ronde-c.js?v=20261228bm"></script><script src="/ronde-d.js?v=20261228bm"></script><script src="/ronde-e.js?v=20261228bm"></script><script src="/ronde-h.js?v=20261228bm"></script><script src="/ronde-i.js?v=20261228bm"></script><script src="/ronde-j.js?v=20261228bm"></script><script src="/ronde-k.js?v=20261228bm"></script><script src="/ronde-l.js?v=20261228bm"></script><script src="/ronde-n.js?v=20261228bm"></script><script src="/ronde-o.js?v=20261228bm"></script><script src="/ronde-p.js?v=20261228bm"></script><script src="/ronde-q.js?v=20261228bm"></script><script src="/ronde-r.js?v=20261228bm"></script><script src="/ronde-s.js?v=20261228bm"></script><script src="/ronde-t.js?v=20261228bm"></script><script src="/ronde-u.js?v=20261228bm"></script><script src="/ronde-v.js?v=20261228bm"></script><script src="/ronde-w.js?v=20261228bm"></script><script src="/ronde-x.js?v=20261228bm"></script><script src="/ronde-y.js?v=20261228bm"></script><script src="/ronde-z.js?v=20261228bm"></script><script src="/ronde-aa.js?v=20261228bm"></script><script src="/ronde-ab.js?v=20261228bm"></script><script src="/ronde-ac.js?v=20261228bm"></script><script src="/ronde-ad.js?v=20261228bm"></script><script src="/ronde-ae.js?v=20261228bm"></script><script src="/ronde-af.js?v=20261228bm"></script><script src="/ronde-ag.js?v=20261228bm"></script><script src="/ronde-ah.js?v=20261228bm"></script><script src="/ronde-ai.js?v=20261228bm"></script><script src="/ronde-aj.js?v=20261228bm"></script><script src="/ronde-ak.js?v=20261228bm"></script><script src="/ronde-al.js?v=20261228bm"></script><script src="/ronde-an.js?v=20261228bm"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bn"></script><script src="/extras.js?v=20261228bn"></script><script src="/telefoon.js?v=20261228bn"></script><script src="/meer.js?v=20261228bn"></script><script src="/alles.js?v=20261228bn"></script><script src="/feest.js?v=20261228bn"></script><script src="/zaterdag.js?v=20261228bn"></script><script src="/ux.js?v=20261228bn"></script><script src="/verbeter.js?v=20261228bn"></script><script src="/selectie.js?v=20261228bn"></script><script src="/features.js?v=20261228bn"></script><script src="/eenscherm.js?v=20261228bn"></script><script src="/plezier.js?v=20261228bn"></script><script src="/liquid.js?v=20261228bn"></script><script src="/ronde-a.js?v=20261228bn"></script><script src="/ronde-b.js?v=20261228bn"></script><script src="/ronde-c.js?v=20261228bn"></script><script src="/ronde-d.js?v=20261228bn"></script><script src="/ronde-e.js?v=20261228bn"></script><script src="/ronde-h.js?v=20261228bn"></script><script src="/ronde-i.js?v=20261228bn"></script><script src="/ronde-j.js?v=20261228bn"></script><script src="/ronde-k.js?v=20261228bn"></script><script src="/ronde-l.js?v=20261228bn"></script><script src="/ronde-n.js?v=20261228bn"></script><script src="/ronde-o.js?v=20261228bn"></script><script src="/ronde-p.js?v=20261228bn"></script><script src="/ronde-q.js?v=20261228bn"></script><script src="/ronde-r.js?v=20261228bn"></script><script src="/ronde-s.js?v=20261228bn"></script><script src="/ronde-t.js?v=20261228bn"></script><script src="/ronde-u.js?v=20261228bn"></script><script src="/ronde-v.js?v=20261228bn"></script><script src="/ronde-w.js?v=20261228bn"></script><script src="/ronde-x.js?v=20261228bn"></script><script src="/ronde-y.js?v=20261228bn"></script><script src="/ronde-z.js?v=20261228bn"></script><script src="/ronde-aa.js?v=20261228bn"></script><script src="/ronde-ab.js?v=20261228bn"></script><script src="/ronde-ac.js?v=20261228bn"></script><script src="/ronde-ad.js?v=20261228bn"></script><script src="/ronde-ae.js?v=20261228bn"></script><script src="/ronde-af.js?v=20261228bn"></script><script src="/ronde-ag.js?v=20261228bn"></script><script src="/ronde-ah.js?v=20261228bn"></script><script src="/ronde-ai.js?v=20261228bn"></script><script src="/ronde-aj.js?v=20261228bn"></script><script src="/ronde-ak.js?v=20261228bn"></script><script src="/ronde-al.js?v=20261228bn"></script><script src="/ronde-an.js?v=20261228bn"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
@@ -153,7 +158,7 @@ export default{
    for(let i=0;i<8;i++){
     const code=randomCode();
     const r=await kamerFetch(env,code,"https://room/create",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({hostId,code})});
-    if(r.status===502)return r;
+    if(r.status===502||r.status===503)return r;
     if(r.status===201)return r;
    }
    return json({error:"Kon geen vrije kamer maken."},503);

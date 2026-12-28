@@ -317,9 +317,9 @@ test("pauze + offline + hervatten onthult alsnog", async () => {
 test("versie u, ronde-a-route en gefaseerde bluf-onthulling in de client", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/ronde-a.js?v=20261228bm"), "ronde-a met versie u in pagina");
+  assert.ok(pagina.includes("/ronde-a.js?v=20261228bn"), "ronde-a met versie u in pagina");
   assert.ok(!pagina.includes("20261228t"), "geen oude versie meer");
-  const res = await worker.fetch(new Request("https://x/ronde-a.js?v=20261228bm"), env);
+  const res = await worker.fetch(new Request("https://x/ronde-a.js?v=20261228bn"), env);
   assert.equal(res.status, 200);
   const js = await res.text();
   assert.ok(js.startsWith("var __name="), "__name-helper");

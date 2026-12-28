@@ -33,3 +33,18 @@ test("join-crash geeft ook JSON-fout", async () => {
   assert.equal(r.status, 502);
   assert.match((await r.json()).error, /kamer kon niet worden gestart/i);
 });
+
+test("DO free-tier limiet geeft eerlijke Nederlandse melding", async () => {
+  const env = { ROOMS: {
+    idFromName: code => code,
+    get: () => ({ fetch: async () => { throw new Error("Exceeded allowed volume of requests in Durable Objects free tier."); } })
+  }};
+  const r = await worker.fetch(new Request("https://x/api/rooms", {
+    method: "POST", headers: {"content-type":"application/json"},
+    body: JSON.stringify({hostId:"p1"})
+  }), env, {});
+  assert.equal(r.status, 503);
+  const d = await r.json();
+  assert.match(d.error, /gratis serverlimiet/i);
+  assert.match(d.error, /01:00/);
+});
