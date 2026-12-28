@@ -15,7 +15,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ap"></script><script src="/extras.js?v=20261228ap"></script><script src="/telefoon.js?v=20261228ap"></script><script src="/meer.js?v=20261228ap"></script><script src="/alles.js?v=20261228ap"></script><script src="/feest.js?v=20261228ap"></script><script src="/zaterdag.js?v=20261228ap"></script><script src="/ux.js?v=20261228ap"></script><script src="/verbeter.js?v=20261228ap"></script><script src="/selectie.js?v=20261228ap"></script><script src="/features.js?v=20261228ap"></script><script src="/eenscherm.js?v=20261228ap"></script><script src="/plezier.js?v=20261228ap"></script><script src="/liquid.js?v=20261228ap"></script><script src="/ronde-a.js?v=20261228ap"></script><script src="/ronde-b.js?v=20261228ap"></script><script src="/ronde-c.js?v=20261228ap"></script><script src="/ronde-d.js?v=20261228ap"></script><script src="/ronde-e.js?v=20261228ap"></script><script src="/ronde-h.js?v=20261228ap"></script><script src="/ronde-i.js?v=20261228ap"></script><script src="/ronde-j.js?v=20261228ap"></script><script src="/ronde-k.js?v=20261228ap"></script><script src="/ronde-l.js?v=20261228ap"></script><script src="/ronde-n.js?v=20261228ap"></script><script src="/ronde-o.js?v=20261228ap"></script><script src="/ronde-p.js?v=20261228ap"></script><script src="/ronde-q.js?v=20261228ap"></script><script src="/ronde-r.js?v=20261228ap"></script><script src="/ronde-s.js?v=20261228ap"></script><script src="/ronde-t.js?v=20261228ap"></script><script src="/ronde-u.js?v=20261228ap"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228aq"></script><script src="/extras.js?v=20261228aq"></script><script src="/telefoon.js?v=20261228aq"></script><script src="/meer.js?v=20261228aq"></script><script src="/alles.js?v=20261228aq"></script><script src="/feest.js?v=20261228aq"></script><script src="/zaterdag.js?v=20261228aq"></script><script src="/ux.js?v=20261228aq"></script><script src="/verbeter.js?v=20261228aq"></script><script src="/selectie.js?v=20261228aq"></script><script src="/features.js?v=20261228aq"></script><script src="/eenscherm.js?v=20261228aq"></script><script src="/plezier.js?v=20261228aq"></script><script src="/liquid.js?v=20261228aq"></script><script src="/ronde-a.js?v=20261228aq"></script><script src="/ronde-b.js?v=20261228aq"></script><script src="/ronde-c.js?v=20261228aq"></script><script src="/ronde-d.js?v=20261228aq"></script><script src="/ronde-e.js?v=20261228aq"></script><script src="/ronde-h.js?v=20261228aq"></script><script src="/ronde-i.js?v=20261228aq"></script><script src="/ronde-j.js?v=20261228aq"></script><script src="/ronde-k.js?v=20261228aq"></script><script src="/ronde-l.js?v=20261228aq"></script><script src="/ronde-n.js?v=20261228aq"></script><script src="/ronde-o.js?v=20261228aq"></script><script src="/ronde-p.js?v=20261228aq"></script><script src="/ronde-q.js?v=20261228aq"></script><script src="/ronde-r.js?v=20261228aq"></script><script src="/ronde-s.js?v=20261228aq"></script><script src="/ronde-t.js?v=20261228aq"></script><script src="/ronde-u.js?v=20261228aq"></script><script src="/ronde-v.js?v=20261228aq"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -49,13 +49,34 @@ export default{
   if(u.pathname==="/ronde-s.js")return jsResponse(RONDE_S_JS);
   if(u.pathname==="/ronde-t.js")return jsResponse(RONDE_T_JS);
   if(u.pathname==="/ronde-u.js")return jsResponse(RONDE_U_JS);
+  if(u.pathname==="/ronde-v.js")return jsResponse(RONDE_V_JS);
   if(u.pathname.startsWith("/pano-foto/")){
-   const bron=globalThis.__panoFoto?.get(u.pathname.slice(11));
+   // Stateless: DO en worker zijn andere isolates, dus bouw de
+   // tokenmap hier opnieuw op uit de gecureerde plekken.
+   const token=u.pathname.slice(11);
+   let bron=globalThis.__panoFoto?.get(token);
+   if(!bron){
+    for(const plek of PANO_PLEKKEN){
+     for(const kandidaat of [plek.img,String(plek.img).replace("/1920px-","/1280px-")]){
+      let h=5381;const s=String(kandidaat);
+      for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;
+      if(h.toString(36)+s.length.toString(36)===token){bron=kandidaat;break}
+     }
+     if(bron)break;
+    }
+   }
    if(!bron)return new Response("Not found",{status:404});
-   const foto=await fetch(bron);
-   return new Response(foto.body,{status:foto.status,headers:{
-    "content-type":foto.headers.get("content-type")||"image/jpeg",
-    "cache-control":"public, max-age=86400"}});
+   const varianten=[bron,bron.replace("/1280px-","/800px-"),
+    bron.replace("/1280px-","/1920px-"),bron.replace("/1920px-","/1280px-")];
+   for(const v of [...new Set(varianten)]){
+    try{
+     const foto=await fetch(v);
+     if(foto.ok)return new Response(foto.body,{status:200,headers:{
+      "content-type":foto.headers.get("content-type")||"image/jpeg",
+      "cache-control":"public, max-age=86400"}});
+    }catch(e){}
+   }
+   return new Response("Foto niet bereikbaar",{status:502});
   }
 
   // Alltime-klassement (aparte opslag)

@@ -195,3 +195,12 @@ oordeel of het zin heeft (houden/terugdraaien).
     voor proost, acties proost/high-five/regen/kaart/rad/poll. Ja.
 66. Audit: niet-host Leader-navigatie, reactiebalk terug in
     spel, oude preview weg, Kamer alleen host, content erbij. Ja.
+
+## Ronde V — audit-P0's
+67. Geo-foto stateless via PANO_PLEKKEN (isolate-bug: 404 in
+    productie), breedte-fallback in proxy. Ja, P0.
+68. Reveal-foto zichtbaar, wisselknop thumbnail weg, pin na
+    tijd-om telt niet, deck minimumafstand. Ja.
+69. Herstart-secret herstellen vóór handle/fetch/alarm/leave,
+    everDrew blokkeert woord-wissel, raadmatching menselijker,
+    stemgrid/palet passen op telefoon. Ja, P0.
