@@ -50,7 +50,7 @@ test("ronde V: reveal zichtbaar, wisselknop thumbnail weg", () => {
 
 test("ronde V: worker serveert ronde-v.js versie aq", async () => {
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-v.js?v=20261228bj"));
+  assert.ok(pagina.includes("/ronde-v.js?v=20261228bk"));
   const js = await (await worker.fetch(new Request("https://x/ronde-v.js"), {})).text();
   assert.ok(js.includes("rvStijl") && js.includes("__name"));
 });

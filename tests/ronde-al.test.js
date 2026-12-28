@@ -18,9 +18,9 @@ test("ronde-al is de laatste clientlaag en geserveerd", async () => {
     "al vóór eindblok");
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.match(scripts.at(-1), /\/ronde-al\.js\?v=/, "al is laatste script op de pagina");
+  assert.match(scripts.at(-2), /\/ronde-al\.js\?v=/, "al is op een na laatste script (an iPhone-laag erna)");
   const js = await (await worker.fetch(
-    new Request("https://x" + scripts.at(-1)), {})).text();
+    new Request("https://x" + scripts.at(-2)), {})).text();
   assert.match(js, /alHerstelScherm/);
   assert.match(js, /__fhRenderFouten/);
 });
