@@ -517,6 +517,10 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  if(p.type==="rdWordPubliek"&&!me.publiek){
   if(me.host){fout("👑 De partyleider kan geen publiek worden. Draag eerst het leiderschap over.");return}
   me.publiek=true;
+  // Niet meer meetellen in de lopende ronde, anders blokkeert
+  // publiek de onthulling (mag niet pinnen/raden, telt wel mee).
+  if(g?.participants)g.participants=g.participants.filter(x=>x!==id);
+  if(g?.guessers)g.guessers=g.guessers.filter(x=>x!==id);
   this.meerSay(`👻 ${me.name} kijkt voortaan mee als publiek.`);
   await this.autoReveal();
   return this.commit();

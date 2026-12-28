@@ -570,7 +570,8 @@ function verbeterClient(){
  const basisEnter=enterLobby;
  enterLobby=function(){
   basisEnter();
-  if(room)localStorage.setItem("feesthal-kamer",room);
+  // Kamercode blijft privé: niet onthouden/voorinvullen op start.
+  try{localStorage.removeItem("feesthal-kamer")}catch(e){}
   toonInvite();
  };
  // Gekickt: niet eindeloos opnieuw verbinden
@@ -597,8 +598,8 @@ function verbeterClient(){
  (function joinInit(){
   const params=new URLSearchParams(location.search||"");
   const uitUrl=(params.get("kamer")||params.get("code")||"").toUpperCase();
-  const onthouden=localStorage.getItem("feesthal-kamer")||"";
-  const code=/^[A-HJ-NP-Z]{4}$/.test(uitUrl)?uitUrl:(/^[A-HJ-NP-Z]{4}$/.test(onthouden)?onthouden:"");
+  try{localStorage.removeItem("feesthal-kamer")}catch(e){}
+  const code=/^[A-HJ-NP-Z]{4}$/.test(uitUrl)?uitUrl:"";
   const veld=$("roomcode");
   if(code&&veld&&!veld.value)veld.value=code;
   if(uitUrl&&code){
@@ -608,7 +609,7 @@ function verbeterClient(){
     // Naam/karakter al bekend: direct de lobby in.
     setTimeout(()=>joinRoom(),50);
    }else{
-    $("error").textContent=`Je bent uitgenodigd voor kamer ${code}. Vul je naam in en je zit er zo in!`;
+    $("error").textContent="Je bent uitgenodigd. Vul je naam in en je zit er zo in!";
     setTimeout(()=>$("name").focus?.(),50);
    }
   }

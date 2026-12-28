@@ -123,6 +123,9 @@ function raKlaar(g,pid){
 function raKanDoor(room,g){
  if(!g||g.phase!=="playing"||g.revealed||g.pausedAt)return false;
  const pool=raPool(g);
+ // Lege raadpool (bv. teams allemaal in A) is nooit "klaar":
+ // anders onthult de ronde direct met het woord open en bloot.
+ if(g.id==="draw"&&!pool.length)return false;
  const live=pool.filter(pid=>room.data.players[pid]?.connected);
  if(!live.length)return room.connectedIds().length>0;
  return live.every(pid=>raKlaar(g,pid));

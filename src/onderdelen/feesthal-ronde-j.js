@@ -119,13 +119,12 @@ function rondeJClient(){
     const fasen={onthullen:0,hints:1,discussie:2,stemmen:3,raden:3,eliminatie:3,einde:3};
     const beurtNaam=(d.players||[]).find(p=>p.id===g.volgorde?.[g.beurt])?.name;
     const teksten={
-     onthullen:g.benWhite?"🕵️ Jij bent Mr White: je ziet géén woord. Doe alsof je het weet!"
-      :g.doetMee===false?"👀 Je kijkt mee. Iedereen ziet een woord, behalve Mr White."
-      :"👀 Houd je kaart ingedrukt. Onthoud je woord, laat niemand meekijken!",
+     onthullen:g.doetMee===false?"👀 Je kijkt mee. Iedereen ziet een woord, behalve Mr White."
+      :"👀 Houd je kaart ingedrukt en onthoud wat erop staat. Laat niemand meekijken!",
      hints:g.volgorde?.[g.beurt]===playerId?"💬 Jij bent aan de beurt: geef één hintwoord."
       :"💬 "+escapeHtml(beurtNaam||"Iemand")+" geeft een hint. Eén woord per persoon.",
      discussie:"🗣️ Praat aan tafel: wie blufft? Druk op klaar als je wilt stemmen.",
-     stemmen:g.stemmen?.[playerId]?"🗳️ Je stem staat. Wachten op de anderen…"
+     stemmen:g.stemmen?.[playerId]?"🗳️ Je stem staat ✓ — tik een ander om te wijzigen."
       :"🗳️ Stem geheim op wie jij denkt dat Mr White is.",
      raden:"🕵️ Mr White is gevonden! Hij mag nog het woord raden om alleen te winnen.",
      eliminatie:"👋 Die speler ligt eruit. Het spel gaat door met een nieuwe hintronde.",

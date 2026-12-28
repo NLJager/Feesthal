@@ -1823,12 +1823,21 @@ Object.assign(FeesthalRoom.prototype,{
    return true;
   }
   if(p.type==="panoGeladen"){
-   // Eerste speler met beeld start de klok voor iedereen: zo eet
-   // laadtijd nooit speeltijd, maar wacht niemand eindeloos.
+   // Klok start als alle verbonden deelnemers beeld hebben
+   // (of de laadbuffer op is): trage telefoon/beginner verliest
+   // geen speeltijd aan laden of uitleg lezen.
    if(g?.id==="pano"&&g.phase==="playing"&&!g.revealed&&!g.klokGestart&&g.participants.includes(id)){
-    g.klokGestart=true;
+    g.geladen=g.geladen||{};g.geladen[id]=true;
     const nu=Date.now();
-    if(nu<g.laadTot)g.endsAt=nu+this.timer("pano")*1000;
+    const live=g.participants.filter(x=>this.data.players[x]?.connected);
+    if(nu>=g.laadTot||live.every(x=>g.geladen[x])){
+     g.klokGestart=true;
+     // Plus-tijd van de host blijft staan.
+     g.endsAt=Math.max(g.endsAt||0,nu+this.timer("pano")*1000);
+     if(nu<g.laadTot&&live.every(x=>g.geladen[x]))
+      g.endsAt=Math.max(nu+this.timer("pano")*1000,
+       (g.endsAt||0)-Math.max(0,g.laadTot-nu));
+    }
    }
    return true;
   }
@@ -2778,10 +2787,15 @@ FeesthalRoom.prototype.meerTally=function(){
 };
 
 FeesthalRoom.prototype.meerStart=async function(forceerPick){
- if(this.connectedIds().length<2){this.meerSay("Er moeten minimaal twee spelers verbonden zijn.");return}
  const t=this.meerTally(),vals=Object.values(t),best=vals.length?Math.max(...vals):0;
  const top=best?Object.keys(t).filter(k=>t[k]===best):[MEER_IDS.includes(this.meerLast)?this.meerLast:"pano"];
  const pick=forceerPick&&MEER_IDS.includes(forceerPick)?forceerPick:top[Math.floor(Math.random()*top.length)];
+ const minSpelers=pick==="pano"?1:pick==="mrwhite"?4:2;
+ if(this.connectedIds().length<minSpelers){
+  this.meerSay(minSpelers===1?"Er moet minimaal één speler verbonden zijn."
+   :`Dit spel heeft minimaal ${minSpelers} spelers nodig. Kies een ander spel!`);
+  return;
+ }
  const host=Object.values(this.data.players).find(p=>p.host)||Object.values(this.data.players)[0];
  const fail=m=>this.meerSay(m);
  // Pano/extra doen freshStartIfNeeded zelf (na geslaagde start);
@@ -5510,7 +5524,8 @@ function verbeterClient(){
  const basisEnter=enterLobby;
  enterLobby=function(){
   basisEnter();
-  if(room)localStorage.setItem("feesthal-kamer",room);
+  // Kamercode blijft privé: niet onthouden/voorinvullen op start.
+  try{localStorage.removeItem("feesthal-kamer")}catch(e){}
   toonInvite();
  };
  // Gekickt: niet eindeloos opnieuw verbinden
@@ -5537,8 +5552,8 @@ function verbeterClient(){
  (function joinInit(){
   const params=new URLSearchParams(location.search||"");
   const uitUrl=(params.get("kamer")||params.get("code")||"").toUpperCase();
-  const onthouden=localStorage.getItem("feesthal-kamer")||"";
-  const code=/^[A-HJ-NP-Z]{4}$/.test(uitUrl)?uitUrl:(/^[A-HJ-NP-Z]{4}$/.test(onthouden)?onthouden:"");
+  try{localStorage.removeItem("feesthal-kamer")}catch(e){}
+  const code=/^[A-HJ-NP-Z]{4}$/.test(uitUrl)?uitUrl:"";
   const veld=$("roomcode");
   if(code&&veld&&!veld.value)veld.value=code;
   if(uitUrl&&code){
@@ -5548,7 +5563,7 @@ function verbeterClient(){
     // Naam/karakter al bekend: direct de lobby in.
     setTimeout(()=>joinRoom(),50);
    }else{
-    $("error").textContent=`Je bent uitgenodigd voor kamer ${code}. Vul je naam in en je zit er zo in!`;
+    $("error").textContent="Je bent uitgenodigd. Vul je naam in en je zit er zo in!";
     setTimeout(()=>$("name").focus?.(),50);
    }
   }
@@ -9621,6 +9636,9 @@ function raKlaar(g,pid){
 function raKanDoor(room,g){
  if(!g||g.phase!=="playing"||g.revealed||g.pausedAt)return false;
  const pool=raPool(g);
+ // Lege raadpool (bv. teams allemaal in A) is nooit "klaar":
+ // anders onthult de ronde direct met het woord open en bloot.
+ if(g.id==="draw"&&!pool.length)return false;
  const live=pool.filter(pid=>room.data.players[pid]?.connected);
  if(!live.length)return room.connectedIds().length>0;
  return live.every(pid=>raKlaar(g,pid));
@@ -11975,6 +11993,10 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  if(p.type==="rdWordPubliek"&&!me.publiek){
   if(me.host){fout("👑 De partyleider kan geen publiek worden. Draag eerst het leiderschap over.");return}
   me.publiek=true;
+  // Niet meer meetellen in de lopende ronde, anders blokkeert
+  // publiek de onthulling (mag niet pinnen/raden, telt wel mee).
+  if(g?.participants)g.participants=g.participants.filter(x=>x!==id);
+  if(g?.guessers)g.guessers=g.guessers.filter(x=>x!==id);
   this.meerSay(`👻 ${me.name} kijkt voortaan mee als publiek.`);
   await this.autoReveal();
   return this.commit();
@@ -13912,6 +13934,11 @@ Object.assign(FeesthalRoom.prototype,{
   if(p.type==="mrVolgende"){
    if(g.mrFase!=="einde")return true;
    if(this.goalDone()||g.round+1>=this.roundsFor("mrwhite"))this.makePodium();
+   else if(this.connectedIds().length<4){
+    // Te weinig spelers over: geen partij met 1-3 man starten.
+    this.data.game=null;this.data.gameStarted=false;
+    if(this.mrFeesthalSay)this.mrFeesthalSay("🎩 Mr FEESTHAL: Mr White heeft minstens 4 spelers nodig. Nodig nog iemand uit aan tafel!");
+   }
    else this.mrWoord(g.round+1);
    return true;
   }
@@ -14140,6 +14167,10 @@ function rondeIClient(){
    t.addEventListener("click",()=>{
     const me=state?.players?.find(p=>p.id===playerId);
     if(me?.host)send("startGame",{gameId:"mrwhite"});
+    else{
+     const n=$("gameNotice");
+     if(n)n.textContent="👑 De partyleader start het spel. Vraag hem of haar om Mr White te starten!";
+    }
    });
   }
   // Instellingen per spel: alleen aangegeven spellen.
@@ -14423,10 +14454,11 @@ function rondeIClient(){
     <p class="hint">Wie gaf een vage hint? Wie praat mee zonder echt iets te zeggen?
     Dat is vaak Mr White. Je mag je woord niet hardop zeggen!</p>
     ${hintsHtml()}
-    <p class="eyebrow">${klaar} van ${levend.length} klaar om te stemmen</p>
+    <p class="eyebrow">${klaar} van ${levend.length} klaar · meerderheid klaar = stemmen</p>
     ${g.levend[playerId]&&!g.klaar?.[playerId]
      ?`<button type="button" id="riMrKlaarStem" class="primary">Ik ben klaar om te stemmen</button>`
      :g.levend[playerId]?`<p class="hint">✓ Jij bent klaar. Wacht op de rest.</p>`
+     :!g.doetMee?`<p class="hint">👀 Je kijkt mee als publiek. Volgend woord doe je mee!</p>`
      :`<p class="hint">👻 Jij ligt eruit. Kijk mee, maar zeg niets voor!</p>`}
     ${host?`<button type="button" id="riVerder" class="secondary" style="width:100%;margin-top:8px">Direct naar stemmen (partyleader)</button>`:""}</div>`;
   }else if(g.mrFase==="stemmen"){
@@ -14438,8 +14470,8 @@ function rondeIClient(){
     <p class="hint">Discussieer aan tafel en stem geheim. ${g.stemTeller||0} stemmen binnen.</p>
     ${hintsHtml()}
     ${magStemmen?`<div class="ri-stem">${kandidaten.filter(id=>id!==playerId).map(id=>
-      `<button type="button" data-stem="${id}" class="${g.stemmen?.[playerId]===id?"":"secondary"}">${escapeHtml(naam(id))}</button>`).join("")}</div>`
-     :`<p class="hint">${g.levend[playerId]?"Je stemt niet mee in de herstemming.":"Je ligt eruit — kijk mee, niet seinen 😉"}</p>`}
+      `<button type="button" data-stem="${id}" aria-pressed="${g.stemmen?.[playerId]===id}" class="${g.stemmen?.[playerId]===id?"":"secondary"}">${g.stemmen?.[playerId]===id?"✓ ":""}${escapeHtml(naam(id))}</button>`).join("")}</div>`
+     :`<p class="hint">${!g.doetMee?"👀 Je kijkt mee als publiek. Volgend woord doe je mee!":g.levend[playerId]?"Je stemt niet mee in de herstemming.":"Je ligt eruit — kijk mee, niet seinen 😉"}</p>`}
     ${host?`<button id="riVerder" class="secondary" style="width:100%;margin-top:8px">Stemmen sluiten (partyleader)</button>`:""}
    </div>`;
   }else if(g.mrFase==="raden"){
@@ -14637,13 +14669,12 @@ function rondeJClient(){
     const fasen={onthullen:0,hints:1,discussie:2,stemmen:3,raden:3,eliminatie:3,einde:3};
     const beurtNaam=(d.players||[]).find(p=>p.id===g.volgorde?.[g.beurt])?.name;
     const teksten={
-     onthullen:g.benWhite?"🕵️ Jij bent Mr White: je ziet géén woord. Doe alsof je het weet!"
-      :g.doetMee===false?"👀 Je kijkt mee. Iedereen ziet een woord, behalve Mr White."
-      :"👀 Houd je kaart ingedrukt. Onthoud je woord, laat niemand meekijken!",
+     onthullen:g.doetMee===false?"👀 Je kijkt mee. Iedereen ziet een woord, behalve Mr White."
+      :"👀 Houd je kaart ingedrukt en onthoud wat erop staat. Laat niemand meekijken!",
      hints:g.volgorde?.[g.beurt]===playerId?"💬 Jij bent aan de beurt: geef één hintwoord."
       :"💬 "+escapeHtml(beurtNaam||"Iemand")+" geeft een hint. Eén woord per persoon.",
      discussie:"🗣️ Praat aan tafel: wie blufft? Druk op klaar als je wilt stemmen.",
-     stemmen:g.stemmen?.[playerId]?"🗳️ Je stem staat. Wachten op de anderen…"
+     stemmen:g.stemmen?.[playerId]?"🗳️ Je stem staat ✓ — tik een ander om te wijzigen."
       :"🗳️ Stem geheim op wie jij denkt dat Mr White is.",
      raden:"🕵️ Mr White is gevonden! Hij mag nog het woord raden om alleen te winnen.",
      eliminatie:"👋 Die speler ligt eruit. Het spel gaat door met een nieuwe hintronde.",
@@ -15110,23 +15141,12 @@ function rondeNClient(){
    <div class="rn-sub">${subTekst}</div>
    <div class="rn-eenheid">Tip voor de partyleader: zet de punt-eenheid
     ${aanloop?"in de aanloop":"vandaag"} op <b>${f.eenheid}</b> (in Uiterlijk).</div>
-   <div class="rn-knoppen">
-    <button type="button" id="rnVraag" class="secondary">${f.icoon} Feestdag-vraag</button>
-    <button type="button" id="rnGroet">👋 Groet aan tafel</button>
-   </div>`;
+   <div class="rn-eenheid">Mr FEESTHAL gooit af en toe een gespreksstarter in de chat.</div>`;
   try{
    const home=$("panel-home");
    if(home)home.prepend(banner);
    else document.querySelector("main")?.prepend(banner);
   }catch(e){}
-  let idx=Math.floor(Math.random()*f.vragen.length),laatste=0;
-  $("rnVraag")?.addEventListener("click",()=>{
-   praat(f.vragen[idx%f.vragen.length]);idx++;tril(20);
-  });
-  $("rnGroet")?.addEventListener("click",()=>{
-   const t=Date.now();if(t-laatste<5000)return;laatste=t;tril([30,40,30]);
-   praat(f.icoon+" "+kopTekst+(aftelTekst?" "+aftelTekst:""));
-  });
  }
 
  // Zachte decoratie (sneeuw/eieren/blaadjes), spaarzaam
@@ -17063,6 +17083,328 @@ function rondeYClient(){
 }
 const RONDE_Y_JS="("+rondeYClient.toString()+")();";
 // ============================================================
+// FEESTHAL ronde Z (scriptversie au): Franks feedback.
+// - Geen code in de topbalk: die staat al groot in de lobby.
+// - Startscherm privé: geen onthouden/vooraf ingevulde code.
+// - Feestdagbanner zonder vraag/groet-knoppen.
+// - Mr FEESTHAL: presentator-bot met af en toe een
+//   gespreksstarter in de chat, feestdag-bewust, niet spammen,
+//   door de partyleader uit te zetten in Leader.
+// - Lobby: geen lege balk/tafelkaart met "Verbinden..." als
+//   iedereen al verbonden is.
+// Alleen Franks 3 spellen; geen nieuwe spellen.
+// ============================================================
+
+const RZ_STARTERS=[
+ "🎩 Mr FEESTHAL vraagt: wie aan tafel heeft de sterkste blufpokerface?",
+ "🎩 Mr FEESTHAL vraagt: wat is jullie beste zaterdagavond-herinnering?",
+ "🎩 Mr FEESTHAL vraagt: bitterballen, oliebollen of frikandellen — kies één kampioen.",
+ "🎩 Mr FEESTHAL vraagt: wie zou in Klazienaveen het beste de weg weten zonder kaart?",
+ "🎩 Mr FEESTHAL vraagt: welke geheime-zender-plaat moet vanavond zeker voorbij komen?",
+ "🎩 Mr FEESTHAL vraagt: wie tekent het slechtst, maar met het meeste zelfvertrouwen?",
+ "🎩 Mr FEESTHAL vraagt: als Bruno aan tafel zat, welk spel zou hij winnen?",
+ "🎩 Mr FEESTHAL vraagt: wat is de meest nutteloze superkracht aan deze tafel?",
+ "🎩 Mr FEESTHAL vraagt: wie heeft het beste excuus als hij of zij verliest?",
+ "🎩 Mr FEESTHAL vraagt: proost even op degene links van je — waarom verdient die het?",
+];
+const RZ_FEEST_STARTERS={
+ oudennieuw:[
+  "🎆 Mr FEESTHAL vraagt: oliebollen met of zonder krenten?",
+  "🎆 Mr FEESTHAL vraagt: wat was jullie hoogtepunt van dit jaar?",
+  "🎆 Mr FEESTHAL vraagt: welk goede voornemen sneuvelt als eerste?",
+ ],
+ kerst:[
+  "🎄 Mr FEESTHAL vraagt: kerststol met of zonder spijs?",
+  "🎄 Mr FEESTHAL vraagt: wie aan tafel kiest de beste cadeaus?",
+ ],
+ advent:[
+  "🕯️ Mr FEESTHAL vraagt: wanneer gaat bij jullie de kerstboom staan?",
+ ],
+ sinterklaas:[
+  "🎁 Mr FEESTHAL vraagt: pepernoten of kruidnoten — en ja, er is verschil!",
+  "🎁 Mr FEESTHAL vraagt: mooiste surprise die je ooit kreeg?",
+ ],
+ pasen:[
+  "🐣 Mr FEESTHAL vraagt: wie vindt de paaseieren het snelst?",
+  "🐣 Mr FEESTHAL vraagt: wat hoort echt op de paasbrunchtafel?",
+ ],
+ pinksteren:[
+  "🕊️ Mr FEESTHAL vraagt: wat doe je het liefst met een lang weekend?",
+ ],
+ hemelvaart:[
+  "☁️ Mr FEESTHAL vraagt: dauwtrappen of uitslapen?",
+ ],
+ driekoningen:[
+  "👑 Mr FEESTHAL vraagt: wie aan tafel zou de beste koning zijn?",
+ ],
+ goedvrijdag:[
+  "🕯️ Mr FEESTHAL vraagt: waar ben je deze week dankbaar voor?",
+ ],
+};
+
+function rzFeestSleutel(nu=new Date()){
+ // Nederlandse datum, korte aanloop zoals in ronde N/S.
+ let dag,maand,jaar;
+ try{
+  const delen=new Intl.DateTimeFormat("en-CA",{
+   timeZone:"Europe/Amsterdam",year:"numeric",month:"2-digit",day:"2-digit",
+  }).formatToParts(nu);
+  const v=t=>Number(delen.find(d=>d.type===t)?.value);
+  jaar=v("year");maand=v("month");dag=v("day");
+ }catch(e){
+  jaar=nu.getFullYear();maand=nu.getMonth()+1;dag=nu.getDate();
+ }
+ const md=(m,d)=>maand===m&&dag===d;
+ if(md(12,27)||md(12,28)||md(12,29)||md(12,30)||md(12,31)||md(1,1))return"oudennieuw";
+ if(md(12,24)||md(12,25)||md(12,26))return"kerst";
+ if(maand===12&&dag>=16&&dag<=23)return"advent";
+ if((maand===11&&dag>=28)||(maand===12&&dag<=5))return"sinterklaas";
+ if(md(1,4)||md(1,5)||md(1,6))return"driekoningen";
+ // Pasen (computus), alleen korte aanloop/dagen zelf.
+ const a=jaar%19,b=Math.floor(jaar/100),c=jaar%100,d=Math.floor(b/4),e=b%4,
+  f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+  h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,
+  l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+  pm=Math.floor((h+l-7*m+114)/31),pd=((h+l-7*m+114)%31)+1;
+ const vandaag=Date.UTC(jaar,maand-1,dag);
+ const pasen=Date.UTC(jaar,pm-1,pd);
+ const verschil=Math.round((vandaag-pasen)/864e5);
+ if(verschil===-2)return"goedvrijdag";
+ if(verschil>=-1&&verschil<=1)return"pasen";
+ if(verschil>=37&&verschil<=39)return"hemelvaart";
+ if(verschil>=47&&verschil<=50)return"pinksteren";
+ return null;
+}
+
+FeesthalRoom.prototype.mrFeesthalSay=function(text){
+ const m={id:"mr-feesthal",name:"Mr FEESTHAL",text,at:Date.now()};
+ this.data.chat=[...(this.data.chat||[]),m].slice(-40);
+ this.broadcast({type:"chat",message:m});
+ return m;
+};
+
+FeesthalRoom.prototype.mrFeesthalCheck=async function(nu=Date.now()){
+ const d=this.data;
+ if(!d||d.mrFeesthal===false)return false;
+ if(d.game&&d.game.id!=="podium")return false;
+ if(this.connectedIds().length<2)return false;
+ const laatsteBot=d.mrFeesthalLaatste||0;
+ const chat=d.chat||[];
+ const laatsteChat=chat.length?chat[chat.length-1].at||0:0;
+ // Niet spammen: eerste starter pas als de lobby even staat,
+ // daarna hooguit elke 5 minuten en alleen als de chat stil is.
+ if(!laatsteBot&&nu-(d.createdAt||nu)<45000)return false;
+ if(laatsteBot&&nu-laatsteBot<5*60*1000)return false;
+ if(laatsteChat&&nu-laatsteChat<90*1000)return false;
+ const sleutel=rzFeestSleutel(new Date(nu));
+ const pool=[...(RZ_FEEST_STARTERS[sleutel]||[]),...RZ_STARTERS];
+ let idx=Number.isInteger(d.mrFeesthalIndex)?d.mrFeesthalIndex:0;
+ const tekst=pool[idx%pool.length];
+ d.mrFeesthalIndex=idx+1;
+ d.mrFeesthalLaatste=nu;
+ this.mrFeesthalSay(tekst);
+ await this.save();
+ return true;
+};
+
+const rzBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ let p=null;try{p=JSON.parse(String(raw))}catch(e){}
+ if(p&&(p.type==="mrFeesthalCheck"||p.type==="mrFeesthalToggle")){
+  await this.ready;
+  const id=ws.deserializeAttachment()?.id;
+  const me=this.data?.players?.[id];
+  if(!me)return;
+  if(p.type==="mrFeesthalToggle"){
+   if(!me.host)return;
+   this.data.mrFeesthal=p.value!==false;
+   if(this.data.mrFeesthal)this.data.mrFeesthalLaatste=Date.now()-4*60*1000;
+   await this.commit();
+   return;
+  }
+  // Alleen de host-client tikt de bot aan; de server bewaakt
+  // cooldown, spelstand en schakelaar.
+  if(me.host)await this.mrFeesthalCheck();
+  return;
+ }
+ return rzBaseHandle.call(this,ws,raw);
+};
+
+const rzBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=rzBaseState.call(this,viewerId);
+ m.mrFeesthal=this.data?.mrFeesthal!==false;
+ return m;
+};
+
+function rondeZClient(){
+ const $=id=>document.getElementById(id);
+ const qsa=(s,r=document)=>{try{return[...r.querySelectorAll(s)]}catch(e){return[]}};
+ const st=document.createElement("style");st.id="rzStijl";
+ st.textContent=`
+ /* Topbalk zonder code: alleen home/geluid/trillen/fullscreen/kruisje.
+    De code staat al groot in de lobbykaart eronder. */
+ html body #codeBar #cbCode{display:none!important}
+ html body #codeBar{justify-content:flex-end!important;gap:6px!important}
+ html body #codeBar #lqStartKnop{margin-right:auto!important}
+ /* Warm welkom + echt 2 schermen: scherm 1 alleen welkom,
+    code/Deel/QR, spelkeuze/avond en compacte banner.
+    Spelers/scores staan aan tafel/podium; instellingen in Leader. */
+ #rzWelkom{padding:14px 16px 4px;text-align:center}
+ #rzWelkom h2{margin:0;font-size:clamp(24px,7vw,34px);line-height:1.08}
+ #rzWelkom p{margin:6px 0 0;opacity:.92}
+ html body.ru-lobby #panel-home>.es-segment,
+ html body.ru-lobby #panel-home>.es-pane,
+ html body.ru-lobby #panel-home>#rbVoor{display:none!important}
+ html body.ru-lobby #rnFeest{padding:8px 12px!important}
+ /* Code één keer: groot op scherm 1, niet nog eens in tafelblad. */
+ html body.ru-lobby #lqTafelBlad .lq-tafelcode,
+ html body.ru-lobby #lqTafelBlad #lqTafelCode{display:none!important}
+ /* Feestdagbanner zonder vraag/groet-knoppen */
+ html body #rnFeest .rn-knoppen{display:none!important}
+ /* Startscherm privé: join alleen na tik op kamercode-knop
+    of via een echte join-link. */
+ html body:not(.rz-join-open) #setup #joinBox{display:none!important}
+ .rz-verberg{display:none!important}
+ /* Mr FEESTHAL-schakelaar in Leader */
+ #rzBot{display:flex;gap:10px;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-radius:14px;margin:10px 0;
+  border:1px solid rgba(255,255,255,.22)}
+ #rzBot button{min-height:44px;white-space:nowrap}
+ /* Echte visuele tafel terug als hart van het lobby-onder-scherm:
+    ovaal blad, stoelen rondom, code in het midden. */
+ html body.ru-lobby #lqTafelKaart{display:flex!important;flex-direction:column!important;
+  min-height:calc(var(--app-hoogte,100svh) - 245px)!important}
+ html body.ru-lobby #lqTafel{flex:1 1 auto!important;
+  height:auto!important;min-height:430px!important;
+  margin:34px 2px 18px!important;overflow:visible!important}
+ html body.ru-lobby #lqTafelBlad{left:20%!important;right:20%!important;
+  top:23%!important;bottom:23%!important;border-radius:50%!important}
+ html body.ru-lobby .lq-stoel{width:min(92px,26%)!important;z-index:3!important}
+ html body.ru-lobby .lq-label{max-width:92px!important}
+ html body.ru-lobby #lqTafel.lq-veel .lq-stoel{width:76px!important}
+ html body.ru-lobby #lqTafel.lq-veel .lq-label{max-width:78px!important}
+ @media (max-height:700px){
+  html body.ru-lobby #lqTafel{min-height:390px!important;margin-top:28px!important}
+ }
+ `;
+ document.head.appendChild(st);
+
+ // Privé start: onthouden code wissen en veld leeg houden,
+ // tenzij de speler via een join-link binnenkomt.
+ function priveStart(){
+  try{localStorage.removeItem("feesthal-kamer")}catch(e){}
+  const params=new URLSearchParams(location.search||"");
+  const viaLink=/^[A-HJ-NP-Z]{4}$/.test((params.get("kamer")||params.get("code")||"").toUpperCase());
+  const veld=$("roomcode");
+  if(veld&&!viaLink&&document.body.hasAttribute("data-inroom")===false){
+   // Alleen wissen zolang de gebruiker zelf nog niets typte.
+   if(!veld.dataset.rzGetypt)veld.value="";
+  }
+  if(viaLink)document.body.classList.add("rz-join-open");
+  const kop=document.querySelector("#joinBox h2");
+  if(kop)kop.textContent="Kamercode invoeren";
+  const join=$("join");
+  if(join)join.textContent="Meedoen";
+ }
+ const veld=$("roomcode");
+ veld?.addEventListener?.("input",()=>{veld.dataset.rzGetypt="1"});
+ const toon=$("showJoin");
+ if(toon&&!toon.dataset.rz){
+  toon.dataset.rz="1";
+  toon.addEventListener("click",()=>{
+   document.body.classList.add("rz-join-open");
+   $("joinBox")?.classList.remove("hidden");
+   setTimeout(()=>$("roomcode")?.focus?.(),80);
+  });
+ }
+ priveStart();
+
+ // Lobby opruimen: geen lege balk boven Kies een spel en geen
+ // tafelkaart die "Verbinden..." zegt terwijl we verbonden zijn.
+ function lobbySchoon(){
+  const home=$("panel-home");
+  if(home&&!$("rzWelkom")){
+   const w=document.createElement("div");w.id="rzWelkom";
+   w.innerHTML=`<h2>Welkom aan tafel 🍺</h2>
+    <p>Schuif aan, deel de code en kies samen een spel.</p>`;
+   home.prepend(w);
+  }
+  if(home){
+   qsa(":scope > .card,:scope > section,:scope > div",home).forEach(el=>{
+    if(el.id==="lqTafelKaart"||el.id==="rnFeest"||el.id==="uxKiesSpel")return;
+    const tekst=(el.textContent||"").trim();
+    const heeftKnop=!!el.querySelector("button,input,select");
+    if(!tekst&&!heeftKnop)el.classList.add("rz-verberg");
+    else if(el.classList.contains("rz-verberg")&&tekst)
+     el.classList.remove("rz-verberg");
+   });
+  }
+  const hint=$("lqTafelHint");
+  const verbonden=document.body.hasAttribute("data-inroom");
+  if(hint&&verbonden&&/Verbinden met de kamer/.test(hint.textContent||"")){
+   hint.textContent="Iedereen die binnenkomt, schuift hier aan.";
+   $("lqTafelKaart")?.classList.remove("lq-laden");
+   const sub=$("lqTafelSub");
+   if(sub&&/Verbinden/.test(sub.textContent||""))
+    sub.textContent="Aan tafel";
+  }
+  // Bannerknoppen ook echt uit de DOM halen als ze nog bestaan.
+  qsa("#rnVraag,#rnGroet").forEach(b=>b.remove());
+  // Tafelkaart altijd zichtbaar in lobby-home, onder join/spelkeuze.
+  const tafelKaart=$("lqTafelKaart");
+  if(home&&tafelKaart&&tafelKaart.parentElement===home){
+   tafelKaart.classList.remove("rz-verberg","hidden");
+   const anker=$("rbVoor")||$("avondKaart")||$("uxKiesSpel");
+   if(anker&&anker.parentElement===home&&
+      tafelKaart.compareDocumentPosition(anker)&Node.DOCUMENT_POSITION_FOLLOWING)
+    anker.after(tafelKaart);
+  }
+ }
+ lobbySchoon();
+
+ // Mr FEESTHAL-schakelaar in Leader (alleen host kan wijzigen;
+ // niet-hosts zien de stand, knop uitgeschakeld).
+ function botSchakelaar(){
+  const kaart=document.querySelector("#panel-admin .card");
+  if(!kaart)return;
+  let rij=$("rzBot");
+  if(!rij){
+   rij=document.createElement("div");rij.id="rzBot";
+   rij.innerHTML=`<span><b>Mr FEESTHAL</b><br>
+    <span class="hint">Presentator-bot die af en toe een
+    gespreksstarter in de chat zet. Niet tijdens een spel.</span></span>
+    <button type="button" id="rzBotKnop" aria-pressed="true">Aan</button>`;
+   kaart.appendChild(rij);
+   $("rzBotKnop").onclick=()=>{
+    const aan=$("rzBotKnop").getAttribute("aria-pressed")!=="true";
+    if(typeof send==="function")send("mrFeesthalToggle",{value:aan});
+   };
+  }
+  const aan=typeof state==="undefined"||!state||state.mrFeesthal!==false;
+  const knop=$("rzBotKnop");
+  if(knop){
+   knop.textContent=aan?"Aan ✓":"Uit";
+   knop.setAttribute("aria-pressed",aan?"true":"false");
+   knop.disabled=!document.body.hasAttribute("data-host");
+   knop.title=knop.disabled?"Alleen de partyleader kan dit wijzigen":"";
+  }
+ }
+ botSchakelaar();
+
+ // Host-client tikt periodiek; server beslist of Mr FEESTHAL
+ // iets zegt (cooldown, alleen lobby/podium, chat stil).
+ setInterval(()=>{
+  priveStart();lobbySchoon();botSchakelaar();
+  if(document.hidden)return;
+  if(!document.body.hasAttribute("data-host"))return;
+  if(!document.body.hasAttribute("data-inroom"))return;
+  if(document.body.hasAttribute("data-ingame"))return;
+  if(typeof send==="function")send("mrFeesthalCheck");
+ },30000);
+}
+const RONDE_Z_JS="("+rondeZClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -17079,7 +17421,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228at"></script><script src="/extras.js?v=20261228at"></script><script src="/telefoon.js?v=20261228at"></script><script src="/meer.js?v=20261228at"></script><script src="/alles.js?v=20261228at"></script><script src="/feest.js?v=20261228at"></script><script src="/zaterdag.js?v=20261228at"></script><script src="/ux.js?v=20261228at"></script><script src="/verbeter.js?v=20261228at"></script><script src="/selectie.js?v=20261228at"></script><script src="/features.js?v=20261228at"></script><script src="/eenscherm.js?v=20261228at"></script><script src="/plezier.js?v=20261228at"></script><script src="/liquid.js?v=20261228at"></script><script src="/ronde-a.js?v=20261228at"></script><script src="/ronde-b.js?v=20261228at"></script><script src="/ronde-c.js?v=20261228at"></script><script src="/ronde-d.js?v=20261228at"></script><script src="/ronde-e.js?v=20261228at"></script><script src="/ronde-h.js?v=20261228at"></script><script src="/ronde-i.js?v=20261228at"></script><script src="/ronde-j.js?v=20261228at"></script><script src="/ronde-k.js?v=20261228at"></script><script src="/ronde-l.js?v=20261228at"></script><script src="/ronde-n.js?v=20261228at"></script><script src="/ronde-o.js?v=20261228at"></script><script src="/ronde-p.js?v=20261228at"></script><script src="/ronde-q.js?v=20261228at"></script><script src="/ronde-r.js?v=20261228at"></script><script src="/ronde-s.js?v=20261228at"></script><script src="/ronde-t.js?v=20261228at"></script><script src="/ronde-u.js?v=20261228at"></script><script src="/ronde-v.js?v=20261228at"></script><script src="/ronde-w.js?v=20261228at"></script><script src="/ronde-x.js?v=20261228at"></script><script src="/ronde-y.js?v=20261228at"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228au"></script><script src="/extras.js?v=20261228au"></script><script src="/telefoon.js?v=20261228au"></script><script src="/meer.js?v=20261228au"></script><script src="/alles.js?v=20261228au"></script><script src="/feest.js?v=20261228au"></script><script src="/zaterdag.js?v=20261228au"></script><script src="/ux.js?v=20261228au"></script><script src="/verbeter.js?v=20261228au"></script><script src="/selectie.js?v=20261228au"></script><script src="/features.js?v=20261228au"></script><script src="/eenscherm.js?v=20261228au"></script><script src="/plezier.js?v=20261228au"></script><script src="/liquid.js?v=20261228au"></script><script src="/ronde-a.js?v=20261228au"></script><script src="/ronde-b.js?v=20261228au"></script><script src="/ronde-c.js?v=20261228au"></script><script src="/ronde-d.js?v=20261228au"></script><script src="/ronde-e.js?v=20261228au"></script><script src="/ronde-h.js?v=20261228au"></script><script src="/ronde-i.js?v=20261228au"></script><script src="/ronde-j.js?v=20261228au"></script><script src="/ronde-k.js?v=20261228au"></script><script src="/ronde-l.js?v=20261228au"></script><script src="/ronde-n.js?v=20261228au"></script><script src="/ronde-o.js?v=20261228au"></script><script src="/ronde-p.js?v=20261228au"></script><script src="/ronde-q.js?v=20261228au"></script><script src="/ronde-r.js?v=20261228au"></script><script src="/ronde-s.js?v=20261228au"></script><script src="/ronde-t.js?v=20261228au"></script><script src="/ronde-u.js?v=20261228au"></script><script src="/ronde-v.js?v=20261228au"></script><script src="/ronde-w.js?v=20261228au"></script><script src="/ronde-x.js?v=20261228au"></script><script src="/ronde-y.js?v=20261228au"></script><script src="/ronde-z.js?v=20261228au"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -17117,6 +17459,7 @@ export default{
   if(u.pathname==="/ronde-w.js")return jsResponse(RONDE_W_JS);
   if(u.pathname==="/ronde-x.js")return jsResponse(RONDE_X_JS);
   if(u.pathname==="/ronde-y.js")return jsResponse(RONDE_Y_JS);
+  if(u.pathname==="/ronde-z.js")return jsResponse(RONDE_Z_JS);
   if(u.pathname.startsWith("/pano-foto/")){
    // Stateless: DO en worker zijn andere isolates, dus bouw de
    // tokenmap hier opnieuw op uit de gecureerde plekken.

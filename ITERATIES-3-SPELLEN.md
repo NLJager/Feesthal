@@ -240,3 +240,26 @@ oordeel of het zin heeft (houden/terugdraaien).
     avondpunten, beide getallen zichtbaar). Ja.
 85. Thema dekt overlays, koppenstapeling compacter, tellers
     eenduidig "X van Y klaar", hostknoppen alleen in Leader. Ja.
+
+## Ronde Z — Franks lobby-feedback + Mr FEESTHAL (script au)
+86. Topbalk zonder code (stond dubbel/afgekapt "Code M");
+    code één keer groot in lobbykaart. Ja.
+87. Startscherm privé: geen onthouden/vooraf ingevulde
+    join-code; alleen via join-link of handmatig. Ja.
+88. Feestdag-vraag/Groet-knoppen weg; Mr FEESTHAL-bot geeft
+    af en toe (cooldown, alleen lobby, feestdag-bewust,
+    host kan uit) een gespreksstarter in chat. Ja.
+89. Lobby warm en echt 2 schermhoogtes: scherm 1 welkom +
+    code/Deel/QR + spelkeuze/avond + compacte banner;
+    scherm 2 echte visuele ovalen tafel vol scherm met
+    stoelen/portretten/interactie. Segment/panes/
+    voorprogramma-overload en dubbele tafelcode weg. Ja.
+90. Mr White-audit: volgend woord niet met <4 spelers,
+    neutrale kaartbanner (rol niet in platte tekst),
+    stemkeuze ✓/aria-pressed + wijzigbaar-label,
+    publiektekst i.p.v. "je ligt eruit", niet-host
+    krijgt melding op Mr White-tegel. Ja.
+91. Geo/Teken-audit: geo-klok pas als iedereen beeld heeft
+    (plus-tijd blijft), publiek blokkeert onthulling niet,
+    solo Waar ben ik? ook opnieuw spelen, lege teken-
+    raadpool (teams) onthult niet direct. Ja.

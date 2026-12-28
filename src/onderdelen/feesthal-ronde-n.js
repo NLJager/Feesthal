@@ -240,23 +240,12 @@ function rondeNClient(){
    <div class="rn-sub">${subTekst}</div>
    <div class="rn-eenheid">Tip voor de partyleader: zet de punt-eenheid
     ${aanloop?"in de aanloop":"vandaag"} op <b>${f.eenheid}</b> (in Uiterlijk).</div>
-   <div class="rn-knoppen">
-    <button type="button" id="rnVraag" class="secondary">${f.icoon} Feestdag-vraag</button>
-    <button type="button" id="rnGroet">👋 Groet aan tafel</button>
-   </div>`;
+   <div class="rn-eenheid">Mr FEESTHAL gooit af en toe een gespreksstarter in de chat.</div>`;
   try{
    const home=$("panel-home");
    if(home)home.prepend(banner);
    else document.querySelector("main")?.prepend(banner);
   }catch(e){}
-  let idx=Math.floor(Math.random()*f.vragen.length),laatste=0;
-  $("rnVraag")?.addEventListener("click",()=>{
-   praat(f.vragen[idx%f.vragen.length]);idx++;tril(20);
-  });
-  $("rnGroet")?.addEventListener("click",()=>{
-   const t=Date.now();if(t-laatste<5000)return;laatste=t;tril([30,40,30]);
-   praat(f.icoon+" "+kopTekst+(aftelTekst?" "+aftelTekst:""));
-  });
  }
 
  // Zachte decoratie (sneeuw/eieren/blaadjes), spaarzaam

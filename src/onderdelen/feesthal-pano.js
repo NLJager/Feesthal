@@ -1061,12 +1061,21 @@ Object.assign(FeesthalRoom.prototype,{
    return true;
   }
   if(p.type==="panoGeladen"){
-   // Eerste speler met beeld start de klok voor iedereen: zo eet
-   // laadtijd nooit speeltijd, maar wacht niemand eindeloos.
+   // Klok start als alle verbonden deelnemers beeld hebben
+   // (of de laadbuffer op is): trage telefoon/beginner verliest
+   // geen speeltijd aan laden of uitleg lezen.
    if(g?.id==="pano"&&g.phase==="playing"&&!g.revealed&&!g.klokGestart&&g.participants.includes(id)){
-    g.klokGestart=true;
+    g.geladen=g.geladen||{};g.geladen[id]=true;
     const nu=Date.now();
-    if(nu<g.laadTot)g.endsAt=nu+this.timer("pano")*1000;
+    const live=g.participants.filter(x=>this.data.players[x]?.connected);
+    if(nu>=g.laadTot||live.every(x=>g.geladen[x])){
+     g.klokGestart=true;
+     // Plus-tijd van de host blijft staan.
+     g.endsAt=Math.max(g.endsAt||0,nu+this.timer("pano")*1000);
+     if(nu<g.laadTot&&live.every(x=>g.geladen[x]))
+      g.endsAt=Math.max(nu+this.timer("pano")*1000,
+       (g.endsAt||0)-Math.max(0,g.laadTot-nu));
+    }
    }
    return true;
   }

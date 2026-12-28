@@ -99,10 +99,15 @@ FeesthalRoom.prototype.meerTally=function(){
 };
 
 FeesthalRoom.prototype.meerStart=async function(forceerPick){
- if(this.connectedIds().length<2){this.meerSay("Er moeten minimaal twee spelers verbonden zijn.");return}
  const t=this.meerTally(),vals=Object.values(t),best=vals.length?Math.max(...vals):0;
  const top=best?Object.keys(t).filter(k=>t[k]===best):[MEER_IDS.includes(this.meerLast)?this.meerLast:"pano"];
  const pick=forceerPick&&MEER_IDS.includes(forceerPick)?forceerPick:top[Math.floor(Math.random()*top.length)];
+ const minSpelers=pick==="pano"?1:pick==="mrwhite"?4:2;
+ if(this.connectedIds().length<minSpelers){
+  this.meerSay(minSpelers===1?"Er moet minimaal één speler verbonden zijn."
+   :`Dit spel heeft minimaal ${minSpelers} spelers nodig. Kies een ander spel!`);
+  return;
+ }
  const host=Object.values(this.data.players).find(p=>p.host)||Object.values(this.data.players)[0];
  const fail=m=>this.meerSay(m);
  // Pano/extra doen freshStartIfNeeded zelf (na geslaagde start);

@@ -15,7 +15,7 @@ test("ronde-y client geserveerd, versie at", async () => {
   new Script(js.replace(/^var __name.*$/m, ""));
   assert.match(js, /ryStijl/);
   const pagina = await (await worker.fetch(new Request("https://feesthal.test/"), {}, {})).text();
-  assert.match(pagina, /\/ronde-y\.js\?v=20261228at/);
+  assert.match(pagina, /\/ronde-y\.js\?v=20261228au/);
 });
 
 test("geo: klok start pas als foto geladen is, kapotte foto overslaan", () => {
@@ -29,9 +29,9 @@ test("geo: klok start pas als foto geladen is, kapotte foto overslaan", () => {
 });
 
 test("beginnersbanner per rol/fase", () => {
-  assert.match(rondeJ, /Jij bent Mr White: je ziet géén woord/);
+  assert.match(rondeJ, /Houd je kaart ingedrukt en onthoud wat erop staat/);
   assert.match(rondeJ, /Jij bent aan de beurt: geef één hintwoord/);
-  assert.match(rondeJ, /Je stem staat\. Wachten op de anderen/);
+  assert.match(rondeJ, /tik een ander om te wijzigen/);
   assert.match(rondeY, /van \$2 klaar/);
   assert.match(rondeY, /--lq-kaart/);
 });

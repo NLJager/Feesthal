@@ -295,6 +295,11 @@ Object.assign(FeesthalRoom.prototype,{
   if(p.type==="mrVolgende"){
    if(g.mrFase!=="einde")return true;
    if(this.goalDone()||g.round+1>=this.roundsFor("mrwhite"))this.makePodium();
+   else if(this.connectedIds().length<4){
+    // Te weinig spelers over: geen partij met 1-3 man starten.
+    this.data.game=null;this.data.gameStarted=false;
+    if(this.mrFeesthalSay)this.mrFeesthalSay("🎩 Mr FEESTHAL: Mr White heeft minstens 4 spelers nodig. Nodig nog iemand uit aan tafel!");
+   }
    else this.mrWoord(g.round+1);
    return true;
   }
@@ -523,6 +528,10 @@ function rondeIClient(){
    t.addEventListener("click",()=>{
     const me=state?.players?.find(p=>p.id===playerId);
     if(me?.host)send("startGame",{gameId:"mrwhite"});
+    else{
+     const n=$("gameNotice");
+     if(n)n.textContent="👑 De partyleader start het spel. Vraag hem of haar om Mr White te starten!";
+    }
    });
   }
   // Instellingen per spel: alleen aangegeven spellen.
@@ -806,10 +815,11 @@ function rondeIClient(){
     <p class="hint">Wie gaf een vage hint? Wie praat mee zonder echt iets te zeggen?
     Dat is vaak Mr White. Je mag je woord niet hardop zeggen!</p>
     ${hintsHtml()}
-    <p class="eyebrow">${klaar} van ${levend.length} klaar om te stemmen</p>
+    <p class="eyebrow">${klaar} van ${levend.length} klaar · meerderheid klaar = stemmen</p>
     ${g.levend[playerId]&&!g.klaar?.[playerId]
      ?`<button type="button" id="riMrKlaarStem" class="primary">Ik ben klaar om te stemmen</button>`
      :g.levend[playerId]?`<p class="hint">✓ Jij bent klaar. Wacht op de rest.</p>`
+     :!g.doetMee?`<p class="hint">👀 Je kijkt mee als publiek. Volgend woord doe je mee!</p>`
      :`<p class="hint">👻 Jij ligt eruit. Kijk mee, maar zeg niets voor!</p>`}
     ${host?`<button type="button" id="riVerder" class="secondary" style="width:100%;margin-top:8px">Direct naar stemmen (partyleader)</button>`:""}</div>`;
   }else if(g.mrFase==="stemmen"){
@@ -821,8 +831,8 @@ function rondeIClient(){
     <p class="hint">Discussieer aan tafel en stem geheim. ${g.stemTeller||0} stemmen binnen.</p>
     ${hintsHtml()}
     ${magStemmen?`<div class="ri-stem">${kandidaten.filter(id=>id!==playerId).map(id=>
-      `<button type="button" data-stem="${id}" class="${g.stemmen?.[playerId]===id?"":"secondary"}">${escapeHtml(naam(id))}</button>`).join("")}</div>`
-     :`<p class="hint">${g.levend[playerId]?"Je stemt niet mee in de herstemming.":"Je ligt eruit — kijk mee, niet seinen 😉"}</p>`}
+      `<button type="button" data-stem="${id}" aria-pressed="${g.stemmen?.[playerId]===id}" class="${g.stemmen?.[playerId]===id?"":"secondary"}">${g.stemmen?.[playerId]===id?"✓ ":""}${escapeHtml(naam(id))}</button>`).join("")}</div>`
+     :`<p class="hint">${!g.doetMee?"👀 Je kijkt mee als publiek. Volgend woord doe je mee!":g.levend[playerId]?"Je stemt niet mee in de herstemming.":"Je ligt eruit — kijk mee, niet seinen 😉"}</p>`}
     ${host?`<button id="riVerder" class="secondary" style="width:100%;margin-top:8px">Stemmen sluiten (partyleader)</button>`:""}
    </div>`;
   }else if(g.mrFase==="raden"){
