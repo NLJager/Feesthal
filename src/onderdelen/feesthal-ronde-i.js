@@ -298,7 +298,7 @@ Object.assign(FeesthalRoom.prototype,{
    else if(this.connectedIds().length<4){
     // Te weinig spelers over: geen partij met 1-3 man starten.
     this.data.game=null;this.data.gameStarted=false;
-    if(this.mrFeesthalSay)this.mrFeesthalSay("🎩 Mr FEESTHAL: Mr White heeft minstens 4 spelers nodig. Nodig nog iemand uit aan tafel!");
+    if(this.mrFeesthalSay)this.mrFeesthalSay("🧹 Henk de Hausmeister: Mr White heeft minstens 4 spelers nodig. Nodig nog iemand uit aan tafel!");
    }
    else this.mrWoord(g.round+1);
    return true;

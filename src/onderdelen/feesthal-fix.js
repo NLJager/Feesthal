@@ -32,7 +32,7 @@ function fixRestore(room){
 }
 const fixBaseSave=FeesthalRoom.prototype.save;
 FeesthalRoom.prototype.save=async function(){
- if(this.data&&this._fixRestored)this.data.secret={extra:this.extra||null,pano:this.pano||null,streak:this.meerStreak||{},votes:this.votes||{},zat:this.zat||null};
+ if(this.data&&this._fixRestored)this.data.secret={...(this.data.secret||{}),extra:this.extra||null,pano:this.pano||null,streak:this.meerStreak||{},votes:this.votes||{},zat:this.zat||null};
  return fixBaseSave.call(this);
 };
 

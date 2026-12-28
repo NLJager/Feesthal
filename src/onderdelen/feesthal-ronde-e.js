@@ -135,11 +135,10 @@ function reRestore(room){
 }
 const reBaseSave=FeesthalRoom.prototype.save;
 FeesthalRoom.prototype.save=async function(){
- await reBaseSave.call(this);
  if(this.data&&this._reRestored){
   this.data.secret={...(this.data.secret||{}),duel:this.duel||null};
-  await this.ctx.storage.put("data",this.data);
  }
+ await reBaseSave.call(this);
 };
 
 // Paar kiezen uit de wachtrij: iedereen duelleert om de beurt,

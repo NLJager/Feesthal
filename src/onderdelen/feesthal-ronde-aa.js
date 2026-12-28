@@ -53,7 +53,7 @@ FeesthalRoom.prototype.aaMrVerder=function(){
   if(this.goalDone()||g.round+1>=this.roundsFor("mrwhite"))this.makePodium();
   else if(this.connectedIds().length<4){
    this.data.game=null;this.data.gameStarted=false;
-   this.mrFeesthalSay?.("🎩 Mr FEESTHAL: Mr White heeft minstens 4 spelers nodig. Nodig nog iemand uit aan tafel!");
+   this.mrFeesthalSay?.("🧹 Henk de Hausmeister: Mr White heeft minstens 4 spelers nodig. Nodig nog iemand uit aan tafel!");
   }else this.mrWoord(g.round+1);
   return true;
  }
@@ -82,15 +82,16 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   if(!me||g?.id!=="draw"||g.phase!=="playing"||g.revealed||id!==g.drawerId||g.pausedAt)return;
   const now=Date.now();
   this.aaSeg=this.aaSeg||{};
-  if(now-(this.aaSeg[id]||0)<45)return;
+  if(now-(this.aaSeg[id]||0)<60)return;
   this.aaSeg[id]=now;
   const pts=(Array.isArray(p.stroke?.points)?p.stroke.points.slice(0,12):[])
-   .filter(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(n=>Number.isFinite(n)&&n>=0&&n<=1));
+   .filter(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(n=>Number.isFinite(n)&&n>=0&&n<=1))
+   .map(pt=>[Math.round(pt[0]*1000)/1000,Math.round(pt[1]*1000)/1000]);
   if(pts.length<2)return;
   const stroke={playerId:id,live:true,
    color:/^#[0-9a-fA-F]{6}$/.test(p.stroke?.color||"")?p.stroke.color:"#202331",
    width:clamp(p.stroke?.width,1,18,4),points:pts};
-  this.broadcast({type:"drawStroke",stroke});
+  this.broadcast({type:"drawStroke",stroke,exceptId:id});
   return;
  }
  const uit=await aaBaseHandle.call(this,ws,raw);
@@ -146,28 +147,44 @@ FeesthalRoom.prototype.onAlarm=async function(){
 
 function rondeAAClient(){
  const $=id=>document.getElementById(id);
- // Live lijnsegmenten sturen tijdens het tekenen (throttled).
- let vorig=null,laatste=0,actief=false;
+ // Live lijnsegmenten: punten bundelen tot één polyline per
+ // ~80 ms (max 12), afgerond op 3 decimalen. Scheelt ~2/3
+ // van de berichten en maakt de live lijn vloeiender.
+ let actiefId=null,buffer=[],laatsteFlush=0,flushTimer=null;
+ const rond=p=>[Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000];
+ const flushSegment=()=>{
+  flushTimer=null;
+  if(buffer.length<2){buffer=[];return}
+  laatsteFlush=Date.now();
+  if(typeof send==="function")send("drawSegment",{stroke:{
+   points:buffer.slice(0,12),color:$("drawColor")?.value||"#202331",
+   width:Number($("drawWidth")?.value||4)}});
+  buffer=[buffer[buffer.length-1]];
+ };
  document.addEventListener("pointerdown",e=>{
-  if(e.target?.id!=="drawCanvas")return;
-  actief=true;
+  if(e.target?.id!=="drawCanvas"||actiefId!==null)return;
+  actiefId=e.pointerId;
   const r=e.target.getBoundingClientRect();
-  vorig=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
+  buffer=[rond([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height])];
  },true);
  document.addEventListener("pointermove",e=>{
-  if(!actief||e.target?.id!=="drawCanvas"||!vorig)return;
-  const nu=Date.now();if(nu-laatste<70)return;
+  if(e.pointerId!==actiefId||e.target?.id!=="drawCanvas")return;
   const r=e.target.getBoundingClientRect();
-  const p=[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),
-           Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];
-  if(Math.hypot(p[0]-vorig[0],p[1]-vorig[1])<.004)return;
-  laatste=nu;
-  if(typeof send==="function")send("drawSegment",{stroke:{
-   points:[vorig,p],color:$("drawColor")?.value||"#202331",
-   width:Number($("drawWidth")?.value||4)}});
-  vorig=p;
+  const p=rond([Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),
+           Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]);
+  const vorig=buffer[buffer.length-1];
+  if(vorig&&Math.hypot(p[0]-vorig[0],p[1]-vorig[1])<.004)return;
+  buffer.push(p);
+  const nu=Date.now();
+  if(buffer.length>=12||nu-laatsteFlush>=80)flushSegment();
+  else if(!flushTimer)flushTimer=setTimeout(flushSegment,80-(nu-laatsteFlush));
  },true);
- const stop=()=>{actief=false;vorig=null};
+ const stop=e=>{
+  if(e.pointerId!==actiefId)return;
+  if(flushTimer){clearTimeout(flushTimer);flushTimer=null}
+  flushSegment();
+  actiefId=null;buffer=[];
+ };
  document.addEventListener("pointerup",stop,true);
  document.addEventListener("pointercancel",stop,true);
 

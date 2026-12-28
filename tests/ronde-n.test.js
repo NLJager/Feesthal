@@ -44,7 +44,7 @@ test("alle feestdagen aanwezig met banner en decor, zonder knoppen", () => {
   assert.ok(rondeN.includes("md(1,6)"), "Driekoningen 6 jan");
   assert.ok(rondeN.includes("adventStart"), "Advent-berekening");
   assert.ok(rondeN.includes("rnFeest") && !rondeN.includes("rnVraag")
-    && !rondeN.includes("rnGroet"), "banner zonder vraag/groet-knoppen (Mr FEESTHAL doet starters)");
+    && !rondeN.includes("rnGroet"), "banner zonder vraag/groet-knoppen (Henk de Hausmeister doet starters)");
   assert.ok(rondeN.includes("rnDecor"), "decoratie");
   assert.ok(rondeN.includes("prefers-reduced-motion"),
     "decoratie respecteert reduced-motion");
@@ -72,7 +72,7 @@ test("ronde N bedraad: bouw, route en scriptversie ak", () => {
   assert.ok(bouw.includes('"feesthal-ronde-n.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-n.js"'), "route bestaat");
   assert.ok(eindblok.includes("RONDE_N_JS"), "client-script geserveerd");
-  assert.ok(eindblok.includes("20261228av"), "scriptversie ak");
+  assert.ok(eindblok.includes("20261228aw"), "scriptversie ak");
   assert.ok(!eindblok.includes("20261228ai"), "oude versie weg");
   assert.ok(index.includes("RONDE_N_JS"), "in gebouwde index");
 });

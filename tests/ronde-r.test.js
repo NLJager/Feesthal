@@ -139,14 +139,14 @@ test("ronde R bedraad: bouw, route en scriptversie am", async () => {
   const index = lees("src/index.js");
   assert.ok(bouw.includes('"feesthal-ronde-r.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-r.js"'), "route bestaat");
-  assert.ok(eindblok.includes("20261228av"), "scriptversie am");
+  assert.ok(eindblok.includes("20261228aw"), "scriptversie am");
   assert.ok(!eindblok.includes("20261228al"), "oude versie weg");
   assert.ok(index.includes("RONDE_R_JS"), "in gebouwde index");
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-r.js?v=20261228av"), "in pagina");
+  assert.ok(pagina.includes("/ronde-r.js?v=20261228aw"), "in pagina");
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-r.js?v=20261228av"), {})).text();
+    new Request("https://x/ronde-r.js?v=20261228aw"), {})).text();
   assert.ok(js.includes("rrHintMoment") || js.includes("autocorrect"),
     "ronde-r.js serveert inhoud");
 });

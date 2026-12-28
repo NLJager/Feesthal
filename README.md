@@ -204,3 +204,27 @@ tegen een DOM-stub, UX-controles (labels, categorieën, geen badge) en
 layout-contracten voor de één-scherm-UI (geen paginascroll, alleen
 interne lijsten scrollen, tikdoelen ≥44px).
 Nieuwe spellen volgen [het game-engine-contract](docs/GAME_ENGINE.md).
+
+## Echte Street View (Waar ben ik?)
+
+Zonder sleutel speelt Waar ben ik? met gecureerde 360°-foto's.
+Met een Google Maps API-sleutel gebruikt het spel echte Google
+Street View via de Maps Embed API (gratis, onbeperkt gebruik;
+wel een Google Cloud-project met billing-account en de Maps
+Embed API ingeschakeld nodig). Je kunt dan door straten lopen,
+zoals de bewegende rondes van WorldGuessr.
+
+Zo zet Frank het aan:
+1. Google Cloud Console: project maken, billing koppelen,
+   Maps Embed API inschakelen.
+2. API-sleutel maken en beperken: alleen Maps Embed API +
+   website-referrer `https://feesthal.franklankhorst123.workers.dev/*`.
+3. In Cloudflare Workers bij de Feesthal-worker een secret/variabele
+   `GOOGLE_MAPS_API_KEY` zetten met die sleutel en opnieuw deployen.
+4. In het spel onder Leader staat dan "Echte Street View: Actief".
+
+Let op: de sleutel staat in de embed-URL in de browser (zo werkt
+de Embed API); daarom is de referrer-beperking belangrijk. De
+locatie staat ook in die URL, net als bij WorldGuessr-iframes;
+wie de paginabron opent kan dus spieken. Aan tafel met vrienden
+is dat een erezaak.

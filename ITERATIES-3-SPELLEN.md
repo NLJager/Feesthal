@@ -277,3 +277,19 @@ oordeel of het zin heeft (houden/terugdraaien).
     europa), makkelijk heeft nu ook wereldplekken. Ja.
 97. Uitleg-overlay waarschuwt dat klok doorloopt; gezien
     pas bij sluiten, niet vooraf. Ja.
+
+## Ronde AB — Henk, bandbreedte, Street View-voorbereiding (script aw)
+98. Bot hernoemd: Mr FEESTHAL -> Henk de Hausmeister, droge
+    toon ("Even tussen het vegen door"), overal incl. Leader. Ja.
+99. Teken-bandbreedte: volledige tekening alleen in state als
+    strokes-versie nieuw is voor die socket; foute gok stuurt
+    geen hele tekening meer. Live segmenten gebundeld tot
+    polyline, afgerond, geen echo naar tekenaar. Ja, P0.
+100. Opslag: save-keten 5 puts -> 1 put (secret-merges vóór
+    basis-save, fix-laag mergt i.p.v. overschrijft). Ja, P0.
+101. Lobby-polling zuiniger: alltime-klassement alleen zichtbaar
+    in lobby, elke 60s, niet start/spel/achtergrond. Ja.
+102. Echte Street View voorbereid zoals WorldGuessr bewegende
+    rondes: Google Maps Embed API (gratis, onbeperkt) in iframe,
+    actief zodra GOOGLE_MAPS_API_KEY in Worker-env staat;
+    zonder sleutel eerlijke status in Leader + foto-fallback. Ja.

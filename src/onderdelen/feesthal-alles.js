@@ -210,12 +210,20 @@ function allesClient(){
  lb.innerHTML='<div class="topbar"><h2>Alltime klassement</h2><span class="eyebrow">Alle avonden</span></div><div id="lbList" class="players"><p class="hint">Laden…</p></div>';
  $("panel-home").append(lb);
  function refreshLB(){
+  // Zuinig pollen: alleen zichtbaar in de lobby, niet op het
+  // startscherm, niet tijdens een spel, niet in achtergrond.
+  if(document.hidden)return;
+  if(!document.body.hasAttribute?.("data-inroom"))return;
+  if(document.body.hasAttribute?.("data-ingame"))return;
+  if($("panel-home")?.classList.contains("hidden"))return;
   fetch("/api/lb").then(r=>r.json()).then(d=>{
-   $("lbList").innerHTML=(d.top||[]).map((x,i)=>`<div class="player"><b>${i+1}</b><span class="player-name">${escapeHtml(x.name)}</span><span class="score">${x.pts} ${escapeHtml(pointUnit())}</span></div>`).join("")||'<p class="hint">Nog geen scores.</p>';
+   const lijst=$("lbList");if(!lijst)return;
+   lijst.innerHTML=(d.top||[]).map((x,i)=>`<div class="player"><b>${i+1}</b><span class="player-name">${escapeHtml(x.name)}</span><span class="score">${x.pts} ${escapeHtml(pointUnit())}</span></div>`).join("")||'<p class="hint">Nog geen scores.</p>';
   }).catch(()=>{});
  }
  refreshLB();
- setInterval(refreshLB,20000);
+ setInterval(refreshLB,60000);
+ document.addEventListener?.("visibilitychange",()=>{if(!document.hidden)refreshLB()});
 
  // Badges op het podium
  function addBadges(){

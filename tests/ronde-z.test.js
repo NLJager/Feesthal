@@ -71,7 +71,7 @@ test("ronde-z geserveerd, versie au, topbalk zonder code", async () => {
   new Script(js.replace(/^var __name.*$/m, ""));
   assert.match(js, /#codeBar #cbCode\{display:none/);
   const pagina = await (await worker.fetch(new Request("https://feesthal.test/"), {}, {})).text();
-  assert.match(pagina, /\/ronde-z\.js\?v=20261228av/);
+  assert.match(pagina, /\/ronde-z\.js\?v=20261228aw/);
 });
 
 test("startscherm privé: geen onthouden of vooraf ingevulde code", () => {
@@ -85,17 +85,17 @@ test("startscherm privé: geen onthouden of vooraf ingevulde code", () => {
 test("feestdagbanner zonder vraag/groet-knoppen", () => {
   assert.doesNotMatch(rondeN, /Feestdag-vraag/);
   assert.doesNotMatch(rondeN, /Groet aan tafel/);
-  assert.match(rondeN, /Mr FEESTHAL gooit af en toe/);
+  assert.match(rondeN, /Henk de Hausmeister gooit af en toe/);
 });
 
-test("Mr FEESTHAL: starter, cooldown, schakelaar, alleen lobby", async () => {
+test("Henk de Hausmeister: starter, cooldown, schakelaar, alleen lobby", async () => {
   const { room, stuur } = await maakKamer();
   room.data.createdAt = Date.now() - 60_000;
   room.data.chat = [];
   assert.equal(await room.mrFeesthalCheck(), true);
   const bot = room.data.chat.at(-1);
-  assert.equal(bot.name, "Mr FEESTHAL");
-  assert.match(bot.text, /Mr FEESTHAL vraagt:/);
+  assert.equal(bot.name, "Henk de Hausmeister");
+  assert.match(bot.text, /Henk de Hausmeister(, droogjes| hier)/);
   // Direct opnieuw: cooldown, geen spam.
   assert.equal(await room.mrFeesthalCheck(), false);
   // Uit zetten kan alleen de host; daarna geen starters meer.

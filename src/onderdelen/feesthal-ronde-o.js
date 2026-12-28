@@ -42,14 +42,13 @@ function roRestore(room){
 }
 const roBaseSave=FeesthalRoom.prototype.save;
 FeesthalRoom.prototype.save=async function(){
- await roBaseSave.call(this);
  if(this.data&&this._roRestored){
   const g=this.data.game;
   this.data.secret={...(this.data.secret||{}),
    mr:g?.id==="mrwhite"?(this.mr||null):null,
    strokes:g?.id==="draw"?(this.strokes||[]):[]};
-  await this.ctx.storage.put("data",this.data);
  }
+ await roBaseSave.call(this);
 };
 const roBaseFetch=FeesthalRoom.prototype.fetch;
 FeesthalRoom.prototype.fetch=async function(req){

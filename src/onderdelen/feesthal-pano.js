@@ -1121,7 +1121,13 @@ Object.assign(FeesthalRoom.prototype,{
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
   this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),modus:this.pano.modus||"wereld",
-   current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,klokGestart:false,laadTot:startedAt+15000,endsAt:startedAt+15000+this.timer("pano")*1000/*laadbuffer: klok start pas als foto er is (panoGeladen), max 15s wachten*/};
+   current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2,
+    // Echte Street View (Google Maps Embed API, gratis) zodra er een
+    // sleutel in de Worker-env staat; zonder sleutel foto-fallback.
+    streetviewUrl:this.env?.GOOGLE_MAPS_API_KEY?
+     "https://www.google.com/maps/embed/v1/streetview?key="+
+     encodeURIComponent(this.env.GOOGLE_MAPS_API_KEY)+
+     "&location="+item.lat+","+item.lon+"&heading=0&pitch=0&fov=90":null},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,klokGestart:false,laadTot:startedAt+15000,endsAt:startedAt+15000+this.timer("pano")*1000/*laadbuffer: klok start pas als foto er is (panoGeladen), max 15s wachten*/};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
@@ -1409,6 +1415,21 @@ function panoClient(){
  }
  async function initViewer(k,opnieuw){
   const g=P.g;
+  if(g.current?.streetviewUrl){
+   laadTekst("Street View laden…");
+   const vak=$("panoView");
+   if(vak){
+    vak.innerHTML='<iframe title="Google Street View" src="'+g.current.streetviewUrl+
+     '" style="width:100%;height:100%;border:0" loading="lazy" '+
+     'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+    const frame=vak.querySelector("iframe");
+    frame?.addEventListener("load",()=>{laadKlaar();try{send("panoGeladen")}catch(e){}});
+    setTimeout(()=>{laadKlaar();try{send("panoGeladen")}catch(e){}},4000);
+   }
+   const st=$("panoStatus");
+   if(st&&!g.revealed)st.textContent="Loop door de straat en kijk rond. Tik op de kaart voor je pin.";
+   return;
+  }
   laadTekst("360°-foto laden…");
   let img;
   try{img=await laadAfbeelding(breedtes(g.current.img))}

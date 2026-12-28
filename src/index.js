@@ -1883,7 +1883,13 @@ Object.assign(FeesthalRoom.prototype,{
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
   this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),modus:this.pano.modus||"wereld",
-   current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,klokGestart:false,laadTot:startedAt+15000,endsAt:startedAt+15000+this.timer("pano")*1000/*laadbuffer: klok start pas als foto er is (panoGeladen), max 15s wachten*/};
+   current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2,
+    // Echte Street View (Google Maps Embed API, gratis) zodra er een
+    // sleutel in de Worker-env staat; zonder sleutel foto-fallback.
+    streetviewUrl:this.env?.GOOGLE_MAPS_API_KEY?
+     "https://www.google.com/maps/embed/v1/streetview?key="+
+     encodeURIComponent(this.env.GOOGLE_MAPS_API_KEY)+
+     "&location="+item.lat+","+item.lon+"&heading=0&pitch=0&fov=90":null},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,klokGestart:false,laadTot:startedAt+15000,endsAt:startedAt+15000+this.timer("pano")*1000/*laadbuffer: klok start pas als foto er is (panoGeladen), max 15s wachten*/};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
@@ -2171,6 +2177,21 @@ function panoClient(){
  }
  async function initViewer(k,opnieuw){
   const g=P.g;
+  if(g.current?.streetviewUrl){
+   laadTekst("Street View laden…");
+   const vak=$("panoView");
+   if(vak){
+    vak.innerHTML='<iframe title="Google Street View" src="'+g.current.streetviewUrl+
+     '" style="width:100%;height:100%;border:0" loading="lazy" '+
+     'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+    const frame=vak.querySelector("iframe");
+    frame?.addEventListener("load",()=>{laadKlaar();try{send("panoGeladen")}catch(e){}});
+    setTimeout(()=>{laadKlaar();try{send("panoGeladen")}catch(e){}},4000);
+   }
+   const st=$("panoStatus");
+   if(st&&!g.revealed)st.textContent="Loop door de straat en kijk rond. Tik op de kaart voor je pin.";
+   return;
+  }
   laadTekst("360°-foto laden…");
   let img;
   try{img=await laadAfbeelding(breedtes(g.current.img))}
@@ -3128,12 +3149,20 @@ function allesClient(){
  lb.innerHTML='<div class="topbar"><h2>Alltime klassement</h2><span class="eyebrow">Alle avonden</span></div><div id="lbList" class="players"><p class="hint">Laden…</p></div>';
  $("panel-home").append(lb);
  function refreshLB(){
+  // Zuinig pollen: alleen zichtbaar in de lobby, niet op het
+  // startscherm, niet tijdens een spel, niet in achtergrond.
+  if(document.hidden)return;
+  if(!document.body.hasAttribute?.("data-inroom"))return;
+  if(document.body.hasAttribute?.("data-ingame"))return;
+  if($("panel-home")?.classList.contains("hidden"))return;
   fetch("/api/lb").then(r=>r.json()).then(d=>{
-   $("lbList").innerHTML=(d.top||[]).map((x,i)=>`<div class="player"><b>${i+1}</b><span class="player-name">${escapeHtml(x.name)}</span><span class="score">${x.pts} ${escapeHtml(pointUnit())}</span></div>`).join("")||'<p class="hint">Nog geen scores.</p>';
+   const lijst=$("lbList");if(!lijst)return;
+   lijst.innerHTML=(d.top||[]).map((x,i)=>`<div class="player"><b>${i+1}</b><span class="player-name">${escapeHtml(x.name)}</span><span class="score">${x.pts} ${escapeHtml(pointUnit())}</span></div>`).join("")||'<p class="hint">Nog geen scores.</p>';
   }).catch(()=>{});
  }
  refreshLB();
- setInterval(refreshLB,20000);
+ setInterval(refreshLB,60000);
+ document.addEventListener?.("visibilitychange",()=>{if(!document.hidden)refreshLB()});
 
  // Badges op het podium
  function addBadges(){
@@ -3222,7 +3251,7 @@ function fixRestore(room){
 }
 const fixBaseSave=FeesthalRoom.prototype.save;
 FeesthalRoom.prototype.save=async function(){
- if(this.data&&this._fixRestored)this.data.secret={extra:this.extra||null,pano:this.pano||null,streak:this.meerStreak||{},votes:this.votes||{},zat:this.zat||null};
+ if(this.data&&this._fixRestored)this.data.secret={...(this.data.secret||{}),extra:this.extra||null,pano:this.pano||null,streak:this.meerStreak||{},votes:this.votes||{},zat:this.zat||null};
  return fixBaseSave.call(this);
 };
 
@@ -11593,12 +11622,11 @@ function rdRestore(room){
 // nogmaals wegschrijven).
 const rdBaseSave=FeesthalRoom.prototype.save;
 FeesthalRoom.prototype.save=async function(){
- await rdBaseSave.call(this);
  if(this.data&&this._rdRestored){
   this.data.secret={...(this.data.secret||{}),
    keten:this.keten||null,rdGeest:this.rdGeest||null};
-  await this.ctx.storage.put("data",this.data);
  }
+ await rdBaseSave.call(this);
 };
 
 // ---------- Publiek: joinen als de tafel vol is (of op verzoek) ----------
@@ -12892,11 +12920,10 @@ function reRestore(room){
 }
 const reBaseSave=FeesthalRoom.prototype.save;
 FeesthalRoom.prototype.save=async function(){
- await reBaseSave.call(this);
  if(this.data&&this._reRestored){
   this.data.secret={...(this.data.secret||{}),duel:this.duel||null};
-  await this.ctx.storage.put("data",this.data);
  }
+ await reBaseSave.call(this);
 };
 
 // Paar kiezen uit de wachtrij: iedereen duelleert om de beurt,
@@ -13949,7 +13976,7 @@ Object.assign(FeesthalRoom.prototype,{
    else if(this.connectedIds().length<4){
     // Te weinig spelers over: geen partij met 1-3 man starten.
     this.data.game=null;this.data.gameStarted=false;
-    if(this.mrFeesthalSay)this.mrFeesthalSay("🎩 Mr FEESTHAL: Mr White heeft minstens 4 spelers nodig. Nodig nog iemand uit aan tafel!");
+    if(this.mrFeesthalSay)this.mrFeesthalSay("🧹 Henk de Hausmeister: Mr White heeft minstens 4 spelers nodig. Nodig nog iemand uit aan tafel!");
    }
    else this.mrWoord(g.round+1);
    return true;
@@ -15153,7 +15180,7 @@ function rondeNClient(){
    <div class="rn-sub">${subTekst}</div>
    <div class="rn-eenheid">Tip voor de partyleader: zet de punt-eenheid
     ${aanloop?"in de aanloop":"vandaag"} op <b>${f.eenheid}</b> (in Uiterlijk).</div>
-   <div class="rn-eenheid">Mr FEESTHAL gooit af en toe een gespreksstarter in de chat.</div>`;
+   <div class="rn-eenheid">Henk de Hausmeister gooit af en toe een gespreksstarter in de chat.</div>`;
   try{
    const home=$("panel-home");
    if(home)home.prepend(banner);
@@ -15227,14 +15254,13 @@ function roRestore(room){
 }
 const roBaseSave=FeesthalRoom.prototype.save;
 FeesthalRoom.prototype.save=async function(){
- await roBaseSave.call(this);
  if(this.data&&this._roRestored){
   const g=this.data.game;
   this.data.secret={...(this.data.secret||{}),
    mr:g?.id==="mrwhite"?(this.mr||null):null,
    strokes:g?.id==="draw"?(this.strokes||[]):[]};
-  await this.ctx.storage.put("data",this.data);
  }
+ await roBaseSave.call(this);
 };
 const roBaseFetch=FeesthalRoom.prototype.fetch;
 FeesthalRoom.prototype.fetch=async function(req){
@@ -16475,16 +16501,14 @@ function rvRestore(room){
 const rvBaseSave=FeesthalRoom.prototype.save;
 FeesthalRoom.prototype.save=async function(){
  rvRestore(this);
- const uit=await rvBaseSave.call(this);
  if(this.data){
   const g=this.data.game;
   this.data.secret={...(this.data.secret||{}),
    mr:g?.id==="mrwhite"?(this.mr||this.data.secret?.mr||null):(this.data.secret?.mr||null),
    strokes:g?.id==="draw"?(this.strokes||[]):(this.data.secret?.strokes||[]),
    pano:this.pano||this.data.secret?.pano||null};
-  try{await this.ctx.storage.put("data",this.data)}catch(e){}
  }
- return uit;
+ return rvBaseSave.call(this);
 };
 for(const naam of ["fetch","onAlarm","leave"]){
  const basis=FeesthalRoom.prototype[naam];
@@ -17099,7 +17123,7 @@ const RONDE_Y_JS="("+rondeYClient.toString()+")();";
 // - Geen code in de topbalk: die staat al groot in de lobby.
 // - Startscherm privé: geen onthouden/vooraf ingevulde code.
 // - Feestdagbanner zonder vraag/groet-knoppen.
-// - Mr FEESTHAL: presentator-bot met af en toe een
+// - Henk de Hausmeister: presentator-bot met af en toe een
 //   gespreksstarter in de chat, feestdag-bewust, niet spammen,
 //   door de partyleader uit te zetten in Leader.
 // - Lobby: geen lege balk/tafelkaart met "Verbinden..." als
@@ -17108,49 +17132,49 @@ const RONDE_Y_JS="("+rondeYClient.toString()+")();";
 // ============================================================
 
 const RZ_STARTERS=[
- "🎩 Mr FEESTHAL vraagt: wie aan tafel heeft de sterkste blufpokerface?",
- "🎩 Mr FEESTHAL vraagt: wat is jullie beste zaterdagavond-herinnering?",
- "🎩 Mr FEESTHAL vraagt: bitterballen, oliebollen of frikandellen — kies één kampioen.",
- "🎩 Mr FEESTHAL vraagt: wie zou in Klazienaveen het beste de weg weten zonder kaart?",
- "🎩 Mr FEESTHAL vraagt: welke geheime-zender-plaat moet vanavond zeker voorbij komen?",
- "🎩 Mr FEESTHAL vraagt: wie tekent het slechtst, maar met het meeste zelfvertrouwen?",
- "🎩 Mr FEESTHAL vraagt: als Bruno aan tafel zat, welk spel zou hij winnen?",
- "🎩 Mr FEESTHAL vraagt: wat is de meest nutteloze superkracht aan deze tafel?",
- "🎩 Mr FEESTHAL vraagt: wie heeft het beste excuus als hij of zij verliest?",
- "🎩 Mr FEESTHAL vraagt: proost even op degene links van je — waarom verdient die het?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wie aan tafel heeft de sterkste blufpokerface?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wat is jullie beste zaterdagavond-herinnering?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: bitterballen, oliebollen of frikandellen — kies één kampioen.",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wie zou in Klazienaveen het beste de weg weten zonder kaart?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: welke geheime-zender-plaat moet vanavond zeker voorbij komen?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wie tekent het slechtst, maar met het meeste zelfvertrouwen?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: als Bruno aan tafel zat, welk spel zou hij winnen?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wat is de meest nutteloze superkracht aan deze tafel?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wie heeft het beste excuus als hij of zij verliest?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: proost even op degene links van je — waarom verdient die het?",
 ];
 const RZ_FEEST_STARTERS={
  oudennieuw:[
-  "🎆 Mr FEESTHAL vraagt: oliebollen met of zonder krenten?",
-  "🎆 Mr FEESTHAL vraagt: wat was jullie hoogtepunt van dit jaar?",
-  "🎆 Mr FEESTHAL vraagt: welk goede voornemen sneuvelt als eerste?",
+  "🎆 Henk de Hausmeister, droogjes: oliebollen met of zonder krenten?",
+  "🎆 Henk de Hausmeister, droogjes: wat was jullie hoogtepunt van dit jaar?",
+  "🎆 Henk de Hausmeister, droogjes: welk goede voornemen sneuvelt als eerste?",
  ],
  kerst:[
-  "🎄 Mr FEESTHAL vraagt: kerststol met of zonder spijs?",
-  "🎄 Mr FEESTHAL vraagt: wie aan tafel kiest de beste cadeaus?",
+  "🎄 Henk de Hausmeister, droogjes: kerststol met of zonder spijs?",
+  "🎄 Henk de Hausmeister, droogjes: wie aan tafel kiest de beste cadeaus?",
  ],
  advent:[
-  "🕯️ Mr FEESTHAL vraagt: wanneer gaat bij jullie de kerstboom staan?",
+  "🕯️ Henk de Hausmeister, droogjes: wanneer gaat bij jullie de kerstboom staan?",
  ],
  sinterklaas:[
-  "🎁 Mr FEESTHAL vraagt: pepernoten of kruidnoten — en ja, er is verschil!",
-  "🎁 Mr FEESTHAL vraagt: mooiste surprise die je ooit kreeg?",
+  "🎁 Henk de Hausmeister, droogjes: pepernoten of kruidnoten — en ja, er is verschil!",
+  "🎁 Henk de Hausmeister, droogjes: mooiste surprise die je ooit kreeg?",
  ],
  pasen:[
-  "🐣 Mr FEESTHAL vraagt: wie vindt de paaseieren het snelst?",
-  "🐣 Mr FEESTHAL vraagt: wat hoort echt op de paasbrunchtafel?",
+  "🐣 Henk de Hausmeister, droogjes: wie vindt de paaseieren het snelst?",
+  "🐣 Henk de Hausmeister, droogjes: wat hoort echt op de paasbrunchtafel?",
  ],
  pinksteren:[
-  "🕊️ Mr FEESTHAL vraagt: wat doe je het liefst met een lang weekend?",
+  "🕊️ Henk de Hausmeister, droogjes: wat doe je het liefst met een lang weekend?",
  ],
  hemelvaart:[
-  "☁️ Mr FEESTHAL vraagt: dauwtrappen of uitslapen?",
+  "☁️ Henk de Hausmeister, droogjes: dauwtrappen of uitslapen?",
  ],
  driekoningen:[
-  "👑 Mr FEESTHAL vraagt: wie aan tafel zou de beste koning zijn?",
+  "👑 Henk de Hausmeister, droogjes: wie aan tafel zou de beste koning zijn?",
  ],
  goedvrijdag:[
-  "🕯️ Mr FEESTHAL vraagt: waar ben je deze week dankbaar voor?",
+  "🕯️ Henk de Hausmeister, droogjes: waar ben je deze week dankbaar voor?",
  ],
 };
 
@@ -17189,7 +17213,7 @@ function rzFeestSleutel(nu=new Date()){
 }
 
 FeesthalRoom.prototype.mrFeesthalSay=function(text){
- const m={id:"mr-feesthal",name:"Mr FEESTHAL",text,at:Date.now()};
+ const m={id:"henk-hausmeister",name:"Henk de Hausmeister",text,at:Date.now()};
  this.data.chat=[...(this.data.chat||[]),m].slice(-40);
  this.broadcast({type:"chat",message:m});
  return m;
@@ -17278,7 +17302,7 @@ function rondeZClient(){
     of via een echte join-link. */
  html body:not(.rz-join-open) #setup #joinBox{display:none!important}
  .rz-verberg{display:none!important}
- /* Mr FEESTHAL-schakelaar in Leader */
+ /* Henk de Hausmeister-schakelaar in Leader */
  #rzBot{display:flex;gap:10px;align-items:center;justify-content:space-between;
   padding:12px 14px;border-radius:14px;margin:10px 0;
   border:1px solid rgba(255,255,255,.22)}
@@ -17375,7 +17399,7 @@ function rondeZClient(){
  }
  lobbySchoon();
 
- // Mr FEESTHAL-schakelaar in Leader (alleen host kan wijzigen;
+ // Henk de Hausmeister-schakelaar in Leader (alleen host kan wijzigen;
  // niet-hosts zien de stand, knop uitgeschakeld).
  function botSchakelaar(){
   const kaart=document.querySelector("#panel-admin .card");
@@ -17383,8 +17407,8 @@ function rondeZClient(){
   let rij=$("rzBot");
   if(!rij){
    rij=document.createElement("div");rij.id="rzBot";
-   rij.innerHTML=`<span><b>Mr FEESTHAL</b><br>
-    <span class="hint">Presentator-bot die af en toe een
+   rij.innerHTML=`<span><b>Henk de Hausmeister</b><br>
+    <span class="hint">Huisbaas-bot die droogjes af en toe een
     gespreksstarter in de chat zet. Niet tijdens een spel.</span></span>
     <button type="button" id="rzBotKnop" aria-pressed="true">Aan</button>`;
    kaart.appendChild(rij);
@@ -17404,7 +17428,7 @@ function rondeZClient(){
  }
  botSchakelaar();
 
- // Host-client tikt periodiek; server beslist of Mr FEESTHAL
+ // Host-client tikt periodiek; server beslist of Henk de Hausmeister
  // iets zegt (cooldown, alleen lobby/podium, chat stil).
  setInterval(()=>{
   priveStart();lobbySchoon();botSchakelaar();
@@ -17471,7 +17495,7 @@ FeesthalRoom.prototype.aaMrVerder=function(){
   if(this.goalDone()||g.round+1>=this.roundsFor("mrwhite"))this.makePodium();
   else if(this.connectedIds().length<4){
    this.data.game=null;this.data.gameStarted=false;
-   this.mrFeesthalSay?.("🎩 Mr FEESTHAL: Mr White heeft minstens 4 spelers nodig. Nodig nog iemand uit aan tafel!");
+   this.mrFeesthalSay?.("🧹 Henk de Hausmeister: Mr White heeft minstens 4 spelers nodig. Nodig nog iemand uit aan tafel!");
   }else this.mrWoord(g.round+1);
   return true;
  }
@@ -17500,15 +17524,16 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   if(!me||g?.id!=="draw"||g.phase!=="playing"||g.revealed||id!==g.drawerId||g.pausedAt)return;
   const now=Date.now();
   this.aaSeg=this.aaSeg||{};
-  if(now-(this.aaSeg[id]||0)<45)return;
+  if(now-(this.aaSeg[id]||0)<60)return;
   this.aaSeg[id]=now;
   const pts=(Array.isArray(p.stroke?.points)?p.stroke.points.slice(0,12):[])
-   .filter(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(n=>Number.isFinite(n)&&n>=0&&n<=1));
+   .filter(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(n=>Number.isFinite(n)&&n>=0&&n<=1))
+   .map(pt=>[Math.round(pt[0]*1000)/1000,Math.round(pt[1]*1000)/1000]);
   if(pts.length<2)return;
   const stroke={playerId:id,live:true,
    color:/^#[0-9a-fA-F]{6}$/.test(p.stroke?.color||"")?p.stroke.color:"#202331",
    width:clamp(p.stroke?.width,1,18,4),points:pts};
-  this.broadcast({type:"drawStroke",stroke});
+  this.broadcast({type:"drawStroke",stroke,exceptId:id});
   return;
  }
  const uit=await aaBaseHandle.call(this,ws,raw);
@@ -17564,28 +17589,44 @@ FeesthalRoom.prototype.onAlarm=async function(){
 
 function rondeAAClient(){
  const $=id=>document.getElementById(id);
- // Live lijnsegmenten sturen tijdens het tekenen (throttled).
- let vorig=null,laatste=0,actief=false;
+ // Live lijnsegmenten: punten bundelen tot één polyline per
+ // ~80 ms (max 12), afgerond op 3 decimalen. Scheelt ~2/3
+ // van de berichten en maakt de live lijn vloeiender.
+ let actiefId=null,buffer=[],laatsteFlush=0,flushTimer=null;
+ const rond=p=>[Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000];
+ const flushSegment=()=>{
+  flushTimer=null;
+  if(buffer.length<2){buffer=[];return}
+  laatsteFlush=Date.now();
+  if(typeof send==="function")send("drawSegment",{stroke:{
+   points:buffer.slice(0,12),color:$("drawColor")?.value||"#202331",
+   width:Number($("drawWidth")?.value||4)}});
+  buffer=[buffer[buffer.length-1]];
+ };
  document.addEventListener("pointerdown",e=>{
-  if(e.target?.id!=="drawCanvas")return;
-  actief=true;
+  if(e.target?.id!=="drawCanvas"||actiefId!==null)return;
+  actiefId=e.pointerId;
   const r=e.target.getBoundingClientRect();
-  vorig=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
+  buffer=[rond([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height])];
  },true);
  document.addEventListener("pointermove",e=>{
-  if(!actief||e.target?.id!=="drawCanvas"||!vorig)return;
-  const nu=Date.now();if(nu-laatste<70)return;
+  if(e.pointerId!==actiefId||e.target?.id!=="drawCanvas")return;
   const r=e.target.getBoundingClientRect();
-  const p=[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),
-           Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];
-  if(Math.hypot(p[0]-vorig[0],p[1]-vorig[1])<.004)return;
-  laatste=nu;
-  if(typeof send==="function")send("drawSegment",{stroke:{
-   points:[vorig,p],color:$("drawColor")?.value||"#202331",
-   width:Number($("drawWidth")?.value||4)}});
-  vorig=p;
+  const p=rond([Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),
+           Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]);
+  const vorig=buffer[buffer.length-1];
+  if(vorig&&Math.hypot(p[0]-vorig[0],p[1]-vorig[1])<.004)return;
+  buffer.push(p);
+  const nu=Date.now();
+  if(buffer.length>=12||nu-laatsteFlush>=80)flushSegment();
+  else if(!flushTimer)flushTimer=setTimeout(flushSegment,80-(nu-laatsteFlush));
  },true);
- const stop=()=>{actief=false;vorig=null};
+ const stop=e=>{
+  if(e.pointerId!==actiefId)return;
+  if(flushTimer){clearTimeout(flushTimer);flushTimer=null}
+  flushSegment();
+  actiefId=null;buffer=[];
+ };
  document.addEventListener("pointerup",stop,true);
  document.addEventListener("pointercancel",stop,true);
 
@@ -17613,6 +17654,107 @@ function rondeAAClient(){
 }
 const RONDE_AA_JS="("+rondeAAClient.toString()+")();";
 // ============================================================
+// FEESTHAL ronde AB (scriptversie aw): scherp dooritereren.
+// - Teken-bandbreedte: volledige tekening gaat alleen mee in
+//   state als de strokes-versie voor die socket nieuw is.
+//   Foute gokken sturen dus geen hele tekening meer rond.
+// - Opslag: save-keten schrijft nog één keer per save
+//   (was 5x; secret-merges gebeuren vóór de basis-save).
+// - Henk de Hausmeister is de botnaam (ronde Z hernoemd).
+// Alleen Franks 3 spellen; geen nieuwe spellen.
+// ============================================================
+
+function abStrokesSignatuur(strokes){
+ let h=2166136261>>>0;
+ const meng=n=>{h^=(n|0);h=Math.imul(h,16777619)>>>0};
+ meng((strokes||[]).length);
+ for(const st of strokes||[]){
+  meng(st.fill?7:3);meng(Math.round((st.width||4)*10));
+  const kleur=String(st.color||st.fill||"");
+  for(let i=0;i<kleur.length;i++)meng(kleur.charCodeAt(i));
+  const pts=st.points||[];meng(pts.length);
+  for(const pt of pts){meng(Math.round(pt[0]*1000));meng(Math.round(pt[1]*1000))}
+ }
+ return h;
+}
+
+const abBaseBroadcast=FeesthalRoom.prototype.broadcast;
+FeesthalRoom.prototype.broadcast=function(extra){
+ if(extra?.exceptId){
+  const {exceptId,...bericht}=extra;
+  for(const ws of this.ctx.getWebSockets()){
+   if(ws.deserializeAttachment()?.id===exceptId)continue;
+   try{ws.send(JSON.stringify(bericht))}catch(e){}
+  }
+  return;
+ }
+ if(extra)return abBaseBroadcast.call(this,extra);
+ const g=this.data?.game;
+ const versie=g?.id==="draw"?abStrokesSignatuur(this.strokes):null;
+ this._abVerstuurd=this._abVerstuurd||new WeakMap();
+ for(const ws of this.ctx.getWebSockets()){
+  try{
+   const m=this.stateMessage(ws.deserializeAttachment()?.id);
+   if(m.game?.id==="draw"){
+    m.game.strokesVersie=versie;
+    if(this._abVerstuurd.get(ws)===versie){
+     delete m.game.strokes;
+     m.game.strokesOngewijzigd=true;
+    }else this._abVerstuurd.set(ws,versie);
+   }
+   ws.send(JSON.stringify(m));
+  }catch(e){}
+ }
+};
+
+
+function rondeABClient(){
+ // Strokes-merge: server laat de tekening weg als ze voor
+ // deze socket ongewijzigd is; zet de vorige terug vóór de
+ // rest van de render-keten ermee aan de slag gaat.
+ let vorigeStrokes=null,vorigeSleutel=null;
+ const basis=typeof renderState==="function"?renderState:null;
+ if(basis){
+  renderState=function(d){
+   try{
+    const g=d?.game;
+    if(g?.id==="draw"){
+     const sleutel=(g.round??"")+"|"+(g.drawerId||"");
+     if(Array.isArray(g.strokes)){
+      vorigeStrokes=g.strokes;vorigeSleutel=sleutel;
+     }else if(g.strokesOngewijzigd&&vorigeStrokes&&vorigeSleutel===sleutel){
+      g.strokes=vorigeStrokes;
+     }else if(!Array.isArray(g.strokes)){
+      g.strokes=[];
+     }
+    }else{vorigeStrokes=null;vorigeSleutel=null}
+   }catch(e){}
+   return basis(d);
+  };
+ }
+ // Street View-status in Leader: eerlijk tonen of echte
+ // Street View actief is of dat er nog een sleutel nodig is.
+ let svStatus=null;
+ const svInfo=()=>{
+  const kaart=document.querySelector("#panel-admin .card");
+  if(!kaart||document.getElementById("abStreetview"))return;
+  const rij=document.createElement("div");rij.id="abStreetview";
+  rij.innerHTML="<span><b>Echte Street View</b><br>"+
+   '<span class="hint" id="abStreetviewTekst">Controleren…</span></span>';
+  kaart.appendChild(rij);
+  const zet=tekst=>{const el=document.getElementById("abStreetviewTekst");if(el)el.textContent=tekst};
+  if(svStatus!==null){zet(svStatus);return}
+  fetch("/api/streetview-config").then(r=>r.json()).then(d=>{
+   svStatus=d.beschikbaar?
+    "Actief: Waar ben ik? gebruikt Google Street View, je kunt door straten lopen.":
+    "Nog niet actief: er is een gratis Google Maps API-sleutel nodig in de Worker. Tot dan spelen we met 360°-foto's.";
+   zet(svStatus);
+  }).catch(()=>zet("Status onbekend; 360°-foto's blijven werken."));
+ };
+ setInterval(()=>{if(!document.hidden)svInfo()},1500);svInfo();
+}
+const RONDE_AB_JS="("+rondeABClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -17629,7 +17771,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228av"></script><script src="/extras.js?v=20261228av"></script><script src="/telefoon.js?v=20261228av"></script><script src="/meer.js?v=20261228av"></script><script src="/alles.js?v=20261228av"></script><script src="/feest.js?v=20261228av"></script><script src="/zaterdag.js?v=20261228av"></script><script src="/ux.js?v=20261228av"></script><script src="/verbeter.js?v=20261228av"></script><script src="/selectie.js?v=20261228av"></script><script src="/features.js?v=20261228av"></script><script src="/eenscherm.js?v=20261228av"></script><script src="/plezier.js?v=20261228av"></script><script src="/liquid.js?v=20261228av"></script><script src="/ronde-a.js?v=20261228av"></script><script src="/ronde-b.js?v=20261228av"></script><script src="/ronde-c.js?v=20261228av"></script><script src="/ronde-d.js?v=20261228av"></script><script src="/ronde-e.js?v=20261228av"></script><script src="/ronde-h.js?v=20261228av"></script><script src="/ronde-i.js?v=20261228av"></script><script src="/ronde-j.js?v=20261228av"></script><script src="/ronde-k.js?v=20261228av"></script><script src="/ronde-l.js?v=20261228av"></script><script src="/ronde-n.js?v=20261228av"></script><script src="/ronde-o.js?v=20261228av"></script><script src="/ronde-p.js?v=20261228av"></script><script src="/ronde-q.js?v=20261228av"></script><script src="/ronde-r.js?v=20261228av"></script><script src="/ronde-s.js?v=20261228av"></script><script src="/ronde-t.js?v=20261228av"></script><script src="/ronde-u.js?v=20261228av"></script><script src="/ronde-v.js?v=20261228av"></script><script src="/ronde-w.js?v=20261228av"></script><script src="/ronde-x.js?v=20261228av"></script><script src="/ronde-y.js?v=20261228av"></script><script src="/ronde-z.js?v=20261228av"></script><script src="/ronde-aa.js?v=20261228av"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228aw"></script><script src="/extras.js?v=20261228aw"></script><script src="/telefoon.js?v=20261228aw"></script><script src="/meer.js?v=20261228aw"></script><script src="/alles.js?v=20261228aw"></script><script src="/feest.js?v=20261228aw"></script><script src="/zaterdag.js?v=20261228aw"></script><script src="/ux.js?v=20261228aw"></script><script src="/verbeter.js?v=20261228aw"></script><script src="/selectie.js?v=20261228aw"></script><script src="/features.js?v=20261228aw"></script><script src="/eenscherm.js?v=20261228aw"></script><script src="/plezier.js?v=20261228aw"></script><script src="/liquid.js?v=20261228aw"></script><script src="/ronde-a.js?v=20261228aw"></script><script src="/ronde-b.js?v=20261228aw"></script><script src="/ronde-c.js?v=20261228aw"></script><script src="/ronde-d.js?v=20261228aw"></script><script src="/ronde-e.js?v=20261228aw"></script><script src="/ronde-h.js?v=20261228aw"></script><script src="/ronde-i.js?v=20261228aw"></script><script src="/ronde-j.js?v=20261228aw"></script><script src="/ronde-k.js?v=20261228aw"></script><script src="/ronde-l.js?v=20261228aw"></script><script src="/ronde-n.js?v=20261228aw"></script><script src="/ronde-o.js?v=20261228aw"></script><script src="/ronde-p.js?v=20261228aw"></script><script src="/ronde-q.js?v=20261228aw"></script><script src="/ronde-r.js?v=20261228aw"></script><script src="/ronde-s.js?v=20261228aw"></script><script src="/ronde-t.js?v=20261228aw"></script><script src="/ronde-u.js?v=20261228aw"></script><script src="/ronde-v.js?v=20261228aw"></script><script src="/ronde-w.js?v=20261228aw"></script><script src="/ronde-x.js?v=20261228aw"></script><script src="/ronde-y.js?v=20261228aw"></script><script src="/ronde-z.js?v=20261228aw"></script><script src="/ronde-aa.js?v=20261228aw"></script><script src="/ronde-ab.js?v=20261228aw"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -17669,6 +17811,11 @@ export default{
   if(u.pathname==="/ronde-y.js")return jsResponse(RONDE_Y_JS);
   if(u.pathname==="/ronde-z.js")return jsResponse(RONDE_Z_JS);
   if(u.pathname==="/ronde-aa.js")return jsResponse(RONDE_AA_JS);
+  if(u.pathname==="/ronde-ab.js")return jsResponse(RONDE_AB_JS);
+  if(u.pathname==="/api/streetview-config"){
+   return new Response(JSON.stringify({beschikbaar:!!env?.GOOGLE_MAPS_API_KEY}),
+    {headers:{"content-type":"application/json","cache-control":"no-store"}});
+  }
   if(u.pathname.startsWith("/pano-foto/")){
    // Stateless: DO en worker zijn andere isolates, dus bouw de
    // tokenmap hier opnieuw op uit de gecureerde plekken.

@@ -3,7 +3,7 @@
 // - Geen code in de topbalk: die staat al groot in de lobby.
 // - Startscherm privé: geen onthouden/vooraf ingevulde code.
 // - Feestdagbanner zonder vraag/groet-knoppen.
-// - Mr FEESTHAL: presentator-bot met af en toe een
+// - Henk de Hausmeister: presentator-bot met af en toe een
 //   gespreksstarter in de chat, feestdag-bewust, niet spammen,
 //   door de partyleader uit te zetten in Leader.
 // - Lobby: geen lege balk/tafelkaart met "Verbinden..." als
@@ -12,49 +12,49 @@
 // ============================================================
 
 const RZ_STARTERS=[
- "🎩 Mr FEESTHAL vraagt: wie aan tafel heeft de sterkste blufpokerface?",
- "🎩 Mr FEESTHAL vraagt: wat is jullie beste zaterdagavond-herinnering?",
- "🎩 Mr FEESTHAL vraagt: bitterballen, oliebollen of frikandellen — kies één kampioen.",
- "🎩 Mr FEESTHAL vraagt: wie zou in Klazienaveen het beste de weg weten zonder kaart?",
- "🎩 Mr FEESTHAL vraagt: welke geheime-zender-plaat moet vanavond zeker voorbij komen?",
- "🎩 Mr FEESTHAL vraagt: wie tekent het slechtst, maar met het meeste zelfvertrouwen?",
- "🎩 Mr FEESTHAL vraagt: als Bruno aan tafel zat, welk spel zou hij winnen?",
- "🎩 Mr FEESTHAL vraagt: wat is de meest nutteloze superkracht aan deze tafel?",
- "🎩 Mr FEESTHAL vraagt: wie heeft het beste excuus als hij of zij verliest?",
- "🎩 Mr FEESTHAL vraagt: proost even op degene links van je — waarom verdient die het?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wie aan tafel heeft de sterkste blufpokerface?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wat is jullie beste zaterdagavond-herinnering?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: bitterballen, oliebollen of frikandellen — kies één kampioen.",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wie zou in Klazienaveen het beste de weg weten zonder kaart?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: welke geheime-zender-plaat moet vanavond zeker voorbij komen?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wie tekent het slechtst, maar met het meeste zelfvertrouwen?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: als Bruno aan tafel zat, welk spel zou hij winnen?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wat is de meest nutteloze superkracht aan deze tafel?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: wie heeft het beste excuus als hij of zij verliest?",
+ "🧹 Henk de Hausmeister hier. Even tussen het vegen door: proost even op degene links van je — waarom verdient die het?",
 ];
 const RZ_FEEST_STARTERS={
  oudennieuw:[
-  "🎆 Mr FEESTHAL vraagt: oliebollen met of zonder krenten?",
-  "🎆 Mr FEESTHAL vraagt: wat was jullie hoogtepunt van dit jaar?",
-  "🎆 Mr FEESTHAL vraagt: welk goede voornemen sneuvelt als eerste?",
+  "🎆 Henk de Hausmeister, droogjes: oliebollen met of zonder krenten?",
+  "🎆 Henk de Hausmeister, droogjes: wat was jullie hoogtepunt van dit jaar?",
+  "🎆 Henk de Hausmeister, droogjes: welk goede voornemen sneuvelt als eerste?",
  ],
  kerst:[
-  "🎄 Mr FEESTHAL vraagt: kerststol met of zonder spijs?",
-  "🎄 Mr FEESTHAL vraagt: wie aan tafel kiest de beste cadeaus?",
+  "🎄 Henk de Hausmeister, droogjes: kerststol met of zonder spijs?",
+  "🎄 Henk de Hausmeister, droogjes: wie aan tafel kiest de beste cadeaus?",
  ],
  advent:[
-  "🕯️ Mr FEESTHAL vraagt: wanneer gaat bij jullie de kerstboom staan?",
+  "🕯️ Henk de Hausmeister, droogjes: wanneer gaat bij jullie de kerstboom staan?",
  ],
  sinterklaas:[
-  "🎁 Mr FEESTHAL vraagt: pepernoten of kruidnoten — en ja, er is verschil!",
-  "🎁 Mr FEESTHAL vraagt: mooiste surprise die je ooit kreeg?",
+  "🎁 Henk de Hausmeister, droogjes: pepernoten of kruidnoten — en ja, er is verschil!",
+  "🎁 Henk de Hausmeister, droogjes: mooiste surprise die je ooit kreeg?",
  ],
  pasen:[
-  "🐣 Mr FEESTHAL vraagt: wie vindt de paaseieren het snelst?",
-  "🐣 Mr FEESTHAL vraagt: wat hoort echt op de paasbrunchtafel?",
+  "🐣 Henk de Hausmeister, droogjes: wie vindt de paaseieren het snelst?",
+  "🐣 Henk de Hausmeister, droogjes: wat hoort echt op de paasbrunchtafel?",
  ],
  pinksteren:[
-  "🕊️ Mr FEESTHAL vraagt: wat doe je het liefst met een lang weekend?",
+  "🕊️ Henk de Hausmeister, droogjes: wat doe je het liefst met een lang weekend?",
  ],
  hemelvaart:[
-  "☁️ Mr FEESTHAL vraagt: dauwtrappen of uitslapen?",
+  "☁️ Henk de Hausmeister, droogjes: dauwtrappen of uitslapen?",
  ],
  driekoningen:[
-  "👑 Mr FEESTHAL vraagt: wie aan tafel zou de beste koning zijn?",
+  "👑 Henk de Hausmeister, droogjes: wie aan tafel zou de beste koning zijn?",
  ],
  goedvrijdag:[
-  "🕯️ Mr FEESTHAL vraagt: waar ben je deze week dankbaar voor?",
+  "🕯️ Henk de Hausmeister, droogjes: waar ben je deze week dankbaar voor?",
  ],
 };
 
@@ -93,7 +93,7 @@ function rzFeestSleutel(nu=new Date()){
 }
 
 FeesthalRoom.prototype.mrFeesthalSay=function(text){
- const m={id:"mr-feesthal",name:"Mr FEESTHAL",text,at:Date.now()};
+ const m={id:"henk-hausmeister",name:"Henk de Hausmeister",text,at:Date.now()};
  this.data.chat=[...(this.data.chat||[]),m].slice(-40);
  this.broadcast({type:"chat",message:m});
  return m;
@@ -182,7 +182,7 @@ function rondeZClient(){
     of via een echte join-link. */
  html body:not(.rz-join-open) #setup #joinBox{display:none!important}
  .rz-verberg{display:none!important}
- /* Mr FEESTHAL-schakelaar in Leader */
+ /* Henk de Hausmeister-schakelaar in Leader */
  #rzBot{display:flex;gap:10px;align-items:center;justify-content:space-between;
   padding:12px 14px;border-radius:14px;margin:10px 0;
   border:1px solid rgba(255,255,255,.22)}
@@ -279,7 +279,7 @@ function rondeZClient(){
  }
  lobbySchoon();
 
- // Mr FEESTHAL-schakelaar in Leader (alleen host kan wijzigen;
+ // Henk de Hausmeister-schakelaar in Leader (alleen host kan wijzigen;
  // niet-hosts zien de stand, knop uitgeschakeld).
  function botSchakelaar(){
   const kaart=document.querySelector("#panel-admin .card");
@@ -287,8 +287,8 @@ function rondeZClient(){
   let rij=$("rzBot");
   if(!rij){
    rij=document.createElement("div");rij.id="rzBot";
-   rij.innerHTML=`<span><b>Mr FEESTHAL</b><br>
-    <span class="hint">Presentator-bot die af en toe een
+   rij.innerHTML=`<span><b>Henk de Hausmeister</b><br>
+    <span class="hint">Huisbaas-bot die droogjes af en toe een
     gespreksstarter in de chat zet. Niet tijdens een spel.</span></span>
     <button type="button" id="rzBotKnop" aria-pressed="true">Aan</button>`;
    kaart.appendChild(rij);
@@ -308,7 +308,7 @@ function rondeZClient(){
  }
  botSchakelaar();
 
- // Host-client tikt periodiek; server beslist of Mr FEESTHAL
+ // Host-client tikt periodiek; server beslist of Henk de Hausmeister
  // iets zegt (cooldown, alleen lobby/podium, chat stil).
  setInterval(()=>{
   priveStart();lobbySchoon();botSchakelaar();

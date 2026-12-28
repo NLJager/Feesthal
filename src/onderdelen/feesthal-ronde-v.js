@@ -27,16 +27,14 @@ function rvRestore(room){
 const rvBaseSave=FeesthalRoom.prototype.save;
 FeesthalRoom.prototype.save=async function(){
  rvRestore(this);
- const uit=await rvBaseSave.call(this);
  if(this.data){
   const g=this.data.game;
   this.data.secret={...(this.data.secret||{}),
    mr:g?.id==="mrwhite"?(this.mr||this.data.secret?.mr||null):(this.data.secret?.mr||null),
    strokes:g?.id==="draw"?(this.strokes||[]):(this.data.secret?.strokes||[]),
    pano:this.pano||this.data.secret?.pano||null};
-  try{await this.ctx.storage.put("data",this.data)}catch(e){}
  }
- return uit;
+ return rvBaseSave.call(this);
 };
 for(const naam of ["fetch","onAlarm","leave"]){
  const basis=FeesthalRoom.prototype[naam];

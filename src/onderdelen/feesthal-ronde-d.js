@@ -105,12 +105,11 @@ function rdRestore(room){
 // nogmaals wegschrijven).
 const rdBaseSave=FeesthalRoom.prototype.save;
 FeesthalRoom.prototype.save=async function(){
- await rdBaseSave.call(this);
  if(this.data&&this._rdRestored){
   this.data.secret={...(this.data.secret||{}),
    keten:this.keten||null,rdGeest:this.rdGeest||null};
-  await this.ctx.storage.put("data",this.data);
  }
+ await rdBaseSave.call(this);
 };
 
 // ---------- Publiek: joinen als de tafel vol is (of op verzoek) ----------

@@ -240,7 +240,7 @@ function rondeNClient(){
    <div class="rn-sub">${subTekst}</div>
    <div class="rn-eenheid">Tip voor de partyleader: zet de punt-eenheid
     ${aanloop?"in de aanloop":"vandaag"} op <b>${f.eenheid}</b> (in Uiterlijk).</div>
-   <div class="rn-eenheid">Mr FEESTHAL gooit af en toe een gespreksstarter in de chat.</div>`;
+   <div class="rn-eenheid">Henk de Hausmeister gooit af en toe een gespreksstarter in de chat.</div>`;
   try{
    const home=$("panel-home");
    if(home)home.prepend(banner);
