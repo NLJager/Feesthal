@@ -603,7 +603,7 @@ function rondeBClient(){
  // ---------- Presets in de instellingen ----------
  const presets=document.createElement("section");
  presets.id="rbPresets";
- presets.setAttribute("aria-label","Instellingen als presets");
+ presets.setAttribute("aria-label","Avond-preset");
  presets.innerHTML=`
   <h3>⚙️ Avond-preset</h3>
   <p class="hint" style="margin:0">Eén tik zet rondes, tempo en

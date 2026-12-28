@@ -1,4 +1,4 @@
-// UX-laag: logische labels, Uiterlijk & voorkeuren, categorieën, geen badge.
+// UX-laag: logische labels, Uiterlijk, categorieën, geen badge.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Script } from "node:vm";
@@ -13,7 +13,7 @@ async function haal(pad) {
 
 test("pagina laadt ux.js met nieuwe versie, selectie en features als laatste", async () => {
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/ux.js?v=20261228bg"));
+  assert.ok(pagina.includes("/ux.js?v=20261228bh"));
   assert.ok(pagina.indexOf("/ux.js") > pagina.indexOf("/zaterdag.js"), "ux na zaterdag");
   assert.ok(pagina.indexOf("/verbeter.js") > pagina.indexOf("/ux.js"), "verbeter na ux");
   const js = await haal("/ux.js");
@@ -37,9 +37,9 @@ test("ux vervangt technische labels door begrijpelijke status", async () => {
   assert.match(js, /roomCodeFooter/, "dubbele kamercode-kaart wordt verborgen");
 });
 
-test("Uiterlijk & voorkeuren bundelt karakter, kleur, thema, geluid en animaties", async () => {
+test("Uiterlijk bundelt karakter, kleur, thema, geluid en animaties", async () => {
   const js = await haal("/ux.js");
-  for (const stuk of ["Uiterlijk &amp; voorkeuren", "panel-look", "uxThemas", "uxAccenten",
+  for (const stuk of ["Uiterlijk", "panel-look", "uxThemas", "uxAccenten",
                       "uxKleuren", "uxAvatars", "uxGeluid", "uxAnimaties", "uxGroot",
                       "feesthal-voorkeuren", "localStorage"]) {
     assert.ok(js.includes(stuk), `ux.js bevat ${stuk}`);

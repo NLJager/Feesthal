@@ -878,7 +878,7 @@ function eenschermClient(){
     if(s.querySelector?.("#resetScores"))return["klassement","🧹 Klassement"];
     if(s.querySelector?.("#vbRustig"))return["rustig","🐢 Rustig"];
     return["sec"+Math.random().toString(36).slice(2,7),
-     (s.querySelector?.("h3")?.textContent||"Instellingen").trim()];
+     (s.querySelector?.("h3")?.textContent||"Leader").trim()];
    });
    const panes={};
    secties.forEach((s,i)=>{

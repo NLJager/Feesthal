@@ -2,10 +2,10 @@
 // FEESTHAL UX: logische flow + visuele afwerking (alleen browser)
 // - Technische labels weg, begrijpelijke status
 // - Startscherm: eerst naam/karakter, dan nieuwe avond of code
-// - Eén plek "Uiterlijk & voorkeuren": karakter, kleur, thema,
+// - Eén plek "Uiterlijk": karakter, kleur, thema,
 //   accent, geluid, animaties, grote tekst (+ voor de partyleader:
 //   puntnaam, valuta, moeilijkheid — die gelden voor iedereen)
-// - Partyleader-instellingen gegroepeerd met snelknoppen,
+// - Leader gegroepeerd met snelknoppen,
 //   terugknop, grote tikdoelen en automatisch opslaan
 // - Spellenbibliotheek in categorieën, hele kaart tikbaar
 // - Oranje identiteit + 🇳🇱 blijft; persoonlijke thema's mogen
@@ -138,7 +138,7 @@ function uxClient(){
  }
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>gaNaarTab(b.dataset.tab));
 
- // ---------- Uiterlijk & voorkeuren ----------
+ // ---------- Uiterlijk ----------
  const THEMAS=[
   {id:"oranje",naam:"🧡 Oranje feest",bg:"linear-gradient(135deg,#ff8c1a,#7a2f00)"},
   {id:"neon",naam:"💜 Neon arcade",bg:"linear-gradient(135deg,#40306d,#70f0ff)"},
@@ -151,7 +151,7 @@ function uxClient(){
  lookPanel.innerHTML=`<div class="card">
   <button class="ghost ux-terug" id="lookTerug">← Terug naar de lobby</button>
   <div class="eyebrow">Alleen op jouw telefoon</div>
-  <h2>🎨 Uiterlijk &amp; voorkeuren</h2>
+  <h2>🎨 Uiterlijk</h2>
   <p class="hint">Alles hieronder geldt alleen voor jou en werkt meteen, zonder opnieuw laden.</p>
   <div class="ux-preview" id="uxPreview"></div>
   <div class="setting-section"><h3>🙋 Wie ben je?</h3>
@@ -256,7 +256,7 @@ function uxClient(){
  };
  renderPreview();markeerKeuzes();
 
- // ---------- Partyleader-instellingen: groeperen + host-keuzes naar Uiterlijk ----------
+ // ---------- Leader: groeperen + host-keuzes naar Uiterlijk ----------
  const adminCard=document.querySelector("#panel-admin .card");
  const secties=[...document.querySelectorAll("#panel-admin .setting-section")];
  const zoekSectie=id=>secties.find(s=>s.querySelector("#"+id));
@@ -265,7 +265,7 @@ function uxClient(){
        moeilijkheid=zoekSectie("diffSel"),valuta=zoekSectie("curSel");
  if(adminCard){
   const kop=adminCard.querySelector("h2");
-  if(kop)kop.textContent="👑 Partyleader-instellingen";
+  if(kop)kop.textContent="👑 Leader";
   const uitleg=adminCard.querySelector(".hint");
   if(uitleg)uitleg.textContent="Alles voor de hele kamer. Wijzigingen worden meteen opgeslagen. Je eigen uiterlijk regel je bij 🎨 Uiterlijk.";
   const terug=document.createElement("button");
@@ -294,7 +294,7 @@ function uxClient(){
   ["goal","finishRule"].forEach(id=>$(id)?.addEventListener("change",()=>{$("saveGlobal").click();opgeslagen()}));
   ["gameTimer","gameMode"].forEach(id=>$(id)?.addEventListener("change",()=>{$("saveGame").click();opgeslagen()}));
  }
- // Sfeer/valuta/moeilijkheid horen bij "Uiterlijk & voorkeuren" (host-blok)
+ // Sfeer/valuta/moeilijkheid horen bij "Uiterlijk" (host-blok)
  [sfeer,valuta,moeilijkheid].forEach(s=>{if(s)$("uxHostSecties").appendChild(s)});
  if(sfeer){
   sfeer.querySelector("h3").textContent="✨ Punten & presentatie";

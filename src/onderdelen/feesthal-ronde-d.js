@@ -791,7 +791,7 @@ function rondeDClient(){
    speechSynthesis.speak(u);
   }catch(e){}
  }
- // Mix-paneel in Uiterlijk & voorkeuren.
+ // Mix-paneel in Uiterlijk.
  try{
   const kaart=document.querySelector("#panel-look .card");
   if(kaart&&!$("rdMix")){

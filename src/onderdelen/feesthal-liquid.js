@@ -785,7 +785,7 @@ function liquidClient(){
    let melding=$("lqLeaderMelding");
    const kaart=document.querySelector("#panel-admin .card");
    if(kaart&&!melding){
-    melding=el("p","hint","👑 Alleen de partyleader kan hier instellingen wijzigen. Vraag de partyleader, of stem op het podium mee over het volgende spel!");
+    melding=el("p","hint","👑 Alleen de partyleader kan hier iets wijzigen. Vraag de partyleader, of stem op het podium mee over het volgende spel!");
     melding.id="lqLeaderMelding";kaart.prepend(melding);
    }
    if(melding)melding.style.display=me?.host?"none":"block";

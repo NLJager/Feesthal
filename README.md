@@ -46,7 +46,7 @@ uitzetten kan bij 🎨 Uiterlijk.
    iemand **uit de kamer zetten** (🚪) of het partyleaderschap
    **overdragen** (👑) via de spelerslijst, en **rustige timers** (extra
    tijd, samen met de moeilijkheid logisch begrensd tot maximaal 1,75×
-   de basistijd) aanzetten bij de instellingen.
+   de basistijd) aanzetten bij Leader.
 8. **Tv aan tafel?** Open de tv-link uit de lobby (📺-kaart) op een groot
    scherm: `?tv=1&kamer=CODE`. De tv toont de lobby met QR-code, het spel
    groot in beeld, de uitslagen, het podium en het avondalbum — speelt
@@ -112,7 +112,7 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
   bewaard op het toestel (localStorage) en direct toegepast. Puntnaam,
   valuta en moeilijkheid gelden voor iedereen en staan daarom in een apart
   partyleader-blok op datzelfde scherm.
-- **Instellingen navigeerbaar.** Partyleader-scherm is gegroepeerd
+- **Leader navigeerbaar.** Leader-scherm is gegroepeerd
   (Wedstrijd / Per spel / Klassement) met snelknoppen, terugknop, grote
   tikdoelen en automatisch opslaan. De dode "teamindeling"-keuze is weg.
 - **Alles past op één telefoonscherm.** Vaste app-shell van 100dvh:
@@ -122,7 +122,7 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
   podium-ranglijst). Lange schermen zijn heringedeeld: lobby met
   segmenten (Spelers / Stand / Eigen vragen) en chat als overlay,
   spellenbibliotheek als raster met categoriechips, partyleader- en
-  uiterlijk-instellingen als accordeons, podium met Ranglijst/Stemmen.
+  Uiterlijk als accordeons, podium met Ranglijst/Stemmen.
   Geverifieerd op 360×740 en 390×844.
 - **Showlaag.** Een presentator geeft grappige Nederlandse commentaren,
   confetti en geluid markeren goede antwoorden en het podium, de finale
@@ -174,7 +174,7 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
   telefoon-layout, meer (stemmen/combo's), alles (moeilijkheid/badges/geluid),
   fix (persistentie van geheimen, host-overdracht), feest (vragenbank/valuta/
   oranje thema), **zaterdag** (6 nieuwe spellen + avondmodus + pauze),
-  **ux** (flow, Uiterlijk & voorkeuren, visuele afwerking), **verbeter**
+  **ux** (flow, Uiterlijk, visuele afwerking), **verbeter**
   (join-link/QR, host-controls, onthullingsritme), **selectie**
   (keuze-zichtbaarheid), **features** (reactieregen, kamer op slot,
   eigen vragen), **eenscherm** (één-telefoonscherm-shell), **plezier** (presentator,
