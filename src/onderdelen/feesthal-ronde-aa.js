@@ -208,6 +208,6 @@ function rondeAAClient(){
    if(!document.body.contains(d)){clearInterval(iv);return}
    tick();
   },500);
- },400);
+ },1000);
 }
 const RONDE_AA_JS="("+rondeAAClient.toString()+")();";

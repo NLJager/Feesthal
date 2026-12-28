@@ -1915,6 +1915,14 @@ Object.assign(FeesthalRoom.prototype,{
 
 // ---------- Browserkant: draait in de pagina via /pano.js ----------
 function panoClient(){
+ // Eén melding per ronde; server commit alleen bij klokstart.
+ const meldingen=new Set();window.__fhPanoMeldingen=meldingen;
+ function meldGeladen(){
+  const sleutel=P?P.key:"?";
+  if(meldingen.has(sleutel))return;
+  meldingen.add(sleutel);
+  meldGeladen()
+ }
  // CDN-fallbacks (Frank, 28-12: zwart beeld op Opera). Eén CDN die
  // 403 geeft mag nooit meer panorama én kaart tegelijk slopen:
  // elke bibliotheek probeert meerdere bronnen en kaart/panorama
@@ -2124,12 +2132,14 @@ function panoClient(){
  // met herstelknop in plaats van een zwart vlak.
  function initRound(k){
   const zoom=stap=>{
+   if(P.sv){try{P.sv.setZoom(Math.max(0,Math.min(4,(P.sv.getZoom()||1)+(stap<0?0.5:-0.5))))}catch(e){}return}
    if(P.plat){P.platZoom=Math.max(1,Math.min(2.6,(P.platZoom||1)*(stap<0?1.25:0.8)));platPasToe();return}
    try{const v=P.viewer;v.setHfov(Math.max(35,Math.min(120,v.getHfov()+stap)))}catch(e){}
   };
   $("panoZoomIn")?.addEventListener("click",e=>{e.stopPropagation();zoom(-18)});
   $("panoZoomUit")?.addEventListener("click",e=>{e.stopPropagation();zoom(18)});
   $("panoNoord")?.addEventListener("click",e=>{e.stopPropagation();
+   if(P.sv){try{P.sv.setPov({heading:0,pitch:0})}catch(e){}return}
    if(P.plat){P.platX=50;P.platY=50;platPasToe();return}
    try{P.viewer.setYaw(0);P.viewer.setPitch(0)}catch(err){}});
   $("panoNaarKaart")?.addEventListener("click",e=>{e.stopPropagation();zetModus("kaart")});
@@ -2175,9 +2185,63 @@ function panoClient(){
   setTimeout(()=>{if(P&&P.map)P.map.invalidateSize()},60);
   if(P.g.revealed){zetModus("kaart");drawReveal(P.g)}
  }
+ let svConfig=null;
+ async function streetviewJs(k,g){
+  // Maps JavaScript API-route: alleen als de server route "js"
+  // meldt (sleutel + STREETVIEW_ROUTE=js). Eerst dekking checken
+  // met kleine radius; geen dekking of fout -> 360-foto.
+  if(!svConfig){
+   try{svConfig=await(await fetch("/api/streetview-config")).json()}
+   catch(e){svConfig={route:"embed"}}
+  }
+  if(svConfig.route!=="js")return false;
+  laadTekst("Street View laden…");
+  try{
+   if(!window.__fhMapsKlaar){
+    await loadLib("js","/api/maps-js-loader.js");
+   }
+   const google=await Promise.race([window.__fhMapsKlaar,
+    new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),9000))]);
+   if(!P||P.key!==k)return true;
+   const m=String(g.current.streetviewUrl).match(/location=([\-0-9.]+),([\-0-9.]+)/);
+   if(!m)return false;
+   const plek={lat:Number(m[1]),lng:Number(m[2])};
+   const svc=new google.maps.StreetViewService();
+   const uit=await new Promise(res=>{
+    svc.getPanorama({location:plek,radius:50,source:"outdoor"},
+     (data,status)=>res({data,status}));
+   });
+   if(!P||P.key!==k)return true;
+   if(uit.status!=="OK"||!uit.data?.location?.pano)return "foto";
+   const vak=$("panoView");if(!vak)return false;
+   vak.innerHTML="";
+   P.sv=new google.maps.StreetViewPanorama(vak,{
+    pano:uit.data.location.pano,
+    pov:{heading:0,pitch:0},zoom:1,
+    addressControl:false,showRoadLabels:false,linksControl:true,
+    panControl:false,zoomControl:false,fullscreenControl:false,
+    motionTracking:false,clickToGo:true});
+   let klaar=false;
+   const meld=()=>{if(klaar)return;klaar=true;laadKlaar();meldGeladen()};
+   P.sv.addListener("tilesloaded",meld);
+   P.sv.addListener("status_changed",()=>{
+    if(P.sv.getStatus&&P.sv.getStatus()!=="OK"&&!klaar){
+     P.sv=null;initFotoViewer(k);
+    }else meld();
+   });
+   setTimeout(meld,6000);
+   const st=$("panoStatus");
+   if(st&&!g.revealed)st.textContent="Loop door de straat en kijk rond. Tik op de kaart voor je pin.";
+   return true;
+  }catch(e){return false}
+ }
  async function initViewer(k,opnieuw){
   const g=P.g;
   if(g.current?.streetviewUrl){
+   const jsUit=await streetviewJs(k,g);
+   if(jsUit===true)return;
+   if(jsUit==="foto")return initFotoViewer(k);
+   if(!P||P.key!==k)return;
    laadTekst("Street View laden…");
    const vak=$("panoView");
    if(vak){
@@ -2185,13 +2249,19 @@ function panoClient(){
      '" style="width:100%;height:100%;border:0" loading="lazy" '+
      'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
     const frame=vak.querySelector("iframe");
-    frame?.addEventListener("load",()=>{laadKlaar();try{send("panoGeladen")}catch(e){}});
-    setTimeout(()=>{laadKlaar();try{send("panoGeladen")}catch(e){}},4000);
+    let klaar=false;
+    const meld=()=>{if(klaar)return;klaar=true;laadKlaar();meldGeladen()};
+    frame?.addEventListener("load",meld);
+    setTimeout(meld,4000);
    }
    const st=$("panoStatus");
    if(st&&!g.revealed)st.textContent="Loop door de straat en kijk rond. Tik op de kaart voor je pin.";
    return;
   }
+  return initFotoViewer(k);
+ }
+ async function initFotoViewer(k){
+  const g=P.g;
   laadTekst("360°-foto laden…");
   let img;
   try{img=await laadAfbeelding(breedtes(g.current.img))}
@@ -2213,7 +2283,7 @@ function panoClient(){
   P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
    scenes:{laag:sceneCfg(img),hoog:sceneCfg(g.current.imgHoog||img)}});
   let geladen=false;
-  P.viewer.on("load",()=>{geladen=true;laadKlaar();try{send("panoGeladen")}catch(e){}
+  P.viewer.on("load",()=>{geladen=true;laadKlaar();meldGeladen()
    // Verscherpen naar 1920 zodra die binnen is, kijkrichting blijft.
    const hoog=g.current.imgHoog;
    const traag=navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||""));
@@ -2247,7 +2317,7 @@ function panoClient(){
   const stop=()=>{sleep=null};
   el.addEventListener("pointerup",stop);el.addEventListener("pointercancel",stop);
   platPasToe();
-  laadKlaar();try{send("panoGeladen")}catch(e){}
+  laadKlaar();meldGeladen()
   const st=$("panoStatus");
   if(st&&!P.g.revealed)st.textContent="Sleep om rond te kijken. Tik op de kaart voor je pin.";
  }
@@ -2715,7 +2785,8 @@ function telefoonClient(){
   if(state?.game&&me?.host)send("endGame");
   else restoreLobby();
  };
- setInterval(sync,400);
+ setInterval(()=>{if(!document.hidden)sync()},500);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
  sync();
 }
 const TELEFOON_JS="("+telefoonClient.toString()+")();";
@@ -3565,7 +3636,7 @@ function feestClient(){
   if(!EENHEID[state.currency])
    document.querySelectorAll(".live-score strong,#vbPunten").forEach(zet);
  }
- setInterval(convert,300);
+ setInterval(()=>{if(!document.hidden)convert()},1500);
 
  // Oranje Nederlands thema
  const st=document.createElement("style");
@@ -4973,7 +5044,7 @@ function uxClient(){
   if(live&&live.textContent==="Live spelkamer")live.textContent="Jullie spelkamer";
  }
  poetsLabels();
- setInterval(poetsLabels,600);
+ setInterval(()=>{if(!document.hidden)poetsLabels()},2000);
 
  // ---------- State: voorkeuren blijven leidend op dit toestel ----------
  const baseState=renderState;
@@ -16380,7 +16451,7 @@ function rondeUClient(){
     b.style.display=host?"":"none";
   });
  }
- setInterval(herstelMenu,800);herstelMenu();
+ setInterval(()=>{if(!document.hidden)herstelMenu()},2000);herstelMenu();
 
  // 5. Lobby 2 schermen: tafel onder join/spelkeuze, switch + interactie.
  const home=$("panel-home"),lobby=$("lobby"),tafel=$("lqTafelKaart");
@@ -16431,7 +16502,7 @@ function rondeUClient(){
     &&home.classList.contains("active");
    document.body.classList.toggle("ru-lobby",!!aan);
   };
-  setInterval(stand,600);stand();
+  setInterval(()=>{if(!document.hidden)stand()},1000);stand();
   // Interactie: tik op stoel / actieknoppen.
   const regenOp=(plek,emoji)=>{
    if(!plek)return;
@@ -17056,7 +17127,7 @@ function rondeXClient(){
    }
   });
  }
- sanity();setInterval(sanity,900);
+ sanity();setInterval(()=>{if(!document.hidden)sanity()},2000);
  // Rondes-autosave zoals de hint belooft.
  const rondes=document.getElementById("gameRounds");
  if(rondes&&!rondes.dataset.rxSave){
@@ -17115,7 +17186,7 @@ function rondeYClient(){
      b.classList.add("ry-verberg");
    });
  }
- sanityY();setInterval(sanityY,900);
+ sanityY();setInterval(()=>{if(!document.hidden)sanityY()},2000);
 }
 const RONDE_Y_JS="("+rondeYClient.toString()+")();";
 // ============================================================
@@ -17650,7 +17721,7 @@ function rondeAAClient(){
    if(!document.body.contains(d)){clearInterval(iv);return}
    tick();
   },500);
- },400);
+ },1000);
 }
 const RONDE_AA_JS="("+rondeAAClient.toString()+")();";
 // ============================================================
@@ -17745,15 +17816,376 @@ function rondeABClient(){
   const zet=tekst=>{const el=document.getElementById("abStreetviewTekst");if(el)el.textContent=tekst};
   if(svStatus!==null){zet(svStatus);return}
   fetch("/api/streetview-config").then(r=>r.json()).then(d=>{
-   svStatus=d.beschikbaar?
-    "Actief: Waar ben ik? gebruikt Google Street View, je kunt door straten lopen.":
-    "Nog niet actief: er is een gratis Google Maps API-sleutel nodig in de Worker. Tot dan spelen we met 360°-foto's.";
+   svStatus=d.route==="js"?
+    "Actief via Maps JavaScript API: dekking wordt per plek gecontroleerd, zonder dekking valt het spel terug op de 360°-foto.":
+    d.route==="embed"?
+    "Actief via Google Street View (Embed): je kunt door straten lopen waar Google dekking heeft.":
+    "Nog niet actief: Frank kan een Google Maps API-sleutel in de Worker zetten (GOOGLE_MAPS_API_KEY, eventueel STREETVIEW_ROUTE=js). Tot dan spelen we met 360°-foto's.";
    zet(svStatus);
   }).catch(()=>zet("Status onbekend; 360°-foto's blijven werken."));
  };
- setInterval(()=>{if(!document.hidden)svInfo()},1500);svInfo();
+ const svKlok=setInterval(()=>{
+  if(document.hidden)return;
+  svInfo();
+  if(document.getElementById("abStreetview")&&svStatus!==null)clearInterval(svKlok);
+ },1500);svInfo();
 }
 const RONDE_AB_JS="("+rondeABClient.toString()+")();";
+// ============================================================
+// RONDE AC — alarmen centraal (nooit meer wissen door een volgende
+// commit), timerloze fases door via onAlarm, verborgen lobby-
+// functies terug in Leader "Kamer & spelers", ready compact,
+// Henk als lobby-toast, startfouten als toast, lobby rustiger,
+// één uitgang, code kopieerbaar, panoGeladen alleen bij klokstart.
+// Alleen Franks 3 spellen: Waar ben ik? / Teken & Raad / Mr White.
+// ============================================================
+
+// ---------- SERVER: één centrale alarmplanning ----------
+function acAlarmMomenten(room,nu=Date.now()){
+ const d=room.data||{},g=d.game;
+ if(!g||g.pausedAt)return[];
+ const uit=[];
+ const voeg=t=>{if(Number.isFinite(t)&&t>0)uit.push(t)};
+ // Timerloze fases die al ingepland staan (ronde-aa): deze werden
+ // vroeger door de eerstvolgende commit gewist omdat syncAlarm ze
+ // niet kende. Nu staan ze centraal in de planning.
+ voeg(g.aaVerderAt);
+ if(g.drawerGoneAt)voeg(g.drawerGoneAt+25000);
+ if(g.revealed)voeg(g.autoNextAt);
+ if(g.phase==="playing"&&!g.revealed){
+  // Waar ben ik?: klok start uiterlijk als de laadbuffer om is,
+  // ook als niemand panoGeladen stuurt.
+  if(g.id==="pano"&&!g.klokGestart)voeg(g.laadTot);
+  voeg(g.endsAt);
+  voeg(g.nextClueAt);
+  if(g.id==="draw"&&Number.isFinite(g.endsAt)&&Number.isFinite(g.startedAt)){
+   for(const deel of [0.5,0.75]){
+    const moment=g.startedAt+(g.endsAt-g.startedAt)*deel;
+    if(moment>nu+250)voeg(moment);
+   }
+  }
+ }
+ // Hostovername na respijt hoort ook in de planning, anders wacht
+ // een timerloze fase eeuwig op een host die weg is.
+ if(d.hostGoneAt)voeg(d.hostGoneAt+90001);
+ return uit;
+}
+function acHostWeg(room){
+ const d=room.data||{};
+ const host=Object.values(d.players||{}).find(p=>p.host);
+ return !host||!host.connected;
+}
+const acSyncAlarmVorig=FeesthalRoom.prototype.syncAlarm;
+FeesthalRoom.prototype.syncAlarm=async function(){
+ const momenten=acAlarmMomenten(this);
+ if(!momenten.length){
+  try{await this.ctx.storage.deleteAlarm()}catch(e){}
+  return;
+ }
+ const eerst=Math.min(...momenten);
+ try{await this.ctx.storage.setAlarm(Math.max(eerst,Date.now()+100))}catch(e){}
+};
+// Pano-klok starten als iedereen geladen is of de buffer om is.
+// Retourneert true alleen bij de overgang klokGestart false->true.
+function acPanoKlokStart(room,nu=Date.now()){
+ const g=room.data?.game;
+ if(!g||g.id!=="pano"||g.phase!=="playing"||g.revealed||g.klokGestart)return false;
+ const deelnemers=Object.values(room.data.players||{}).filter(p=>p.connected&&
+  !(g.participants&&!g.participants.includes(p.id)));
+ const iedereen=deelnemers.length>0&&deelnemers.every(p=>g.geladen?.[p.id]);
+ if(!iedereen&&nu<(g.laadTot||0))return false;
+ const resterend=Math.max(5000,(g.endsAt||nu)-Math.max(nu,g.laadTot||nu));
+ g.klokGestart=true;
+ g.endsAt=nu+resterend;
+ return true;
+}
+const acOnAlarmVorig=FeesthalRoom.prototype.onAlarm;
+FeesthalRoom.prototype.onAlarm=async function(){
+ await this.ready;
+ const g=this.data?.game;
+ if(!g||g.pausedAt){await this.syncAlarm();return}
+ const nu=Date.now();
+ // Laadbuffer om: klok start via het alarm, niet pas bij een melding.
+ if(acPanoKlokStart(this,nu)){await this.commit();return}
+ // Timerloze fase met ingepland moment (Mr White eliminatie/einde).
+ if(g.aaVerderAt&&nu>=g.aaVerderAt-250&&typeof this.aaMrVerder==="function"){
+  if(this.aaMrVerder()){await this.commit();return}
+ }
+ // Timerloze fase zonder planning en host weg: plan hem alsnog in
+ // (ronde-aa) en laat het alarm hem doorlopen.
+ const timerloos=(g.id==="mrwhite"&&["eliminatie","einde"].includes(g.mrFase)&&!g.aaVerderAt)||
+  (g.revealed&&["pano","draw"].includes(g.id)&&!g.autoNextAt);
+ if(timerloos&&acHostWeg(this)&&typeof this.aaTimerloos==="function"){
+  await this.aaTimerloos();await this.syncAlarm();return;
+ }
+ // Hostovername als enige vervallen moment.
+ if(this.data.hostGoneAt&&nu>this.data.hostGoneAt+90000&&
+    typeof this.aaHostCheck==="function"){
+  if(await this.aaHostCheck(null)){await this.syncAlarm();return}
+ }
+ // Het alarm vuurt alleen op het vroegste geplande moment;
+ // de onderliggende keten handelt hint/tekenaar/autoNext/einde af.
+ await acOnAlarmVorig.call(this);
+ // Na afhandeling opnieuw plannen: hintmomenten e.d. mogen de
+ // echte eindtijd niet kwijtraken.
+ await this.syncAlarm();
+};
+// panoGeladen: alleen commit/broadcast als de klok echt start.
+// Elke melding was vroeger een volledige save+broadcast naar
+// iedereen; bij 12 spelers 144 berichten voor één zichtbare start.
+const acHandleVorig=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ let msg=null;try{msg=JSON.parse(raw)}catch(e){}
+ if(msg?.type==="panoGeladen"){
+  await this.ready;
+  const id=ws.deserializeAttachment?.()?.id;
+  const g=this.data?.game;
+  if(id&&g&&g.id==="pano"&&g.phase==="playing"&&!g.revealed){
+   g.geladen=g.geladen||{};
+   g.geladen[id]=true;
+   if(acPanoKlokStart(this))await this.commit();
+  }
+  return;
+ }
+ await acHandleVorig.call(this,ws,raw);
+ // Vertrekt de laatste niet-geladen speler, dan start de klok.
+ if(msg?.type==="leave"&&acPanoKlokStart(this))await this.commit();
+};
+const acCloseVorig=FeesthalRoom.prototype.webSocketClose;
+if(acCloseVorig)FeesthalRoom.prototype.webSocketClose=async function(ws,code,reason,wasClean){
+ await acCloseVorig.call(this,ws,code,reason,wasClean);
+ if(acPanoKlokStart(this))await this.commit();
+};
+
+// ---------- CLIENT ----------
+function rondeAcClient(){
+ const acStartTijd=Date.now();
+ if(!document.getElementById("acStijl")){
+  const st=document.createElement("style");st.id="acStijl";
+  st.textContent=`
+  /* Eén uitgang: het huisje. Verlaten blijft in de DOM voor de
+     bevestigingsroute, maar is niet meer zichtbaar. */
+  #leave{display:none!important}
+  .hero{grid-template-columns:1fr auto!important}
+  #code{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+  /* Lobby scherm 1 rustiger en passend */
+  #rzWelkom h2{font-size:clamp(22px,6vw,30px)!important;margin:2px 0 4px!important}
+  #rzWelkom p{margin:0 0 8px!important;font-size:14px!important}
+  #panel-home .hero{padding:10px 12px!important;margin-bottom:8px!important}
+  #panel-home #rnFeest{padding:8px 12px!important;margin:0 0 8px!important}
+  #panel-home .rz-kieskop{margin:10px 0 6px!important}
+  #panel-home .rz-spelkeuze{gap:8px!important}
+  #panel-home #avondKaart{margin-top:8px!important;padding:10px 12px!important}
+  /* Scherm 2: tafel vult het scherm, acties bereikbaar */
+  html body.ru-lobby #lqTafelKaart{min-height:calc(var(--app-hoogte,100svh) - 215px)!important}
+  /* Ready compact: één rij, geen pre-show-blok meer */
+  #rbVoor{display:none!important}
+  #acReady{display:flex;align-items:center;gap:10px;margin:10px 0 0;
+   padding:8px 12px;border-radius:16px;background:var(--lq-kaart,rgba(255,255,255,.08));
+   border:1px solid var(--lq-rand,rgba(255,255,255,.18))}
+  #acReady button{min-height:44px;padding:8px 16px;border-radius:999px;font-weight:800}
+  #acReady .ac-ready-stand{flex:1;font-weight:700;font-size:14px}
+  /* Toasts: Henk en startfouten, binnen gemeten breedte */
+  #acToast{position:fixed;left:50%;transform:translate(-50%,16px);z-index:95;
+   bottom:calc(var(--app-top,0px) + 84px);width:min(92vw,420px);
+   max-width:calc(var(--app-breedte,100vw) - 24px);padding:12px 16px;border-radius:18px;
+   background:var(--lq-kaart-sterk,rgba(20,16,12,.94));color:#fff;
+   border:1px solid var(--lq-rand,rgba(255,255,255,.25));
+   box-shadow:0 16px 40px rgba(0,0,0,.45);opacity:0;pointer-events:none;
+   transition:opacity .25s ease,transform .25s ease;font-size:15px;line-height:1.35}
+  #acToast.zichtbaar{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  #acToast.fout{border-color:#ff8f91}
+  #acToast .ac-toast-kop{font-weight:900;display:block;margin-bottom:2px}
+  /* Leader: Kamer & spelers */
+  #acKamerPane .card{margin:0 0 10px}
+  #acKamerPane .ac-kamer-uitleg{opacity:.85;font-size:14px;margin:0 0 10px}
+  @media (prefers-reduced-motion:reduce){#acToast{transition:none}}
+  `;
+  document.head.appendChild(st);
+ }
+ // --- Toast (Henk + startfouten + code gekopieerd) ---
+ let acToastKlok=null,acLaatsteToast={tekst:"",tijd:0};
+ function acToast(kop,tekst,opties={}){
+  const sleutel=kop+"|"+tekst;
+  if(acLaatsteToast.tekst===sleutel&&Date.now()-acLaatsteToast.tijd<2500)return;
+  acLaatsteToast={tekst:sleutel,tijd:Date.now()};
+  let el=document.getElementById("acToast");
+  if(!el){el=document.createElement("div");el.id="acToast";el.setAttribute("role","status");
+   document.body.appendChild(el)}
+  el.className="zichtbaar"+(opties.fout?" fout":"");
+  el.innerHTML="";
+  const k=document.createElement("span");k.className="ac-toast-kop";k.textContent=kop;
+  const t=document.createElement("span");t.textContent=tekst;
+  el.append(k,t);
+  el.onclick=opties.klik||null;
+  el.style.cursor=opties.klik?"pointer":"default";
+  clearTimeout(acToastKlok);
+  acToastKlok=setTimeout(()=>{el.classList.remove("zichtbaar")},opties.duur||6000);
+ }
+ window.__fhToast=acToast;
+ // Henk zichtbaar in de lobby, niet alleen verstopt in de chat.
+ const acAddMessageVorig=addMessage;
+ addMessage=function(m){
+  acAddMessageVorig(m);
+  const isHenk=m&&(m.id==="henk-hausmeister"||m.name==="Henk de Hausmeister");
+  if(isHenk&&!document.body.dataset.ingame&&
+     (!m.at||m.at>acStartTijd-5000)){
+   acToast("🧹 Henk de Hausmeister",String(m.text||"").replace(/^Henk de Hausmeister hier\.\s*/,""),
+    {duur:9000,klik:()=>{try{document.getElementById("esChatKnop")?.click()}catch(e){}}});
+  }
+ };
+ // Startfouten als toast: lokale meldingen in gameNotice (bijv.
+ // niet-host tikt een spel) waren in de lobby onzichtbaar.
+ const acNotice=document.getElementById("gameNotice");
+ if(acNotice&&window.MutationObserver){
+  let vorige="";
+  new MutationObserver(()=>{
+   const tekst=(acNotice.textContent||"").trim();
+   if(tekst&&tekst!==vorige&&!document.body.dataset.ingame){
+    acToast("Dat kan nog niet",tekst,{fout:true});
+   }
+   vorige=tekst;
+  }).observe(acNotice,{childList:true,characterData:true,subtree:true});
+ }
+ // Server-startfouten komen als error; ronde-o toast ze al, maar
+ // als die ontbreekt of verborgen is, vangen wij ze hier op.
+ const acConnectVorig=connect;
+ connect=function(...args){
+  const uit=acConnectVorig(...args);
+  try{
+   if(window.__fhPanoMeldingen)window.__fhPanoMeldingen.clear();
+   socket?.addEventListener?.("message",ev=>{
+    try{
+     const m=JSON.parse(ev.data);
+     if(m.type==="error"&&m.message){
+      const ro=document.getElementById("roFout");
+      if(!ro||!ro.classList.contains("zichtbaar"))
+       acToast("Dat kan nog niet",String(m.message),{fout:true});
+     }
+    }catch(e){}
+   });
+  }catch(e){}
+  return uit;
+ };
+ // --- Code kopieerbaar ---
+ function acKopieerCode(){
+  const code=(document.getElementById("code")?.textContent||"").trim();
+  if(!code||code==="----")return;
+  const klaar=()=>acToast("Kamercode gekopieerd",code+" staat op je klembord.",{duur:3500});
+  if(navigator.clipboard?.writeText){
+   navigator.clipboard.writeText(code).then(klaar).catch(()=>acKopieerFallback(code,klaar));
+  }else acKopieerFallback(code,klaar);
+ }
+ function acKopieerFallback(tekst,klaar){
+  try{
+   const ta=document.createElement("textarea");ta.value=tekst;
+   ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);
+   ta.select();document.execCommand("copy");ta.remove();klaar();
+  }catch(e){acToast("Kopiëren lukte niet","De code is "+tekst+".",{fout:true})}
+ }
+ const acCodeEl=document.getElementById("code");
+ if(acCodeEl){
+  acCodeEl.title="Tik om de kamercode te kopiëren";
+  acCodeEl.setAttribute("role","button");acCodeEl.tabIndex=0;
+  acCodeEl.addEventListener("click",acKopieerCode);
+  acCodeEl.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();acKopieerCode()}});
+ }
+ const acCopyKnop=document.getElementById("copy");
+ if(acCopyKnop){acCopyKnop.textContent="Kopieer code";
+  acCopyKnop.addEventListener("click",e=>{e.stopPropagation();acKopieerCode()})}
+ // --- Ready compact in lobby scherm 1 ---
+ function acReadyBalk(){
+  const home=document.getElementById("panel-home");
+  if(!home||document.getElementById("acReady"))return;
+  const balk=document.createElement("div");balk.id="acReady";
+  balk.innerHTML='<span class="ac-ready-stand">Klaar om te beginnen?</span>'+
+   '<button type="button" id="acReadyKnop">Ik ben klaar</button>';
+  const avond=document.getElementById("avondKaart")||document.getElementById("uxKiesSpel");
+  if(avond)avond.after(balk);else home.appendChild(balk);
+  balk.querySelector("#acReadyKnop").onclick=()=>{
+   const ik=(state?.players||[]).find(p=>p.id===playerId);
+   send("rbReady",{value:!state?.rb?.ready?.[playerId]});
+  };
+ }
+ // --- Leader: Kamer & spelers ---
+ function acKamerPane(){
+  const admin=document.getElementById("panel-admin");
+  if(!admin||document.getElementById("acKamerPane"))return;
+  const menu=admin.querySelector(".rs-menu");
+  if(!menu)return;
+  const knop=document.createElement("button");
+  knop.type="button";knop.className="rs-menu-knop";knop.id="acKamerKnop";
+  knop.innerHTML="<strong>Kamer &amp; spelers</strong><span>Wie er aan tafel zit, kamer op slot, Henk en Street View</span>";
+  menu.appendChild(knop);
+  const pane=document.createElement("div");
+  pane.id="acKamerPane";pane.className="es-pane hidden";
+  pane.innerHTML='<p class="ac-kamer-uitleg">Alles van de kamer op één plek: spelers beheren, de kamer op slot zetten en de extra\'s aan of uit.</p>'+
+   '<div id="acKamerInhoud"></div>';
+  admin.appendChild(pane);
+  const inhoud=pane.querySelector("#acKamerInhoud");
+  // Verborgen lobbykaarten hierheen verhuizen (ids blijven werken):
+  // spelers met kick/overdragen, stand, alltime en kamer-op-slot.
+  for(const id of ["players","scores","leaderboard","ftKaart"]){
+   const el=document.getElementById(id);
+   const kaart=el?.closest?.(".card")||el;
+   if(kaart&&kaart!==admin)inhoud.appendChild(kaart);
+  }
+  const verhuisExtra=()=>{
+   for(const id of ["rzBot","abStreetview"]){
+    const el=document.getElementById(id);
+    if(el&&el.parentElement!==inhoud)inhoud.appendChild(el);
+   }
+  };
+  verhuisExtra();
+  if(window.MutationObserver){
+   let wacht=null;
+   new MutationObserver(()=>{
+    clearTimeout(wacht);wacht=setTimeout(verhuisExtra,300);
+   }).observe(admin,{childList:true});
+  }
+  knop.onclick=()=>{
+   menu.classList.add("hidden");
+   admin.querySelectorAll(".es-pane").forEach(p=>p.classList.add("hidden"));
+   pane.classList.remove("hidden");
+   const terug=admin.querySelector(".rs-terug");
+   if(terug)terug.classList.remove("hidden");
+   const kop=admin.querySelector(".rs-kop");
+   if(kop)kop.textContent="Kamer & spelers";
+   verhuisExtra();
+  };
+  menu.querySelectorAll(".rs-menu-knop:not(#acKamerKnop)").forEach(b=>
+   b.addEventListener("click",()=>pane.classList.add("hidden")));
+  admin.querySelector(".rs-terug")?.addEventListener("click",()=>
+   pane.classList.add("hidden"));
+ }
+ // Ready-stand + balk bijwerken vanuit state.
+ const acRenderStateVorig=renderState;
+ renderState=function(d){
+  acRenderStateVorig(d);
+  try{
+   acReadyBalk();acKamerPane();
+   const balk=document.getElementById("acReady");
+   if(balk){
+    const spelers=(d.players||[]).filter(p=>!p.audience);
+    const ready=d.rb?.ready||{};
+    const klaar=spelers.filter(p=>ready[p.id]);
+    const ik=spelers.find(p=>p.id===playerId);
+    const stand=balk.querySelector(".ac-ready-stand");
+    const knop=balk.querySelector("#acReadyKnop");
+    if(stand)stand.textContent=klaar.length
+     ?"✅ "+klaar.length+" van "+spelers.length+" klaar"+
+       (klaar.length<spelers.length?" · wacht op "+
+        spelers.filter(p=>!ready[p.id]).map(p=>p.name).join(", "):" · iedereen klaar!")
+     :"Klaar om te beginnen?";
+    if(knop)knop.textContent=ready[playerId]?"Toch niet klaar":"Ik ben klaar";
+    balk.style.display=d.game?"none":"";
+   }
+  }catch(e){}
+ };
+ acReadyBalk();acKamerPane();
+}
+
+const RONDE_AC_JS="("+rondeAcClient.toString()+")();";
 // ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
@@ -17764,57 +18196,88 @@ const RONDE_AB_JS="("+rondeABClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-function jsResponse(src){return new Response(CLIENT_HELPER+src,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}})}
+const SCRIPT_VERSIE="20261228ax";
+// Scripts zijn versie-gestempeld in de URL; alleen de huidige
+// versie mag immutable gecached worden. HTML blijft no-store,
+// dus een versie-bump invalideert alles netjes.
+function jsResponse(src,u){
+ const huidig=u&&u.searchParams.get("v")===SCRIPT_VERSIE;
+ return new Response(CLIENT_HELPER+src,{headers:{"content-type":"text/javascript; charset=utf-8",
+  "cache-control":huidig?"public, max-age=31536000, immutable":"no-store"}})}
 
 export default{
  async fetch(request,env){
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228aw"></script><script src="/extras.js?v=20261228aw"></script><script src="/telefoon.js?v=20261228aw"></script><script src="/meer.js?v=20261228aw"></script><script src="/alles.js?v=20261228aw"></script><script src="/feest.js?v=20261228aw"></script><script src="/zaterdag.js?v=20261228aw"></script><script src="/ux.js?v=20261228aw"></script><script src="/verbeter.js?v=20261228aw"></script><script src="/selectie.js?v=20261228aw"></script><script src="/features.js?v=20261228aw"></script><script src="/eenscherm.js?v=20261228aw"></script><script src="/plezier.js?v=20261228aw"></script><script src="/liquid.js?v=20261228aw"></script><script src="/ronde-a.js?v=20261228aw"></script><script src="/ronde-b.js?v=20261228aw"></script><script src="/ronde-c.js?v=20261228aw"></script><script src="/ronde-d.js?v=20261228aw"></script><script src="/ronde-e.js?v=20261228aw"></script><script src="/ronde-h.js?v=20261228aw"></script><script src="/ronde-i.js?v=20261228aw"></script><script src="/ronde-j.js?v=20261228aw"></script><script src="/ronde-k.js?v=20261228aw"></script><script src="/ronde-l.js?v=20261228aw"></script><script src="/ronde-n.js?v=20261228aw"></script><script src="/ronde-o.js?v=20261228aw"></script><script src="/ronde-p.js?v=20261228aw"></script><script src="/ronde-q.js?v=20261228aw"></script><script src="/ronde-r.js?v=20261228aw"></script><script src="/ronde-s.js?v=20261228aw"></script><script src="/ronde-t.js?v=20261228aw"></script><script src="/ronde-u.js?v=20261228aw"></script><script src="/ronde-v.js?v=20261228aw"></script><script src="/ronde-w.js?v=20261228aw"></script><script src="/ronde-x.js?v=20261228aw"></script><script src="/ronde-y.js?v=20261228aw"></script><script src="/ronde-z.js?v=20261228aw"></script><script src="/ronde-aa.js?v=20261228aw"></script><script src="/ronde-ab.js?v=20261228aw"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ax"></script><script src="/extras.js?v=20261228ax"></script><script src="/telefoon.js?v=20261228ax"></script><script src="/meer.js?v=20261228ax"></script><script src="/alles.js?v=20261228ax"></script><script src="/feest.js?v=20261228ax"></script><script src="/zaterdag.js?v=20261228ax"></script><script src="/ux.js?v=20261228ax"></script><script src="/verbeter.js?v=20261228ax"></script><script src="/selectie.js?v=20261228ax"></script><script src="/features.js?v=20261228ax"></script><script src="/eenscherm.js?v=20261228ax"></script><script src="/plezier.js?v=20261228ax"></script><script src="/liquid.js?v=20261228ax"></script><script src="/ronde-a.js?v=20261228ax"></script><script src="/ronde-b.js?v=20261228ax"></script><script src="/ronde-c.js?v=20261228ax"></script><script src="/ronde-d.js?v=20261228ax"></script><script src="/ronde-e.js?v=20261228ax"></script><script src="/ronde-h.js?v=20261228ax"></script><script src="/ronde-i.js?v=20261228ax"></script><script src="/ronde-j.js?v=20261228ax"></script><script src="/ronde-k.js?v=20261228ax"></script><script src="/ronde-l.js?v=20261228ax"></script><script src="/ronde-n.js?v=20261228ax"></script><script src="/ronde-o.js?v=20261228ax"></script><script src="/ronde-p.js?v=20261228ax"></script><script src="/ronde-q.js?v=20261228ax"></script><script src="/ronde-r.js?v=20261228ax"></script><script src="/ronde-s.js?v=20261228ax"></script><script src="/ronde-t.js?v=20261228ax"></script><script src="/ronde-u.js?v=20261228ax"></script><script src="/ronde-v.js?v=20261228ax"></script><script src="/ronde-w.js?v=20261228ax"></script><script src="/ronde-x.js?v=20261228ax"></script><script src="/ronde-y.js?v=20261228ax"></script><script src="/ronde-z.js?v=20261228ax"></script><script src="/ronde-aa.js?v=20261228ax"></script><script src="/ronde-ab.js?v=20261228ax"></script><script src="/ronde-ac.js?v=20261228ax"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
-  if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
-  if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
-  if(u.pathname==="/telefoon.js")return jsResponse(TELEFOON_JS);
-  if(u.pathname==="/meer.js")return jsResponse(MEER_JS);
-  if(u.pathname==="/alles.js")return jsResponse(ALLES_JS);
-  if(u.pathname==="/feest.js")return jsResponse(FEEST_JS);
-  if(u.pathname==="/zaterdag.js")return jsResponse(ZATERDAG_JS);
-  if(u.pathname==="/ux.js")return jsResponse(UX_JS);
-  if(u.pathname==="/verbeter.js")return jsResponse(VERBETER_JS);
-  if(u.pathname==="/selectie.js")return jsResponse(SELECTIE_JS);
-  if(u.pathname==="/features.js")return jsResponse(FEATURES_JS);
-  if(u.pathname==="/eenscherm.js")return jsResponse(EENSCHERM_JS);
-  if(u.pathname==="/plezier.js")return jsResponse(PLEZIER_JS);
-  if(u.pathname==="/liquid.js")return jsResponse(LIQUID_JS);
-  if(u.pathname==="/ronde-a.js")return jsResponse(RONDE_A_JS);
-  if(u.pathname==="/ronde-b.js")return jsResponse(RONDE_B_JS);
-  if(u.pathname==="/ronde-c.js")return jsResponse(RONDE_C_JS);
-  if(u.pathname==="/ronde-d.js")return jsResponse(RONDE_D_JS);
-  if(u.pathname==="/ronde-e.js")return jsResponse(RONDE_E_JS);
-  if(u.pathname==="/ronde-h.js")return jsResponse(RONDE_H_JS);
-  if(u.pathname==="/ronde-i.js")return jsResponse(RONDE_I_JS);
-  if(u.pathname==="/ronde-j.js")return jsResponse(RONDE_J_JS);
-  if(u.pathname==="/ronde-k.js")return jsResponse(RONDE_K_JS);
-  if(u.pathname==="/ronde-l.js")return jsResponse(RONDE_L_JS);
-  if(u.pathname==="/ronde-n.js")return jsResponse(RONDE_N_JS);
-  if(u.pathname==="/ronde-o.js")return jsResponse(RONDE_O_JS);
-  if(u.pathname==="/ronde-p.js")return jsResponse(RONDE_P_JS);
-  if(u.pathname==="/ronde-q.js")return jsResponse(RONDE_Q_JS);
-  if(u.pathname==="/ronde-r.js")return jsResponse(RONDE_R_JS);
-  if(u.pathname==="/ronde-s.js")return jsResponse(RONDE_S_JS);
-  if(u.pathname==="/ronde-t.js")return jsResponse(RONDE_T_JS);
-  if(u.pathname==="/ronde-u.js")return jsResponse(RONDE_U_JS);
-  if(u.pathname==="/ronde-v.js")return jsResponse(RONDE_V_JS);
-  if(u.pathname==="/ronde-w.js")return jsResponse(RONDE_W_JS);
-  if(u.pathname==="/ronde-x.js")return jsResponse(RONDE_X_JS);
-  if(u.pathname==="/ronde-y.js")return jsResponse(RONDE_Y_JS);
-  if(u.pathname==="/ronde-z.js")return jsResponse(RONDE_Z_JS);
-  if(u.pathname==="/ronde-aa.js")return jsResponse(RONDE_AA_JS);
-  if(u.pathname==="/ronde-ab.js")return jsResponse(RONDE_AB_JS);
+  if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
+  if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
+  if(u.pathname==="/telefoon.js")return jsResponse(TELEFOON_JS,u);
+  if(u.pathname==="/meer.js")return jsResponse(MEER_JS,u);
+  if(u.pathname==="/alles.js")return jsResponse(ALLES_JS,u);
+  if(u.pathname==="/feest.js")return jsResponse(FEEST_JS,u);
+  if(u.pathname==="/zaterdag.js")return jsResponse(ZATERDAG_JS,u);
+  if(u.pathname==="/ux.js")return jsResponse(UX_JS,u);
+  if(u.pathname==="/verbeter.js")return jsResponse(VERBETER_JS,u);
+  if(u.pathname==="/selectie.js")return jsResponse(SELECTIE_JS,u);
+  if(u.pathname==="/features.js")return jsResponse(FEATURES_JS,u);
+  if(u.pathname==="/eenscherm.js")return jsResponse(EENSCHERM_JS,u);
+  if(u.pathname==="/plezier.js")return jsResponse(PLEZIER_JS,u);
+  if(u.pathname==="/liquid.js")return jsResponse(LIQUID_JS,u);
+  if(u.pathname==="/ronde-a.js")return jsResponse(RONDE_A_JS,u);
+  if(u.pathname==="/ronde-b.js")return jsResponse(RONDE_B_JS,u);
+  if(u.pathname==="/ronde-c.js")return jsResponse(RONDE_C_JS,u);
+  if(u.pathname==="/ronde-d.js")return jsResponse(RONDE_D_JS,u);
+  if(u.pathname==="/ronde-e.js")return jsResponse(RONDE_E_JS,u);
+  if(u.pathname==="/ronde-h.js")return jsResponse(RONDE_H_JS,u);
+  if(u.pathname==="/ronde-i.js")return jsResponse(RONDE_I_JS,u);
+  if(u.pathname==="/ronde-j.js")return jsResponse(RONDE_J_JS,u);
+  if(u.pathname==="/ronde-k.js")return jsResponse(RONDE_K_JS,u);
+  if(u.pathname==="/ronde-l.js")return jsResponse(RONDE_L_JS,u);
+  if(u.pathname==="/ronde-n.js")return jsResponse(RONDE_N_JS,u);
+  if(u.pathname==="/ronde-o.js")return jsResponse(RONDE_O_JS,u);
+  if(u.pathname==="/ronde-p.js")return jsResponse(RONDE_P_JS,u);
+  if(u.pathname==="/ronde-q.js")return jsResponse(RONDE_Q_JS,u);
+  if(u.pathname==="/ronde-r.js")return jsResponse(RONDE_R_JS,u);
+  if(u.pathname==="/ronde-s.js")return jsResponse(RONDE_S_JS,u);
+  if(u.pathname==="/ronde-t.js")return jsResponse(RONDE_T_JS,u);
+  if(u.pathname==="/ronde-u.js")return jsResponse(RONDE_U_JS,u);
+  if(u.pathname==="/ronde-v.js")return jsResponse(RONDE_V_JS,u);
+  if(u.pathname==="/ronde-w.js")return jsResponse(RONDE_W_JS,u);
+  if(u.pathname==="/ronde-x.js")return jsResponse(RONDE_X_JS,u);
+  if(u.pathname==="/ronde-y.js")return jsResponse(RONDE_Y_JS,u);
+  if(u.pathname==="/ronde-z.js")return jsResponse(RONDE_Z_JS,u);
+  if(u.pathname==="/ronde-aa.js")return jsResponse(RONDE_AA_JS,u);
+  if(u.pathname==="/ronde-ab.js")return jsResponse(RONDE_AB_JS,u);
+  if(u.pathname==="/ronde-ac.js")return jsResponse(RONDE_AC_JS,u);
   if(u.pathname==="/api/streetview-config"){
-   return new Response(JSON.stringify({beschikbaar:!!env?.GOOGLE_MAPS_API_KEY}),
+   // Nooit de sleutel zelf in config/state: alleen of hij er is
+   // en welke route actief is. Zonder sleutel: 360-foto's.
+   const sleutel=!!env?.GOOGLE_MAPS_API_KEY;
+   const route=!sleutel?"foto":(env?.STREETVIEW_ROUTE==="js"?"js":"embed");
+   return new Response(JSON.stringify({beschikbaar:sleutel,route,fallback:"360-foto"}),
     {headers:{"content-type":"application/json","cache-control":"no-store"}});
+  }
+  if(u.pathname==="/api/maps-js-loader.js"){
+   // Maps JavaScript API-route (voorbereid, inert zonder sleutel):
+   // laadt Google Maps JS pas als Frank een sleutel in de Worker
+   // zet én STREETVIEW_ROUTE=js. Sleutel hoort in Google Cloud
+   // beperkt te worden op HTTP-referrer + API.
+   if(!env?.GOOGLE_MAPS_API_KEY||env?.STREETVIEW_ROUTE!=="js")
+    return new Response("// Street View JS-route niet actief\n",
+     {status:404,headers:{"content-type":"text/javascript","cache-control":"no-store"}});
+   const js="window.__fhMapsKlaar=new Promise(function(res,rej){"
+    +"window.__fhMapsCb=function(){res(window.google)};"
+    +"window.gm_authFailure=function(){rej(new Error('gm_authFailure'))};"
+    +"var s=document.createElement('script');s.async=true;"
+    +"s.src='https://maps.googleapis.com/maps/api/js?key="
+    +encodeURIComponent(env.GOOGLE_MAPS_API_KEY)
+    +"&v=weekly&callback=__fhMapsCb';"
+    +"s.onerror=function(){rej(new Error('maps-js laden mislukt'))};"
+    +"document.head.appendChild(s);});\n";
+   return new Response(js,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
   }
   if(u.pathname.startsWith("/pano-foto/")){
    // Stateless: DO en worker zijn andere isolates, dus bouw de

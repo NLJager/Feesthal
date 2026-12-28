@@ -90,12 +90,18 @@ function rondeABClient(){
   const zet=tekst=>{const el=document.getElementById("abStreetviewTekst");if(el)el.textContent=tekst};
   if(svStatus!==null){zet(svStatus);return}
   fetch("/api/streetview-config").then(r=>r.json()).then(d=>{
-   svStatus=d.beschikbaar?
-    "Actief: Waar ben ik? gebruikt Google Street View, je kunt door straten lopen.":
-    "Nog niet actief: er is een gratis Google Maps API-sleutel nodig in de Worker. Tot dan spelen we met 360°-foto's.";
+   svStatus=d.route==="js"?
+    "Actief via Maps JavaScript API: dekking wordt per plek gecontroleerd, zonder dekking valt het spel terug op de 360°-foto.":
+    d.route==="embed"?
+    "Actief via Google Street View (Embed): je kunt door straten lopen waar Google dekking heeft.":
+    "Nog niet actief: Frank kan een Google Maps API-sleutel in de Worker zetten (GOOGLE_MAPS_API_KEY, eventueel STREETVIEW_ROUTE=js). Tot dan spelen we met 360°-foto's.";
    zet(svStatus);
   }).catch(()=>zet("Status onbekend; 360°-foto's blijven werken."));
  };
- setInterval(()=>{if(!document.hidden)svInfo()},1500);svInfo();
+ const svKlok=setInterval(()=>{
+  if(document.hidden)return;
+  svInfo();
+  if(document.getElementById("abStreetview")&&svStatus!==null)clearInterval(svKlok);
+ },1500);svInfo();
 }
 const RONDE_AB_JS="("+rondeABClient.toString()+")();";

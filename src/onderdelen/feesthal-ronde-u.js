@@ -131,7 +131,7 @@ function rondeUClient(){
     b.style.display=host?"":"none";
   });
  }
- setInterval(herstelMenu,800);herstelMenu();
+ setInterval(()=>{if(!document.hidden)herstelMenu()},2000);herstelMenu();
 
  // 5. Lobby 2 schermen: tafel onder join/spelkeuze, switch + interactie.
  const home=$("panel-home"),lobby=$("lobby"),tafel=$("lqTafelKaart");
@@ -182,7 +182,7 @@ function rondeUClient(){
     &&home.classList.contains("active");
    document.body.classList.toggle("ru-lobby",!!aan);
   };
-  setInterval(stand,600);stand();
+  setInterval(()=>{if(!document.hidden)stand()},1000);stand();
   // Interactie: tik op stoel / actieknoppen.
   const regenOp=(plek,emoji)=>{
    if(!plek)return;

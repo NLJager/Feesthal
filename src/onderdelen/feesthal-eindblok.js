@@ -8,57 +8,88 @@
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-function jsResponse(src){return new Response(CLIENT_HELPER+src,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}})}
+const SCRIPT_VERSIE="20261228ax";
+// Scripts zijn versie-gestempeld in de URL; alleen de huidige
+// versie mag immutable gecached worden. HTML blijft no-store,
+// dus een versie-bump invalideert alles netjes.
+function jsResponse(src,u){
+ const huidig=u&&u.searchParams.get("v")===SCRIPT_VERSIE;
+ return new Response(CLIENT_HELPER+src,{headers:{"content-type":"text/javascript; charset=utf-8",
+  "cache-control":huidig?"public, max-age=31536000, immutable":"no-store"}})}
 
 export default{
  async fetch(request,env){
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228aw"></script><script src="/extras.js?v=20261228aw"></script><script src="/telefoon.js?v=20261228aw"></script><script src="/meer.js?v=20261228aw"></script><script src="/alles.js?v=20261228aw"></script><script src="/feest.js?v=20261228aw"></script><script src="/zaterdag.js?v=20261228aw"></script><script src="/ux.js?v=20261228aw"></script><script src="/verbeter.js?v=20261228aw"></script><script src="/selectie.js?v=20261228aw"></script><script src="/features.js?v=20261228aw"></script><script src="/eenscherm.js?v=20261228aw"></script><script src="/plezier.js?v=20261228aw"></script><script src="/liquid.js?v=20261228aw"></script><script src="/ronde-a.js?v=20261228aw"></script><script src="/ronde-b.js?v=20261228aw"></script><script src="/ronde-c.js?v=20261228aw"></script><script src="/ronde-d.js?v=20261228aw"></script><script src="/ronde-e.js?v=20261228aw"></script><script src="/ronde-h.js?v=20261228aw"></script><script src="/ronde-i.js?v=20261228aw"></script><script src="/ronde-j.js?v=20261228aw"></script><script src="/ronde-k.js?v=20261228aw"></script><script src="/ronde-l.js?v=20261228aw"></script><script src="/ronde-n.js?v=20261228aw"></script><script src="/ronde-o.js?v=20261228aw"></script><script src="/ronde-p.js?v=20261228aw"></script><script src="/ronde-q.js?v=20261228aw"></script><script src="/ronde-r.js?v=20261228aw"></script><script src="/ronde-s.js?v=20261228aw"></script><script src="/ronde-t.js?v=20261228aw"></script><script src="/ronde-u.js?v=20261228aw"></script><script src="/ronde-v.js?v=20261228aw"></script><script src="/ronde-w.js?v=20261228aw"></script><script src="/ronde-x.js?v=20261228aw"></script><script src="/ronde-y.js?v=20261228aw"></script><script src="/ronde-z.js?v=20261228aw"></script><script src="/ronde-aa.js?v=20261228aw"></script><script src="/ronde-ab.js?v=20261228aw"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ax"></script><script src="/extras.js?v=20261228ax"></script><script src="/telefoon.js?v=20261228ax"></script><script src="/meer.js?v=20261228ax"></script><script src="/alles.js?v=20261228ax"></script><script src="/feest.js?v=20261228ax"></script><script src="/zaterdag.js?v=20261228ax"></script><script src="/ux.js?v=20261228ax"></script><script src="/verbeter.js?v=20261228ax"></script><script src="/selectie.js?v=20261228ax"></script><script src="/features.js?v=20261228ax"></script><script src="/eenscherm.js?v=20261228ax"></script><script src="/plezier.js?v=20261228ax"></script><script src="/liquid.js?v=20261228ax"></script><script src="/ronde-a.js?v=20261228ax"></script><script src="/ronde-b.js?v=20261228ax"></script><script src="/ronde-c.js?v=20261228ax"></script><script src="/ronde-d.js?v=20261228ax"></script><script src="/ronde-e.js?v=20261228ax"></script><script src="/ronde-h.js?v=20261228ax"></script><script src="/ronde-i.js?v=20261228ax"></script><script src="/ronde-j.js?v=20261228ax"></script><script src="/ronde-k.js?v=20261228ax"></script><script src="/ronde-l.js?v=20261228ax"></script><script src="/ronde-n.js?v=20261228ax"></script><script src="/ronde-o.js?v=20261228ax"></script><script src="/ronde-p.js?v=20261228ax"></script><script src="/ronde-q.js?v=20261228ax"></script><script src="/ronde-r.js?v=20261228ax"></script><script src="/ronde-s.js?v=20261228ax"></script><script src="/ronde-t.js?v=20261228ax"></script><script src="/ronde-u.js?v=20261228ax"></script><script src="/ronde-v.js?v=20261228ax"></script><script src="/ronde-w.js?v=20261228ax"></script><script src="/ronde-x.js?v=20261228ax"></script><script src="/ronde-y.js?v=20261228ax"></script><script src="/ronde-z.js?v=20261228ax"></script><script src="/ronde-aa.js?v=20261228ax"></script><script src="/ronde-ab.js?v=20261228ax"></script><script src="/ronde-ac.js?v=20261228ax"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
-  if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
-  if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
-  if(u.pathname==="/telefoon.js")return jsResponse(TELEFOON_JS);
-  if(u.pathname==="/meer.js")return jsResponse(MEER_JS);
-  if(u.pathname==="/alles.js")return jsResponse(ALLES_JS);
-  if(u.pathname==="/feest.js")return jsResponse(FEEST_JS);
-  if(u.pathname==="/zaterdag.js")return jsResponse(ZATERDAG_JS);
-  if(u.pathname==="/ux.js")return jsResponse(UX_JS);
-  if(u.pathname==="/verbeter.js")return jsResponse(VERBETER_JS);
-  if(u.pathname==="/selectie.js")return jsResponse(SELECTIE_JS);
-  if(u.pathname==="/features.js")return jsResponse(FEATURES_JS);
-  if(u.pathname==="/eenscherm.js")return jsResponse(EENSCHERM_JS);
-  if(u.pathname==="/plezier.js")return jsResponse(PLEZIER_JS);
-  if(u.pathname==="/liquid.js")return jsResponse(LIQUID_JS);
-  if(u.pathname==="/ronde-a.js")return jsResponse(RONDE_A_JS);
-  if(u.pathname==="/ronde-b.js")return jsResponse(RONDE_B_JS);
-  if(u.pathname==="/ronde-c.js")return jsResponse(RONDE_C_JS);
-  if(u.pathname==="/ronde-d.js")return jsResponse(RONDE_D_JS);
-  if(u.pathname==="/ronde-e.js")return jsResponse(RONDE_E_JS);
-  if(u.pathname==="/ronde-h.js")return jsResponse(RONDE_H_JS);
-  if(u.pathname==="/ronde-i.js")return jsResponse(RONDE_I_JS);
-  if(u.pathname==="/ronde-j.js")return jsResponse(RONDE_J_JS);
-  if(u.pathname==="/ronde-k.js")return jsResponse(RONDE_K_JS);
-  if(u.pathname==="/ronde-l.js")return jsResponse(RONDE_L_JS);
-  if(u.pathname==="/ronde-n.js")return jsResponse(RONDE_N_JS);
-  if(u.pathname==="/ronde-o.js")return jsResponse(RONDE_O_JS);
-  if(u.pathname==="/ronde-p.js")return jsResponse(RONDE_P_JS);
-  if(u.pathname==="/ronde-q.js")return jsResponse(RONDE_Q_JS);
-  if(u.pathname==="/ronde-r.js")return jsResponse(RONDE_R_JS);
-  if(u.pathname==="/ronde-s.js")return jsResponse(RONDE_S_JS);
-  if(u.pathname==="/ronde-t.js")return jsResponse(RONDE_T_JS);
-  if(u.pathname==="/ronde-u.js")return jsResponse(RONDE_U_JS);
-  if(u.pathname==="/ronde-v.js")return jsResponse(RONDE_V_JS);
-  if(u.pathname==="/ronde-w.js")return jsResponse(RONDE_W_JS);
-  if(u.pathname==="/ronde-x.js")return jsResponse(RONDE_X_JS);
-  if(u.pathname==="/ronde-y.js")return jsResponse(RONDE_Y_JS);
-  if(u.pathname==="/ronde-z.js")return jsResponse(RONDE_Z_JS);
-  if(u.pathname==="/ronde-aa.js")return jsResponse(RONDE_AA_JS);
-  if(u.pathname==="/ronde-ab.js")return jsResponse(RONDE_AB_JS);
+  if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
+  if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
+  if(u.pathname==="/telefoon.js")return jsResponse(TELEFOON_JS,u);
+  if(u.pathname==="/meer.js")return jsResponse(MEER_JS,u);
+  if(u.pathname==="/alles.js")return jsResponse(ALLES_JS,u);
+  if(u.pathname==="/feest.js")return jsResponse(FEEST_JS,u);
+  if(u.pathname==="/zaterdag.js")return jsResponse(ZATERDAG_JS,u);
+  if(u.pathname==="/ux.js")return jsResponse(UX_JS,u);
+  if(u.pathname==="/verbeter.js")return jsResponse(VERBETER_JS,u);
+  if(u.pathname==="/selectie.js")return jsResponse(SELECTIE_JS,u);
+  if(u.pathname==="/features.js")return jsResponse(FEATURES_JS,u);
+  if(u.pathname==="/eenscherm.js")return jsResponse(EENSCHERM_JS,u);
+  if(u.pathname==="/plezier.js")return jsResponse(PLEZIER_JS,u);
+  if(u.pathname==="/liquid.js")return jsResponse(LIQUID_JS,u);
+  if(u.pathname==="/ronde-a.js")return jsResponse(RONDE_A_JS,u);
+  if(u.pathname==="/ronde-b.js")return jsResponse(RONDE_B_JS,u);
+  if(u.pathname==="/ronde-c.js")return jsResponse(RONDE_C_JS,u);
+  if(u.pathname==="/ronde-d.js")return jsResponse(RONDE_D_JS,u);
+  if(u.pathname==="/ronde-e.js")return jsResponse(RONDE_E_JS,u);
+  if(u.pathname==="/ronde-h.js")return jsResponse(RONDE_H_JS,u);
+  if(u.pathname==="/ronde-i.js")return jsResponse(RONDE_I_JS,u);
+  if(u.pathname==="/ronde-j.js")return jsResponse(RONDE_J_JS,u);
+  if(u.pathname==="/ronde-k.js")return jsResponse(RONDE_K_JS,u);
+  if(u.pathname==="/ronde-l.js")return jsResponse(RONDE_L_JS,u);
+  if(u.pathname==="/ronde-n.js")return jsResponse(RONDE_N_JS,u);
+  if(u.pathname==="/ronde-o.js")return jsResponse(RONDE_O_JS,u);
+  if(u.pathname==="/ronde-p.js")return jsResponse(RONDE_P_JS,u);
+  if(u.pathname==="/ronde-q.js")return jsResponse(RONDE_Q_JS,u);
+  if(u.pathname==="/ronde-r.js")return jsResponse(RONDE_R_JS,u);
+  if(u.pathname==="/ronde-s.js")return jsResponse(RONDE_S_JS,u);
+  if(u.pathname==="/ronde-t.js")return jsResponse(RONDE_T_JS,u);
+  if(u.pathname==="/ronde-u.js")return jsResponse(RONDE_U_JS,u);
+  if(u.pathname==="/ronde-v.js")return jsResponse(RONDE_V_JS,u);
+  if(u.pathname==="/ronde-w.js")return jsResponse(RONDE_W_JS,u);
+  if(u.pathname==="/ronde-x.js")return jsResponse(RONDE_X_JS,u);
+  if(u.pathname==="/ronde-y.js")return jsResponse(RONDE_Y_JS,u);
+  if(u.pathname==="/ronde-z.js")return jsResponse(RONDE_Z_JS,u);
+  if(u.pathname==="/ronde-aa.js")return jsResponse(RONDE_AA_JS,u);
+  if(u.pathname==="/ronde-ab.js")return jsResponse(RONDE_AB_JS,u);
+  if(u.pathname==="/ronde-ac.js")return jsResponse(RONDE_AC_JS,u);
   if(u.pathname==="/api/streetview-config"){
-   return new Response(JSON.stringify({beschikbaar:!!env?.GOOGLE_MAPS_API_KEY}),
+   // Nooit de sleutel zelf in config/state: alleen of hij er is
+   // en welke route actief is. Zonder sleutel: 360-foto's.
+   const sleutel=!!env?.GOOGLE_MAPS_API_KEY;
+   const route=!sleutel?"foto":(env?.STREETVIEW_ROUTE==="js"?"js":"embed");
+   return new Response(JSON.stringify({beschikbaar:sleutel,route,fallback:"360-foto"}),
     {headers:{"content-type":"application/json","cache-control":"no-store"}});
+  }
+  if(u.pathname==="/api/maps-js-loader.js"){
+   // Maps JavaScript API-route (voorbereid, inert zonder sleutel):
+   // laadt Google Maps JS pas als Frank een sleutel in de Worker
+   // zet én STREETVIEW_ROUTE=js. Sleutel hoort in Google Cloud
+   // beperkt te worden op HTTP-referrer + API.
+   if(!env?.GOOGLE_MAPS_API_KEY||env?.STREETVIEW_ROUTE!=="js")
+    return new Response("// Street View JS-route niet actief\n",
+     {status:404,headers:{"content-type":"text/javascript","cache-control":"no-store"}});
+   const js="window.__fhMapsKlaar=new Promise(function(res,rej){"
+    +"window.__fhMapsCb=function(){res(window.google)};"
+    +"window.gm_authFailure=function(){rej(new Error('gm_authFailure'))};"
+    +"var s=document.createElement('script');s.async=true;"
+    +"s.src='https://maps.googleapis.com/maps/api/js?key="
+    +encodeURIComponent(env.GOOGLE_MAPS_API_KEY)
+    +"&v=weekly&callback=__fhMapsCb';"
+    +"s.onerror=function(){rej(new Error('maps-js laden mislukt'))};"
+    +"document.head.appendChild(s);});\n";
+   return new Response(js,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
   }
   if(u.pathname.startsWith("/pano-foto/")){
    // Stateless: DO en worker zijn andere isolates, dus bouw de

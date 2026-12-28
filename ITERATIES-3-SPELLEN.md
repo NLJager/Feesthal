@@ -293,3 +293,28 @@ oordeel of het zin heeft (houden/terugdraaien).
     rondes: Google Maps Embed API (gratis, onbeperkt) in iframe,
     actief zodra GOOGLE_MAPS_API_KEY in Worker-env staat;
     zonder sleutel eerlijke status in Leader + foto-fallback. Ja.
+
+## Ronde AC — alarmen, lobbyfuncties, bandbreedte, Street View JS (script ax)
+103. Alarmen centraal gepland: aaVerderAt, tekenaar-respijt,
+     autoNext, hintmomenten, pano-laadbuffer, eindtijd en
+     hostovername in één planning; volgende commit wist geen
+     timerloos alarm meer. Timerloze fases lopen via onAlarm
+     door als host weg is; pano-klok start via alarm als de
+     laadbuffer om is. Ja, P0.
+104. Verborgen lobbyfuncties terug via Leader "Kamer &
+     spelers": spelers (kick/overdragen), stand, alltime,
+     kamer op slot, Henk aan/uit, Street View-status.
+     Ready compact als één rij in lobby scherm 1. Ja, P0.
+105. Henk zichtbaar als lobby-toast (klik opent chat);
+     startfouten als toast in plaats van onzichtbare melding.
+     Lobby scherm 1/2 rustiger, dubbele uitgang weg (alleen
+     huisje), kamercode tik-om-te-kopiëren. Ja.
+106. Bandbreedte: panoGeladen commit/broadcast alleen bij
+     klokstart (client dedupe per ronde), scripts immutable
+     cache alleen met huidige versie-URL, DOM-intervals
+     getemperd met hidden-guards. Ja, P0.
+107. Street View Maps JavaScript API-route voorbereid:
+     STREETVIEW_ROUTE=js + sleutel -> loader, dekkingscheck
+     radius 50m outdoor, geen adres/weglabels, geen dekking
+     -> 360-foto; zonder sleutel inert, foto's blijven.
+     Sleutel nooit in config/state. Ja.

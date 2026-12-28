@@ -15,13 +15,13 @@ test("ronde-y client geserveerd, versie at", async () => {
   new Script(js.replace(/^var __name.*$/m, ""));
   assert.match(js, /ryStijl/);
   const pagina = await (await worker.fetch(new Request("https://feesthal.test/"), {}, {})).text();
-  assert.match(pagina, /\/ronde-y\.js\?v=20261228aw/);
+  assert.match(pagina, /\/ronde-y\.js\?v=20261228ax/);
 });
 
 test("geo: klok start pas als foto geladen is, kapotte foto overslaan", () => {
   assert.match(pano, /klokGestart:false,laadTot:startedAt\+15000/);
   assert.match(pano, /p\.type==="panoGeladen"/);
-  assert.match(pano, /send\("panoGeladen"\)/);
+  assert.match(pano, /meldGeladen\(\)/);
   assert.match(pano, /de klok start zodra het beeld er is/);
   assert.match(pano, /p\.type==="panoFotoKapot"/);
   assert.match(pano, /Foto kapot\? Sla over/);

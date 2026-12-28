@@ -46,6 +46,6 @@ function rondeYClient(){
      b.classList.add("ry-verberg");
    });
  }
- sanityY();setInterval(sanityY,900);
+ sanityY();setInterval(()=>{if(!document.hidden)sanityY()},2000);
 }
 const RONDE_Y_JS="("+rondeYClient.toString()+")();";

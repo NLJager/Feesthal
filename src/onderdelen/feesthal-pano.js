@@ -1153,6 +1153,14 @@ Object.assign(FeesthalRoom.prototype,{
 
 // ---------- Browserkant: draait in de pagina via /pano.js ----------
 function panoClient(){
+ // Eén melding per ronde; server commit alleen bij klokstart.
+ const meldingen=new Set();window.__fhPanoMeldingen=meldingen;
+ function meldGeladen(){
+  const sleutel=P?P.key:"?";
+  if(meldingen.has(sleutel))return;
+  meldingen.add(sleutel);
+  meldGeladen()
+ }
  // CDN-fallbacks (Frank, 28-12: zwart beeld op Opera). Eén CDN die
  // 403 geeft mag nooit meer panorama én kaart tegelijk slopen:
  // elke bibliotheek probeert meerdere bronnen en kaart/panorama
@@ -1362,12 +1370,14 @@ function panoClient(){
  // met herstelknop in plaats van een zwart vlak.
  function initRound(k){
   const zoom=stap=>{
+   if(P.sv){try{P.sv.setZoom(Math.max(0,Math.min(4,(P.sv.getZoom()||1)+(stap<0?0.5:-0.5))))}catch(e){}return}
    if(P.plat){P.platZoom=Math.max(1,Math.min(2.6,(P.platZoom||1)*(stap<0?1.25:0.8)));platPasToe();return}
    try{const v=P.viewer;v.setHfov(Math.max(35,Math.min(120,v.getHfov()+stap)))}catch(e){}
   };
   $("panoZoomIn")?.addEventListener("click",e=>{e.stopPropagation();zoom(-18)});
   $("panoZoomUit")?.addEventListener("click",e=>{e.stopPropagation();zoom(18)});
   $("panoNoord")?.addEventListener("click",e=>{e.stopPropagation();
+   if(P.sv){try{P.sv.setPov({heading:0,pitch:0})}catch(e){}return}
    if(P.plat){P.platX=50;P.platY=50;platPasToe();return}
    try{P.viewer.setYaw(0);P.viewer.setPitch(0)}catch(err){}});
   $("panoNaarKaart")?.addEventListener("click",e=>{e.stopPropagation();zetModus("kaart")});
@@ -1413,9 +1423,63 @@ function panoClient(){
   setTimeout(()=>{if(P&&P.map)P.map.invalidateSize()},60);
   if(P.g.revealed){zetModus("kaart");drawReveal(P.g)}
  }
+ let svConfig=null;
+ async function streetviewJs(k,g){
+  // Maps JavaScript API-route: alleen als de server route "js"
+  // meldt (sleutel + STREETVIEW_ROUTE=js). Eerst dekking checken
+  // met kleine radius; geen dekking of fout -> 360-foto.
+  if(!svConfig){
+   try{svConfig=await(await fetch("/api/streetview-config")).json()}
+   catch(e){svConfig={route:"embed"}}
+  }
+  if(svConfig.route!=="js")return false;
+  laadTekst("Street View laden…");
+  try{
+   if(!window.__fhMapsKlaar){
+    await loadLib("js","/api/maps-js-loader.js");
+   }
+   const google=await Promise.race([window.__fhMapsKlaar,
+    new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),9000))]);
+   if(!P||P.key!==k)return true;
+   const m=String(g.current.streetviewUrl).match(/location=([\-0-9.]+),([\-0-9.]+)/);
+   if(!m)return false;
+   const plek={lat:Number(m[1]),lng:Number(m[2])};
+   const svc=new google.maps.StreetViewService();
+   const uit=await new Promise(res=>{
+    svc.getPanorama({location:plek,radius:50,source:"outdoor"},
+     (data,status)=>res({data,status}));
+   });
+   if(!P||P.key!==k)return true;
+   if(uit.status!=="OK"||!uit.data?.location?.pano)return "foto";
+   const vak=$("panoView");if(!vak)return false;
+   vak.innerHTML="";
+   P.sv=new google.maps.StreetViewPanorama(vak,{
+    pano:uit.data.location.pano,
+    pov:{heading:0,pitch:0},zoom:1,
+    addressControl:false,showRoadLabels:false,linksControl:true,
+    panControl:false,zoomControl:false,fullscreenControl:false,
+    motionTracking:false,clickToGo:true});
+   let klaar=false;
+   const meld=()=>{if(klaar)return;klaar=true;laadKlaar();meldGeladen()};
+   P.sv.addListener("tilesloaded",meld);
+   P.sv.addListener("status_changed",()=>{
+    if(P.sv.getStatus&&P.sv.getStatus()!=="OK"&&!klaar){
+     P.sv=null;initFotoViewer(k);
+    }else meld();
+   });
+   setTimeout(meld,6000);
+   const st=$("panoStatus");
+   if(st&&!g.revealed)st.textContent="Loop door de straat en kijk rond. Tik op de kaart voor je pin.";
+   return true;
+  }catch(e){return false}
+ }
  async function initViewer(k,opnieuw){
   const g=P.g;
   if(g.current?.streetviewUrl){
+   const jsUit=await streetviewJs(k,g);
+   if(jsUit===true)return;
+   if(jsUit==="foto")return initFotoViewer(k);
+   if(!P||P.key!==k)return;
    laadTekst("Street View laden…");
    const vak=$("panoView");
    if(vak){
@@ -1423,13 +1487,19 @@ function panoClient(){
      '" style="width:100%;height:100%;border:0" loading="lazy" '+
      'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
     const frame=vak.querySelector("iframe");
-    frame?.addEventListener("load",()=>{laadKlaar();try{send("panoGeladen")}catch(e){}});
-    setTimeout(()=>{laadKlaar();try{send("panoGeladen")}catch(e){}},4000);
+    let klaar=false;
+    const meld=()=>{if(klaar)return;klaar=true;laadKlaar();meldGeladen()};
+    frame?.addEventListener("load",meld);
+    setTimeout(meld,4000);
    }
    const st=$("panoStatus");
    if(st&&!g.revealed)st.textContent="Loop door de straat en kijk rond. Tik op de kaart voor je pin.";
    return;
   }
+  return initFotoViewer(k);
+ }
+ async function initFotoViewer(k){
+  const g=P.g;
   laadTekst("360°-foto laden…");
   let img;
   try{img=await laadAfbeelding(breedtes(g.current.img))}
@@ -1451,7 +1521,7 @@ function panoClient(){
   P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
    scenes:{laag:sceneCfg(img),hoog:sceneCfg(g.current.imgHoog||img)}});
   let geladen=false;
-  P.viewer.on("load",()=>{geladen=true;laadKlaar();try{send("panoGeladen")}catch(e){}
+  P.viewer.on("load",()=>{geladen=true;laadKlaar();meldGeladen()
    // Verscherpen naar 1920 zodra die binnen is, kijkrichting blijft.
    const hoog=g.current.imgHoog;
    const traag=navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||""));
@@ -1485,7 +1555,7 @@ function panoClient(){
   const stop=()=>{sleep=null};
   el.addEventListener("pointerup",stop);el.addEventListener("pointercancel",stop);
   platPasToe();
-  laadKlaar();try{send("panoGeladen")}catch(e){}
+  laadKlaar();meldGeladen()
   const st=$("panoStatus");
   if(st&&!P.g.revealed)st.textContent="Sleep om rond te kijken. Tik op de kaart voor je pin.";
  }

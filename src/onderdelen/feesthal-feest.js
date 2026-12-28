@@ -204,7 +204,7 @@ function feestClient(){
   if(!EENHEID[state.currency])
    document.querySelectorAll(".live-score strong,#vbPunten").forEach(zet);
  }
- setInterval(convert,300);
+ setInterval(()=>{if(!document.hidden)convert()},1500);
 
  // Oranje Nederlands thema
  const st=document.createElement("style");

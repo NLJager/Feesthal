@@ -120,7 +120,8 @@ function telefoonClient(){
   if(state?.game&&me?.host)send("endGame");
   else restoreLobby();
  };
- setInterval(sync,400);
+ setInterval(()=>{if(!document.hidden)sync()},500);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
  sync();
 }
 const TELEFOON_JS="("+telefoonClient.toString()+")();";

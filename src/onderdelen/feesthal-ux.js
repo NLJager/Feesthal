@@ -374,7 +374,7 @@ function uxClient(){
   if(live&&live.textContent==="Live spelkamer")live.textContent="Jullie spelkamer";
  }
  poetsLabels();
- setInterval(poetsLabels,600);
+ setInterval(()=>{if(!document.hidden)poetsLabels()},2000);
 
  // ---------- State: voorkeuren blijven leidend op dit toestel ----------
  const baseState=renderState;

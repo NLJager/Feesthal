@@ -181,7 +181,7 @@ function rondeXClient(){
    }
   });
  }
- sanity();setInterval(sanity,900);
+ sanity();setInterval(()=>{if(!document.hidden)sanity()},2000);
  // Rondes-autosave zoals de hint belooft.
  const rondes=document.getElementById("gameRounds");
  if(rondes&&!rondes.dataset.rxSave){
