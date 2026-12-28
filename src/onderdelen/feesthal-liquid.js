@@ -788,6 +788,16 @@ function liquidClient(){
     melding.id="lqLeaderMelding";kaart.prepend(melding);
    }
    if(melding)melding.style.display=me?.host?"none":"block";
+   // Niet-host: alle Leader-controls echt uit (niet alleen melding).
+   // Navigatie/terug blijft werken om rond te kijken.
+   if(kaart)kaart.querySelectorAll("button,input,select,textarea")
+    .forEach(c=>{
+     if(c.classList?.contains("ux-terug")||c.classList?.contains("ux-chip")
+      ||c.closest?.(".es-segment"))return;
+     c.disabled=!me?.host;
+     if(!me?.host)c.title="Alleen de partyleader kan dit wijzigen";
+     else if(c.title==="Alleen de partyleader kan dit wijzigen")c.title="";
+    });
   };
  }catch(e){}
  // Spelkeuze: vaste illustratie (inline SVG, verandert nooit per

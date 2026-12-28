@@ -9056,6 +9056,16 @@ function liquidClient(){
     melding.id="lqLeaderMelding";kaart.prepend(melding);
    }
    if(melding)melding.style.display=me?.host?"none":"block";
+   // Niet-host: alle Leader-controls echt uit (niet alleen melding).
+   // Navigatie/terug blijft werken om rond te kijken.
+   if(kaart)kaart.querySelectorAll("button,input,select,textarea")
+    .forEach(c=>{
+     if(c.classList?.contains("ux-terug")||c.classList?.contains("ux-chip")
+      ||c.closest?.(".es-segment"))return;
+     c.disabled=!me?.host;
+     if(!me?.host)c.title="Alleen de partyleader kan dit wijzigen";
+     else if(c.title==="Alleen de partyleader kan dit wijzigen")c.title="";
+    });
   };
  }catch(e){}
  // Spelkeuze: vaste illustratie (inline SVG, verandert nooit per
@@ -10055,21 +10065,6 @@ function rondeBClient(){
    <button type="button" class="rb-chip" data-rb-pittig="pittig"
     aria-pressed="false">🌶️🌶️🌶️ Pittig<span class="rb-chip-sub">minder tijd, zwaarder</span></button>
   </div>
-  <div class="rb-preset-label">Alleen op jouw telefoon</div>
-  <div class="rb-chips">
-   <button type="button" class="rb-chip" id="rbGeluidChip"
-    aria-pressed="true">🔊 Geluid</button>
-   <button type="button" class="rb-chip" data-rb-thema="oranje"
-    aria-pressed="false">🧡 Oranje</button>
-   <button type="button" class="rb-chip" data-rb-thema="neon"
-    aria-pressed="false">💜 Neon</button>
-   <button type="button" class="rb-chip" data-rb-thema="tropisch"
-    aria-pressed="false">🌴 Tropisch</button>
-   <button type="button" class="rb-chip" data-rb-thema="middernacht"
-    aria-pressed="false">🌙 Nacht</button>
-   <button type="button" class="rb-chip" data-rb-thema="goud"
-    aria-pressed="false">👑 Goud</button>
-  </div>
   <p class="hint" id="rbPresetHint" style="margin:10px 0 0"></p>`;
  try{
   const kaart=document.querySelector("#panel-admin .card");
@@ -10098,42 +10093,6 @@ function rondeBClient(){
   b.addEventListener("click",()=>stuurPreset({tempo:b.dataset.rbTempo})));
  presets.querySelectorAll("[data-rb-pittig]").forEach(b=>
   b.addEventListener("click",()=>stuurPreset({pittigheid:b.dataset.rbPittig})));
- const zetGeluidChip=()=>{
-  const aan=localStorage.getItem("feesthal-mute")!=="1";
-  const chip=$("rbGeluidChip");
-  if(chip){
-   chip.classList.toggle("gekozen",aan);
-   chip.setAttribute("aria-pressed",String(aan));
-   chip.textContent=aan?"🔊 Geluid aan":"🔇 Geluid uit";
-  }
- };
- $("rbGeluidChip")?.addEventListener("click",()=>{
-  const aan=localStorage.getItem("feesthal-mute")!=="1";
-  localStorage.setItem("feesthal-mute",aan?"1":"0");
-  zetGeluidChip();if(!aan)piep(880);
- });
- const zetThemaChips=()=>{
-  let thema="oranje";
-  try{thema=JSON.parse(localStorage.getItem("feesthal-voorkeuren")||"{}")
-   .thema||document.body.dataset.uxTheme||"oranje"}catch(e){}
-  presets.querySelectorAll("[data-rb-thema]").forEach(b=>{
-   const aan=b.dataset.rbThema===thema;
-   b.classList.toggle("gekozen",aan);
-   b.setAttribute("aria-pressed",String(aan));
-  });
- };
- presets.querySelectorAll("[data-rb-thema]").forEach(b=>
-  b.addEventListener("click",()=>{
-   try{
-    const pref=JSON.parse(localStorage.getItem("feesthal-voorkeuren")||"{}");
-    pref.thema=b.dataset.rbThema;
-    localStorage.setItem("feesthal-voorkeuren",JSON.stringify(pref));
-   }catch(e){}
-   document.body.dataset.uxTheme=b.dataset.rbThema;
-   zetThemaChips();tril(15);
-  }));
- zetGeluidChip();zetThemaChips();
-
  function markeerChips(selector,waarde,attr){
   presets.querySelectorAll(selector).forEach(b=>{
    const aan=b.dataset[attr]===waarde;
@@ -10231,10 +10190,9 @@ function rondeBClient(){
    if(hint)hint.textContent=me?.host
     ?"Jij bent partyleader: presets gelden voor de hele kamer."
     :"👑 Alleen de partyleader kan presets voor de kamer kiezen. "+
-     "Geluid en thema hierboven zijn alleen voor jou.";
+     "Je eigen geluid en thema regel je bij 🎨 Uiterlijk.";
    presets.querySelectorAll("[data-rb-preset],[data-rb-tempo],[data-rb-pittig]")
     .forEach(b=>{b.disabled=!me?.host});
-   zetGeluidChip();zetThemaChips();
    // Avondknoppen volgen de preset-lengte (Kort 3 / Klassiek 5 / Marathon 7)
    document.querySelectorAll("#avondKaart [data-avond]").forEach(b=>{
     const aan=Number(b.dataset.avond)===(d.rb?.avondAantal||5);
@@ -13113,7 +13071,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228aa"></script><script src="/extras.js?v=20261228aa"></script><script src="/telefoon.js?v=20261228aa"></script><script src="/meer.js?v=20261228aa"></script><script src="/alles.js?v=20261228aa"></script><script src="/feest.js?v=20261228aa"></script><script src="/zaterdag.js?v=20261228aa"></script><script src="/ux.js?v=20261228aa"></script><script src="/verbeter.js?v=20261228aa"></script><script src="/selectie.js?v=20261228aa"></script><script src="/features.js?v=20261228aa"></script><script src="/eenscherm.js?v=20261228aa"></script><script src="/plezier.js?v=20261228aa"></script><script src="/liquid.js?v=20261228aa"></script><script src="/ronde-a.js?v=20261228aa"></script><script src="/ronde-b.js?v=20261228aa"></script><script src="/ronde-c.js?v=20261228aa"></script><script src="/ronde-d.js?v=20261228aa"></script><script src="/ronde-e.js?v=20261228aa"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ab"></script><script src="/extras.js?v=20261228ab"></script><script src="/telefoon.js?v=20261228ab"></script><script src="/meer.js?v=20261228ab"></script><script src="/alles.js?v=20261228ab"></script><script src="/feest.js?v=20261228ab"></script><script src="/zaterdag.js?v=20261228ab"></script><script src="/ux.js?v=20261228ab"></script><script src="/verbeter.js?v=20261228ab"></script><script src="/selectie.js?v=20261228ab"></script><script src="/features.js?v=20261228ab"></script><script src="/eenscherm.js?v=20261228ab"></script><script src="/plezier.js?v=20261228ab"></script><script src="/liquid.js?v=20261228ab"></script><script src="/ronde-a.js?v=20261228ab"></script><script src="/ronde-b.js?v=20261228ab"></script><script src="/ronde-c.js?v=20261228ab"></script><script src="/ronde-d.js?v=20261228ab"></script><script src="/ronde-e.js?v=20261228ab"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);

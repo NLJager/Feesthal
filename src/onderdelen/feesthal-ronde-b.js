@@ -635,21 +635,6 @@ function rondeBClient(){
    <button type="button" class="rb-chip" data-rb-pittig="pittig"
     aria-pressed="false">🌶️🌶️🌶️ Pittig<span class="rb-chip-sub">minder tijd, zwaarder</span></button>
   </div>
-  <div class="rb-preset-label">Alleen op jouw telefoon</div>
-  <div class="rb-chips">
-   <button type="button" class="rb-chip" id="rbGeluidChip"
-    aria-pressed="true">🔊 Geluid</button>
-   <button type="button" class="rb-chip" data-rb-thema="oranje"
-    aria-pressed="false">🧡 Oranje</button>
-   <button type="button" class="rb-chip" data-rb-thema="neon"
-    aria-pressed="false">💜 Neon</button>
-   <button type="button" class="rb-chip" data-rb-thema="tropisch"
-    aria-pressed="false">🌴 Tropisch</button>
-   <button type="button" class="rb-chip" data-rb-thema="middernacht"
-    aria-pressed="false">🌙 Nacht</button>
-   <button type="button" class="rb-chip" data-rb-thema="goud"
-    aria-pressed="false">👑 Goud</button>
-  </div>
   <p class="hint" id="rbPresetHint" style="margin:10px 0 0"></p>`;
  try{
   const kaart=document.querySelector("#panel-admin .card");
@@ -678,42 +663,6 @@ function rondeBClient(){
   b.addEventListener("click",()=>stuurPreset({tempo:b.dataset.rbTempo})));
  presets.querySelectorAll("[data-rb-pittig]").forEach(b=>
   b.addEventListener("click",()=>stuurPreset({pittigheid:b.dataset.rbPittig})));
- const zetGeluidChip=()=>{
-  const aan=localStorage.getItem("feesthal-mute")!=="1";
-  const chip=$("rbGeluidChip");
-  if(chip){
-   chip.classList.toggle("gekozen",aan);
-   chip.setAttribute("aria-pressed",String(aan));
-   chip.textContent=aan?"🔊 Geluid aan":"🔇 Geluid uit";
-  }
- };
- $("rbGeluidChip")?.addEventListener("click",()=>{
-  const aan=localStorage.getItem("feesthal-mute")!=="1";
-  localStorage.setItem("feesthal-mute",aan?"1":"0");
-  zetGeluidChip();if(!aan)piep(880);
- });
- const zetThemaChips=()=>{
-  let thema="oranje";
-  try{thema=JSON.parse(localStorage.getItem("feesthal-voorkeuren")||"{}")
-   .thema||document.body.dataset.uxTheme||"oranje"}catch(e){}
-  presets.querySelectorAll("[data-rb-thema]").forEach(b=>{
-   const aan=b.dataset.rbThema===thema;
-   b.classList.toggle("gekozen",aan);
-   b.setAttribute("aria-pressed",String(aan));
-  });
- };
- presets.querySelectorAll("[data-rb-thema]").forEach(b=>
-  b.addEventListener("click",()=>{
-   try{
-    const pref=JSON.parse(localStorage.getItem("feesthal-voorkeuren")||"{}");
-    pref.thema=b.dataset.rbThema;
-    localStorage.setItem("feesthal-voorkeuren",JSON.stringify(pref));
-   }catch(e){}
-   document.body.dataset.uxTheme=b.dataset.rbThema;
-   zetThemaChips();tril(15);
-  }));
- zetGeluidChip();zetThemaChips();
-
  function markeerChips(selector,waarde,attr){
   presets.querySelectorAll(selector).forEach(b=>{
    const aan=b.dataset[attr]===waarde;
@@ -811,10 +760,9 @@ function rondeBClient(){
    if(hint)hint.textContent=me?.host
     ?"Jij bent partyleader: presets gelden voor de hele kamer."
     :"👑 Alleen de partyleader kan presets voor de kamer kiezen. "+
-     "Geluid en thema hierboven zijn alleen voor jou.";
+     "Je eigen geluid en thema regel je bij 🎨 Uiterlijk.";
    presets.querySelectorAll("[data-rb-preset],[data-rb-tempo],[data-rb-pittig]")
     .forEach(b=>{b.disabled=!me?.host});
-   zetGeluidChip();zetThemaChips();
    // Avondknoppen volgen de preset-lengte (Kort 3 / Klassiek 5 / Marathon 7)
    document.querySelectorAll("#avondKaart [data-avond]").forEach(b=>{
     const aan=Number(b.dataset.avond)===(d.rb?.avondAantal||5);
