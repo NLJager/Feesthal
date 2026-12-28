@@ -15,7 +15,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228w"></script><script src="/extras.js?v=20261228w"></script><script src="/telefoon.js?v=20261228w"></script><script src="/meer.js?v=20261228w"></script><script src="/alles.js?v=20261228w"></script><script src="/feest.js?v=20261228w"></script><script src="/zaterdag.js?v=20261228w"></script><script src="/ux.js?v=20261228w"></script><script src="/verbeter.js?v=20261228w"></script><script src="/selectie.js?v=20261228w"></script><script src="/features.js?v=20261228w"></script><script src="/eenscherm.js?v=20261228w"></script><script src="/plezier.js?v=20261228w"></script><script src="/liquid.js?v=20261228w"></script><script src="/ronde-a.js?v=20261228w"></script><script src="/ronde-b.js?v=20261228w"></script><script src="/ronde-c.js?v=20261228w"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228x"></script><script src="/extras.js?v=20261228x"></script><script src="/telefoon.js?v=20261228x"></script><script src="/meer.js?v=20261228x"></script><script src="/alles.js?v=20261228x"></script><script src="/feest.js?v=20261228x"></script><script src="/zaterdag.js?v=20261228x"></script><script src="/ux.js?v=20261228x"></script><script src="/verbeter.js?v=20261228x"></script><script src="/selectie.js?v=20261228x"></script><script src="/features.js?v=20261228x"></script><script src="/eenscherm.js?v=20261228x"></script><script src="/plezier.js?v=20261228x"></script><script src="/liquid.js?v=20261228x"></script><script src="/ronde-a.js?v=20261228x"></script><script src="/ronde-b.js?v=20261228x"></script><script src="/ronde-c.js?v=20261228x"></script><script src="/ronde-d.js?v=20261228x"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -34,6 +34,7 @@ export default{
   if(u.pathname==="/ronde-a.js")return jsResponse(RONDE_A_JS);
   if(u.pathname==="/ronde-b.js")return jsResponse(RONDE_B_JS);
   if(u.pathname==="/ronde-c.js")return jsResponse(RONDE_C_JS);
+  if(u.pathname==="/ronde-d.js")return jsResponse(RONDE_D_JS);
 
   // Alltime-klassement (aparte opslag)
   if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");

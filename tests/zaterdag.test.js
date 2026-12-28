@@ -325,13 +325,16 @@ test("profiel wijzigen tijdens de avond (naam, karakter, kleur)", async () => {
   assert.equal(k.room.data.players.p2.name, "Nieuwe Naam", "ongeldige waarden genegeerd");
 });
 
-test("kamer kan 12 spelers aan, de 13e wordt geweigerd", async () => {
+test("kamer kan 12 spelers aan, de 13e wordt publiek (ronde D)", async () => {
   const k = await maakKamer(12);
-  assert.equal(Object.keys(k.room.data.players).length, 12);
-  const res = await k.room.fetch(new Request("https://room/ws?id=p13&name=Teveel&avatar=captain&color=%23111111"));
-  assert.equal(res.status, 409);
+  assert.equal(k.room.connectedIds().length, 12, "12 spelers aan tafel");
   const check = await k.room.fetch(new Request("https://room/check?id=p13"));
-  assert.equal(check.status, 409);
+  assert.equal(check.status, 200);
+  assert.equal((await check.json()).publiek, true, "check meldt publiek");
+  const res = await k.room.fetch(new Request("https://room/ws?id=p13&name=Teveel&avatar=captain&color=%23111111"));
+  assert.equal(res.status, 101, "13e komt binnen als publiek");
+  assert.equal(k.room.data.players.p13.publiek, true);
+  assert.equal(k.room.connectedIds().length, 12, "tafel blijft 12 spelers");
 });
 
 test("instellingen bestaan voor de nieuwe spellen (timer + teams)", async () => {
@@ -348,7 +351,7 @@ test("instellingen bestaan voor de nieuwe spellen (timer + teams)", async () => 
 test("worker serveert /zaterdag.js met __name-helper", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/zaterdag.js?v=20261228w"));
+  assert.ok(pagina.includes("/zaterdag.js?v=20261228x"));
   const js = await (await worker.fetch(new Request("https://x/zaterdag.js"), env)).text();
   assert.ok(js.startsWith("var __name="));
   assert.match(js, /Blufquiz/);

@@ -56,7 +56,7 @@ async function laadClient(search = "", wsBox = null) {
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   const inline = pagina.match(/<script>([\s\S]*?)<\/script>/)[1];
   const scripts = [inline];
-  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie", "features", "eenscherm", "plezier", "liquid", "ronde-a", "ronde-b", "ronde-c"]) {
+  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie", "features", "eenscherm", "plezier", "liquid", "ronde-a", "ronde-b", "ronde-c", "ronde-d"]) {
     scripts.push(await (await worker.fetch(new Request(`https://x/${naam}.js`), env)).text());
   }
   const registry = new Map();
@@ -167,6 +167,26 @@ const spellen = {
   emoji: { id: "emoji", phase: "playing", fase: "kies", round: 0, total: 8, prompt: "🐶🚀🌙",
     options: ["Hond in de ruimte", "Maanwandeling"], participants: ["p1", "p2"], guesses: {}, results: {},
     revealed: false, startedAt: nu, endsAt: nu + 20000 },
+  ketenTeken: { id: "keten", phase: "playing", fase: "teken", round: 0, total: 2, stap: 0, stappenTotaal: 4,
+    participants: ["p1", "p2", "p3", "p4"], guesses: {}, results: {}, revealed: false,
+    mijnOpdracht: { type: "teken", tekst: "Een beagle rijdt op een bakfiets", stap: 1, stappen: 4 },
+    startedAt: nu, endsAt: nu + 60000 },
+  ketenZin: { id: "keten", phase: "playing", fase: "zin", round: 0, total: 2, stap: 1, stappenTotaal: 4,
+    participants: ["p1", "p2", "p3", "p4"], guesses: {}, results: {}, revealed: false,
+    mijnOpdracht: { type: "zin", tekening: [{ color: "#202331", width: 5, points: [[0.1, 0.1], [0.5, 0.5], [0.9, 0.2]] }], stap: 2, stappen: 4 },
+    startedAt: nu, endsAt: nu + 60000 },
+  ketenAlbum: { id: "keten", phase: "playing", fase: "stem", round: 0, total: 2, stap: 4, stappenTotaal: 4,
+    participants: ["p1", "p2", "p3", "p4"], guesses: {}, results: {}, revealed: false, mijnStem: 1,
+    album: [{ starter: "Frank", starterId: "p1", prompt: "Een beagle op een bakfiets", stemmen: null, geestStemmen: null,
+      stappen: [{ type: "tekening", door: "Gast", strokes: [{ color: "#e63946", width: 6, points: [[0, 0], [1, 1]] }] },
+                { type: "zin", door: "Frank", tekst: "Een hond steelt bitterballen" }] }],
+    startedAt: nu, endsAt: nu + 45000 },
+  ketenOnthuld: { id: "keten", phase: "playing", fase: "stem", round: 1, total: 2, stap: 4, stappenTotaal: 4,
+    participants: ["p1", "p2", "p3", "p4"], guesses: { p1: true }, revealed: true, favoriet: [0],
+    album: [{ starter: "Frank", starterId: "p1", prompt: "Een beagle op een bakfiets", stemmen: 2.5, geestStemmen: 1,
+      stappen: [{ type: "zin", door: "Gast", tekst: "Een hond steelt bitterballen" }] }],
+    results: { p1: { points: 900, correct: true, ingeleverd: 4, favorietStemmen: 2.5 } },
+    startedAt: nu, endsAt: nu },
   podiumAvond: { id: "podium", votes: {}, ranking: spelers.map(({ id, name, avatar, color, score }) => ({ id, name, avatar, color, score })),
     avond: { index: 1, total: 5, finale: false, gespeeld: "Blufquiz", volgende: "Golflengte", klaar: ["Blufquiz", "Teken & Raad"] } },
   podiumFinale: { id: "podium", votes: {}, ranking: spelers.map(({ id, name, avatar, color, score }) => ({ id, name, avatar, color, score })),
@@ -208,6 +228,14 @@ test("alle client-scripts laden en elk spel rendert zonder crash", async () => {
       hintMask: { mask: "f _ _ _ _", letters: 5, volgendeHint: null } } }), "draw-hint rendert");
   assert.doesNotThrow(() => client.renderState({ ...rcBasis,
     game: { ...spellen.geo, clueStage: 1, letterHint: "Begint met een E · 10 letters" } }), "geo-hint rendert");
+  // Ronde D: publiek in de lobby + geest-stemscherm
+  assert.doesNotThrow(() => client.renderState({ ...basis, game: null, gameStarted: false,
+    players: [...spelers, { id: "p9", name: "Publiek", avatar: "captain", color: "#111111", connected: true, host: false, score: 0, publiek: true }],
+    rd: { publiekIds: ["p9"], publiekNamen: ["Publiek"], mijnPubliek: false, spelersAantal: 2, publiekAantal: 1, kanMeedoen: false } }),
+    "publiek-lobby rendert");
+  assert.doesNotThrow(() => client.renderState({ ...basis,
+    game: { ...spellen.waarschijnlijk, geest: { aantal: 2, mijn: "p1", magStemmen: true } } }),
+    "geest-stem rendert");
   // Chat/reactie/aankondiging
   assert.doesNotThrow(() => client.addMessage({ id: "p2", name: "Gast", text: "🔥", at: Date.now() }));
   assert.doesNotThrow(() => client.addMessage({ id: "feesthal", name: "Feesthal", text: "🔥 Frank: combo x3 (+100)", at: Date.now() }));

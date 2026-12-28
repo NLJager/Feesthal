@@ -1,6 +1,6 @@
 # Feesthal 🇳🇱
 
-Mobiele multiplayer partygame voor **2–12 spelers** aan tafel. Gehost op Cloudflare
+Mobiele multiplayer partygame voor **2–12 spelers** aan tafel, plus publiek dat als geest meestemt. Gehost op Cloudflare
 Workers met Durable Objects en WebSockets; spelers hebben alleen een telefoon en
 een kamercode nodig — geen account, geen app.
 
@@ -28,7 +28,7 @@ Live: https://feesthal.franklankhorst123.workers.dev/
    reactie- en tabbalk blijven altijd onderaan in beeld. Spelschermen
    passen op één scherm zonder scrollen.
 6. Iedereen kan bij **🎨 Uiterlijk** (onderin) eigen karakter, kleur, thema,
-   geluid en animaties instellen. De thema's (oranje, paars, ijs, groen,
+   geluid en animaties instellen, inclusief geluidsmix (muziek/effecten/stem apart, lobby-muziek als loop, presentator-stem optioneel). De thema's (oranje, paars, ijs, groen,
    roze, goud) kleuren de hele app om in liquid-glass stijl. Dat geldt
    alleen voor de eigen telefoon.
 7. Tijdens een spel ziet iedereen hoeveel spelers klaar zijn en op wie er
@@ -47,12 +47,18 @@ Live: https://feesthal.franklankhorst123.workers.dev/
    momenten van de avond (beste leugen, tekening, citaat, foto-finish,
    beste pin) één voor één op ieders scherm, met deelknop. Het album
    leeft alleen in deze kamer en wordt bij een nieuwe avond gewist.
-9. Als partyleader regel je bij **👑 Partyleader** de wedstrijd (einddoel),
+9. **Tafel vol of alleen meekijken?** Wie als 13e binnenkomt (of op het
+   startscherm 👻 publiek kiest) kijkt mee als publiek: chatten mag, en je
+   stemt als geest mee met halve stem (publiek samen maximaal gewicht 2)
+   bij de podium-stemming, het doorfluister-album en Meest waarschijnlijke….
+   Bij de Blufquiz zijn geest-stemmen alleen zichtbaar. Zodra er een stoel
+   vrij is, schuif je met één tik aan als speler.
+10. Als partyleader regel je bij **👑 Partyleader** de wedstrijd (einddoel),
    per spel de speeltijd/teams en het klassement. Puntnaam, valuta en
    moeilijkheid staan bij 🎨 Uiterlijk onder "Voor iedereen aan tafel".
    Alles slaat automatisch op.
 
-## De 16 spellen
+## De 17 spellen
 
 | Spel | Hoe het werkt |
 |---|---|
@@ -61,6 +67,7 @@ Live: https://feesthal.franklankhorst123.workers.dev/
 | 🎚️ **Golflengte** | De zender ziet een geheime plek op een schaal (bijv. Koud ⟷ Heet) en geeft één hint; de rest zet een slider. Ruim gemist? Dan volgt een steal-kans: links of rechts van je slider voor +200. |
 | 🗣️ **Zeg hetzelfde** | Iedereen schrijft één woord bij een categorie. Match met iemand = punten. |
 | 😀 **Emoji-raadsel** | Welke zin zeggen deze emoji's? Snel goed is meer punten. |
+| 🔗 **Doorfluistertekening** | Iedereen start een keten met een absurde zin (min. 4 spelers): teken de zin van een ander, de volgende schrijft wat hij ziet, maximaal 6 stappen. Daarna gaat het album open en stemt iedereen (publiek als geest) op de favoriete keten. |
 | 🎭 **Wie ben ik?** | Iedereen ziet jouw geheime identiteit, behalve jijzelf. Stel ja/nee-vragen aan tafel en raad wie je bent. |
 | ↕ Hoger of Lager | Welke van de twee heeft het hoogste getal? |
 | 🌍 Wereldraadsel | Drie aanwijzingen, vier antwoorden, één beroemde plek. |
@@ -166,6 +173,8 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
   **ronde-c** (geo-modi Nederland/Europa/Wereld + niveau, avondalbum met
   host-slideshow, tv-modus `?tv=1` alleen-lezen en server-side
   geredigeerd, progressieve hints bij Teken & Raad/Wereldraadsel),
+  **ronde-d** (Doorfluistertekening, publiek/geest-stemmen met begrensd
+  gewicht, geluidsmix met lobby-muziek en presentator-stem),
   eindblok (routes).
 - Geheimen (echte antwoorden, bluf-auteurs, golflengte-doel) staan alleen
   server-side in `data.secret` en gaan nooit mee in de status naar spelers.
@@ -173,7 +182,7 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
 
 ## Tests
 
-`npm test` (Node 22+) — 180 tests: alle 16 spellen end-to-end met gesimuleerde
+`npm test` (Node 22+) — 189 tests: alle 17 spellen end-to-end met gesimuleerde
 spelers, avondmodus, pauze, profiel, capaciteit, client-render van elk spel
 tegen een DOM-stub, UX-controles (labels, categorieën, geen badge) en
 layout-contracten voor de één-scherm-UI (geen paginascroll, alleen
