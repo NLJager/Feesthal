@@ -1281,7 +1281,7 @@ function panoClient(){
   baseState(d);
   if(!d.game)panoStop();
   const me=(d.players||[]).find(p=>p.id===playerId);
-  $("startPano").classList.toggle("hidden",!(me&&me.host));
+  $("startPano")?.classList.toggle("hidden",!(me&&me.host));
  };
  const baseGame=renderGame;
  renderGame=function(g){
@@ -1305,7 +1305,7 @@ function panoClient(){
   ["panel-home","panel-games","panel-admin"].forEach(id=>$(id).classList.add("hidden"));
   document.querySelector(".tabs").classList.add("hidden");
   const key=g.startedAt+":"+g.round;
-  if(!P||P.key!==key){
+  if(!P||P.key!==key||!$("panoStage")){
    panoStop();
    P={key,g,viewer:null,map:null,marker:null,pin:null,layers:[],clock:null,revealDrawn:false,modus:"pano",kaartTikOnderdruk:0};
    $("gameContent").innerHTML=`
