@@ -27,7 +27,7 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/eenscherm.js?v=20261228n");
+const js = await haal("/eenscherm.js?v=20261228o");
 
 test("bouwvolgorde: eenscherm als laatste client-laag; versie n; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
@@ -36,7 +36,7 @@ test("bouwvolgorde: eenscherm als laatste client-laag; versie n; route", async (
   assert.ok(bouw.indexOf("feesthal-eenscherm.js") < bouw.indexOf("feesthal-eindblok.js"),
     "eenscherm vóór eindblok");
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/eenscherm.js?v=20261228n"), "eenscherm.js met versie n");
+  assert.ok(pagina.includes("/eenscherm.js?v=20261228o"), "eenscherm.js met versie n");
   assert.ok(!pagina.includes("20261228m"), "geen oude scriptversie m meer");
   assert.ok(pagina.indexOf("/eenscherm.js") > pagina.indexOf("/features.js"),
     "eenscherm als laatste script");
@@ -45,7 +45,7 @@ test("bouwvolgorde: eenscherm als laatste client-laag; versie n; route", async (
 });
 
 test("app-shell: 100dvh, pagina scrollt nooit, balken in de flow, safe-area", () => {
-  assert.match(js, /height:100vh;height:100dvh;height:100svh/, "svh als eindwaarde: past mét browserbalken (Samsung Internet rekent dvh te groot)");
+  assert.match(js, /height:100vh;height:100dvh;height:100svh/, "svh als fallback vóór visualViewport-meting (Opera rekent eenheden te groot)");
   assert.match(js, /html body\{[^}]*overflow:hidden!important/, "body scrollt niet");
   assert.match(js, /overscroll-behavior:none/, "geen overscroll/bounce van de pagina");
   assert.match(js, /html body main\{[^}]*overflow:hidden[^}]*display:flex;flex-direction:column/,
@@ -101,7 +101,7 @@ test("lobby: segmenten, chat-overlay met teller, QR-overlay, compacte avond", ()
     assert.ok(js.includes(label), `segment ${label}`);
   }
   assert.match(js, /esChat/, "chat-overlay bestaat");
-  assert.match(js, /\.es-overlay\{position:fixed;inset:0;height:100dvh/,
+  assert.match(js, /\.es-overlay\{position:fixed;left:0;right:0;top:var\(--app-top,0px\);height:100dvh;height:100svh;height:var\(--app-hoogte,100svh\)/,
     "overlay vult precies het scherm");
   assert.match(js, /#chatlog\{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto/,
     "alleen chatgeschiedenis scrollt intern");
@@ -202,8 +202,18 @@ test("echte telefoon met browserbalken: CTA's nooit afgesneden (Frank 28-12)", (
     "overlays ook svh als eindwaarde");
   assert.match(js, /#setup\{overflow-y:auto/,
     "fallback: middengebied scrollt intern als het ooit te hoog is");
-  assert.match(js, /#selCtaBalk\{position:sticky;bottom:0/,
-    "CTA-balk sticky onderaan, altijd bereikbaar");
+  assert.match(js, /visualViewport/,
+    "echte zichtbare hoogte meten via visualViewport (Opera rekent svh te groot)");
+  assert.match(js, /--app-hoogte/,
+    "gemeten hoogte in CSS-variabele --app-hoogte");
+  assert.match(js, /height:var\(--app-hoogte,100svh\)/,
+    "shell gebruikt gemeten hoogte, svh alleen als fallback");
+  assert.match(js, /visualViewport\?\.addEventListener\?\.\("resize"/,
+    "hermeten bij resize (balken/toetsenbord)");
+  assert.match(js, /#selCtaBalk\{position:fixed;left:10px;right:10px/,
+    "CTA-balk fixed onderaan binnen gemeten hoogte, nooit onder de vouw");
+  assert.match(js, /#setup\{padding-bottom:76px\}/,
+    "ruimte onder startinhoud zodat fixed CTA niets afdekt");
   assert.match(js, /\.es-karakterkaart\{[^}]*min-height:min-content/,
     "karakterkaart krimpt niet onder zijn inhoud");
   assert.match(js, /@media \(max-height:700px\)/,

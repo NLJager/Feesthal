@@ -34,10 +34,10 @@ test("bouwvolgorde: selectie na verbeter, vóór eindblok; versie n; route /sele
   assert.ok(bouw.indexOf("feesthal-selectie.js") > bouw.indexOf("feesthal-verbeter.js"), "selectie na verbeter");
   assert.ok(bouw.indexOf("feesthal-selectie.js") < bouw.indexOf("feesthal-eindblok.js"), "selectie vóór eindblok");
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/selectie.js?v=20261228n"), "selectie.js met versie n in pagina");
+  assert.ok(pagina.includes("/selectie.js?v=20261228o"), "selectie.js met versie n in pagina");
   assert.ok(!pagina.includes("20261228l"), "geen oude scriptversie l meer");
   assert.ok(pagina.indexOf("/selectie.js") > pagina.indexOf("/verbeter.js"), "selectie als laatste script");
-  const js = await haal("/selectie.js?v=20261228n");
+  const js = await haal("/selectie.js?v=20261228o");
   assert.ok(js.startsWith("var __name="));
   assert.doesNotThrow(() => new Script(js));
 });
@@ -90,7 +90,7 @@ test("gekozen-tekst, aria-pressed, tril/geluid met mute-respect", async () => {
 test("structureel: scrollen, sticky CTA, fout-toast, reactiebalk, timers, tikdoelen, ranglijst", async () => {
   const js = await haal("/selectie.js");
   assert.match(js, /#gameContent\{[^}]*overflow-y:auto!important/, "in-game scrollen toegestaan");
-  assert.match(js, /#selCtaBalk\{position:sticky/, "sticky start/join-balk");
+  assert.match(js, /#selCtaBalk\{position:(sticky|fixed)/, "start/join-balk vast onderaan");
   assert.match(js, /selToast/, "foutmelding als toast");
   assert.match(js, /scrollIntoView/, "scroll naar foutmelding");
   assert.match(js, /\[data-inroom\]:not\(\[data-ingame\]\) #reactBar\{[^}]*bottom:calc\(90px/, "reactiebalk boven de tabs");

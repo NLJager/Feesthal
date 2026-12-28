@@ -31,16 +31,39 @@
 // ============================================================
 
 function eenschermClient(){
+ // Echte zichtbare hoogte meten (Opera/Samsung/Chrome balken):
+ // visualViewport is de enige betrouwbare maat; zet --app-hoogte
+ // en --app-top zodat shell + fixed CTA altijd in beeld staan,
+ // ook als het toetsenbord opent of balken in-/uitklappen.
+ (function meetAppHoogte(){
+  const zet=()=>{
+   try{
+    const vv=window.visualViewport;
+    const h=vv?vv.height:window.innerHeight;
+    const top=vv?vv.offsetTop:0;
+    if(h>0)document.documentElement.style.setProperty("--app-hoogte",Math.round(h)+"px");
+    document.documentElement.style.setProperty("--app-top",Math.round(top||0)+"px");
+   }catch(e){}
+  };
+  zet();
+  try{
+   window.visualViewport?.addEventListener?.("resize",zet);
+   window.visualViewport?.addEventListener?.("scroll",zet);
+   window.addEventListener?.("resize",zet);
+   window.addEventListener?.("orientationchange",()=>setTimeout(zet,60));
+  }catch(e){}
+ })();
  const st=document.createElement("style");
  st.id="esStijl";
  st.textContent=`
  /* ================= App-shell: nooit paginascroll ================= */
  html,body{height:100%}
- /* svh als eindwaarde, niet dvh: Samsung Internet rekent dvh als de
-    grote viewport (achter de onderste browserbalk), waardoor de
-    CTA-knoppen onder de balk vielen en onbereikbaar waren (Frank,
-    28-12). svh = kleinste viewport mét browserbalken: past altijd. */
- html body{height:100vh;height:100dvh;height:100svh;overflow:hidden!important;
+ /* svh als eindwaarde, niet dvh: Opera Android rekent ook svh inclusief eigen onderste
+    navigatiebalk, dus eenheden alleen zijn onbetrouwbaar (Frank,
+    28-12). Daarom meet de JS visualViewport in --app-hoogte;
+    svh blijft alleen de fallback vóór de eerste meting. */
+ html body{height:100vh;height:100dvh;height:100svh;height:var(--app-hoogte,100svh);
+  position:fixed;inset:0;top:var(--app-top,0px);overflow:hidden!important;
   overscroll-behavior:none}
  html body main{height:100%;max-width:640px;margin:0 auto;overflow:hidden;
   display:flex;flex-direction:column;gap:6px;
@@ -162,7 +185,7 @@ function eenschermClient(){
  html body #ftSlotKnop{min-height:48px;width:100%}
 
  /* Chat + QR/deel als overlay over het hele scherm */
- .es-overlay{position:fixed;inset:0;height:100dvh;height:100svh;z-index:70;display:none;
+ .es-overlay{position:fixed;left:0;right:0;top:var(--app-top,0px);height:100dvh;height:100svh;height:var(--app-hoogte,100svh);z-index:70;display:none;
   flex-direction:column;gap:8px;background:#100a04f5;backdrop-filter:blur(8px);
   padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px))}
  .es-overlay.es-open{display:flex}
@@ -564,6 +587,28 @@ function eenschermClient(){
   html body button.avatar-choice{min-height:44px}
   html body .avatar-choice .portrait{width:22px;height:22px}
   html body .sel-gekozen-tekst{display:none}
+ }
+
+ /* --- Ronde 5: Opera Android (Frank 28-12) ---
+    Opera rekent svh/dvh inclusief eigen onderste navigatiebalk,
+    dus viewport-eenheden gokken werkt niet. De JS hieronder meet
+    de echte zichtbare hoogte (visualViewport) in --app-hoogte en
+    de shell is fixed op die maat. CTA-balk is fixed onderaan
+    binnen die gemeten hoogte: fysiek nooit onder de vouw. */
+ html body #setup{padding-bottom:76px}
+ html body #selCtaBalk{position:fixed;left:10px;right:10px;max-width:620px;
+  margin:0 auto;bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:60;
+  background:#17100add;backdrop-filter:blur(6px);border-radius:18px;
+  box-shadow:0 -6px 24px #000a}
+ html body[data-inroom] #selCtaBalk{display:none}
+ html body #avatarGrid{min-height:0}
+ html body .avatar-grid{height:100%}
+ @media (max-height:640px){
+  html body #setup{padding-bottom:70px}
+  html body #selCtaBalk button{min-height:48px}
+  html body .brand{padding:3px 10px}
+  html body button.avatar-choice{min-height:44px}
+  html body .avatar-choice .portrait{width:23px;height:23px}
  }
  `;
  document.head.appendChild(st);
