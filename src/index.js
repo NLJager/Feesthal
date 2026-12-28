@@ -79,7 +79,7 @@ let selectedAvatar="captain";const playerId=localStorage.getItem("feesthal-playe
 $("avatarGrid").innerHTML=AVATARS.map(a=>'<button class="avatar-choice '+(a.id===selectedAvatar?'selected':'')+'" data-avatar="'+a.id+'">'+avatarSvg(a)+'<span>'+a.name+'</span></button>').join("");
 $("avatarGrid").addEventListener("click",e=>{const b=e.target.closest("[data-avatar]");if(!b)return;selectedAvatar=b.dataset.avatar;document.querySelectorAll(".avatar-choice").forEach(x=>x.classList.toggle("selected",x.dataset.avatar===selectedAvatar))});
 function profileData(){const name=$("name").value.trim();if(!name){$("error").textContent="Vul eerst je spelersnaam in.";return null}const a=AVATARS.find(x=>x.id===selectedAvatar);return{id:playerId,name,avatar:selectedAvatar,color:a.color}}
-function api(path,data){return fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)}).then(async r=>{const d=await r.json().catch(()=>({error:"Ongeldig antwoord"}));if(!r.ok)throw Error(d.error||"Er ging iets mis");return d})}
+function api(path,data){return fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)}).then(async r=>{const d=await r.json().catch(()=>({error:"De server gaf geen geldig antwoord ("+r.status+"). Probeer het opnieuw."}));if(!r.ok)throw Error(d.error||"Er ging iets mis");return d})}
 async function createRoom(){profile=profileData();if(!profile)return;try{$("create").disabled=true;const d=await api("/api/rooms",{hostId:playerId});room=d.code;enterLobby()}catch(e){$("error").textContent=e.message}finally{$("create").disabled=false}}
 async function joinRoom(){profile=profileData();if(!profile)return;const code=$("roomcode").value.trim().toUpperCase();if(!/^[A-HJ-NP-Z]{4}$/.test(code)){$("error").textContent="Vul een geldige code van vier letters in.";return}try{$("join").disabled=true;await api("/api/join",{code,id:playerId});room=code;enterLobby()}catch(e){$("error").textContent=e.message}finally{$("join").disabled=false}}
 function enterLobby(){$("setup").classList.add("hidden");$("lobby").classList.remove("hidden");$("code").textContent=room;leaving=false;connect()}
@@ -19764,7 +19764,7 @@ const RONDE_AN_JS="("+rondeAnClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261228bk";
+const SCRIPT_VERSIE="20261228bl";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -19773,12 +19773,20 @@ function jsResponse(src,u){
  return new Response(CLIENT_HELPER+src,{headers:{"content-type":"text/javascript; charset=utf-8",
   "cache-control":huidig?"public, max-age=31536000, immutable":"no-store"}})}
 
+async function kamerFetch(env,code,pad,opties){
+ try{
+  return await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(pad,opties);
+ }catch(e){
+  console.error("Feesthal kamerfout",e);
+  return json({error:"De kamer kon niet worden gestart. Probeer het opnieuw. ("+String(e?.message||e).slice(0,180)+")"},502);
+ }
+}
 export default{
  async fetch(request,env){
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bk"></script><script src="/extras.js?v=20261228bk"></script><script src="/telefoon.js?v=20261228bk"></script><script src="/meer.js?v=20261228bk"></script><script src="/alles.js?v=20261228bk"></script><script src="/feest.js?v=20261228bk"></script><script src="/zaterdag.js?v=20261228bk"></script><script src="/ux.js?v=20261228bk"></script><script src="/verbeter.js?v=20261228bk"></script><script src="/selectie.js?v=20261228bk"></script><script src="/features.js?v=20261228bk"></script><script src="/eenscherm.js?v=20261228bk"></script><script src="/plezier.js?v=20261228bk"></script><script src="/liquid.js?v=20261228bk"></script><script src="/ronde-a.js?v=20261228bk"></script><script src="/ronde-b.js?v=20261228bk"></script><script src="/ronde-c.js?v=20261228bk"></script><script src="/ronde-d.js?v=20261228bk"></script><script src="/ronde-e.js?v=20261228bk"></script><script src="/ronde-h.js?v=20261228bk"></script><script src="/ronde-i.js?v=20261228bk"></script><script src="/ronde-j.js?v=20261228bk"></script><script src="/ronde-k.js?v=20261228bk"></script><script src="/ronde-l.js?v=20261228bk"></script><script src="/ronde-n.js?v=20261228bk"></script><script src="/ronde-o.js?v=20261228bk"></script><script src="/ronde-p.js?v=20261228bk"></script><script src="/ronde-q.js?v=20261228bk"></script><script src="/ronde-r.js?v=20261228bk"></script><script src="/ronde-s.js?v=20261228bk"></script><script src="/ronde-t.js?v=20261228bk"></script><script src="/ronde-u.js?v=20261228bk"></script><script src="/ronde-v.js?v=20261228bk"></script><script src="/ronde-w.js?v=20261228bk"></script><script src="/ronde-x.js?v=20261228bk"></script><script src="/ronde-y.js?v=20261228bk"></script><script src="/ronde-z.js?v=20261228bk"></script><script src="/ronde-aa.js?v=20261228bk"></script><script src="/ronde-ab.js?v=20261228bk"></script><script src="/ronde-ac.js?v=20261228bk"></script><script src="/ronde-ad.js?v=20261228bk"></script><script src="/ronde-ae.js?v=20261228bk"></script><script src="/ronde-af.js?v=20261228bk"></script><script src="/ronde-ag.js?v=20261228bk"></script><script src="/ronde-ah.js?v=20261228bk"></script><script src="/ronde-ai.js?v=20261228bk"></script><script src="/ronde-aj.js?v=20261228bk"></script><script src="/ronde-ak.js?v=20261228bk"></script><script src="/ronde-al.js?v=20261228bk"></script><script src="/ronde-an.js?v=20261228bk"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bl"></script><script src="/extras.js?v=20261228bl"></script><script src="/telefoon.js?v=20261228bl"></script><script src="/meer.js?v=20261228bl"></script><script src="/alles.js?v=20261228bl"></script><script src="/feest.js?v=20261228bl"></script><script src="/zaterdag.js?v=20261228bl"></script><script src="/ux.js?v=20261228bl"></script><script src="/verbeter.js?v=20261228bl"></script><script src="/selectie.js?v=20261228bl"></script><script src="/features.js?v=20261228bl"></script><script src="/eenscherm.js?v=20261228bl"></script><script src="/plezier.js?v=20261228bl"></script><script src="/liquid.js?v=20261228bl"></script><script src="/ronde-a.js?v=20261228bl"></script><script src="/ronde-b.js?v=20261228bl"></script><script src="/ronde-c.js?v=20261228bl"></script><script src="/ronde-d.js?v=20261228bl"></script><script src="/ronde-e.js?v=20261228bl"></script><script src="/ronde-h.js?v=20261228bl"></script><script src="/ronde-i.js?v=20261228bl"></script><script src="/ronde-j.js?v=20261228bl"></script><script src="/ronde-k.js?v=20261228bl"></script><script src="/ronde-l.js?v=20261228bl"></script><script src="/ronde-n.js?v=20261228bl"></script><script src="/ronde-o.js?v=20261228bl"></script><script src="/ronde-p.js?v=20261228bl"></script><script src="/ronde-q.js?v=20261228bl"></script><script src="/ronde-r.js?v=20261228bl"></script><script src="/ronde-s.js?v=20261228bl"></script><script src="/ronde-t.js?v=20261228bl"></script><script src="/ronde-u.js?v=20261228bl"></script><script src="/ronde-v.js?v=20261228bl"></script><script src="/ronde-w.js?v=20261228bl"></script><script src="/ronde-x.js?v=20261228bl"></script><script src="/ronde-y.js?v=20261228bl"></script><script src="/ronde-z.js?v=20261228bl"></script><script src="/ronde-aa.js?v=20261228bl"></script><script src="/ronde-ab.js?v=20261228bl"></script><script src="/ronde-ac.js?v=20261228bl"></script><script src="/ronde-ad.js?v=20261228bl"></script><script src="/ronde-ae.js?v=20261228bl"></script><script src="/ronde-af.js?v=20261228bl"></script><script src="/ronde-ag.js?v=20261228bl"></script><script src="/ronde-ah.js?v=20261228bl"></script><script src="/ronde-ai.js?v=20261228bl"></script><script src="/ronde-aj.js?v=20261228bl"></script><script src="/ronde-ak.js?v=20261228bl"></script><script src="/ronde-al.js?v=20261228bl"></script><script src="/ronde-an.js?v=20261228bl"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
@@ -19892,7 +19900,7 @@ export default{
   }
 
   // Alltime-klassement (aparte opslag)
-  if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");
+  if(u.pathname==="/api/lb")return kamerFetch(env,"GLOBAL","https://room/lb-get");
 
   if(u.pathname==="/api/rooms"&&request.method==="POST"){
    const b=await request.json().catch(()=>({}));
@@ -19900,7 +19908,8 @@ export default{
    if(!hostId)return json({error:"Ontbrekende speler-id."},400);
    for(let i=0;i<8;i++){
     const code=randomCode();
-    const r=await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch("https://room/create",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({hostId,code})});
+    const r=await kamerFetch(env,code,"https://room/create",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({hostId,code})});
+    if(r.status===502)return r;
     if(r.status===201)return r;
    }
    return json({error:"Kon geen vrije kamer maken."},503);
@@ -19909,10 +19918,10 @@ export default{
    const b=await request.json().catch(()=>({}));
    const code=String(b.code||"").toUpperCase();
    if(!ROOM_CODE.test(code))return json({error:"Ongeldige kamercode."},400);
-   return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch("https://room/check?id="+encodeURIComponent(String(b.id||"").slice(0,64)));
+   return kamerFetch(env,code,"https://room/check?id="+encodeURIComponent(String(b.id||"").slice(0,64)));
   }
   const m=u.pathname.match(/^\/api\/ws\/([A-HJ-NP-Z]{4})$/);
-  if(m&&request.headers.get("Upgrade")?.toLowerCase()==="websocket")return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(new Request(new URL("https://room/ws"+u.search),request));
+  if(m&&request.headers.get("Upgrade")?.toLowerCase()==="websocket")return kamerFetch(env,m[1],new Request(new URL("https://room/ws"+u.search),request));
 
   return new Response("Not found",{status:404});
  }
