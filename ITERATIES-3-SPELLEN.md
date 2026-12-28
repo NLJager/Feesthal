@@ -204,3 +204,17 @@ oordeel of het zin heeft (houden/terugdraaien).
 69. Herstart-secret herstellen vóór handle/fetch/alarm/leave,
     everDrew blokkeert woord-wissel, raadmatching menselijker,
     stemgrid/palet passen op telefoon. Ja, P0.
+
+## Ronde W — audit-P0's + startscherm rustig (Frank)
+70. Mr White: setAlarm(null)/generieke reveal corrumpeerde
+    eliminatie; guards + fase-herrekening bij disconnect. Ja, P0.
+71. Geo: pin over datumgrens normaliseren, volgende foto lekt
+    niet, TV-antwoord na onthulling, disconnect-respijt. Ja.
+72. Matching met spaties (lidwoord/kern/meervoud oliebollen),
+    lege Mr White-raad verbruikt geen kans, tekenbonus cap,
+    feed volledig (60) terug te lezen. Ja.
+73. Lobby/instellingen: geen reactiebalk op start/instellingen,
+    presets ingeklapt, tafel past, tegels zonder knip/vink,
+    bier-regen voor iedereen. Ja.
+74. Waar ben ik-instellingen (modus/niveau/tv) van lobby-home
+    naar spelkeuze; startscherm alleen naam/karakter/host-join. Ja.

@@ -445,7 +445,7 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
    }
    const pts=Math.max(300,1000-Object.keys(g.guesses).length*200);
    g.guesses[id]=true;g.results[id]=pts;
-   g.drawerBonus=(g.drawerBonus||0)+200;
+   g.drawerBonus=Math.min(1000,(g.drawerBonus||0)+200);
    try{ws.send(JSON.stringify({type:"ack",action:"drawGuess",status:"accepted",
     message:"Goed geraden! Je verdient "+pts+" punten."}))}catch{}
    await this.autoReveal();
@@ -671,7 +671,7 @@ function rondeIClient(){
   if(Array.isArray(g.guessFeed)&&g.guessFeed.length&&!$("riFeed")){
    const feed=document.createElement("div");
    feed.id="riFeed";feed.className="ri-feed";
-   feed.innerHTML=g.guessFeed.slice(-14).map(f=>
+   feed.innerHTML=g.guessFeed.slice(-60).map(f=>
     `<div class="${f.correct?"ri-goed":""}">${escapeHtml(f.name||"Speler")}: `
     +(f.correct?(f.tekst?escapeHtml(f.tekst)+" ✓ goed!":"✓ goed geraden!")
       :escapeHtml(f.tekst||""))+"</div>").join("");

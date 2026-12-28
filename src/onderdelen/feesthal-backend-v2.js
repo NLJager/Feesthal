@@ -245,7 +245,7 @@ export class FeesthalRoom{
    g.guesses[id]=true;g.results[id]=pts;
    // Punten pas bij de onthulling bijschrijven (zoals alle andere spellen),
    // anders missen dubbele punten/combo/badge deze ronde.
-   g.drawerBonus=(g.drawerBonus||0)+200;
+   g.drawerBonus=Math.min(1000,(g.drawerBonus||0)+200);
    ack("drawGuess","Goed geraden! Je verdient "+pts+" punten.");
    await this.autoReveal();
    return this.commit();

@@ -283,7 +283,7 @@ FeesthalRoom.prototype.handle = async function (ws, raw) {
 
 // ---------- Browserkant: wordt geladen via /features.js (als laatste) ----------
 function featuresClient() {
-  const FT_EMO = ["👏", "🔥", "😂", "😮", "💀", "🎉", "❤️", "👍"];
+  const FT_EMO = ["👏", "🔥", "😂", "😮", "💀", "🎉", "❤️", "👍", "🍺", "🙌"];
   const FT_SPEL_NAMEN = {
     zeg: "🗣️ Zeg hetzelfde",
     waarschijnlijk: "👉 Meest waarschijnlijke…",
