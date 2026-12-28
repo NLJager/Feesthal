@@ -8,6 +8,9 @@
 // stoel-labels buiten het blad, preview eigen kleuren, thema-
 // gloed/kaarten kleuren echt mee (ongeldige var+hexalpha weg),
 // sterker liquid glass, CTA-marge onderaan.
+// Kleine vervolgfixes (scriptversie r): Uiterlijk-karakterraster
+// binnen de kaart, reactiebalk altijd themakleur, hostlabel
+// zonder losse "pt"-afbreking, nette lobby-laadstatus.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Script } from "node:vm";
@@ -30,15 +33,15 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/liquid.js?v=20261228q");
+const js = await haal("/liquid.js?v=20261228r");
 
-test("bouwvolgorde: liquid als allerlaatste client-laag; versie q; route", async () => {
+test("bouwvolgorde: liquid als allerlaatste client-laag; versie r; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
   assert.ok(bouw.indexOf("feesthal-liquid.js") > bouw.indexOf("feesthal-plezier.js"));
   assert.ok(bouw.indexOf("feesthal-liquid.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/liquid.js?v=20261228q"));
-  assert.ok(!pagina.includes("20261228p"), "geen oude scriptversie p meer");
+  assert.ok(pagina.includes("/liquid.js?v=20261228r"));
+  assert.ok(!pagina.includes("20261228q"), "geen oude scriptversie q meer");
   assert.ok(pagina.indexOf("/liquid.js") > pagina.indexOf("/plezier.js"),
     "liquid als laatste script");
   assert.ok(js.startsWith("var __name="), "__name-helper aanwezig");
@@ -227,4 +230,36 @@ test("startscherm: CTA-marge onderaan binnen gemeten hoogte", () => {
     "CTA-balk 14px boven onderrand in plaats van 6px");
   assert.match(js, /#setup\{padding-bottom:90px\}/,
     "scrollruimte onder startcontent voor CTA + marge");
+});
+
+test("Uiterlijk-karakterraster: kaart omsluit alle tegels", () => {
+  assert.match(js, /#panel-look #uxAvatars\{height:auto!important;flex:none!important;[^}]*grid-template-rows:none!important/,
+    "geen startscherm-hoogte/rijen in Uiterlijk-raster");
+  assert.match(js, /#panel-look #uxAvatars\{[^}]*overflow:visible!important/,
+    "raster niet afgeknipt");
+  assert.match(js, /#panel-look #uxAvatars button\.avatar-choice\{\s*min-height:78px;height:auto!important/,
+    "tegels op natuurlijke hoogte, geen 96px-knel");
+  assert.match(js, /#panel-look #uxAvatars \.avatar-choice \.portrait\{\s*width:44px;height:44px\}/,
+    "portretten passend in tegel");
+  assert.match(js, /#panel-look \.card,html body #panel-look \.setting-section\{\s*overflow:visible!important\}/,
+    "kaart/sectie knipt tegels niet af");
+});
+
+test("reactiebalk volgt altijd actief thema, elk scherm", () => {
+  assert.match(js, /html body #reactBar\{\s*background:linear-gradient\(150deg,var\(--lq-gloed-a\),var\(--lq-kaart\) 55%,var\(--lq-gloed-b\)\)!important/,
+    "balk in thema-gradient, niet donkerbruin");
+  assert.match(js, /html body #reactBar button\{\s*background:linear-gradient\(150deg,rgba\(255,255,255,\.34\)/,
+    "reactieknoppen glasachtig op themabalk");
+  assert.ok(!/#reactBar[^{]*\{[^}]*#241a12/.test(js),
+    "geen bruine reactiebalk-kleur in liquid-laag");
+});
+
+test("hostlabel zonder losse pt-afbreking; nette laadstatus", () => {
+  assert.match(js, /class="lq-score">\$\{p\.score\|\|0\}&nbsp;pt<\/span>/,
+    "score en pt als één woord");
+  assert.match(js, /\.lq-punten \.lq-score\{white-space:nowrap\}/,
+    "score breekt nooit los af");
+  assert.ok(js.includes("Verbinden met de kamer…"), "laadstatus in lobby");
+  assert.match(js, /tafelKaart\.classList\.remove\("lq-laden"\)/,
+    "laadstatus weg zodra spelers er zijn");
 });

@@ -7101,6 +7101,16 @@ const PLEZIER_JS="("+plezierClient.toString()+")();";
 //    bleef. Nu rgba-vars per thema: gloed + kaarttint kleuren
 //    zichtbaar mee en het glas (blur/transparantie) is te zien.
 // 7. Start-CTA's iets hoger boven de onderrand.
+//
+// Kleine vervolgfixes (scriptversie r, echte-browser controle):
+// 1. Uiterlijk-karakterraster stak onder de kaart uit: globale
+//    startscherm-regels (.avatar-grid{height:100%}, rijen 1fr,
+//    tegels min-height 96px) golden ook in Uiterlijk. Nu scoped
+//    gereset: raster op natuurlijke hoogte, kaart omsluit alles.
+// 2. Reactiebalk bleef donkerbruin op Uiterlijk: expliciete
+//    thema-gradient op balk + knoppen, op elk scherm.
+// 3. Hostlabel brak "pt" af: score+pt als één woord (nbsp).
+// 4. Lobby-tussenstand bij laden: nette "Verbinden…"-status.
 // ============================================================
 
 function liquidClient(){
@@ -7240,6 +7250,23 @@ function liquidClient(){
   html body #setup button.avatar-choice{min-height:52px}
   html body #setup .avatar-choice .portrait{width:30px;height:30px}
  }
+ /* Uiterlijk-karakterraster: NIET de startscherm-maten. De globale
+    .avatar-grid{height:100%} + grid-template-rows:repeat(4,1fr)
+    (één-scherm start) en tegels van 96px (selectie-laag) lieten de
+    onderste rij (Drakentemmer t/m Zeemeermin) onder de kaart uit-
+    steken; de kaartborder sneed door tegels/labels, ook na scrollen.
+    Hier: natuurlijke hoogte, rijen op inhoud, kaart omsluit alles. */
+ html body #panel-look #uxAvatars{height:auto!important;flex:none!important;
+  min-height:0!important;overflow:visible!important;
+  grid-template-rows:none!important;align-content:start!important}
+ html body #panel-look #uxAvatars button.avatar-choice{
+  min-height:78px;height:auto!important;padding:7px 2px;border-radius:18px!important}
+ html body #panel-look #uxAvatars .avatar-choice .portrait{
+  width:44px;height:44px}
+ html body #panel-look #uxAvatars button.avatar-choice span{
+  font-size:11px!important;color:var(--lq-tekst)!important}
+ html body #panel-look .card,html body #panel-look .setting-section{
+  overflow:visible!important}
 
  /* ---------- Lobby mag scrollen, balken altijd bereikbaar ---------- */
  html body[data-inroom]:not([data-ingame]) #lobby{
@@ -7294,6 +7321,18 @@ function liquidClient(){
  html body[data-inroom] #reactBar{height:54px;padding:3px;gap:6px;
   top:calc(var(--app-top,0px) + var(--app-hoogte,100svh) - 124px)}
  html body[data-inroom] #reactBar button{min-height:0!important;height:100%}
+ /* Reactiebalk volgt ALTIJD het actieve thema, op elk scherm.
+    Hij bleef donkerbruin op Uiterlijk (oude bruine knopstijl uit
+    de selectie-laag + zwakke kaarttint): nu expliciete thema-
+    gradient op balk én knoppen, dus oranje bij oranje en mee
+    omkleurend bij elk thema, ook na terugwisselen. */
+ html body #reactBar{
+  background:linear-gradient(150deg,var(--lq-gloed-a),var(--lq-kaart) 55%,var(--lq-gloed-b))!important;
+  border:1px solid rgba(255,255,255,.4)!important}
+ html body #reactBar button{
+  background:linear-gradient(150deg,rgba(255,255,255,.34),rgba(255,255,255,.12))!important;
+  border:1px solid rgba(255,255,255,.42)!important;color:#fff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px rgba(0,0,0,.32)!important}
  /* In een spel: tabbalk weg, reactiebalk alleen onderaan vast;
     het spelscherm houdt er ruimte voor vrij (één scherm). */
  html body[data-ingame] .tabs{display:none!important}
@@ -7336,6 +7375,13 @@ function liquidClient(){
 
  /* ---------- De tafel: samen aan één tafel ---------- */
  #lqTafelKaart{padding:12px!important}
+ /* Laadstatus: geen leeg tafelblad als tussenstand, maar een
+    rustige "Verbinden…"-melding tot de eerste kamerstate er is. */
+ #lqTafelKaart.lq-laden #lqTafel{opacity:.55}
+ #lqTafelKaart.lq-laden #lqTafelBlad{animation:lqPuls 1.2s ease-in-out infinite alternate}
+ @keyframes lqPuls{from{filter:brightness(.85)}to{filter:brightness(1.12)}}
+ @media (prefers-reduced-motion:reduce){
+  #lqTafelKaart.lq-laden #lqTafelBlad{animation:none}}
  #lqTafelKaart h2{font-size:17px;margin:0 0 2px}
  #lqTafel{position:relative;height:348px;margin:26px 0 26px}
  /* Blad kleiner dan de stoelenkring: labels vallen erbuiten.
@@ -7384,8 +7430,8 @@ function liquidClient(){
  .lq-stoel.lq-offline .lq-dot{background:#9ca3af}
  .lq-naam{font-size:12px;font-weight:850;line-height:1.15;color:#fff;
   text-shadow:0 1px 5px rgba(0,0,0,.7);overflow-wrap:anywhere}
- .lq-punten{font-size:11px;font-weight:750;line-height:1.2;color:var(--lq-glow);
-  overflow-wrap:anywhere}
+ .lq-punten{font-size:11px;font-weight:750;line-height:1.25;color:var(--lq-glow)}
+ .lq-punten .lq-score{white-space:nowrap}
  /* Veel spelers (tot 12): portretten en labels compacter zodat
     niets overlapt, ook niet met lange namen. */
  #lqTafel.lq-veel .lq-stoel{width:76px}
@@ -7548,12 +7594,12 @@ function liquidClient(){
  }catch(e){}
 
  // ---------- De tafel in de lobby ----------
- const tafelKaart=el("div","card");tafelKaart.id="lqTafelKaart";
+ const tafelKaart=el("div","card lq-laden");tafelKaart.id="lqTafelKaart";
  tafelKaart.innerHTML=`<h2>🍻 Samen aan tafel</h2>
-  <p class="hint" id="lqTafelHint">Iedereen die binnenkomt, schuift hier aan.</p>
+  <p class="hint" id="lqTafelHint">Verbinden met de kamer…</p>
   <div id="lqTafel"><div id="lqTafelBlad"></div>
    <div id="lqTafelMidden"><div class="lq-code" id="lqTafelCode">····</div>
-   <div class="lq-sub" id="lqTafelSub">Aan tafel</div>
+   <div class="lq-sub" id="lqTafelSub">Verbinden…</div>
    <button type="button" id="lqTafelDeel">📱 Deel / QR</button></div></div>`;
  try{
   const home=$("panel-home");
@@ -7576,6 +7622,11 @@ function liquidClient(){
   if(!tafel)return;
   qsa(".lq-stoel",tafel).forEach(n=>n.remove?.());
   const spelers=(d?.players||[]).slice(0,12);
+  if(spelers.length){
+   tafelKaart.classList.remove("lq-laden");
+   const hint=$("lqTafelHint");
+   if(hint)hint.textContent="Iedereen die binnenkomt, schuift hier aan.";
+  }
   const stoelen=Math.min(12,Math.max(6,spelers.length+2));
   tafel.classList.toggle("lq-veel",stoelen>8);
   const code=(typeof room!=="undefined"&&room)||d?.code||"";
@@ -7604,7 +7655,7 @@ function liquidClient(){
      `<div class="lq-portret">${p.host?'<span class="lq-kroon">👑</span>':""}`+
      `${a&&typeof avatarSvg==="function"?avatarSvg(a):""}<span class="lq-dot"></span></div>`+
      `<div class="lq-label"><div class="lq-naam">${escapeHtml(p.name||"Speler")}${p.id===playerId?" (jij)":""}</div>`+
-     `<div class="lq-punten">${p.host?"Partyleader · ":""}${p.connected?"Aan tafel":"Even weg"} · ${p.score||0} pt</div></div>`;
+     `<div class="lq-punten">${p.host?"Partyleader · ":""}${p.connected?"Aan tafel":"Even weg"} · <span class="lq-score">${p.score||0}&nbsp;pt</span></div></div>`;
    }else{
     stoel.classList.add("lq-vrij");
     stoel.innerHTML=`<div class="lq-portret">+</div><div class="lq-label"><div class="lq-naam">Vrije stoel</div></div>`;
@@ -7638,7 +7689,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228q"></script><script src="/extras.js?v=20261228q"></script><script src="/telefoon.js?v=20261228q"></script><script src="/meer.js?v=20261228q"></script><script src="/alles.js?v=20261228q"></script><script src="/feest.js?v=20261228q"></script><script src="/zaterdag.js?v=20261228q"></script><script src="/ux.js?v=20261228q"></script><script src="/verbeter.js?v=20261228q"></script><script src="/selectie.js?v=20261228q"></script><script src="/features.js?v=20261228q"></script><script src="/eenscherm.js?v=20261228q"></script><script src="/plezier.js?v=20261228q"></script><script src="/liquid.js?v=20261228q"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228r"></script><script src="/extras.js?v=20261228r"></script><script src="/telefoon.js?v=20261228r"></script><script src="/meer.js?v=20261228r"></script><script src="/alles.js?v=20261228r"></script><script src="/feest.js?v=20261228r"></script><script src="/zaterdag.js?v=20261228r"></script><script src="/ux.js?v=20261228r"></script><script src="/verbeter.js?v=20261228r"></script><script src="/selectie.js?v=20261228r"></script><script src="/features.js?v=20261228r"></script><script src="/eenscherm.js?v=20261228r"></script><script src="/plezier.js?v=20261228r"></script><script src="/liquid.js?v=20261228r"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
