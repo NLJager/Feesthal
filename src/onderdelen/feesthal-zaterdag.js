@@ -264,6 +264,13 @@ Object.assign(FeesthalRoom.prototype,{
    await this.autoReveal();
    return true;
   }
+  if(p.type==="zSteal"&&g.id==="golf"&&g.fase==="steal"&&(g.stealVoor||[]).includes(id)){
+   if(!["links","rechts"].includes(p.value))return true;
+   (this.zat.steal=this.zat.steal||{})[id]=p.value;
+   g.guesses[id]=true;
+   await this.autoReveal();
+   return true;
+  }
   if(p.type==="zSlider"&&g.id==="golf"&&g.fase==="raad"&&id!==g.zenderId){
    const v=Number(p.value);
    if(!Number.isFinite(v))return true;
@@ -284,7 +291,7 @@ Object.assign(FeesthalRoom.prototype,{
   const startedAt=Date.now(),endsAt=startedAt+this.timer(id)*1000;
   const basis={id,phase:"playing",round:n,total:this.roundsFor(id),participants:this.connectedIds(),
    guesses:{},results:{},revealed:false,startedAt,endsAt};
-  z.fakes={};z.votes={};z.options=[];z.words={};z.picks={};z.times={};z.hint=null;z.target=null;z.answer=null;
+  z.fakes={};z.votes={};z.options=[];z.words={};z.picks={};z.times={};z.hint=null;z.target=null;z.answer=null;z.steal={};z.stealGedaan=false;z.eigenAuteurId=null;
   if(id==="bluf"){z.answer=BLUF[idx][1];this.data.game={...basis,fase:"schrijf",prompt:BLUF[idx][0]}}
   else if(id==="waarschijnlijk"){this.data.game={...basis,fase:"stem",prompt:WAARSCHIJNLIJK[idx]}}
   else if(id==="golf"){
@@ -334,6 +341,9 @@ Object.assign(FeesthalRoom.prototype,{
    g.guesses={};
    // Wie het echte antwoord al schreef, stemt niet mee (die weet het al).
    for(const pid of g.participants)if(z.fakes[pid]&&zatNorm(z.fakes[pid])===zatNorm(z.answer))g.guesses[pid]=true;
+   // Persoonlijke blufvraag: de auteur kent het antwoord en stemt
+   // niet mee (bluf schrijven om anderen te vangen mag wel).
+   if(z.eigenAuteurId&&g.participants.includes(z.eigenAuteurId))g.guesses[z.eigenAuteurId]=true;
    g.startedAt=Date.now();g.endsAt=g.startedAt+Math.max(20,this.timer("bluf"))*1000;
    return;
   }
@@ -344,6 +354,22 @@ Object.assign(FeesthalRoom.prototype,{
    g.startedAt=Date.now();g.endsAt=g.startedAt+this.timer("golf")*1000;
    return;
   }
+  if(g.id==="golf"&&g.fase==="raad"&&!z.stealGedaan){
+   // Steal-kans (zoals Wavelength): wie ruim miste (>10 ernaast)
+   // mag nog gokken of het doel links of rechts van de eigen
+   // slider zit. Goed = +200. Wie dichtbij zat, kijkt toe.
+   const kandidaten=g.participants.filter(pid=>pid!==g.zenderId
+    &&z.picks[pid]!=null&&Math.abs(z.picks[pid]-z.target)>10);
+   if(kandidaten.length){
+    z.stealGedaan=true;z.steal={};
+    g.fase="steal";g.stealVoor=kandidaten;
+    g.guesses={};
+    for(const pid of g.participants)g.guesses[pid]=!kandidaten.includes(pid);
+    g.startedAt=Date.now();
+    g.endsAt=g.startedAt+Math.max(15,Math.ceil(this.timer("golf")/2))*1000;
+    return;
+   }
+  }
   g.revealed=true;g.results={};
   const personal={};
   const naam=pid=>this.data.players[pid]?.name||"Speler";
@@ -351,7 +377,7 @@ Object.assign(FeesthalRoom.prototype,{
    const echtIdx=z.options.findIndex(o=>o.author===null&&!o.afleider);
    for(const pid of g.participants){
     let pts=0,correct=false;
-    if(z.fakes[pid]&&zatNorm(z.fakes[pid])===zatNorm(z.answer)){pts+=1000;correct=true}
+    if(z.fakes[pid]&&zatNorm(z.fakes[pid])===zatNorm(z.answer)&&pid!==z.eigenAuteurId){pts+=1000;correct=true}
     else if(z.votes[pid]===echtIdx){pts+=1000;correct=true}
     const gevangen=Object.values(z.votes).filter(v=>z.options[v]?.author===pid).length;
     pts+=gevangen*500;
@@ -380,14 +406,33 @@ Object.assign(FeesthalRoom.prototype,{
    let som=0,geteld=0;
    for(const pid of raders){
     const v=z.picks[pid],afstand=v==null?null:Math.abs(v-z.target);
-    const pts=afstand==null?0:afstand<=5?1000:Math.max(0,1000-afstand*20);
-    personal[pid]=pts;if(v!=null){som+=pts;geteld++}
-    g.results[pid]={points:pts,correct:afstand!=null&&afstand<=10,waarde:v??null,afstand};
+    const basis=afstand==null?0:afstand<=5?1000:Math.max(0,1000-afstand*20);
+    if(v!=null){som+=basis;geteld++}
+    const stealKeuze=z.steal?.[pid]||null;
+    const stealGoed=!!stealKeuze&&v!=null&&((stealKeuze==="links"&&z.target<v)||(stealKeuze==="rechts"&&z.target>v));
+    const pts=basis+(stealGoed?200:0);
+    if(stealGoed)((g.bonusUitleg=g.bonusUitleg||{})[pid]=g.bonusUitleg[pid]||{}).steal=200;
+    personal[pid]=pts;
+    g.results[pid]={points:pts,correct:afstand!=null&&afstand<=10,waarde:v??null,afstand,
+     steal:stealKeuze?{keuze:stealKeuze,goed:stealGoed,bonus:stealGoed?200:0}:null};
    }
    const zenderPts=geteld?Math.round(som/geteld/2):0;
    personal[g.zenderId]=zenderPts;
    g.results[g.zenderId]={points:zenderPts,correct:zenderPts>=250,waarde:null,afstand:null,zender:true};
    g.doel=z.target;g.hint=z.hint;
+  }else if(g.id==="golf"&&g.fase==="steal"){
+   const ikMag=(g.stealVoor||[]).includes(playerId);
+   body=`<div class="eyebrow">${escapeHtml(g.links)} ⟷ ${escapeHtml(g.rechts)}</div>
+    <h2 style="margin:10px 0">🎯 Steal-kans!</h2>
+    <p class="hint">Hint was: “${escapeHtml(g.hint||"")}”. Wie ruim miste, mag nog gokken:
+    zit het doel <b>links</b> of <b>rechts</b> van je eigen slider? Goed = +200.</p>`
+    +(ikMag
+      ?(klaar?'<p class="hint" style="font-size:16px">✓ Steal ingezet. Wachten op de anderen…</p>'
+        :`<div class="geo-choices">
+           <button class="choice geo-choice" data-steal="links">⬅️ Links van mijn slider</button>
+           <button class="choice geo-choice" data-steal="rechts">Rechts van mijn slider ➡️</button>
+          </div>`)
+      :'<p class="hint">Jij zat dichtbij genoeg (of gaf de hint). Kijk hoe de anderen stelen…</p>');
   }else if(g.id==="zeg"){
    const groepen={};
    for(const pid of g.participants){
@@ -440,6 +485,7 @@ FeesthalRoom.prototype.autoReveal=async function(){
  let pool=g.participants;
  if(g.id==="golf"&&g.fase==="hint")pool=[g.zenderId];
  else if(g.id==="golf"&&g.fase==="raad")pool=g.participants.filter(pid=>pid!==g.zenderId);
+ else if(g.id==="golf"&&g.fase==="steal")pool=g.stealVoor||[];
  const live=pool.filter(pid=>this.data.players[pid]?.connected);
  if(live.length&&live.every(pid=>g.guesses[pid]))await this.revealCurrent();
 };
@@ -784,7 +830,7 @@ function zaterdagClient(){
    let detail="";
    if(g.id==="bluf")detail=(r.bluf?"Bluf: “"+escapeHtml(r.bluf)+"”":"Geen bluf")+(r.gevangen?" · "+r.gevangen+"× iemand laten trappen 🎣":"");
    else if(g.id==="waarschijnlijk")detail=(r.keuze?"Stemde op "+escapeHtml(r.keuze):"Geen stem")+" · kreeg "+(r.stemmen||0)+" stem"+(r.stemmen===1?"":"men");
-   else if(g.id==="golf")detail=r.zender?"De zender 🎙️":r.waarde==null?"Geen gok":"Zette op "+r.waarde+" ("+r.afstand+" ernaast)";
+   else if(g.id==="golf")detail=(r.zender?"De zender 🎙️":r.waarde==null?"Geen gok":"Zette op "+r.waarde+" ("+r.afstand+" ernaast)")+(r.steal?(r.steal.goed?" · steal gelukt +200 🎯":" · steal mis ("+r.steal.keuze+")"):"");
    else if(g.id==="wie")detail=(r.correct?"✓ Was: ":"Was: ")+escapeHtml(r.identiteit||"?")+(r.keuze&&!r.correct?" · gokte: "+escapeHtml(r.keuze):"");
    else if(g.id==="zeg")detail=r.woord?"“"+escapeHtml(r.woord)+"”"+(r.match?" · match met "+r.match+" speler"+(r.match>1?"s":"")+" 🎉":" · niemand zei dit"):"Geen woord";
    else detail=r.value==null?"Geen antwoord":(r.correct?"✓ ":"✗ ")+escapeHtml(r.value);
@@ -840,7 +886,8 @@ function zaterdagClient(){
       :klaar?'<p class="hint" style="font-size:16px">✓ Vastgezet op '+Z.pick+'. Wachten op de anderen…</p>'
       :`<div style="display:flex;justify-content:space-between;font-weight:800"><span>${escapeHtml(g.links)}</span><span id="zSliderVal" style="font-size:24px">50</span><span>${escapeHtml(g.rechts)}</span></div>
         <input id="zSlider" type="range" min="0" max="100" value="50" style="width:100%;min-height:48px">
-        <button id="zSliderBtn" style="width:100%;min-height:56px;font-size:18px">Zet vast</button>`);
+        <button id="zSliderBtn" style="width:100%;min-height:56px;font-size:18px">Zet vast</button>
+        <p class="hint">Ruim ernaast? Dan krijg je nog een steal-kans: links of rechts?</p>`);
   }else if(g.id==="zeg"){
    body=`<div class="eyebrow">Categorie</div><h2 style="margin:10px 0">${escapeHtml(g.prompt)}</h2>
     <p class="hint">Schrijf één woord. Zegt iemand hetzelfde? Dan scoren jullie allebei!</p>`
@@ -896,6 +943,7 @@ function zaterdagClient(){
    Z.pick=v;
    send(g.id==="golf"?"zHint":"zTekst",{value:v});
   };
+  document.querySelectorAll("#zBox [data-steal]").forEach(b=>b.onclick=()=>{Z.pick=b.dataset.steal;send("zSteal",{value:Z.pick})});
   document.querySelectorAll("#zBox [data-stem]").forEach(b=>b.onclick=()=>{Z.pick=Number(b.dataset.stem);send("zStem",{value:Z.pick})});
   document.querySelectorAll("#zBox [data-kies]").forEach(b=>b.onclick=()=>{
    Z.pick=(g.id==="emoji"||g.id==="wie")?Number(b.dataset.kies):b.dataset.kies;

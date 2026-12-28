@@ -12,7 +12,7 @@ test("geo-locaties: gecureerd, alleen buiten, geen interieurs", () => {
   const m = pano.match(/const PANO_PLEKKEN=(\[[\s\S]*?\n\]);/);
   assert.ok(m, "PANO_PLEKKEN bestaat");
   const plekken = JSON.parse(m[1]);
-  assert.ok(plekken.length >= 30, `minstens 30 plekken, kreeg ${plekken.length}`);
+  assert.ok(plekken.length >= 39, `minstens 39 plekken, kreeg ${plekken.length}`);
   const binnen = /interior|indoor|inside|museum|church|cathedral|kapelle|kirche|basilika|zimmer|hauptraum|biblioteca|aerial|drone|dji/i;
   const gezien = new Set();
   for (const p of plekken) {
@@ -26,7 +26,20 @@ test("geo-locaties: gecureerd, alleen buiten, geen interieurs", () => {
   }
   // Geen willekeurige zoekopdracht meer die interieurs kan opleveren
   assert.ok(!/generator:"search"/.test(pano), "geen Commons-zoekopdracht in deck");
-  assert.match(pano, /shuffle\(\[\.\.\.PANO_PLEKKEN\]\)/, "deck uit gecureerde lijst");
+  // Ronde C: elke plek heeft regio + niveau, NL-plekken bestaan
+  for (const p of plekken) {
+    assert.ok(["nl", "europa", "wereld"].includes(p.regio), `regio geldig: ${p.name}`);
+    assert.ok([1, 2, 3].includes(p.niveau), `niveau geldig: ${p.name}`);
+    if (p.regio === "nl") assert.ok(p.lat > 50.7 && p.lat < 53.6 && p.lon > 3.3 && p.lon < 7.3, `NL-coördinaten: ${p.name}`);
+  }
+  assert.ok(plekken.filter(p => p.regio === "nl").length >= 2, "minstens 2 NL-plekken");
+  assert.ok(plekken.filter(p => p.regio !== "wereld").length >= 30, "Europa-pool ruim genoeg");
+  assert.match(pano, /function panoPool\(modus,niveau\)/, "deck per modus/niveau");
+  assert.match(pano, /schaalKm:90/, "NL-puntenschaal");
+  assert.match(pano, /schaalKm:700/, "Europa-puntenschaal");
+  assert.match(pano, /volgendeImg/, "volgende locatie preloaden");
+  assert.match(pano, /1024px-/, "klein starten, dan verscherpen");
+  assert.match(pano, /loadScene\("hoog"/, "verscherpen met behoud van kijkrichting");
 });
 
 test("geo: panorama en kaart om-en-om groot", () => {
@@ -63,6 +76,7 @@ test("fullscreen: vragen op start, knop in kamer/spel, keuze onthouden", () => {
 });
 
 test("scriptversie gebumpt", () => {
-  assert.match(eindblok, /20261228t/);
-  assert.ok(!/20261228s/.test(eindblok));
+  assert.match(eindblok, /20261228w/);
+  assert.ok(!/20261228v/.test(eindblok));
+  assert.match(eindblok, /\/ronde-c\.js\?v=20261228w/);
 });

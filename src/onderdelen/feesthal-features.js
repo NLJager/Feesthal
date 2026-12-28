@@ -28,7 +28,7 @@
 // ============================================================
 
 const FT_REACTIES = ["👏", "🔥", "😂", "😮", "💀", "🎉", "❤️", "👍"];
-const FT_EIGEN_BANK = { zeg: ZEG, waarschijnlijk: WAARSCHIJNLIJK, golf: GOLF };
+const FT_EIGEN_BANK = { zeg: ZEG, waarschijnlijk: WAARSCHIJNLIJK, golf: GOLF, bluf: BLUF };
 const FT_EIGEN_MAX_PER_SPELER = 5; // per spel
 const FT_EIGEN_MAX_PER_KAMER = 30; // per spel
 const FT_REACTIE_MAX = 6; // per speler per venster
@@ -43,6 +43,7 @@ function ftEigenLijsten(data) {
     zeg: Array.isArray(bron.zeg) ? bron.zeg : [],
     waarschijnlijk: Array.isArray(bron.waarschijnlijk) ? bron.waarschijnlijk : [],
     golf: Array.isArray(bron.golf) ? bron.golf : [],
+    bluf: Array.isArray(bron.bluf) ? bron.bluf : [],
   };
 }
 
@@ -82,6 +83,8 @@ FeesthalRoom.prototype.zatStart = function (id) {
     deck: [...gekozen, ...alles.slice(rondes)],
     fakes: {}, votes: {}, options: [], words: {}, picks: {}, times: {},
     hint: null, target: null, answer: null,
+    steal: {}, stealGedaan: false, eigenAuteurId: null,
+    identiteiten: {}, optiesPerSpeler: {},
   };
   this.zatRound(id, 0);
 };
@@ -95,16 +98,20 @@ FeesthalRoom.prototype.zatRound = function (id, n) {
   const z = this.zat;
   const startedAt = Date.now(), endsAt = startedAt + this.timer(id) * 1000;
   const basis = {
-    id, phase: "playing", round: n, total: ZAT[id].rounds,
+    id, phase: "playing", round: n, total: this.roundsFor(id),
     participants: this.connectedIds(), guesses: {}, results: {},
     revealed: false, startedAt, endsAt,
   };
   z.fakes = {}; z.votes = {}; z.options = []; z.words = {}; z.picks = {};
   z.times = {}; z.hint = null; z.target = null; z.answer = null;
+  z.steal = {}; z.stealGedaan = false; z.eigenAuteurId = null;
   let prompt, links, rechts, eigenVan = null;
   if (kaart.soort === "eigen") {
     prompt = kaart.item.tekst; links = kaart.item.links; rechts = kaart.item.rechts;
     eigenVan = this.data.players[kaart.item.auteurId]?.name || kaart.item.auteurNaam || null;
+    if (id === "bluf") { z.answer = kaart.item.antwoord; z.eigenAuteurId = kaart.item.auteurId; }
+  } else if (id === "bluf") {
+    prompt = bank[kaart.idx][0]; z.answer = bank[kaart.idx][1];
   } else if (id === "golf") {
     links = bank[kaart.idx][0]; rechts = bank[kaart.idx][1];
   } else {
@@ -118,7 +125,7 @@ FeesthalRoom.prototype.zatRound = function (id, n) {
       prompt: "De zender ziet een geheime plek op de schaal en geeft één hint.",
       links, rechts, zenderId: ids[n % ids.length],
     };
-  } else if (id === "zeg") {
+  } else if (id === "zeg" || id === "bluf") {
     this.data.game = { ...basis, fase: "schrijf", prompt };
   } else {
     this.data.game = { ...basis, fase: "stem", prompt };
@@ -136,6 +143,9 @@ FeesthalRoom.prototype.stateMessage = function (viewerId) {
     zeg: lijsten.zeg.map(x => ({ ...x })),
     waarschijnlijk: lijsten.waarschijnlijk.map(x => ({ ...x })),
     golf: lijsten.golf.map(x => ({ ...x })),
+    // Persoonlijke blufvraag: het echte antwoord ziet alleen de
+    // auteur, anders is er niets meer te bluffen.
+    bluf: lijsten.bluf.map(x => ({ ...x, antwoord: x.auteurId === viewerId ? x.antwoord : null })),
   };
   return m;
 };
@@ -225,7 +235,21 @@ FeesthalRoom.prototype.handle = async function (ws, raw) {
     id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
     auteurId: id, auteurNaam: me.name, at: Date.now(),
   };
-  if (spel === "golf") {
+  if (spel === "bluf") {
+    const zin = ftSchoon(p.tekst), antwoord = ftSchoon(p.antwoord);
+    if (!zin.includes("___"))
+      return fout("eigen", "Zet ___ in je zin waar het antwoord moet komen, bijvoorbeeld: De hond van Frank heet ___ .");
+    if (zin.length < 8 || zin.length > 120)
+      return fout("eigen", "Je zin moet tussen 8 en 120 tekens zijn.");
+    if (antwoord.length < 1 || antwoord.length > 40)
+      return fout("eigen", "Vul het echte antwoord in (maximaal 40 tekens). Alleen jij ziet het.");
+    if (ftNorm(zin).includes(ftNorm(antwoord)))
+      return fout("eigen", "Het antwoord staat al in je zin — dan valt er niets te bluffen!");
+    const bestaat = lijst.some(x => ftNorm(x.tekst) === ftNorm(zin))
+      || BLUF.some(x => ftNorm(x[0]) === ftNorm(zin));
+    if (bestaat) return fout("eigen", "Deze blufzin bestaat al in het spel.");
+    item.tekst = zin; item.antwoord = antwoord;
+  } else if (spel === "golf") {
     const links = ftSchoon(p.links), rechts = ftSchoon(p.rechts);
     if (links.length < 1 || rechts.length < 1)
       return fout("eigen", "Vul beide kanten van de schaal in, bijvoorbeeld Koud en Heet.");
@@ -264,6 +288,7 @@ function featuresClient() {
     zeg: "🗣️ Zeg hetzelfde",
     waarschijnlijk: "👉 Meest waarschijnlijke…",
     golf: "🎚️ Golflengte",
+    bluf: "🤥 Blufquiz (persoonlijk)",
   };
   const st = document.createElement("style");
   st.textContent = `
@@ -340,10 +365,14 @@ function featuresClient() {
       <option value="zeg">🗣️ Zeg hetzelfde — categorie</option>
       <option value="waarschijnlijk">👉 Meest waarschijnlijke… — stelling</option>
       <option value="golf">🎚️ Golflengte — schaal</option>
+      <option value="bluf">🤥 Blufquiz — persoonlijke zin + geheim antwoord</option>
      </select>
     </div>
     <div class="ft-eigen-rij" id="ftTekstRij">
      <input id="ftTekst" maxlength="120" autocomplete="off" placeholder="Bijvoorbeeld: Een snack voor onderweg">
+    </div>
+    <div class="ft-eigen-rij hidden" id="ftBlufRij">
+     <input id="ftAntwoord" maxlength="40" autocomplete="off" placeholder="Het echte antwoord (alleen jij ziet dit 🙈)" aria-label="Echt antwoord op je blufzin">
     </div>
     <div class="ft-eigen-rij hidden" id="ftGolfRij">
      <input id="ftLinks" maxlength="30" autocomplete="off" placeholder="Linkerkant, bijv. Koud" aria-label="Linkerkant van de schaal">
@@ -360,7 +389,7 @@ function featuresClient() {
     if (el) el.textContent = tekst || "";
   }
   function ftWisInvoer() {
-    for (const id of ["ftTekst", "ftLinks", "ftRechts"]) {
+    for (const id of ["ftTekst", "ftLinks", "ftRechts", "ftAntwoord"]) {
       const el = $(id);
       if (el) el.value = "";
     }
@@ -370,9 +399,11 @@ function featuresClient() {
     const spel = ftSpelVeld.value;
     $("ftTekstRij").classList.toggle("hidden", spel === "golf");
     $("ftGolfRij").classList.toggle("hidden", spel !== "golf");
+    $("ftBlufRij").classList.toggle("hidden", spel !== "bluf");
     const veld = $("ftTekst");
     if (spel === "zeg") { veld.maxLength = 60; veld.placeholder = "Bijvoorbeeld: Een snack voor onderweg"; }
     if (spel === "waarschijnlijk") { veld.maxLength = 120; veld.placeholder = "Bijvoorbeeld: Wie valt als eerste in slaap op de bank?"; }
+    if (spel === "bluf") { veld.maxLength = 120; veld.placeholder = "Bijvoorbeeld: De hond van Frank heet ___ ."; }
   }
   ftSpelVeld.addEventListener("change", ftSpelKeuze);
   ftSpelKeuze();
@@ -384,6 +415,11 @@ function featuresClient() {
       const links = $("ftLinks").value.trim(), rechts = $("ftRechts").value.trim();
       if (!links || !rechts) { ftMelding("Vul beide kanten van de schaal in."); return; }
       send("eigenToevoegen", { spel, links, rechts });
+    } else if (spel === "bluf") {
+      const tekst = $("ftTekst").value.trim(), antwoord = $("ftAntwoord").value.trim();
+      if (!tekst.includes("___")) { ftMelding("Zet ___ in je zin waar het antwoord moet komen."); return; }
+      if (!antwoord) { ftMelding("Vul het echte antwoord in — alleen jij ziet het."); return; }
+      send("eigenToevoegen", { spel, tekst, antwoord });
     } else {
       const tekst = $("ftTekst").value.trim();
       if (!tekst) { ftMelding("Vul eerst je vraag in."); return; }
@@ -412,15 +448,17 @@ function featuresClient() {
     $("ftEigenKnop").disabled = bezig;
     $("ftEigenHint").textContent = bezig
       ? "Er loopt een spel: eigen vragen invoeren kan weer in de lobby, tussen de spellen door."
-      : "Verzin zelf een categorie, stelling of schaal. Eigen vragen komen met voorrang in het spel, met jouw naam erbij. Maximaal 5 per speler per spel.";
+      : "Verzin zelf een categorie, stelling, schaal of persoonlijke blufzin. Eigen vragen komen met voorrang in het spel, met jouw naam erbij. Maximaal 5 per speler per spel.";
     const lijsten = d.eigenVragen || {};
     let html = "";
-    for (const spel of ["zeg", "waarschijnlijk", "golf"]) {
+    for (const spel of ["zeg", "waarschijnlijk", "golf", "bluf"]) {
       const items = lijsten[spel] || [];
       if (!items.length) continue;
       html += `<p class="eyebrow" style="margin:12px 0 4px">${FT_SPEL_NAMEN[spel]} · ${items.length} eigen</p>`;
       html += items.map(item => {
-        const tekst = spel === "golf" ? `${item.links} ⟷ ${item.rechts}` : item.tekst;
+        const tekst = spel === "golf" ? `${item.links} ⟷ ${item.rechts}`
+          : spel === "bluf" ? item.tekst + (item.antwoord ? ` (antwoord: ${item.antwoord})` : " (antwoord verborgen 🙈)")
+          : item.tekst;
         const magWeg = item.auteurId === playerId || host;
         return `<div class="ft-eigen-item"><span class="ft-tekst">${escapeHtml(tekst)}</span>`
           + `<span class="ft-van">van ${escapeHtml(item.auteurNaam || "een speler")}</span>`

@@ -20,7 +20,9 @@ const PANO_PLEKKEN=[
   "name": "Piața Victoriei, Timișoara (Roemenië)",
   "credit": "Chainwit.",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg/2048px-Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg",
@@ -29,7 +31,9 @@ const PANO_PLEKKEN=[
   "name": "Blue Bridge, St James's Park, Londen",
   "credit": "Domob",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 1
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Adliswil_Hauptplatz_panosphere_20200205.jpg/2048px-Adliswil_Hauptplatz_panosphere_20200205.jpg",
@@ -38,7 +42,9 @@ const PANO_PLEKKEN=[
   "name": "Hauptplatz, Adliswil (Zwitserland)",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Adliswil_Hauptplatz_panosphere_20200205.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Square_du_Vert-Galant_panosphere.jpg/2048px-Square_du_Vert-Galant_panosphere.jpg",
@@ -47,7 +53,9 @@ const PANO_PLEKKEN=[
   "name": "Square du Vert-Galant, Parijs",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Square_du_Vert-Galant_panosphere.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 1
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Panoramic_Parliament_Square_Tbilisi.jpg/2048px-Panoramic_Parliament_Square_Tbilisi.jpg",
@@ -56,7 +64,9 @@ const PANO_PLEKKEN=[
   "name": "Parlementsplein, Tbilisi (Georgië)",
   "credit": "Unrecognizablepineapple",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Panoramic_Parliament_Square_Tbilisi.jpg",
-  "license": "CC0"
+  "license": "CC0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg/2048px-Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg",
@@ -65,7 +75,9 @@ const PANO_PLEKKEN=[
   "name": "Marktplein bij het raadhuis, Opole (Polen)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg/2048px-Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg",
@@ -74,7 +86,9 @@ const PANO_PLEKKEN=[
   "name": "Marktplein bij het raadhuis, Bolesławiec (Polen)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg/2048px-Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg",
@@ -83,7 +97,9 @@ const PANO_PLEKKEN=[
   "name": "Marktplatz, Wurzen (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg/2048px-Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg",
@@ -92,7 +108,9 @@ const PANO_PLEKKEN=[
   "name": "Nikolaikirchhof, Leipzig",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg/2048px-Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg",
@@ -101,7 +119,9 @@ const PANO_PLEKKEN=[
   "name": "Balderas, Mexico-Stad",
   "credit": "ProtoplasmaKid",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "regio": "wereld",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg/2048px-Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg",
@@ -110,7 +130,9 @@ const PANO_PLEKKEN=[
   "name": "Marktplatz, Borna (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg/2048px-Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg",
@@ -119,7 +141,9 @@ const PANO_PLEKKEN=[
   "name": "Nikischplatz, Leipzig",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg/2048px-Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg",
@@ -128,7 +152,9 @@ const PANO_PLEKKEN=[
   "name": "Bij het historische raadhuis, Andernach (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg/2048px-Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg",
@@ -137,7 +163,9 @@ const PANO_PLEKKEN=[
   "name": "Markt, Geringswalde (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg/2048px-Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg",
@@ -146,7 +174,9 @@ const PANO_PLEKKEN=[
   "name": "Plaza La Conchita, Mexico-Stad",
   "credit": "ProtoplasmaKid",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "regio": "wereld",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg/2048px-360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg",
@@ -155,7 +185,9 @@ const PANO_PLEKKEN=[
   "name": "Fontein van de Gevallen Engel, Madrid",
   "credit": "G. Edward Johnson",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 1
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg/2048px-Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg",
@@ -164,7 +196,9 @@ const PANO_PLEKKEN=[
   "name": "Slotpark, Ludwigslust (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Belfort_Castle_Spherical_Panorama.jpg/2048px-Belfort_Castle_Spherical_Panorama.jpg",
@@ -173,7 +207,9 @@ const PANO_PLEKKEN=[
   "name": "Burcht Belfort (Zwitserland)",
   "credit": "Capricorn4049",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Belfort_Castle_Spherical_Panorama.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg/2048px-Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg",
@@ -182,7 +218,9 @@ const PANO_PLEKKEN=[
   "name": "Slot Zöbigker, Markkleeberg (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg/2048px-Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg",
@@ -191,7 +229,9 @@ const PANO_PLEKKEN=[
   "name": "Schönbrunn, Wenen",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 1
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg/2048px-Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg",
@@ -200,7 +240,9 @@ const PANO_PLEKKEN=[
   "name": "Slot Fürstenstein, Wałbrzych (Polen)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg/2048px-Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg",
@@ -209,7 +251,9 @@ const PANO_PLEKKEN=[
   "name": "Burcht Rabenstein, Ahorntal (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg/2048px-Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg",
@@ -218,7 +262,9 @@ const PANO_PLEKKEN=[
   "name": "Strand Praia D'El Rey, Portugal",
   "credit": "Jules Verne Times Two",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Tire_tracks_in_beach_in_the_early_morning,_Praia_D%27El_Rey,_Amoreira,_Portugal_julesvernex2.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg/2048px-Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg",
@@ -227,7 +273,9 @@ const PANO_PLEKKEN=[
   "name": "Bij de Nationale Bibliotheek, Leipzig",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg/2048px-Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg",
@@ -236,7 +284,9 @@ const PANO_PLEKKEN=[
   "name": "Slotplein, Machern (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg/2048px-Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg",
@@ -245,7 +295,9 @@ const PANO_PLEKKEN=[
   "name": "Slot Hubertusburg, Wermsdorf (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg/2048px-Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg",
@@ -254,7 +306,9 @@ const PANO_PLEKKEN=[
   "name": "Slot Trebsen aan de Mulde (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg/2048px-Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg",
@@ -263,7 +317,9 @@ const PANO_PLEKKEN=[
   "name": "Slot Altenstein, Bad Liebenstein (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg/2048px-Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg",
@@ -272,7 +328,9 @@ const PANO_PLEKKEN=[
   "name": "Slotpark, Bad Muskau (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/T%C3%BCrlersee_panosphere_20200730.jpg/2048px-T%C3%BCrlersee_panosphere_20200730.jpg",
@@ -281,7 +339,9 @@ const PANO_PLEKKEN=[
   "name": "Türlersee (Zwitserland)",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:T%C3%BCrlersee_panosphere_20200730.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg/2048px-Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg",
@@ -290,7 +350,9 @@ const PANO_PLEKKEN=[
   "name": "Zwingliplatz, Zürich",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 1
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg/2048px-Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg",
@@ -299,7 +361,9 @@ const PANO_PLEKKEN=[
   "name": "Krafthügel, Loipersdorf (Oostenrijk)",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Eisenerz_Bergmannsplatz_panosphere_20210723.jpg/2048px-Eisenerz_Bergmannsplatz_panosphere_20210723.jpg",
@@ -308,7 +372,9 @@ const PANO_PLEKKEN=[
   "name": "Bergmannsplatz, Eisenerz (Oostenrijk)",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Eisenerz_Bergmannsplatz_panosphere_20210723.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Inverlochy_Castle_panosphere_20211023.jpg/2048px-Inverlochy_Castle_panosphere_20211023.jpg",
@@ -317,7 +383,9 @@ const PANO_PLEKKEN=[
   "name": "Inverlochy Castle, Schotland",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Inverlochy_Castle_panosphere_20211023.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg/2048px-Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg",
@@ -326,7 +394,9 @@ const PANO_PLEKKEN=[
   "name": "Schanzengraben, Zürich",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Paros_New_Golden_Beach_South_Panosphere_20250830.jpg/2048px-Paros_New_Golden_Beach_South_Panosphere_20250830.jpg",
@@ -335,7 +405,9 @@ const PANO_PLEKKEN=[
   "name": "New Golden Beach, Paros (Griekenland)",
   "credit": "Domob",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Paros_New_Golden_Beach_South_Panosphere_20250830.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Bern_Bundesplatz_panosphere_20211007.jpg/2048px-Bern_Bundesplatz_panosphere_20211007.jpg",
@@ -344,14 +416,70 @@ const PANO_PLEKKEN=[
   "name": "Bundesplatz, Bern",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Bern_Bundesplatz_panosphere_20211007.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Scheveningen_Pier_panorama_-_2013-11-18.jpg/2048px-Scheveningen_Pier_panorama_-_2013-11-18.jpg",
+  "lat": 52.116944,
+  "lon": 4.281389,
+  "name": "Strand en Pier, Scheveningen",
+  "credit": "Wvdp",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Scheveningen_Pier_panorama_-_2013-11-18.jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Harderwijk_harbour_2018_-_360_panorama.jpg/2048px-Harderwijk_harbour_2018_-_360_panorama.jpg",
+  "lat": 52.351461,
+  "lon": 5.614181,
+  "name": "Nieuwe haven, Harderwijk",
+  "credit": "Wvdp",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Harderwijk_harbour_2018_-_360_panorama.jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 2
  }
 ];
 
-async function fetchPanoDeck(n){
- // Alleen gecureerde buitenplekken, geschud, nooit twee keer dezelfde.
- return shuffle([...PANO_PLEKKEN]).slice(0,Math.max(1,n));
+// Modi (ronde C): Nederland / Europa / Wereld + niveau.
+// Nederland heeft nog weinig echte 360°-buitenfoto's op Commons,
+// dus de NL-modus vult aan met de dichtstbijzijnde plekken over de
+// grens (eerst België/Duitsland-kant), gescoord op NL-schaal en
+// met de kaart startend op Nederland. Zodra er meer NL-plekken
+// gecureerd zijn, schuiven die vanzelf vooraan.
+const PANO_MODI={
+ nl:{label:"🇳🇱 Nederland",schaalKm:90,kaart:[[52.15,5.3],7]},
+ europa:{label:"🇪🇺 Europa",schaalKm:700,kaart:[[50.5,10],4]},
+ wereld:{label:"🌍 Wereld",schaalKm:2500,kaart:[[20,0],2]},
+};
+const PANO_NL_CENTRUM={lat:52.15,lon:5.3};
+function panoPool(modus,niveau){
+ const niveaus={makkelijk:[1,2],normaal:[1,2,3],moeilijk:[2,3]}[niveau]||[1,2,3];
+ let pool=PANO_PLEKKEN.filter(x=>niveaus.includes(x.niveau||2));
+ if(modus==="nl"){
+  const nl=shuffle(pool.filter(x=>x.regio==="nl"));
+  const grens=pool.filter(x=>x.regio!=="nl")
+   .sort((a,b)=>distKm(a,PANO_NL_CENTRUM)-distKm(b,PANO_NL_CENTRUM));
+  // NL-plekken vooraan (geschud), daarna dichtstbijzijnde grensplekken
+  // in een geschudde kopgroep zodat het niet elke avond dezelfde is.
+  return [...nl,...shuffle(grens.slice(0,14)),...grens.slice(14)];
+ }
+ if(modus==="europa")pool=pool.filter(x=>x.regio!=="wereld");
+ return shuffle(pool);
 }
+async function fetchPanoDeck(n,modus="wereld",niveau="normaal"){
+ // Alleen gecureerde buitenplekken, nooit twee keer dezelfde.
+ let deck=panoPool(modus,niveau).slice(0,Math.max(1,n));
+ if(deck.length<Math.max(1,n)){ // niveau te smal: verbreed
+  const extra=shuffle(PANO_PLEKKEN.filter(x=>!deck.includes(x)));
+  deck=[...deck,...extra].slice(0,Math.max(1,n));
+ }
+ return deck;
+}
+const panoImgKlein=img=>String(img).replace("/2048px-","/1024px-");
 
 // Server-methoden voor de nieuwe modus. Geheime antwoorden blijven in geheugen, niet in de opslag.
 Object.assign(FeesthalRoom.prototype,{
@@ -362,11 +490,13 @@ Object.assign(FeesthalRoom.prototype,{
    if(!me.host)return false;
    if(g&&g.id!=="podium"){fail("Er loopt al een spel. Beëindig het eerst.");return true}
    if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
-   const deck=await fetchPanoDeck(this.roundsFor("pano"));
+   const rcKeuze=this.data.rc||{};
+   const modus=PANO_MODI[rcKeuze.panoModus]?rcKeuze.panoModus:"wereld";
+   const deck=await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau);
    if(deck.length<this.roundsFor("pano")){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
    this.freshStartIfNeeded();
    this.data.gameStarted=true;
-   this.pano={deck,answer:null,guesses:{}};
+   this.pano={deck,answer:null,guesses:{},modus};
    this.panoSetRound(0);
    return true;
   }
@@ -397,20 +527,26 @@ Object.assign(FeesthalRoom.prototype,{
   const item=this.pano.deck[n];
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
-  this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),current:{img:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
+  this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),modus:this.pano.modus||"wereld",
+   current:{img:panoImgKlein(item.img),imgHoog:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
   g.revealed=true;g.results={};
+  // Volgende locatie alvast laten preloaden tijdens de onthulling
+  // (alleen de foto, geen coördinaten).
+  const volgende=this.pano.deck[g.round+1];
+  if(volgende)g.volgendeImg=panoImgKlein(volgende.img);
   if(!a)return;
   g.answer={lat:a.lat,lon:a.lon,name:a.name,credit:a.credit,creditUrl:a.creditUrl,license:a.license};
   const personal={};
   for(const pid of g.participants){
    const gs=this.pano.guesses[pid],km=gs?distKm(gs,a):null;
-   const geoPts=gs?Math.round(5000*Math.exp(-km/2500)):0;
+   const schaal=(PANO_MODI[g.modus]||PANO_MODI.wereld).schaalKm;
+   const geoPts=gs?Math.round(5000*Math.exp(-km/schaal)):0;
    const pts=Math.round(geoPts/5);
    personal[pid]=pts;
-   g.results[pid]={km:km==null?null:Math.round(km),lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts,geoPoints:geoPts};
+   g.results[pid]={km:km==null?null:Math.round(km*10)/10,lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts,geoPoints:geoPts};
   }
   this.award(g,personal,this.data.settings.games.pano);
  }
@@ -512,7 +648,7 @@ function panoClient(){
    panoStop();
    P={key,g,viewer:null,map:null,marker:null,pin:null,layers:[],clock:null,revealDrawn:false,modus:"pano",kaartTikOnderdruk:0};
    $("gameContent").innerHTML=`
-    <div class="es-spelkop"><div class="eyebrow">🌍 Waar ben ik? · Ronde ${g.round+1} / ${g.total||5}</div>
+    <div class="es-spelkop"><div class="eyebrow">${{nl:"🇳🇱 Nederland",europa:"🇪🇺 Europa",wereld:"🌍 Wereld"}[g.modus]||"🌍 Waar ben ik?"} · Ronde ${g.round+1} / ${g.total||5}</div>
     <div class="live-score">Score <strong>${me?.score||0}</strong> ${escapeHtml(pointUnit())}</div></div>
     <div id="panoStage" data-modus="pano">
      <div id="panoViewWrap" class="pano-vak">
@@ -551,7 +687,17 @@ function panoClient(){
   const g=P.g;
   // Eén bedieningsset: eigen +/− en kompas; Pannellum- en
   // Leaflet-dubbels uit (screenshot Frank: twee keer +/−).
-  P.viewer=pannellum.viewer("panoView",{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true});
+  // Sneller starten: eerst 1024px, daarna onzichtbaar verscherpen
+  // naar 2048px met behoud van kijkrichting.
+  P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
+   scenes:{laag:{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true},
+    hoog:{type:"equirectangular",panorama:g.current.imgHoog||g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true}}});
+  if(g.current.imgHoog&&g.current.imgHoog!==g.current.img){
+   const voor=new Image();
+   voor.onload=()=>{try{if(P&&P.viewer&&!P.verscherpt){P.verscherpt=true;
+    P.viewer.loadScene("hoog",P.viewer.getPitch(),P.viewer.getYaw(),P.viewer.getHfov())}}catch(e){}};
+   voor.src=g.current.imgHoog;
+  }
   const zoom=stap=>{try{const v=P.viewer;v.setHfov(Math.max(35,Math.min(120,v.getHfov()+stap)))}catch(e){}};
   $("panoZoomIn")?.addEventListener("click",e=>{e.stopPropagation();zoom(-18)});
   $("panoZoomUit")?.addEventListener("click",e=>{e.stopPropagation();zoom(18)});
@@ -563,7 +709,8 @@ function panoClient(){
   $("panoMapWrap")?.addEventListener("pointerdown",()=>{
    if(P.modus!=="kaart"){P.kaartTikOnderdruk=Date.now();zetModus("kaart")}
   },true);
-  P.map=L.map("panoMap",{minZoom:1,worldCopyJump:true}).setView([20,0],2);
+  const kaartStart={nl:[[52.15,5.3],7],europa:[[50.5,10],4],wereld:[[20,0],2]}[g.modus]||[[20,0],2];
+  P.map=L.map("panoMap",{minZoom:1,worldCopyJump:true}).setView(kaartStart[0],kaartStart[1]);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"}).addTo(P.map);
   P.map.on("click",e=>{
    if(Date.now()-P.kaartTikOnderdruk<600)return; // eerste tik maakt alleen groot
@@ -609,6 +756,7 @@ function panoClient(){
     ?`<button id="panoNext">${g.round+1>=(g.total||5)?"Afronden":"Volgende locatie"}</button><button id="panoEnd" class="secondary">Spel beëindigen</button>`
     :'<span class="hint">Wachten op de partyleader…</span>';
    zetModus("kaart");
+   if(g.volgendeImg&&!P.voorgeladen){P.voorgeladen=true;const v=new Image();v.src=g.volgendeImg}
    if(P.map&&!P.revealDrawn)drawReveal(g);
    renderReveal(g);
   }else{

@@ -25,6 +25,9 @@ const VOLGORDE = [
   "feesthal-eenscherm.js",
   "feesthal-plezier.js",
   "feesthal-liquid.js",
+  "feesthal-ronde-a.js",
+  "feesthal-ronde-b.js",
+  "feesthal-ronde-c.js",
   "feesthal-eindblok.js",
 ];
 

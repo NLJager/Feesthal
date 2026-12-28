@@ -36,9 +36,18 @@ Live: https://feesthal.franklankhorst123.workers.dev/
    15 seconden vanzelf door (de partyleader kan versnellen of blijven
    hangen). De partyleader kan ook **+30s** geven, een **ronde overslaan**,
    iemand **uit de kamer zetten** (🚪) of het partyleaderschap
-   **overdragen** (👑) via de spelerslijst, en **rustige timers** (1,5×
-   tijd) aanzetten bij de instellingen.
-8. Als partyleader regel je bij **👑 Partyleader** de wedstrijd (einddoel),
+   **overdragen** (👑) via de spelerslijst, en **rustige timers** (extra
+   tijd, samen met de moeilijkheid logisch begrensd tot maximaal 1,75×
+   de basistijd) aanzetten bij de instellingen.
+8. **Tv aan tafel?** Open de tv-link uit de lobby (📺-kaart) op een groot
+   scherm: `?tv=1&kamer=CODE`. De tv toont de lobby met QR-code, het spel
+   groot in beeld, de uitslagen, het podium en het avondalbum — speelt
+   zelf niet mee, neemt geen spelersplek in en ziet geen geheimen.
+   Op het podium opent de partyleader het **📸 avondalbum**: de mooiste
+   momenten van de avond (beste leugen, tekening, citaat, foto-finish,
+   beste pin) één voor één op ieders scherm, met deelknop. Het album
+   leeft alleen in deze kamer en wordt bij een nieuwe avond gewist.
+9. Als partyleader regel je bij **👑 Partyleader** de wedstrijd (einddoel),
    per spel de speeltijd/teams en het klassement. Puntnaam, valuta en
    moeilijkheid staan bij 🎨 Uiterlijk onder "Voor iedereen aan tafel".
    Alles slaat automatisch op.
@@ -47,9 +56,9 @@ Live: https://feesthal.franklankhorst123.workers.dev/
 
 | Spel | Hoe het werkt |
 |---|---|
-| 🤥 **Blufquiz** | Verzin een nep-antwoord bij een zin, stem daarna op het echte antwoord. Wie in jouw bluf trapt, levert jou 500 punten op. |
+| 🤥 **Blufquiz** | Verzin een nep-antwoord bij een zin, stem daarna op het echte antwoord. Wie in jouw bluf trapt, levert jou 500 punten op. Onthulling in fases: eerst de blufs, dan pas het echte antwoord. Eigen persoonlijke blufzinnen kan ook (antwoord alleen voor de auteur zichtbaar; auteur stemt niet mee). |
 | 👉 **Meest waarschijnlijke…** | Wie aan tafel past het beste bij de vraag? De meeste stemmen winnen. |
-| 🎚️ **Golflengte** | De zender ziet een geheime plek op een schaal (bijv. Koud ⟷ Heet) en geeft één hint; de rest zet een slider. |
+| 🎚️ **Golflengte** | De zender ziet een geheime plek op een schaal (bijv. Koud ⟷ Heet) en geeft één hint; de rest zet een slider. Ruim gemist? Dan volgt een steal-kans: links of rechts van je slider voor +200. |
 | 🗣️ **Zeg hetzelfde** | Iedereen schrijft één woord bij een categorie. Match met iemand = punten. |
 | 😀 **Emoji-raadsel** | Welke zin zeggen deze emoji's? Snel goed is meer punten. |
 | 🎭 **Wie ben ik?** | Iedereen ziet jouw geheime identiteit, behalve jijzelf. Stel ja/nee-vragen aan tafel en raad wie je bent. |
@@ -57,7 +66,7 @@ Live: https://feesthal.franklankhorst123.workers.dev/
 | 🌍 Wereldraadsel | Drie aanwijzingen, vier antwoorden, één beroemde plek. |
 | ✎ Teken & Raad | Eén tekent live, de rest raadt. |
 | 🎯 Schat het! | Hoe dichter bij het echte getal, hoe meer punten. |
-| 🌐 Waar ligt dit? | 360°-foto bekijken en een pin op de wereldkaart zetten. |
+| 🌐 Waar ligt dit? | 360°-foto bekijken en een pin op de kaart zetten. Modus kiezen in de lobby: 🇳🇱 Nederland, 🇪🇺 Europa of 🌍 Wereld (eigen puntenschaal en kaartstart) plus niveau makkelijk/normaal/moeilijk. Alleen buitenplekken op wegen/pleinen/parken. Foto start klein en verscherpt; de volgende plek laadt alvast tijdens de onthulling. |
 | ➗ Snelrekenen | Snel goed rekenen scoort het meest. |
 | 🎨 Kleurenkwis | Welke kleur heeft de tekst (niet het woord)? |
 | 📜 Spreekwoorden | Maak het Nederlandse spreekwoord af. |
@@ -66,7 +75,11 @@ Live: https://feesthal.franklankhorst123.workers.dev/
 
 Overal: realtime, punten per persoon (ook in teammodus), dubbele punten in de
 laatste ronde, combo-bonussen, badges, emoji-reacties, groepschat en stemmen
-op het volgende spel vanaf het podium.
+op het volgende spel vanaf het podium. De score-strip legt elke ronde uit
+(basis + ⭐ dubbel + 🔥 combo + 🚀 comeback = totaal), offline spelers staan
+grijs met 💤-label in alle ranglijsten, niemand blijft hangen op een speler
+die weg is, en tijdens het laatste avondspel blijft de stand verborgen
+(geblurd) tot het finale-podium.
 
 ## Keuzes in deze ronde (fase 2+3)
 
@@ -146,14 +159,21 @@ op het volgende spel vanaf het podium.
   (keuze-zichtbaarheid), **features** (reactieregen, kamer op slot,
   eigen vragen), **eenscherm** (één-telefoonscherm-shell), **plezier** (presentator,
   confetti, complimenten/plagen, tafelkaarten, rad van de tafel, eretitels,
-  finale-drama), eindblok (routes).
+  finale-drama), **ronde-a** (timer-begrenzing, score-uitleg, offline-ranglijst,
+  verborgen finale-stand, gefaseerde bluf-onthulling, extra content),
+  **liquid** (liquid-glass thema's), **ronde-b** (lobby-voorprogramma,
+  onboarding, onthullingschoreografie, presets, toegankelijkheid),
+  **ronde-c** (geo-modi Nederland/Europa/Wereld + niveau, avondalbum met
+  host-slideshow, tv-modus `?tv=1` alleen-lezen en server-side
+  geredigeerd, progressieve hints bij Teken & Raad/Wereldraadsel),
+  eindblok (routes).
 - Geheimen (echte antwoorden, bluf-auteurs, golflengte-doel) staan alleen
   server-side in `data.secret` en gaan nooit mee in de status naar spelers.
 - Vragenbank in `src/vragen.json` (gevuld; niet overschrijven).
 
 ## Tests
 
-`npm test` (Node 22+) — 134 tests: alle 16 spellen end-to-end met gesimuleerde
+`npm test` (Node 22+) — 180 tests: alle 16 spellen end-to-end met gesimuleerde
 spelers, avondmodus, pauze, profiel, capaciteit, client-render van elk spel
 tegen een DOM-stub, UX-controles (labels, categorieën, geen badge) en
 layout-contracten voor de één-scherm-UI (geen paginascroll, alleen

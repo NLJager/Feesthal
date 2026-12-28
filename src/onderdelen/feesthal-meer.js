@@ -48,11 +48,12 @@ FeesthalRoom.prototype.revealCurrent=async function(){
  await meerBaseReveal.call(this);
  if(!g.revealed)return;
  const msgs=[];
+ g.bonusUitleg={};
  if(g.round+1>=meerTotal(g)){
   let any=false;
   for(const pid of Object.keys(this.data.players)){
    const gained=(this.data.players[pid].score||0)-before[pid];
-   if(gained>0){this.addScore(pid,gained);any=true}
+   if(gained>0){this.addScore(pid,gained);any=true;(g.bonusUitleg[pid]=g.bonusUitleg[pid]||{}).dubbel=gained}
   }
   if(any)msgs.push("⭐ Dubbele punten in de laatste ronde!");
  }
@@ -66,6 +67,7 @@ FeesthalRoom.prototype.revealCurrent=async function(){
    if(n>=3){
     const bonus=Math.min(500,(n-2)*100);
     this.addScore(pid,bonus);
+    const bu=(g.bonusUitleg[pid]=g.bonusUitleg[pid]||{});bu.combo=bonus;bu.comboN=n;
     msgs.push(`🔥 ${this.data.players[pid]?.name||"Speler"}: combo x${n} (+${bonus})`);
    }
   }

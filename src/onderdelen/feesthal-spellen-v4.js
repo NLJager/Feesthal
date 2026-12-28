@@ -128,7 +128,13 @@ Object.assign(FeesthalRoom.prototype,{
   const g=this.data.game;
   // Reflex: eerst de wachttijd, daarna het groene signaal met een klikvenster.
   // Heeft iedereen al te vroeg geklikt, dan is er niets meer te wachten.
-  if(g.id==="reflex"&&g.goAt==null&&!g.participants.every(pid=>g.early[pid])){g.goAt=Date.now();g.endsAt=g.goAt+6000;return}
+  if(g.id==="reflex"&&g.goAt==null){
+   // Alleen verbonden spelers tellen: klikte iedereen die er nog
+   // is te vroeg (de rest is offline), dan is de ronde voorbij
+   // in plaats van een leeg groen signaal waar niemand op kan klikken.
+   const live=g.participants.filter(pid=>this.data.players[pid]?.connected);
+   if(!(live.length&&live.every(pid=>g.early[pid]))){g.goAt=Date.now();g.endsAt=g.goAt+6000;return}
+  }
   g.revealed=true;
   const personal={};g.results={};
   if(g.id==="reflex"){

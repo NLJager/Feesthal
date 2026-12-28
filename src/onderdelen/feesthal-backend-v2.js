@@ -352,7 +352,7 @@ export class FeesthalRoom{
  addScore(pid,pts){const p=this.data.players[pid];if(p)p.score=(p.score||0)+pts}
  cleanTeams(t){const out={};for(const[k,v]of Object.entries(t||{}))if(this.data.players[k]&&(v==="A"||v==="B"))out[k]=v;return out}
  makePodium(){
-  this.data.game={id:"podium",ranking:Object.values(this.data.players).sort((a,b)=>(b.score||0)-(a.score||0)).map(({id,name,avatar,color,score})=>({id,name,avatar,color,score:score||0}))};
+  this.data.game={id:"podium",ranking:Object.values(this.data.players).sort((a,b)=>(b.score||0)-(a.score||0)).map(({id,name,avatar,color,score,connected})=>({id,name,avatar,color,score:score||0,connected:!!connected}))};
  }
 
  broadcast(extra){

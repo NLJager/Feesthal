@@ -198,7 +198,7 @@ FeesthalRoom.prototype.revealCurrent=async function(){
    const gewonnen=(this.data.players[pid].score||0)-voor[pid];
    if(gewonnen>0){
     const bonus=Math.min(250,Math.round(gewonnen*0.25));
-    if(bonus>0){this.addScore(pid,bonus);this.meerSay(`🚀 Comeback-bonus voor ${this.data.players[pid].name}: +${bonus}`)}
+    if(bonus>0){this.addScore(pid,bonus);((g.bonusUitleg=g.bonusUitleg||{})[pid]=g.bonusUitleg[pid]||{}).comeback=bonus;this.meerSay(`🚀 Comeback-bonus voor ${this.data.players[pid].name}: +${bonus}`)}
    }
   }
  }
@@ -229,6 +229,7 @@ function vbPool(g){
  if(g.id==="draw")return g.guessers||[];
  if(g.id==="golf"&&g.fase==="hint")return[g.zenderId];
  if(g.id==="golf"&&g.fase==="raad")return(g.participants||[]).filter(x=>x!==g.zenderId);
+ if(g.id==="golf"&&g.fase==="steal")return g.stealVoor||[];
  return g.participants||[];
 }
 function vbDone(room,g,pid){
@@ -266,7 +267,7 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   if(!me.host)return;
   if(p.type==="rustig"){
    this.data.rustig=!!p.value;
-   this.meerSay(this.data.rustig?"🐢 Rustige timers aan: iedereen krijgt 1,5× de tijd.":"⏱️ Rustige timers uit.");
+   this.meerSay(this.data.rustig?"🐢 Rustige timers aan: extra tijd voor iedereen (logisch begrensd, max 1,75× de basistijd).":"⏱️ Rustige timers uit.");
    return this.commit();
   }
   if(p.type==="kick"){
@@ -613,7 +614,7 @@ function verbeterClient(){
   const sec=document.createElement("div");
   sec.className="setting-section";
   sec.innerHTML=`<h3>🐢 Rustige timers</h3>
-   <p class="note">Iedereen 1,5× zoveel tijd. Fijn als lezen of tikken wat langer duurt.</p>
+   <p class="note">Iedereen extra tijd. Fijn als lezen of tikken wat langer duurt. Samen met de moeilijkheid logisch begrensd: makkelijk + rustig is maximaal 1,75× de basistijd, moeilijk + rustig geeft de normale tijd (het rekenwerk blijft zwaarder).</p>
    <button type="button" id="vbRustig" class="secondary">Rustige timers: uit</button>`;
   card.append(sec);
   $("vbRustig").onclick=()=>{
@@ -675,7 +676,7 @@ function verbeterClient(){
   toonInvite();
   hostSpelerKnoppen(d);
   const rb=$("vbRustig");
-  if(rb)rb.textContent="Rustige timers: "+(d.rustig?"aan (1,5× tijd)":"uit");
+  if(rb)rb.textContent="Rustige timers: "+(d.rustig?"aan (extra tijd)":"uit");
   // Streak-vlammetjes in de spelerslijst
   const streaks=d.game?.streaks||{};
   const rijen=$("players")?.children||[];
@@ -752,9 +753,20 @@ function verbeterClient(){
   }
   if(g.revealed){
    const mijn=g.results?.[playerId];
-   if(mijn){
-    const icoon=typeof mijn.correct==="boolean"?(mijn.correct?"✅ Goed!":"❌ Helaas"):"🏁 Uitslag";
-    html+=`<div class="vb-strip">${icoon} · <span id="vbPunten">0</span> ${escapeHtml(pointUnit())} deze ronde</div>`;
+   const uitleg=g.scoreUitleg?.[playerId];
+   if(mijn||uitleg){
+    const totaal=uitleg?uitleg.totaal:(typeof mijn==="number"?mijn:(mijn?.points||0));
+    const icoon=mijn&&typeof mijn.correct==="boolean"?(mijn.correct?"✅ Goed!":"❌ Helaas"):(totaal>0?"✅ Goed!":"🏁 Uitslag");
+    let delen="";
+    if(uitleg&&(uitleg.dubbel||uitleg.combo||uitleg.comeback||uitleg.steal)){
+     const stukken=[`basis ${uitleg.basis}`];
+     if(uitleg.dubbel)stukken.push(`⭐ dubbel +${uitleg.dubbel}`);
+     if(uitleg.combo)stukken.push(`🔥 combo ×${uitleg.comboN} +${uitleg.combo}`);
+     if(uitleg.comeback)stukken.push(`🚀 comeback +${uitleg.comeback}`);
+     if(uitleg.steal)stukken.push(`🎯 steal +${uitleg.steal}`);
+     delen=`<div style="font-weight:600;font-size:13px;opacity:.9">${stukken.join(" · ")}</div>`;
+    }
+    html+=`<div class="vb-strip">${icoon} · <span id="vbPunten">0</span> ${escapeHtml(pointUnit())} deze ronde${delen}</div>`;
    }
    if(g.autoNextAt)
     html+=`<div class="vb-strip">⏭️ Volgende ronde over <span id="vbAutoSec">15</span>s<div class="vb-bar"><i id="vbAutoBar" style="width:100%"></i></div></div>`;
@@ -776,7 +788,10 @@ function verbeterClient(){
   $("vbSkip")?.addEventListener?.("click",()=>send("skipRound"));
   $("vbVersnel")?.addEventListener?.("click",()=>send("skipRound"));
   $("vbBlijf")?.addEventListener?.("click",()=>send("autoNextUit"));
-  if(g.revealed&&g.results?.[playerId])telOp($("vbPunten"),g.results[playerId].points||0);
+  if(g.revealed&&(g.results?.[playerId]||g.scoreUitleg?.[playerId])){
+   const mijn=g.results?.[playerId];
+   telOp($("vbPunten"),g.scoreUitleg?.[playerId]?.totaal??(typeof mijn==="number"?mijn:(mijn?.points||0)));
+  }
   if(g.meekijken&&!g.revealed){
    // Invoer uit voor laatkomers (host-knoppen en chat blijven werken)
    box.querySelectorAll?.("button,input,select,textarea").forEach(el=>{

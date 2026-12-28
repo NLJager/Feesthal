@@ -163,6 +163,10 @@ test("Golflengte: hint, slider, afstandspunten en zenderbonus; doel geheim voor 
   await k.send(k.s[["p1", "p2", "p3"].indexOf(raders[0])], { type: "zSlider", value: doel });
   assert.equal(k.room.data.game.revealed, false);
   await k.send(k.s[["p1", "p2", "p3"].indexOf(raders[1])], { type: "zSlider", value: doel >= 50 ? doel - 50 : doel + 50 });
+  // Ruim gemist = steal-kans: links/rechts van de eigen slider.
+  assert.equal(k.room.data.game.fase, "steal");
+  assert.deepEqual(k.room.data.game.stealVoor, [raders[1]]);
+  await k.send(k.s[["p1", "p2", "p3"].indexOf(raders[1])], { type: "zSteal", value: doel >= 50 ? "links" : "rechts" }); // bewust mis
   assert.equal(k.room.data.game.revealed, true);
   assert.equal(k.score(raders[0]), 1000, "exact erop");
   assert.equal(k.score(raders[1]), 0, "50 ernaast = 0");
@@ -344,7 +348,7 @@ test("instellingen bestaan voor de nieuwe spellen (timer + teams)", async () => 
 test("worker serveert /zaterdag.js met __name-helper", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/zaterdag.js?v=20261228t"));
+  assert.ok(pagina.includes("/zaterdag.js?v=20261228w"));
   const js = await (await worker.fetch(new Request("https://x/zaterdag.js"), env)).text();
   assert.ok(js.startsWith("var __name="));
   assert.match(js, /Blufquiz/);

@@ -32,6 +32,12 @@ class El {
   remove() {}
   add() {} // select.add(option)
   addEventListener() {}
+  setAttribute(k, v) { (this._attrs ??= {})[k] = String(v); }
+  getAttribute(k) { return this._attrs?.[k] ?? null; }
+  removeAttribute(k) { if (this._attrs) delete this._attrs[k]; }
+  toggleAttribute() {}
+  insertBefore(e) { return this.appendChild(e); }
+  replaceChildren(...els) { this.children = []; els.forEach(e => this.appendChild(e)); }
   click() { this.onclick?.(); }
   focus() {}
   scrollIntoView() {}
@@ -45,12 +51,12 @@ class El {
   closest() { return null; }
 }
 
-async function laadClient() {
+async function laadClient(search = "", wsBox = null) {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response('{"top":[]}') }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   const inline = pagina.match(/<script>([\s\S]*?)<\/script>/)[1];
   const scripts = [inline];
-  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter"]) {
+  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie", "features", "eenscherm", "plezier", "liquid", "ronde-a", "ronde-b", "ronde-c"]) {
     scripts.push(await (await worker.fetch(new Request(`https://x/${naam}.js`), env)).text());
   }
   const registry = new Map();
@@ -73,11 +79,11 @@ async function laadClient() {
   const sandbox = {
     document, console, URL, URLSearchParams, Option: class { constructor(t, v) { this.text = t; this.value = v; } },
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
-    location: { href: "https://x/", search: "" },
+    location: { href: "https://x/" + search, search, host: "x", origin: "https://x", pathname: "/", protocol: "https:" },
     navigator: {},
     crypto: { randomUUID: () => "p1", getRandomValues: a => a },
     fetch: async () => ({ ok: true, json: async () => ({ top: [] }) }),
-    WebSocket: class { },
+    WebSocket: class { constructor(url) { this.url = url; if (wsBox) wsBox.socket = this; } send() {} close() {} },
     setInterval: () => 1, clearInterval: () => {},
     setTimeout: (fn) => { const t = setTimeout(fn, 0); t.unref?.(); return t; },
     clearTimeout: () => {},
@@ -186,7 +192,53 @@ test("alle client-scripts laden en elk spel rendert zonder crash", async () => {
     avond: { index: 1, total: 5, huidige: "Golflengte", volgende: "Zeg hetzelfde", klaar: ["Blufquiz"] } }), "avond-lobby rendert");
   assert.doesNotThrow(() => client.renderState({ ...basis,
     game: { ...spellen.zeg, pausedAt: nu } }), "pauze rendert");
+  // Ronde C: lobby-strip, podium met albumknop, album open, hints
+  const rcBasis = { ...basis, rc: { panoModus: "nl", panoNiveau: "makkelijk",
+    albumAantal: 2, albumOpen: false, albumIndex: 0 } };
+  assert.doesNotThrow(() => client.renderState({ ...rcBasis, game: null, gameStarted: false }), "rc lobby rendert");
+  assert.doesNotThrow(() => client.renderState({ ...rcBasis, game: spellen.podium }), "rc podium rendert");
+  assert.doesNotThrow(() => client.renderState({ ...rcBasis, game: spellen.podium,
+    rc: { ...rcBasis.rc, albumOpen: true, album: [
+      { id: "a", icoon: "🤥", titel: "Beste leugen", wie: "Frank", tekst: "“nep”", detail: "2 trapten erin" },
+      { id: "b", icoon: "🎨", titel: "Tekening", wie: "Gast", tekst: "fiets", detail: "geraden",
+        tekening: [{ color: "#f00", width: 4, points: [[0, 0], [1, 1]] }] },
+    ] } }), "album-slideshow rendert");
+  assert.doesNotThrow(() => client.renderState({ ...rcBasis,
+    game: { ...spellen.draw, drawerId: "p2", secretWord: undefined,
+      hintMask: { mask: "f _ _ _ _", letters: 5, volgendeHint: null } } }), "draw-hint rendert");
+  assert.doesNotThrow(() => client.renderState({ ...rcBasis,
+    game: { ...spellen.geo, clueStage: 1, letterHint: "Begint met een E · 10 letters" } }), "geo-hint rendert");
   // Chat/reactie/aankondiging
   assert.doesNotThrow(() => client.addMessage({ id: "p2", name: "Gast", text: "🔥", at: Date.now() }));
   assert.doesNotThrow(() => client.addMessage({ id: "feesthal", name: "Feesthal", text: "🔥 Frank: combo x3 (+100)", at: Date.now() }));
+});
+
+test("tv-modus rendert lobby met QR, spel, podium en album", async () => {
+  const wsBox = {};
+  const client = await laadClient("?tv=1&kamer=TEST", wsBox);
+  assert.ok(wsBox.socket, "tv verbindt zelf");
+  assert.match(String(wsBox.socket.url), /tv=1/, "tv-parameter in ws-url");
+  const basis = { type: "state", tv: true, players: spelers, gameStarted: false,
+    settings: { global: {}, games: {} },
+    rc: { panoModus: "nl", panoNiveau: "normaal", albumAantal: 1, albumOpen: false, albumIndex: 0 } };
+  const stuur = d => wsBox.socket.onmessage({ data: JSON.stringify(d) });
+  assert.doesNotThrow(() => stuur({ ...basis, game: null }), "tv-lobby rendert");
+  assert.doesNotThrow(() => stuur({ ...basis, gameStarted: true,
+    game: { id: "bluf", phase: "playing", fase: "stem", round: 0, total: 5,
+      prompt: "Een octopus heeft ___ harten.", options: ["drie", "zeven"],
+      participants: ["p1", "p2"], guesses: {}, results: {}, revealed: false,
+      startedAt: nu, endsAt: nu + 30000, doneCount: 1, doneTotal: 2 } }), "tv-spel rendert");
+  assert.doesNotThrow(() => stuur({ ...basis, gameStarted: true,
+    game: { id: "pano", phase: "playing", round: 0, total: 5, modus: "nl",
+      current: { img: "https://example.com/a.jpg", imgHoog: "https://example.com/b.jpg" },
+      participants: ["p1", "p2"], guesses: {}, results: {}, revealed: false,
+      startedAt: nu, endsAt: nu + 40000 } }), "tv-pano rendert");
+  assert.doesNotThrow(() => stuur({ ...basis, gameStarted: true, game: spellen.podium }), "tv-podium rendert");
+  assert.doesNotThrow(() => stuur({ ...basis, gameStarted: true, game: spellen.podium,
+    rc: { ...basis.rc, albumOpen: true, album: [
+      { id: "a", icoon: "📍", titel: "Beste pin", wie: "Frank", tekst: "Scheveningen", detail: "3 km" }] } }),
+    "tv-album rendert");
+  assert.doesNotThrow(() => wsBox.socket.onmessage({ data: JSON.stringify(
+    { type: "drawStroke", stroke: { color: "#f00", width: 4, points: [[0, 0], [1, 1]] } }) }),
+    "tv-tekenslag rendert");
 });

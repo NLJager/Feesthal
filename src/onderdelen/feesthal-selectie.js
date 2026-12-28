@@ -407,10 +407,10 @@ function selectieClient(){
     const a=lijst.find(x=>x.id===p.avatar);
     const svg=a&&typeof avatarSvg==="function"?avatarSvg(a):"";
     const ik=p.id===playerId;
-    return `<div class="player sel-rang-rij${ik?" sel-rang-ik":""}">
+    return `<div class="player sel-rang-rij${ik?" sel-rang-ik":""}${p.connected===false?" player-offline":""}">
      <span class="sel-rang-nr">${medailles[i]||(i+1)+"."}</span>
      <span class="sel-rang-avatar">${svg}</span>
-     <span class="player-name">${escapeHtml(p.name||"Speler")}${ik?" (jij)":""}</span>
+     <span class="player-name">${escapeHtml(p.name||"Speler")}${ik?" (jij)":""}</span>${p.connected===false?'<span class="ra-weg">💤 even weg</span>':""}
      <span class="score">${p.score||0} ${escapeHtml(eenheid)}</span></div>`;
    }).join("")+"</div>";
   const anker=box.querySelector?.("#meerVote")||box.querySelector?.("#avondPodium")||

@@ -161,7 +161,7 @@ test("kamer op slot: nieuwe join geweigerd, reconnect mag, host opent weer", asy
 test("eigen vraag invoeren en valideren (zeg/waarschijnlijk/golf)", async () => {
   const k = await maakKamer(2);
   const leeg = k.room.stateMessage("p1").eigenVragen;
-  assert.deepEqual(leeg, { zeg: [], waarschijnlijk: [], golf: [] });
+  assert.deepEqual(leeg, { zeg: [], waarschijnlijk: [], golf: [], bluf: [] });
   await k.send(k.s[1], { type: "eigenToevoegen", spel: "zeg", tekst: "  Een snack   voor onderweg " });
   assert.ok(k.s[1].acks().some(a => a.action === "eigen"), "ack voor de invoerder");
   let staat = k.room.stateMessage("p1");
@@ -265,6 +265,8 @@ test("eigen stelling en schaal komen in waarschijnlijk/golf met badge", async ()
     const zenderIdx = g.zenderId === "p1" ? 0 : 1;
     await k.send(k.s[zenderIdx], { type: "zHint", value: "een hint" });
     await k.send(k.s[1 - zenderIdx], { type: "zSlider", value: 50 });
+    if (k.room.data.game.fase === "steal")
+      await k.send(k.s[1 - zenderIdx], { type: "zSteal", value: "links" });
     assert.equal(k.room.data.game.revealed, true);
     if (!gezien) await k.send(k.s[0], { type: "zNext" });
   }

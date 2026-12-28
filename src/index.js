@@ -85,13 +85,13 @@ async function joinRoom(){profile=profileData();if(!profile)return;const code=$(
 function enterLobby(){$("setup").classList.add("hidden");$("lobby").classList.remove("hidden");$("code").textContent=room;leaving=false;connect()}
 function connect(){clearTimeout(retryTimer);const u=new URL("/api/ws/"+room,location.href);u.protocol="wss:";for(const [k,v] of Object.entries(profile))u.searchParams.set(k,v);socket=new WebSocket(u);socket.onopen=()=>{$("dot").classList.add("ok");$("connection").textContent="Verbonden · spelmotor v2"};socket.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}try{if(d.type==="state")renderState(d);if(d.type==="drawStroke"&&d.stroke?.playerId!==playerId)paintDrawStroke(d.stroke);if(d.type==="drawClear")clearDrawCanvas();if(d.type==="chat")addMessage(d.message);if(d.type==="game")renderGame(d.game);if(d.type==="notice")$("adminnote").textContent=d.text;if(d.type==="ack"&&d.action==="answer"){$("answerStatus")?.replaceChildren(document.createTextNode("✓ "+d.message+" Wachten op de anderen."))}if(d.type==="ack"&&d.action==="drawGuess"&&$("drawStatus"))$("drawStatus").textContent=d.message;if(d.type==="error"){if($("answerStatus"))$("answerStatus").replaceChildren(document.createTextNode(d.message));if($("gameNotice"))$("gameNotice").textContent=d.message}}catch(error){console.error("Feesthal-schermfout",error);$("gameContent").innerHTML='<div class="game-stage"><div class="eyebrow">Even opnieuw laden</div><h2>De spelweergave liep vast</h2><p>Je verbinding met de spelkamer is er nog. Probeer het scherm opnieuw te openen.</p><p class="note">'+escapeHtml(error?.message||"Onbekende fout")+'</p><button id="recoverGame">Spelscherm herstellen</button></div>';$("recoverGame")?.addEventListener("click",()=>{if(state?.game)renderGame(state.game)})}};socket.onclose=()=>{if(!leaving){$("dot").classList.remove("ok");$("connection").textContent="Verbinding herstellen…";retryTimer=setTimeout(connect,1800)}}}
 function send(type,data={}){if(socket&&socket.readyState===1){socket.send(JSON.stringify({type,...data}));return true}return false}
-function renderState(d){state=d;applyLook(d.settings?.global||{});const ps=d.players||[];const hasStarted=!!(d.gameStarted||d.game);$("roomInvite").classList.toggle("hidden",hasStarted);$("roomCodeFooter").classList.toggle("hidden",!hasStarted);$("codeFooter").textContent=room;$("count").textContent=ps.length+"/6";$("players").innerHTML=ps.map(p=>'<div class="player">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name" style="color:'+p.color+'">'+escapeHtml(p.name)+'</span><span class="player-meta">'+(p.host?"PARTYLEADER":p.connected?"ONLINE":"OFFLINE")+'</span><span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("");const sorted=[...ps].sort((a,b)=>(b.score||0)-(a.score||0));$("scores").innerHTML=sorted.map((p,i)=>'<div class="player"><b>'+(["🥇","🥈","🥉"][i]||"🏅")+'</b>'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name">'+escapeHtml(p.name)+'</span><span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("")||'<p class="hint">Nog geen spelers.</p>';const me=ps.find(p=>p.id===playerId);const host=!!(me&&me.host);$("adminTab").classList.toggle("hidden",!host);$("startHigher").classList.toggle("hidden",!host);if(host&&!$("panel-admin").classList.contains("active"))loadAdmin(d.settings||{});$("startGeo").classList.toggle("hidden",!host);$("startDraw").classList.toggle("hidden",!host);$("startEstimate").classList.toggle("hidden",!host);if(d.game)renderGame(d.game);else if(!$("gameView").classList.contains("hidden"))restoreLobby()}
+function renderState(d){state=d;applyLook(d.settings?.global||{});const ps=d.players||[];const hasStarted=!!(d.gameStarted||d.game);$("roomInvite").classList.toggle("hidden",hasStarted);$("roomCodeFooter").classList.toggle("hidden",!hasStarted);$("codeFooter").textContent=room;$("count").textContent=ps.length+"/6";$("players").innerHTML=ps.map(p=>'<div class="player'+(p.connected?"":" player-offline")+'">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name" style="color:'+p.color+'">'+escapeHtml(p.name)+'</span><span class="player-meta">'+(p.host?"PARTYLEADER":"")+(p.connected?(p.host?"":"ONLINE"):" 💤 EVEN WEG")+'</span><span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("");const sorted=[...ps].sort((a,b)=>(b.score||0)-(a.score||0));$("scores").innerHTML=sorted.map((p,i)=>'<div class="player'+(p.connected?"":" player-offline")+'"><b>'+(["🥇","🥈","🥉"][i]||"🏅")+'</b>'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name">'+escapeHtml(p.name)+'</span>'+(p.connected?"":'<span class="ra-weg">💤 even weg</span>')+'<span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("")||'<p class="hint">Nog geen spelers.</p>';const me=ps.find(p=>p.id===playerId);const host=!!(me&&me.host);$("adminTab").classList.toggle("hidden",!host);$("startHigher").classList.toggle("hidden",!host);if(host&&!$("panel-admin").classList.contains("active"))loadAdmin(d.settings||{});$("startGeo").classList.toggle("hidden",!host);$("startDraw").classList.toggle("hidden",!host);$("startEstimate").classList.toggle("hidden",!host);if(d.game)renderGame(d.game);else if(!$("gameView").classList.contains("hidden"))restoreLobby()}
 function loadAdmin(settings){const g=settings.global||{goal:5000,finishRule:"round"},games=settings.games||{};$("goal").value=g.goal;$("finishRule").value=g.finishRule||"round";$("pointUnit").value=g.pointUnit||"punten";$("visualTheme").value=g.visualTheme||"royal";$("celebrations").value=g.celebrations||"on";applyLook(g);loadGameSettings()}
 function loadGameSettings(){const id=$("adminGame").value;const cfg=(state?.settings?.games||{})[id]||{timer:40,mode:"individual",teams:{}};$("gameTimer").value=cfg.timer;$("gameRounds").value=cfg.rounds||5;$("gameMode").value=cfg.mode;$("teamAssign").classList.toggle("hidden",cfg.mode!=="teams");renderTeamAssign(cfg.teams||{})}
 function renderTeamAssign(teams){const ps=state?.players||[];$("teamGrid").innerHTML=ps.map(p=>'<div class="team-box"><label>'+escapeHtml(p.name)+'</label><select data-team-player="'+p.id+'"><option value="A" '+(teams[p.id]==="A"?"selected":"")+'>Team A</option><option value="B" '+(teams[p.id]==="B"?"selected":"")+'>Team B</option></select></div>').join("")}
 function saveGameSettings(){const id=$("adminGame").value;send("gameSettings",{gameId:id,config:{timer:clamp($("gameTimer").value,10,600,40),rounds:clamp($("gameRounds").value,1,20,5),mode:$("gameMode").value,teams:collectTeams()}});$("adminnote").textContent="Instellingen voor dit spel opgeslagen."}
 function collectTeams(){const t={};document.querySelectorAll("[data-team-player]").forEach(x=>t[x.dataset.teamPlayer]=x.value);return t}
-function renderGame(g){if(!g)return;$("roomInvite").classList.add("hidden");$("roomCodeFooter").classList.remove("hidden");$("codeFooter").textContent=room;$("gameView").classList.remove("hidden");$("panel-home").classList.add("hidden");$("panel-games").classList.add("hidden");$("panel-admin").classList.add("hidden");document.querySelector(".tabs").classList.add("hidden");if(g.id==="podium"){const r=g.ranking||[];const order=[r[1],r[0],r[2]].filter(Boolean);$("gameContent").innerHTML='<div class="game-stage"><div class="confetti">✦ ✧ ✦ ✧ ✦</div><div class="eyebrow">De Feesthal-kampioen</div><h2 style="font-size:30px;color:var(--gold)">Wat een finale!</h2><p>Dit is het klassement van deze spelavond.</p><div class="podium">'+order.map((p,i)=>{const rank=i===0?2:i===1?1:3;return '<div class="podium-col">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0])+'<div class="podium-name">'+escapeHtml(p.name)+'</div><div class="podium-points">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</div><div class="podium-step">'+rank+'</div></div>'}).join("")+'</div><button id="continueGame" class="'+(state?.players?.find(p=>p.id===playerId)?.host?"":"hidden")+'">Verder spelen</button></div>';$("continueGame")?.addEventListener("click",()=>send("continue"));return}if(g.id==="geo"){renderGeoGame(g);return}if(g.id==="draw"){renderDrawGame(g);return}if(g.id==="estimate"){renderEstimateGame(g);return}if(g.id==="higher"){const rawQuestion=g.question||{};const fallbackQuestion={a:{label:"Aantal provincies in Nederland",value:12},b:{label:"Aantal dagen in een week",value:7},correct:"A",explain:"Nederland heeft 12 provincies en een week heeft 7 dagen."};const source=rawQuestion&&typeof rawQuestion==="object"?rawQuestion:fallbackQuestion;const q={a:source.a&&typeof source.a==="object"?{label:String(source.a.label??fallbackQuestion.a.label),value:source.a.value??fallbackQuestion.a.value}:fallbackQuestion.a,b:source.b&&typeof source.b==="object"?{label:String(source.b.label??fallbackQuestion.b.label),value:source.b.value??fallbackQuestion.b.value}:fallbackQuestion.b,correct:source.correct==="B"?"B":"A",explain:String(source.explain??fallbackQuestion.explain)};const correctOption=q[q.correct]||q.a;const me=state?.players?.find(p=>p.id===playerId);const answer=g.answers?.[playerId];clearInterval(localTimer);if(g.phase==="briefing"){const readyCount=Object.keys(g.ready||{}).length;const total=(state?.players||[]).filter(p=>p.connected).length;const iAmReady=!!g.ready?.[playerId];const myScore=me?.score||0;const roleLine=me?.host?'<p class="eyebrow">Partyleader · je speelt gewoon mee</p>':'<p class="eyebrow">Speler</p>';$("gameContent").innerHTML='<div class="game-stage" style="max-width:560px;margin:18px auto;text-align:center;padding:clamp(22px,5vw,38px);border:1px solid rgba(237,196,119,.22);border-radius:24px;background:linear-gradient(145deg,rgba(237,196,119,.10),rgba(255,255,255,.025))"><div style="font-size:30px;margin-bottom:12px;color:var(--gold)">✦</div><div class="eyebrow">Klaar voor de start?</div><h2 style="margin:8px 0 12px">Hoger of Lager</h2><p style="font-size:16px;line-height:1.6;color:#e5e2dc">Kies straks wat het hoogste aantal heeft. Goed gekozen? Dan verdien je <strong style="color:var(--gold)">100 punten</strong>.</p>'+roleLine+'<div class="live-score">Jouw score <strong>'+myScore+'</strong> punten</div><div style="height:1px;background:var(--line);margin:22px 0"></div><p class="hint" id="readyStatus">Gereed: '+readyCount+' / '+total+' spelers</p><button type="button" id="readyGame" style="width:100%;max-width:300px;margin:10px auto 0" '+(iAmReady?'disabled':'')+'>'+(iAmReady?'✓ Je bent klaar':'Ik ben klaar')+'</button><p class="note" style="margin-top:14px">We starten zodra iedereen klaar is.</p></div>';const readyButton=$("readyGame");readyButton?.addEventListener("click",()=>{if(iAmReady)return;if(send("ready")){readyButton.disabled=true;readyButton.textContent="✓ Klaar — wachten op anderen";$("readyStatus").textContent="Jij bent klaar. Nog even wachten op de rest…"}else{$("readyStatus").textContent="Geen verbinding. Probeer het zo nog eens."}});return}$("gameContent").innerHTML='<div class="eyebrow">Hoger of Lager · Ronde '+(g.round+1)+'</div>'+(me?.host?'<p class="eyebrow">Partyleader · je speelt gewoon mee</p>':'<p class="eyebrow">Speler</p>')+'<div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><h2>Welke heeft het hoogste aantal?</h2><p class="hint">Kies A of B. Iedereen speelt tegelijk. Goed antwoord: 100 punten.</p><div class="versus"><button class="choice '+(answer==="A"?"picked ":"")+(g.revealed&&q.correct==="A"?"correct":"")+(g.revealed&&answer==="A"&&q.correct!=="A"?"incorrect":"")+'" data-result="'+(g.revealed?(q.correct==="A"?"correct":answer==="A"?"wrong":"neutral"):"pending")+'" data-answer="A" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.a.label)+'</button><div class="eyebrow">OF</div><button class="choice '+(answer==="B"?"picked ":"")+(g.revealed&&q.correct==="B"?"correct":"")+(g.revealed&&answer==="B"&&q.correct!=="B"?"incorrect":"")+'" data-result="'+(g.revealed?(q.correct==="B"?"correct":answer==="B"?"wrong":"neutral"):"pending")+'" data-answer="B" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.b.label)+'</button></div>'+(g.revealed?'<div class="game-stage"><div class="eyebrow">Het juiste antwoord</div><div class="big-number">'+correctOption.value+'</div><h2>'+escapeHtml(correctOption.label)+'</h2><p>'+escapeHtml(q.explain)+'</p><p class="eyebrow">Ronde afgerond · punten bijgewerkt</p>'+(me?.host?'<p class="hint">Klaar voor de volgende vraag? Jij bepaalt wanneer we doorgaan.</p>':'<p class="hint">Wachten op de partyleader om verder te gaan.</p>')+'</div>':('<p class="hint">'+Object.keys(g.answers||{}).length+' van '+(g.participants||(state?.players||[]).filter(p=>p.connected).map(p=>p.id)).length+' spelers hebben geantwoord.</p><p id="answerStatus" class="hint">'+(answer?'✓ Jouw antwoord is binnen. Wachten op de anderen.':'Kies je antwoord.')+'</p><p id="gameClock" class="eyebrow"></p>'))+'<div class="actions"><button id="nextRound" class="'+(me?.host?"":"hidden")+'">'+(g.revealed?"Volgende vraag":"Wachten op antwoorden")+'</button><button class="secondary '+(me?.host?"":"hidden")+'" id="endGame">Spel beëindigen</button></div>';}else return;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>send("answer",{choice:b.dataset.answer}));$("nextRound")?.addEventListener("click",()=>send(g.revealed?"nextQuestion":"reveal"));$("endGame")?.addEventListener("click",()=>send("endGame"));if(!g.revealed){const tick=()=>{const left=Math.max(0,Math.ceil((g.endsAt-Date.now())/1000));const clock=$("gameClock");if(clock)clock.textContent="Nog "+left+" seconden";};tick();localTimer=setInterval(tick,1000)}}
+function renderGame(g){if(!g)return;$("roomInvite").classList.add("hidden");$("roomCodeFooter").classList.remove("hidden");$("codeFooter").textContent=room;$("gameView").classList.remove("hidden");$("panel-home").classList.add("hidden");$("panel-games").classList.add("hidden");$("panel-admin").classList.add("hidden");document.querySelector(".tabs").classList.add("hidden");if(g.id==="podium"){const r=g.ranking||[];const order=[r[1],r[0],r[2]].filter(Boolean);$("gameContent").innerHTML='<div class="game-stage"><div class="confetti">✦ ✧ ✦ ✧ ✦</div><div class="eyebrow">De Feesthal-kampioen</div><h2 style="font-size:30px;color:var(--gold)">Wat een finale!</h2><p>Dit is het klassement van deze spelavond.</p><div class="podium">'+order.map((p,i)=>{const rank=i===0?2:i===1?1:3;return '<div class="podium-col'+(p.connected===false?" player-offline":"")+'">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0])+'<div class="podium-name">'+escapeHtml(p.name)+(p.connected===false?'<div class="ra-weg">💤 even weg</div>':"")+'</div><div class="podium-points">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</div><div class="podium-step">'+rank+'</div></div>'}).join("")+'</div><button id="continueGame" class="'+(state?.players?.find(p=>p.id===playerId)?.host?"":"hidden")+'">Verder spelen</button></div>';$("continueGame")?.addEventListener("click",()=>send("continue"));return}if(g.id==="geo"){renderGeoGame(g);return}if(g.id==="draw"){renderDrawGame(g);return}if(g.id==="estimate"){renderEstimateGame(g);return}if(g.id==="higher"){const rawQuestion=g.question||{};const fallbackQuestion={a:{label:"Aantal provincies in Nederland",value:12},b:{label:"Aantal dagen in een week",value:7},correct:"A",explain:"Nederland heeft 12 provincies en een week heeft 7 dagen."};const source=rawQuestion&&typeof rawQuestion==="object"?rawQuestion:fallbackQuestion;const q={a:source.a&&typeof source.a==="object"?{label:String(source.a.label??fallbackQuestion.a.label),value:source.a.value??fallbackQuestion.a.value}:fallbackQuestion.a,b:source.b&&typeof source.b==="object"?{label:String(source.b.label??fallbackQuestion.b.label),value:source.b.value??fallbackQuestion.b.value}:fallbackQuestion.b,correct:source.correct==="B"?"B":"A",explain:String(source.explain??fallbackQuestion.explain)};const correctOption=q[q.correct]||q.a;const me=state?.players?.find(p=>p.id===playerId);const answer=g.answers?.[playerId];clearInterval(localTimer);if(g.phase==="briefing"){const readyCount=Object.keys(g.ready||{}).length;const total=(state?.players||[]).filter(p=>p.connected).length;const iAmReady=!!g.ready?.[playerId];const myScore=me?.score||0;const roleLine=me?.host?'<p class="eyebrow">Partyleader · je speelt gewoon mee</p>':'<p class="eyebrow">Speler</p>';$("gameContent").innerHTML='<div class="game-stage" style="max-width:560px;margin:18px auto;text-align:center;padding:clamp(22px,5vw,38px);border:1px solid rgba(237,196,119,.22);border-radius:24px;background:linear-gradient(145deg,rgba(237,196,119,.10),rgba(255,255,255,.025))"><div style="font-size:30px;margin-bottom:12px;color:var(--gold)">✦</div><div class="eyebrow">Klaar voor de start?</div><h2 style="margin:8px 0 12px">Hoger of Lager</h2><p style="font-size:16px;line-height:1.6;color:#e5e2dc">Kies straks wat het hoogste aantal heeft. Goed gekozen? Dan verdien je <strong style="color:var(--gold)">100 punten</strong>.</p>'+roleLine+'<div class="live-score">Jouw score <strong>'+myScore+'</strong> punten</div><div style="height:1px;background:var(--line);margin:22px 0"></div><p class="hint" id="readyStatus">Gereed: '+readyCount+' / '+total+' spelers</p><button type="button" id="readyGame" style="width:100%;max-width:300px;margin:10px auto 0" '+(iAmReady?'disabled':'')+'>'+(iAmReady?'✓ Je bent klaar':'Ik ben klaar')+'</button><p class="note" style="margin-top:14px">We starten zodra iedereen klaar is.</p></div>';const readyButton=$("readyGame");readyButton?.addEventListener("click",()=>{if(iAmReady)return;if(send("ready")){readyButton.disabled=true;readyButton.textContent="✓ Klaar — wachten op anderen";$("readyStatus").textContent="Jij bent klaar. Nog even wachten op de rest…"}else{$("readyStatus").textContent="Geen verbinding. Probeer het zo nog eens."}});return}$("gameContent").innerHTML='<div class="eyebrow">Hoger of Lager · Ronde '+(g.round+1)+'</div>'+(me?.host?'<p class="eyebrow">Partyleader · je speelt gewoon mee</p>':'<p class="eyebrow">Speler</p>')+'<div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><h2>Welke heeft het hoogste aantal?</h2><p class="hint">Kies A of B. Iedereen speelt tegelijk. Goed antwoord: 100 punten.</p><div class="versus"><button class="choice '+(answer==="A"?"picked ":"")+(g.revealed&&q.correct==="A"?"correct":"")+(g.revealed&&answer==="A"&&q.correct!=="A"?"incorrect":"")+'" data-result="'+(g.revealed?(q.correct==="A"?"correct":answer==="A"?"wrong":"neutral"):"pending")+'" data-answer="A" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.a.label)+'</button><div class="eyebrow">OF</div><button class="choice '+(answer==="B"?"picked ":"")+(g.revealed&&q.correct==="B"?"correct":"")+(g.revealed&&answer==="B"&&q.correct!=="B"?"incorrect":"")+'" data-result="'+(g.revealed?(q.correct==="B"?"correct":answer==="B"?"wrong":"neutral"):"pending")+'" data-answer="B" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.b.label)+'</button></div>'+(g.revealed?'<div class="game-stage"><div class="eyebrow">Het juiste antwoord</div><div class="big-number">'+correctOption.value+'</div><h2>'+escapeHtml(correctOption.label)+'</h2><p>'+escapeHtml(q.explain)+'</p><p class="eyebrow">Ronde afgerond · punten bijgewerkt</p>'+(me?.host?'<p class="hint">Klaar voor de volgende vraag? Jij bepaalt wanneer we doorgaan.</p>':'<p class="hint">Wachten op de partyleader om verder te gaan.</p>')+'</div>':('<p class="hint">'+Object.keys(g.answers||{}).length+' van '+(g.participants||(state?.players||[]).filter(p=>p.connected).map(p=>p.id)).length+' spelers hebben geantwoord.</p><p id="answerStatus" class="hint">'+(answer?'✓ Jouw antwoord is binnen. Wachten op de anderen.':'Kies je antwoord.')+'</p><p id="gameClock" class="eyebrow"></p>'))+'<div class="actions"><button id="nextRound" class="'+(me?.host?"":"hidden")+'">'+(g.revealed?"Volgende vraag":"Wachten op antwoorden")+'</button><button class="secondary '+(me?.host?"":"hidden")+'" id="endGame">Spel beëindigen</button></div>';}else return;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>send("answer",{choice:b.dataset.answer}));$("nextRound")?.addEventListener("click",()=>send(g.revealed?"nextQuestion":"reveal"));$("endGame")?.addEventListener("click",()=>send("endGame"));if(!g.revealed){const tick=()=>{const left=Math.max(0,Math.ceil((g.endsAt-Date.now())/1000));const clock=$("gameClock");if(clock)clock.textContent="Nog "+left+" seconden";};tick();localTimer=setInterval(tick,1000)}}
 function renderGeoGame(g){
  const me=state?.players?.find(p=>p.id===playerId),host=!!me?.host,attempts=g.guesses?.[playerId]||{},result=g.results?.[playerId];
  clearInterval(localTimer);
@@ -562,7 +562,7 @@ export class FeesthalRoom{
  addScore(pid,pts){const p=this.data.players[pid];if(p)p.score=(p.score||0)+pts}
  cleanTeams(t){const out={};for(const[k,v]of Object.entries(t||{}))if(this.data.players[k]&&(v==="A"||v==="B"))out[k]=v;return out}
  makePodium(){
-  this.data.game={id:"podium",ranking:Object.values(this.data.players).sort((a,b)=>(b.score||0)-(a.score||0)).map(({id,name,avatar,color,score})=>({id,name,avatar,color,score:score||0}))};
+  this.data.game={id:"podium",ranking:Object.values(this.data.players).sort((a,b)=>(b.score||0)-(a.score||0)).map(({id,name,avatar,color,score,connected})=>({id,name,avatar,color,score:score||0,connected:!!connected}))};
  }
 
  broadcast(extra){
@@ -769,7 +769,9 @@ const PANO_PLEKKEN=[
   "name": "Piața Victoriei, Timișoara (Roemenië)",
   "credit": "Chainwit.",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg/2048px-Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg",
@@ -778,7 +780,9 @@ const PANO_PLEKKEN=[
   "name": "Blue Bridge, St James's Park, Londen",
   "credit": "Domob",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 1
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Adliswil_Hauptplatz_panosphere_20200205.jpg/2048px-Adliswil_Hauptplatz_panosphere_20200205.jpg",
@@ -787,7 +791,9 @@ const PANO_PLEKKEN=[
   "name": "Hauptplatz, Adliswil (Zwitserland)",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Adliswil_Hauptplatz_panosphere_20200205.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Square_du_Vert-Galant_panosphere.jpg/2048px-Square_du_Vert-Galant_panosphere.jpg",
@@ -796,7 +802,9 @@ const PANO_PLEKKEN=[
   "name": "Square du Vert-Galant, Parijs",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Square_du_Vert-Galant_panosphere.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 1
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Panoramic_Parliament_Square_Tbilisi.jpg/2048px-Panoramic_Parliament_Square_Tbilisi.jpg",
@@ -805,7 +813,9 @@ const PANO_PLEKKEN=[
   "name": "Parlementsplein, Tbilisi (Georgië)",
   "credit": "Unrecognizablepineapple",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Panoramic_Parliament_Square_Tbilisi.jpg",
-  "license": "CC0"
+  "license": "CC0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg/2048px-Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg",
@@ -814,7 +824,9 @@ const PANO_PLEKKEN=[
   "name": "Marktplein bij het raadhuis, Opole (Polen)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg/2048px-Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg",
@@ -823,7 +835,9 @@ const PANO_PLEKKEN=[
   "name": "Marktplein bij het raadhuis, Bolesławiec (Polen)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg/2048px-Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg",
@@ -832,7 +846,9 @@ const PANO_PLEKKEN=[
   "name": "Marktplatz, Wurzen (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg/2048px-Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg",
@@ -841,7 +857,9 @@ const PANO_PLEKKEN=[
   "name": "Nikolaikirchhof, Leipzig",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg/2048px-Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg",
@@ -850,7 +868,9 @@ const PANO_PLEKKEN=[
   "name": "Balderas, Mexico-Stad",
   "credit": "ProtoplasmaKid",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "regio": "wereld",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg/2048px-Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg",
@@ -859,7 +879,9 @@ const PANO_PLEKKEN=[
   "name": "Marktplatz, Borna (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg/2048px-Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg",
@@ -868,7 +890,9 @@ const PANO_PLEKKEN=[
   "name": "Nikischplatz, Leipzig",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg/2048px-Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg",
@@ -877,7 +901,9 @@ const PANO_PLEKKEN=[
   "name": "Bij het historische raadhuis, Andernach (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg/2048px-Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg",
@@ -886,7 +912,9 @@ const PANO_PLEKKEN=[
   "name": "Markt, Geringswalde (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg/2048px-Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg",
@@ -895,7 +923,9 @@ const PANO_PLEKKEN=[
   "name": "Plaza La Conchita, Mexico-Stad",
   "credit": "ProtoplasmaKid",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "regio": "wereld",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg/2048px-360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg",
@@ -904,7 +934,9 @@ const PANO_PLEKKEN=[
   "name": "Fontein van de Gevallen Engel, Madrid",
   "credit": "G. Edward Johnson",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 1
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg/2048px-Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg",
@@ -913,7 +945,9 @@ const PANO_PLEKKEN=[
   "name": "Slotpark, Ludwigslust (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Belfort_Castle_Spherical_Panorama.jpg/2048px-Belfort_Castle_Spherical_Panorama.jpg",
@@ -922,7 +956,9 @@ const PANO_PLEKKEN=[
   "name": "Burcht Belfort (Zwitserland)",
   "credit": "Capricorn4049",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Belfort_Castle_Spherical_Panorama.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg/2048px-Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg",
@@ -931,7 +967,9 @@ const PANO_PLEKKEN=[
   "name": "Slot Zöbigker, Markkleeberg (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg/2048px-Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg",
@@ -940,7 +978,9 @@ const PANO_PLEKKEN=[
   "name": "Schönbrunn, Wenen",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 1
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg/2048px-Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg",
@@ -949,7 +989,9 @@ const PANO_PLEKKEN=[
   "name": "Slot Fürstenstein, Wałbrzych (Polen)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg/2048px-Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg",
@@ -958,7 +1000,9 @@ const PANO_PLEKKEN=[
   "name": "Burcht Rabenstein, Ahorntal (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg/2048px-Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg",
@@ -967,7 +1011,9 @@ const PANO_PLEKKEN=[
   "name": "Strand Praia D'El Rey, Portugal",
   "credit": "Jules Verne Times Two",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Tire_tracks_in_beach_in_the_early_morning,_Praia_D%27El_Rey,_Amoreira,_Portugal_julesvernex2.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg/2048px-Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg",
@@ -976,7 +1022,9 @@ const PANO_PLEKKEN=[
   "name": "Bij de Nationale Bibliotheek, Leipzig",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg/2048px-Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg",
@@ -985,7 +1033,9 @@ const PANO_PLEKKEN=[
   "name": "Slotplein, Machern (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg/2048px-Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg",
@@ -994,7 +1044,9 @@ const PANO_PLEKKEN=[
   "name": "Slot Hubertusburg, Wermsdorf (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg/2048px-Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg",
@@ -1003,7 +1055,9 @@ const PANO_PLEKKEN=[
   "name": "Slot Trebsen aan de Mulde (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg/2048px-Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg",
@@ -1012,7 +1066,9 @@ const PANO_PLEKKEN=[
   "name": "Slot Altenstein, Bad Liebenstein (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg/2048px-Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg",
@@ -1021,7 +1077,9 @@ const PANO_PLEKKEN=[
   "name": "Slotpark, Bad Muskau (Duitsland)",
   "credit": "Joachim Köhler",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/T%C3%BCrlersee_panosphere_20200730.jpg/2048px-T%C3%BCrlersee_panosphere_20200730.jpg",
@@ -1030,7 +1088,9 @@ const PANO_PLEKKEN=[
   "name": "Türlersee (Zwitserland)",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:T%C3%BCrlersee_panosphere_20200730.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg/2048px-Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg",
@@ -1039,7 +1099,9 @@ const PANO_PLEKKEN=[
   "name": "Zwingliplatz, Zürich",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 1
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg/2048px-Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg",
@@ -1048,7 +1110,9 @@ const PANO_PLEKKEN=[
   "name": "Krafthügel, Loipersdorf (Oostenrijk)",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Eisenerz_Bergmannsplatz_panosphere_20210723.jpg/2048px-Eisenerz_Bergmannsplatz_panosphere_20210723.jpg",
@@ -1057,7 +1121,9 @@ const PANO_PLEKKEN=[
   "name": "Bergmannsplatz, Eisenerz (Oostenrijk)",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Eisenerz_Bergmannsplatz_panosphere_20210723.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Inverlochy_Castle_panosphere_20211023.jpg/2048px-Inverlochy_Castle_panosphere_20211023.jpg",
@@ -1066,7 +1132,9 @@ const PANO_PLEKKEN=[
   "name": "Inverlochy Castle, Schotland",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Inverlochy_Castle_panosphere_20211023.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg/2048px-Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg",
@@ -1075,7 +1143,9 @@ const PANO_PLEKKEN=[
   "name": "Schanzengraben, Zürich",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Paros_New_Golden_Beach_South_Panosphere_20250830.jpg/2048px-Paros_New_Golden_Beach_South_Panosphere_20250830.jpg",
@@ -1084,7 +1154,9 @@ const PANO_PLEKKEN=[
   "name": "New Golden Beach, Paros (Griekenland)",
   "credit": "Domob",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Paros_New_Golden_Beach_South_Panosphere_20250830.jpg",
-  "license": "CC BY-SA 4.0"
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
  },
  {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Bern_Bundesplatz_panosphere_20211007.jpg/2048px-Bern_Bundesplatz_panosphere_20211007.jpg",
@@ -1093,14 +1165,70 @@ const PANO_PLEKKEN=[
   "name": "Bundesplatz, Bern",
   "credit": "Daniel Kraft",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Bern_Bundesplatz_panosphere_20211007.jpg",
-  "license": "CC BY-SA 3.0"
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Scheveningen_Pier_panorama_-_2013-11-18.jpg/2048px-Scheveningen_Pier_panorama_-_2013-11-18.jpg",
+  "lat": 52.116944,
+  "lon": 4.281389,
+  "name": "Strand en Pier, Scheveningen",
+  "credit": "Wvdp",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Scheveningen_Pier_panorama_-_2013-11-18.jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Harderwijk_harbour_2018_-_360_panorama.jpg/2048px-Harderwijk_harbour_2018_-_360_panorama.jpg",
+  "lat": 52.351461,
+  "lon": 5.614181,
+  "name": "Nieuwe haven, Harderwijk",
+  "credit": "Wvdp",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Harderwijk_harbour_2018_-_360_panorama.jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 2
  }
 ];
 
-async function fetchPanoDeck(n){
- // Alleen gecureerde buitenplekken, geschud, nooit twee keer dezelfde.
- return shuffle([...PANO_PLEKKEN]).slice(0,Math.max(1,n));
+// Modi (ronde C): Nederland / Europa / Wereld + niveau.
+// Nederland heeft nog weinig echte 360°-buitenfoto's op Commons,
+// dus de NL-modus vult aan met de dichtstbijzijnde plekken over de
+// grens (eerst België/Duitsland-kant), gescoord op NL-schaal en
+// met de kaart startend op Nederland. Zodra er meer NL-plekken
+// gecureerd zijn, schuiven die vanzelf vooraan.
+const PANO_MODI={
+ nl:{label:"🇳🇱 Nederland",schaalKm:90,kaart:[[52.15,5.3],7]},
+ europa:{label:"🇪🇺 Europa",schaalKm:700,kaart:[[50.5,10],4]},
+ wereld:{label:"🌍 Wereld",schaalKm:2500,kaart:[[20,0],2]},
+};
+const PANO_NL_CENTRUM={lat:52.15,lon:5.3};
+function panoPool(modus,niveau){
+ const niveaus={makkelijk:[1,2],normaal:[1,2,3],moeilijk:[2,3]}[niveau]||[1,2,3];
+ let pool=PANO_PLEKKEN.filter(x=>niveaus.includes(x.niveau||2));
+ if(modus==="nl"){
+  const nl=shuffle(pool.filter(x=>x.regio==="nl"));
+  const grens=pool.filter(x=>x.regio!=="nl")
+   .sort((a,b)=>distKm(a,PANO_NL_CENTRUM)-distKm(b,PANO_NL_CENTRUM));
+  // NL-plekken vooraan (geschud), daarna dichtstbijzijnde grensplekken
+  // in een geschudde kopgroep zodat het niet elke avond dezelfde is.
+  return [...nl,...shuffle(grens.slice(0,14)),...grens.slice(14)];
+ }
+ if(modus==="europa")pool=pool.filter(x=>x.regio!=="wereld");
+ return shuffle(pool);
 }
+async function fetchPanoDeck(n,modus="wereld",niveau="normaal"){
+ // Alleen gecureerde buitenplekken, nooit twee keer dezelfde.
+ let deck=panoPool(modus,niveau).slice(0,Math.max(1,n));
+ if(deck.length<Math.max(1,n)){ // niveau te smal: verbreed
+  const extra=shuffle(PANO_PLEKKEN.filter(x=>!deck.includes(x)));
+  deck=[...deck,...extra].slice(0,Math.max(1,n));
+ }
+ return deck;
+}
+const panoImgKlein=img=>String(img).replace("/2048px-","/1024px-");
 
 // Server-methoden voor de nieuwe modus. Geheime antwoorden blijven in geheugen, niet in de opslag.
 Object.assign(FeesthalRoom.prototype,{
@@ -1111,11 +1239,13 @@ Object.assign(FeesthalRoom.prototype,{
    if(!me.host)return false;
    if(g&&g.id!=="podium"){fail("Er loopt al een spel. Beëindig het eerst.");return true}
    if(this.connectedIds().length<2){fail("Er moeten minimaal twee spelers verbonden zijn om te starten.");return true}
-   const deck=await fetchPanoDeck(this.roundsFor("pano"));
+   const rcKeuze=this.data.rc||{};
+   const modus=PANO_MODI[rcKeuze.panoModus]?rcKeuze.panoModus:"wereld";
+   const deck=await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau);
    if(deck.length<this.roundsFor("pano")){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
    this.freshStartIfNeeded();
    this.data.gameStarted=true;
-   this.pano={deck,answer:null,guesses:{}};
+   this.pano={deck,answer:null,guesses:{},modus};
    this.panoSetRound(0);
    return true;
   }
@@ -1146,20 +1276,26 @@ Object.assign(FeesthalRoom.prototype,{
   const item=this.pano.deck[n];
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
-  this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),current:{img:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
+  this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),modus:this.pano.modus||"wereld",
+   current:{img:panoImgKlein(item.img),imgHoog:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
   g.revealed=true;g.results={};
+  // Volgende locatie alvast laten preloaden tijdens de onthulling
+  // (alleen de foto, geen coördinaten).
+  const volgende=this.pano.deck[g.round+1];
+  if(volgende)g.volgendeImg=panoImgKlein(volgende.img);
   if(!a)return;
   g.answer={lat:a.lat,lon:a.lon,name:a.name,credit:a.credit,creditUrl:a.creditUrl,license:a.license};
   const personal={};
   for(const pid of g.participants){
    const gs=this.pano.guesses[pid],km=gs?distKm(gs,a):null;
-   const geoPts=gs?Math.round(5000*Math.exp(-km/2500)):0;
+   const schaal=(PANO_MODI[g.modus]||PANO_MODI.wereld).schaalKm;
+   const geoPts=gs?Math.round(5000*Math.exp(-km/schaal)):0;
    const pts=Math.round(geoPts/5);
    personal[pid]=pts;
-   g.results[pid]={km:km==null?null:Math.round(km),lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts,geoPoints:geoPts};
+   g.results[pid]={km:km==null?null:Math.round(km*10)/10,lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts,geoPoints:geoPts};
   }
   this.award(g,personal,this.data.settings.games.pano);
  }
@@ -1261,7 +1397,7 @@ function panoClient(){
    panoStop();
    P={key,g,viewer:null,map:null,marker:null,pin:null,layers:[],clock:null,revealDrawn:false,modus:"pano",kaartTikOnderdruk:0};
    $("gameContent").innerHTML=`
-    <div class="es-spelkop"><div class="eyebrow">🌍 Waar ben ik? · Ronde ${g.round+1} / ${g.total||5}</div>
+    <div class="es-spelkop"><div class="eyebrow">${{nl:"🇳🇱 Nederland",europa:"🇪🇺 Europa",wereld:"🌍 Wereld"}[g.modus]||"🌍 Waar ben ik?"} · Ronde ${g.round+1} / ${g.total||5}</div>
     <div class="live-score">Score <strong>${me?.score||0}</strong> ${escapeHtml(pointUnit())}</div></div>
     <div id="panoStage" data-modus="pano">
      <div id="panoViewWrap" class="pano-vak">
@@ -1300,7 +1436,17 @@ function panoClient(){
   const g=P.g;
   // Eén bedieningsset: eigen +/− en kompas; Pannellum- en
   // Leaflet-dubbels uit (screenshot Frank: twee keer +/−).
-  P.viewer=pannellum.viewer("panoView",{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true});
+  // Sneller starten: eerst 1024px, daarna onzichtbaar verscherpen
+  // naar 2048px met behoud van kijkrichting.
+  P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
+   scenes:{laag:{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true},
+    hoog:{type:"equirectangular",panorama:g.current.imgHoog||g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true}}});
+  if(g.current.imgHoog&&g.current.imgHoog!==g.current.img){
+   const voor=new Image();
+   voor.onload=()=>{try{if(P&&P.viewer&&!P.verscherpt){P.verscherpt=true;
+    P.viewer.loadScene("hoog",P.viewer.getPitch(),P.viewer.getYaw(),P.viewer.getHfov())}}catch(e){}};
+   voor.src=g.current.imgHoog;
+  }
   const zoom=stap=>{try{const v=P.viewer;v.setHfov(Math.max(35,Math.min(120,v.getHfov()+stap)))}catch(e){}};
   $("panoZoomIn")?.addEventListener("click",e=>{e.stopPropagation();zoom(-18)});
   $("panoZoomUit")?.addEventListener("click",e=>{e.stopPropagation();zoom(18)});
@@ -1312,7 +1458,8 @@ function panoClient(){
   $("panoMapWrap")?.addEventListener("pointerdown",()=>{
    if(P.modus!=="kaart"){P.kaartTikOnderdruk=Date.now();zetModus("kaart")}
   },true);
-  P.map=L.map("panoMap",{minZoom:1,worldCopyJump:true}).setView([20,0],2);
+  const kaartStart={nl:[[52.15,5.3],7],europa:[[50.5,10],4],wereld:[[20,0],2]}[g.modus]||[[20,0],2];
+  P.map=L.map("panoMap",{minZoom:1,worldCopyJump:true}).setView(kaartStart[0],kaartStart[1]);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"}).addTo(P.map);
   P.map.on("click",e=>{
    if(Date.now()-P.kaartTikOnderdruk<600)return; // eerste tik maakt alleen groot
@@ -1358,6 +1505,7 @@ function panoClient(){
     ?`<button id="panoNext">${g.round+1>=(g.total||5)?"Afronden":"Volgende locatie"}</button><button id="panoEnd" class="secondary">Spel beëindigen</button>`
     :'<span class="hint">Wachten op de partyleader…</span>';
    zetModus("kaart");
+   if(g.volgendeImg&&!P.voorgeladen){P.voorgeladen=true;const v=new Image();v.src=g.volgendeImg}
    if(P.map&&!P.revealDrawn)drawReveal(g);
    renderReveal(g);
   }else{
@@ -1514,7 +1662,13 @@ Object.assign(FeesthalRoom.prototype,{
   const g=this.data.game;
   // Reflex: eerst de wachttijd, daarna het groene signaal met een klikvenster.
   // Heeft iedereen al te vroeg geklikt, dan is er niets meer te wachten.
-  if(g.id==="reflex"&&g.goAt==null&&!g.participants.every(pid=>g.early[pid])){g.goAt=Date.now();g.endsAt=g.goAt+6000;return}
+  if(g.id==="reflex"&&g.goAt==null){
+   // Alleen verbonden spelers tellen: klikte iedereen die er nog
+   // is te vroeg (de rest is offline), dan is de ronde voorbij
+   // in plaats van een leeg groen signaal waar niemand op kan klikken.
+   const live=g.participants.filter(pid=>this.data.players[pid]?.connected);
+   if(!(live.length&&live.every(pid=>g.early[pid]))){g.goAt=Date.now();g.endsAt=g.goAt+6000;return}
+  }
   g.revealed=true;
   const personal={};g.results={};
   if(g.id==="reflex"){
@@ -1827,11 +1981,12 @@ FeesthalRoom.prototype.revealCurrent=async function(){
  await meerBaseReveal.call(this);
  if(!g.revealed)return;
  const msgs=[];
+ g.bonusUitleg={};
  if(g.round+1>=meerTotal(g)){
   let any=false;
   for(const pid of Object.keys(this.data.players)){
    const gained=(this.data.players[pid].score||0)-before[pid];
-   if(gained>0){this.addScore(pid,gained);any=true}
+   if(gained>0){this.addScore(pid,gained);any=true;(g.bonusUitleg[pid]=g.bonusUitleg[pid]||{}).dubbel=gained}
   }
   if(any)msgs.push("⭐ Dubbele punten in de laatste ronde!");
  }
@@ -1845,6 +2000,7 @@ FeesthalRoom.prototype.revealCurrent=async function(){
    if(n>=3){
     const bonus=Math.min(500,(n-2)*100);
     this.addScore(pid,bonus);
+    const bu=(g.bonusUitleg[pid]=g.bonusUitleg[pid]||{});bu.combo=bonus;bu.comboN=n;
     msgs.push(`🔥 ${this.data.players[pid]?.name||"Speler"}: combo x${n} (+${bonus})`);
    }
   }
@@ -2909,6 +3065,13 @@ Object.assign(FeesthalRoom.prototype,{
    await this.autoReveal();
    return true;
   }
+  if(p.type==="zSteal"&&g.id==="golf"&&g.fase==="steal"&&(g.stealVoor||[]).includes(id)){
+   if(!["links","rechts"].includes(p.value))return true;
+   (this.zat.steal=this.zat.steal||{})[id]=p.value;
+   g.guesses[id]=true;
+   await this.autoReveal();
+   return true;
+  }
   if(p.type==="zSlider"&&g.id==="golf"&&g.fase==="raad"&&id!==g.zenderId){
    const v=Number(p.value);
    if(!Number.isFinite(v))return true;
@@ -2929,7 +3092,7 @@ Object.assign(FeesthalRoom.prototype,{
   const startedAt=Date.now(),endsAt=startedAt+this.timer(id)*1000;
   const basis={id,phase:"playing",round:n,total:this.roundsFor(id),participants:this.connectedIds(),
    guesses:{},results:{},revealed:false,startedAt,endsAt};
-  z.fakes={};z.votes={};z.options=[];z.words={};z.picks={};z.times={};z.hint=null;z.target=null;z.answer=null;
+  z.fakes={};z.votes={};z.options=[];z.words={};z.picks={};z.times={};z.hint=null;z.target=null;z.answer=null;z.steal={};z.stealGedaan=false;z.eigenAuteurId=null;
   if(id==="bluf"){z.answer=BLUF[idx][1];this.data.game={...basis,fase:"schrijf",prompt:BLUF[idx][0]}}
   else if(id==="waarschijnlijk"){this.data.game={...basis,fase:"stem",prompt:WAARSCHIJNLIJK[idx]}}
   else if(id==="golf"){
@@ -2979,6 +3142,9 @@ Object.assign(FeesthalRoom.prototype,{
    g.guesses={};
    // Wie het echte antwoord al schreef, stemt niet mee (die weet het al).
    for(const pid of g.participants)if(z.fakes[pid]&&zatNorm(z.fakes[pid])===zatNorm(z.answer))g.guesses[pid]=true;
+   // Persoonlijke blufvraag: de auteur kent het antwoord en stemt
+   // niet mee (bluf schrijven om anderen te vangen mag wel).
+   if(z.eigenAuteurId&&g.participants.includes(z.eigenAuteurId))g.guesses[z.eigenAuteurId]=true;
    g.startedAt=Date.now();g.endsAt=g.startedAt+Math.max(20,this.timer("bluf"))*1000;
    return;
   }
@@ -2989,6 +3155,22 @@ Object.assign(FeesthalRoom.prototype,{
    g.startedAt=Date.now();g.endsAt=g.startedAt+this.timer("golf")*1000;
    return;
   }
+  if(g.id==="golf"&&g.fase==="raad"&&!z.stealGedaan){
+   // Steal-kans (zoals Wavelength): wie ruim miste (>10 ernaast)
+   // mag nog gokken of het doel links of rechts van de eigen
+   // slider zit. Goed = +200. Wie dichtbij zat, kijkt toe.
+   const kandidaten=g.participants.filter(pid=>pid!==g.zenderId
+    &&z.picks[pid]!=null&&Math.abs(z.picks[pid]-z.target)>10);
+   if(kandidaten.length){
+    z.stealGedaan=true;z.steal={};
+    g.fase="steal";g.stealVoor=kandidaten;
+    g.guesses={};
+    for(const pid of g.participants)g.guesses[pid]=!kandidaten.includes(pid);
+    g.startedAt=Date.now();
+    g.endsAt=g.startedAt+Math.max(15,Math.ceil(this.timer("golf")/2))*1000;
+    return;
+   }
+  }
   g.revealed=true;g.results={};
   const personal={};
   const naam=pid=>this.data.players[pid]?.name||"Speler";
@@ -2996,7 +3178,7 @@ Object.assign(FeesthalRoom.prototype,{
    const echtIdx=z.options.findIndex(o=>o.author===null&&!o.afleider);
    for(const pid of g.participants){
     let pts=0,correct=false;
-    if(z.fakes[pid]&&zatNorm(z.fakes[pid])===zatNorm(z.answer)){pts+=1000;correct=true}
+    if(z.fakes[pid]&&zatNorm(z.fakes[pid])===zatNorm(z.answer)&&pid!==z.eigenAuteurId){pts+=1000;correct=true}
     else if(z.votes[pid]===echtIdx){pts+=1000;correct=true}
     const gevangen=Object.values(z.votes).filter(v=>z.options[v]?.author===pid).length;
     pts+=gevangen*500;
@@ -3025,14 +3207,33 @@ Object.assign(FeesthalRoom.prototype,{
    let som=0,geteld=0;
    for(const pid of raders){
     const v=z.picks[pid],afstand=v==null?null:Math.abs(v-z.target);
-    const pts=afstand==null?0:afstand<=5?1000:Math.max(0,1000-afstand*20);
-    personal[pid]=pts;if(v!=null){som+=pts;geteld++}
-    g.results[pid]={points:pts,correct:afstand!=null&&afstand<=10,waarde:v??null,afstand};
+    const basis=afstand==null?0:afstand<=5?1000:Math.max(0,1000-afstand*20);
+    if(v!=null){som+=basis;geteld++}
+    const stealKeuze=z.steal?.[pid]||null;
+    const stealGoed=!!stealKeuze&&v!=null&&((stealKeuze==="links"&&z.target<v)||(stealKeuze==="rechts"&&z.target>v));
+    const pts=basis+(stealGoed?200:0);
+    if(stealGoed)((g.bonusUitleg=g.bonusUitleg||{})[pid]=g.bonusUitleg[pid]||{}).steal=200;
+    personal[pid]=pts;
+    g.results[pid]={points:pts,correct:afstand!=null&&afstand<=10,waarde:v??null,afstand,
+     steal:stealKeuze?{keuze:stealKeuze,goed:stealGoed,bonus:stealGoed?200:0}:null};
    }
    const zenderPts=geteld?Math.round(som/geteld/2):0;
    personal[g.zenderId]=zenderPts;
    g.results[g.zenderId]={points:zenderPts,correct:zenderPts>=250,waarde:null,afstand:null,zender:true};
    g.doel=z.target;g.hint=z.hint;
+  }else if(g.id==="golf"&&g.fase==="steal"){
+   const ikMag=(g.stealVoor||[]).includes(playerId);
+   body=`<div class="eyebrow">${escapeHtml(g.links)} ⟷ ${escapeHtml(g.rechts)}</div>
+    <h2 style="margin:10px 0">🎯 Steal-kans!</h2>
+    <p class="hint">Hint was: “${escapeHtml(g.hint||"")}”. Wie ruim miste, mag nog gokken:
+    zit het doel <b>links</b> of <b>rechts</b> van je eigen slider? Goed = +200.</p>`
+    +(ikMag
+      ?(klaar?'<p class="hint" style="font-size:16px">✓ Steal ingezet. Wachten op de anderen…</p>'
+        :`<div class="geo-choices">
+           <button class="choice geo-choice" data-steal="links">⬅️ Links van mijn slider</button>
+           <button class="choice geo-choice" data-steal="rechts">Rechts van mijn slider ➡️</button>
+          </div>`)
+      :'<p class="hint">Jij zat dichtbij genoeg (of gaf de hint). Kijk hoe de anderen stelen…</p>');
   }else if(g.id==="zeg"){
    const groepen={};
    for(const pid of g.participants){
@@ -3085,6 +3286,7 @@ FeesthalRoom.prototype.autoReveal=async function(){
  let pool=g.participants;
  if(g.id==="golf"&&g.fase==="hint")pool=[g.zenderId];
  else if(g.id==="golf"&&g.fase==="raad")pool=g.participants.filter(pid=>pid!==g.zenderId);
+ else if(g.id==="golf"&&g.fase==="steal")pool=g.stealVoor||[];
  const live=pool.filter(pid=>this.data.players[pid]?.connected);
  if(live.length&&live.every(pid=>g.guesses[pid]))await this.revealCurrent();
 };
@@ -3429,7 +3631,7 @@ function zaterdagClient(){
    let detail="";
    if(g.id==="bluf")detail=(r.bluf?"Bluf: “"+escapeHtml(r.bluf)+"”":"Geen bluf")+(r.gevangen?" · "+r.gevangen+"× iemand laten trappen 🎣":"");
    else if(g.id==="waarschijnlijk")detail=(r.keuze?"Stemde op "+escapeHtml(r.keuze):"Geen stem")+" · kreeg "+(r.stemmen||0)+" stem"+(r.stemmen===1?"":"men");
-   else if(g.id==="golf")detail=r.zender?"De zender 🎙️":r.waarde==null?"Geen gok":"Zette op "+r.waarde+" ("+r.afstand+" ernaast)";
+   else if(g.id==="golf")detail=(r.zender?"De zender 🎙️":r.waarde==null?"Geen gok":"Zette op "+r.waarde+" ("+r.afstand+" ernaast)")+(r.steal?(r.steal.goed?" · steal gelukt +200 🎯":" · steal mis ("+r.steal.keuze+")"):"");
    else if(g.id==="wie")detail=(r.correct?"✓ Was: ":"Was: ")+escapeHtml(r.identiteit||"?")+(r.keuze&&!r.correct?" · gokte: "+escapeHtml(r.keuze):"");
    else if(g.id==="zeg")detail=r.woord?"“"+escapeHtml(r.woord)+"”"+(r.match?" · match met "+r.match+" speler"+(r.match>1?"s":"")+" 🎉":" · niemand zei dit"):"Geen woord";
    else detail=r.value==null?"Geen antwoord":(r.correct?"✓ ":"✗ ")+escapeHtml(r.value);
@@ -3485,7 +3687,8 @@ function zaterdagClient(){
       :klaar?'<p class="hint" style="font-size:16px">✓ Vastgezet op '+Z.pick+'. Wachten op de anderen…</p>'
       :`<div style="display:flex;justify-content:space-between;font-weight:800"><span>${escapeHtml(g.links)}</span><span id="zSliderVal" style="font-size:24px">50</span><span>${escapeHtml(g.rechts)}</span></div>
         <input id="zSlider" type="range" min="0" max="100" value="50" style="width:100%;min-height:48px">
-        <button id="zSliderBtn" style="width:100%;min-height:56px;font-size:18px">Zet vast</button>`);
+        <button id="zSliderBtn" style="width:100%;min-height:56px;font-size:18px">Zet vast</button>
+        <p class="hint">Ruim ernaast? Dan krijg je nog een steal-kans: links of rechts?</p>`);
   }else if(g.id==="zeg"){
    body=`<div class="eyebrow">Categorie</div><h2 style="margin:10px 0">${escapeHtml(g.prompt)}</h2>
     <p class="hint">Schrijf één woord. Zegt iemand hetzelfde? Dan scoren jullie allebei!</p>`
@@ -3541,6 +3744,7 @@ function zaterdagClient(){
    Z.pick=v;
    send(g.id==="golf"?"zHint":"zTekst",{value:v});
   };
+  document.querySelectorAll("#zBox [data-steal]").forEach(b=>b.onclick=()=>{Z.pick=b.dataset.steal;send("zSteal",{value:Z.pick})});
   document.querySelectorAll("#zBox [data-stem]").forEach(b=>b.onclick=()=>{Z.pick=Number(b.dataset.stem);send("zStem",{value:Z.pick})});
   document.querySelectorAll("#zBox [data-kies]").forEach(b=>b.onclick=()=>{
    Z.pick=(g.id==="emoji"||g.id==="wie")?Number(b.dataset.kies):b.dataset.kies;
@@ -4144,7 +4348,7 @@ FeesthalRoom.prototype.revealCurrent=async function(){
    const gewonnen=(this.data.players[pid].score||0)-voor[pid];
    if(gewonnen>0){
     const bonus=Math.min(250,Math.round(gewonnen*0.25));
-    if(bonus>0){this.addScore(pid,bonus);this.meerSay(`🚀 Comeback-bonus voor ${this.data.players[pid].name}: +${bonus}`)}
+    if(bonus>0){this.addScore(pid,bonus);((g.bonusUitleg=g.bonusUitleg||{})[pid]=g.bonusUitleg[pid]||{}).comeback=bonus;this.meerSay(`🚀 Comeback-bonus voor ${this.data.players[pid].name}: +${bonus}`)}
    }
   }
  }
@@ -4175,6 +4379,7 @@ function vbPool(g){
  if(g.id==="draw")return g.guessers||[];
  if(g.id==="golf"&&g.fase==="hint")return[g.zenderId];
  if(g.id==="golf"&&g.fase==="raad")return(g.participants||[]).filter(x=>x!==g.zenderId);
+ if(g.id==="golf"&&g.fase==="steal")return g.stealVoor||[];
  return g.participants||[];
 }
 function vbDone(room,g,pid){
@@ -4212,7 +4417,7 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   if(!me.host)return;
   if(p.type==="rustig"){
    this.data.rustig=!!p.value;
-   this.meerSay(this.data.rustig?"🐢 Rustige timers aan: iedereen krijgt 1,5× de tijd.":"⏱️ Rustige timers uit.");
+   this.meerSay(this.data.rustig?"🐢 Rustige timers aan: extra tijd voor iedereen (logisch begrensd, max 1,75× de basistijd).":"⏱️ Rustige timers uit.");
    return this.commit();
   }
   if(p.type==="kick"){
@@ -4559,7 +4764,7 @@ function verbeterClient(){
   const sec=document.createElement("div");
   sec.className="setting-section";
   sec.innerHTML=`<h3>🐢 Rustige timers</h3>
-   <p class="note">Iedereen 1,5× zoveel tijd. Fijn als lezen of tikken wat langer duurt.</p>
+   <p class="note">Iedereen extra tijd. Fijn als lezen of tikken wat langer duurt. Samen met de moeilijkheid logisch begrensd: makkelijk + rustig is maximaal 1,75× de basistijd, moeilijk + rustig geeft de normale tijd (het rekenwerk blijft zwaarder).</p>
    <button type="button" id="vbRustig" class="secondary">Rustige timers: uit</button>`;
   card.append(sec);
   $("vbRustig").onclick=()=>{
@@ -4621,7 +4826,7 @@ function verbeterClient(){
   toonInvite();
   hostSpelerKnoppen(d);
   const rb=$("vbRustig");
-  if(rb)rb.textContent="Rustige timers: "+(d.rustig?"aan (1,5× tijd)":"uit");
+  if(rb)rb.textContent="Rustige timers: "+(d.rustig?"aan (extra tijd)":"uit");
   // Streak-vlammetjes in de spelerslijst
   const streaks=d.game?.streaks||{};
   const rijen=$("players")?.children||[];
@@ -4698,9 +4903,20 @@ function verbeterClient(){
   }
   if(g.revealed){
    const mijn=g.results?.[playerId];
-   if(mijn){
-    const icoon=typeof mijn.correct==="boolean"?(mijn.correct?"✅ Goed!":"❌ Helaas"):"🏁 Uitslag";
-    html+=`<div class="vb-strip">${icoon} · <span id="vbPunten">0</span> ${escapeHtml(pointUnit())} deze ronde</div>`;
+   const uitleg=g.scoreUitleg?.[playerId];
+   if(mijn||uitleg){
+    const totaal=uitleg?uitleg.totaal:(typeof mijn==="number"?mijn:(mijn?.points||0));
+    const icoon=mijn&&typeof mijn.correct==="boolean"?(mijn.correct?"✅ Goed!":"❌ Helaas"):(totaal>0?"✅ Goed!":"🏁 Uitslag");
+    let delen="";
+    if(uitleg&&(uitleg.dubbel||uitleg.combo||uitleg.comeback||uitleg.steal)){
+     const stukken=[`basis ${uitleg.basis}`];
+     if(uitleg.dubbel)stukken.push(`⭐ dubbel +${uitleg.dubbel}`);
+     if(uitleg.combo)stukken.push(`🔥 combo ×${uitleg.comboN} +${uitleg.combo}`);
+     if(uitleg.comeback)stukken.push(`🚀 comeback +${uitleg.comeback}`);
+     if(uitleg.steal)stukken.push(`🎯 steal +${uitleg.steal}`);
+     delen=`<div style="font-weight:600;font-size:13px;opacity:.9">${stukken.join(" · ")}</div>`;
+    }
+    html+=`<div class="vb-strip">${icoon} · <span id="vbPunten">0</span> ${escapeHtml(pointUnit())} deze ronde${delen}</div>`;
    }
    if(g.autoNextAt)
     html+=`<div class="vb-strip">⏭️ Volgende ronde over <span id="vbAutoSec">15</span>s<div class="vb-bar"><i id="vbAutoBar" style="width:100%"></i></div></div>`;
@@ -4722,7 +4938,10 @@ function verbeterClient(){
   $("vbSkip")?.addEventListener?.("click",()=>send("skipRound"));
   $("vbVersnel")?.addEventListener?.("click",()=>send("skipRound"));
   $("vbBlijf")?.addEventListener?.("click",()=>send("autoNextUit"));
-  if(g.revealed&&g.results?.[playerId])telOp($("vbPunten"),g.results[playerId].points||0);
+  if(g.revealed&&(g.results?.[playerId]||g.scoreUitleg?.[playerId])){
+   const mijn=g.results?.[playerId];
+   telOp($("vbPunten"),g.scoreUitleg?.[playerId]?.totaal??(typeof mijn==="number"?mijn:(mijn?.points||0)));
+  }
   if(g.meekijken&&!g.revealed){
    // Invoer uit voor laatkomers (host-knoppen en chat blijven werken)
    box.querySelectorAll?.("button,input,select,textarea").forEach(el=>{
@@ -5162,10 +5381,10 @@ function selectieClient(){
     const a=lijst.find(x=>x.id===p.avatar);
     const svg=a&&typeof avatarSvg==="function"?avatarSvg(a):"";
     const ik=p.id===playerId;
-    return `<div class="player sel-rang-rij${ik?" sel-rang-ik":""}">
+    return `<div class="player sel-rang-rij${ik?" sel-rang-ik":""}${p.connected===false?" player-offline":""}">
      <span class="sel-rang-nr">${medailles[i]||(i+1)+"."}</span>
      <span class="sel-rang-avatar">${svg}</span>
-     <span class="player-name">${escapeHtml(p.name||"Speler")}${ik?" (jij)":""}</span>
+     <span class="player-name">${escapeHtml(p.name||"Speler")}${ik?" (jij)":""}</span>${p.connected===false?'<span class="ra-weg">💤 even weg</span>':""}
      <span class="score">${p.score||0} ${escapeHtml(eenheid)}</span></div>`;
    }).join("")+"</div>";
   const anker=box.querySelector?.("#meerVote")||box.querySelector?.("#avondPodium")||
@@ -5231,7 +5450,7 @@ const SELECTIE_JS="("+selectieClient.toString()+")();";
 // ============================================================
 
 const FT_REACTIES = ["👏", "🔥", "😂", "😮", "💀", "🎉", "❤️", "👍"];
-const FT_EIGEN_BANK = { zeg: ZEG, waarschijnlijk: WAARSCHIJNLIJK, golf: GOLF };
+const FT_EIGEN_BANK = { zeg: ZEG, waarschijnlijk: WAARSCHIJNLIJK, golf: GOLF, bluf: BLUF };
 const FT_EIGEN_MAX_PER_SPELER = 5; // per spel
 const FT_EIGEN_MAX_PER_KAMER = 30; // per spel
 const FT_REACTIE_MAX = 6; // per speler per venster
@@ -5246,6 +5465,7 @@ function ftEigenLijsten(data) {
     zeg: Array.isArray(bron.zeg) ? bron.zeg : [],
     waarschijnlijk: Array.isArray(bron.waarschijnlijk) ? bron.waarschijnlijk : [],
     golf: Array.isArray(bron.golf) ? bron.golf : [],
+    bluf: Array.isArray(bron.bluf) ? bron.bluf : [],
   };
 }
 
@@ -5285,6 +5505,8 @@ FeesthalRoom.prototype.zatStart = function (id) {
     deck: [...gekozen, ...alles.slice(rondes)],
     fakes: {}, votes: {}, options: [], words: {}, picks: {}, times: {},
     hint: null, target: null, answer: null,
+    steal: {}, stealGedaan: false, eigenAuteurId: null,
+    identiteiten: {}, optiesPerSpeler: {},
   };
   this.zatRound(id, 0);
 };
@@ -5298,16 +5520,20 @@ FeesthalRoom.prototype.zatRound = function (id, n) {
   const z = this.zat;
   const startedAt = Date.now(), endsAt = startedAt + this.timer(id) * 1000;
   const basis = {
-    id, phase: "playing", round: n, total: ZAT[id].rounds,
+    id, phase: "playing", round: n, total: this.roundsFor(id),
     participants: this.connectedIds(), guesses: {}, results: {},
     revealed: false, startedAt, endsAt,
   };
   z.fakes = {}; z.votes = {}; z.options = []; z.words = {}; z.picks = {};
   z.times = {}; z.hint = null; z.target = null; z.answer = null;
+  z.steal = {}; z.stealGedaan = false; z.eigenAuteurId = null;
   let prompt, links, rechts, eigenVan = null;
   if (kaart.soort === "eigen") {
     prompt = kaart.item.tekst; links = kaart.item.links; rechts = kaart.item.rechts;
     eigenVan = this.data.players[kaart.item.auteurId]?.name || kaart.item.auteurNaam || null;
+    if (id === "bluf") { z.answer = kaart.item.antwoord; z.eigenAuteurId = kaart.item.auteurId; }
+  } else if (id === "bluf") {
+    prompt = bank[kaart.idx][0]; z.answer = bank[kaart.idx][1];
   } else if (id === "golf") {
     links = bank[kaart.idx][0]; rechts = bank[kaart.idx][1];
   } else {
@@ -5321,7 +5547,7 @@ FeesthalRoom.prototype.zatRound = function (id, n) {
       prompt: "De zender ziet een geheime plek op de schaal en geeft één hint.",
       links, rechts, zenderId: ids[n % ids.length],
     };
-  } else if (id === "zeg") {
+  } else if (id === "zeg" || id === "bluf") {
     this.data.game = { ...basis, fase: "schrijf", prompt };
   } else {
     this.data.game = { ...basis, fase: "stem", prompt };
@@ -5339,6 +5565,9 @@ FeesthalRoom.prototype.stateMessage = function (viewerId) {
     zeg: lijsten.zeg.map(x => ({ ...x })),
     waarschijnlijk: lijsten.waarschijnlijk.map(x => ({ ...x })),
     golf: lijsten.golf.map(x => ({ ...x })),
+    // Persoonlijke blufvraag: het echte antwoord ziet alleen de
+    // auteur, anders is er niets meer te bluffen.
+    bluf: lijsten.bluf.map(x => ({ ...x, antwoord: x.auteurId === viewerId ? x.antwoord : null })),
   };
   return m;
 };
@@ -5428,7 +5657,21 @@ FeesthalRoom.prototype.handle = async function (ws, raw) {
     id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
     auteurId: id, auteurNaam: me.name, at: Date.now(),
   };
-  if (spel === "golf") {
+  if (spel === "bluf") {
+    const zin = ftSchoon(p.tekst), antwoord = ftSchoon(p.antwoord);
+    if (!zin.includes("___"))
+      return fout("eigen", "Zet ___ in je zin waar het antwoord moet komen, bijvoorbeeld: De hond van Frank heet ___ .");
+    if (zin.length < 8 || zin.length > 120)
+      return fout("eigen", "Je zin moet tussen 8 en 120 tekens zijn.");
+    if (antwoord.length < 1 || antwoord.length > 40)
+      return fout("eigen", "Vul het echte antwoord in (maximaal 40 tekens). Alleen jij ziet het.");
+    if (ftNorm(zin).includes(ftNorm(antwoord)))
+      return fout("eigen", "Het antwoord staat al in je zin — dan valt er niets te bluffen!");
+    const bestaat = lijst.some(x => ftNorm(x.tekst) === ftNorm(zin))
+      || BLUF.some(x => ftNorm(x[0]) === ftNorm(zin));
+    if (bestaat) return fout("eigen", "Deze blufzin bestaat al in het spel.");
+    item.tekst = zin; item.antwoord = antwoord;
+  } else if (spel === "golf") {
     const links = ftSchoon(p.links), rechts = ftSchoon(p.rechts);
     if (links.length < 1 || rechts.length < 1)
       return fout("eigen", "Vul beide kanten van de schaal in, bijvoorbeeld Koud en Heet.");
@@ -5467,6 +5710,7 @@ function featuresClient() {
     zeg: "🗣️ Zeg hetzelfde",
     waarschijnlijk: "👉 Meest waarschijnlijke…",
     golf: "🎚️ Golflengte",
+    bluf: "🤥 Blufquiz (persoonlijk)",
   };
   const st = document.createElement("style");
   st.textContent = `
@@ -5543,10 +5787,14 @@ function featuresClient() {
       <option value="zeg">🗣️ Zeg hetzelfde — categorie</option>
       <option value="waarschijnlijk">👉 Meest waarschijnlijke… — stelling</option>
       <option value="golf">🎚️ Golflengte — schaal</option>
+      <option value="bluf">🤥 Blufquiz — persoonlijke zin + geheim antwoord</option>
      </select>
     </div>
     <div class="ft-eigen-rij" id="ftTekstRij">
      <input id="ftTekst" maxlength="120" autocomplete="off" placeholder="Bijvoorbeeld: Een snack voor onderweg">
+    </div>
+    <div class="ft-eigen-rij hidden" id="ftBlufRij">
+     <input id="ftAntwoord" maxlength="40" autocomplete="off" placeholder="Het echte antwoord (alleen jij ziet dit 🙈)" aria-label="Echt antwoord op je blufzin">
     </div>
     <div class="ft-eigen-rij hidden" id="ftGolfRij">
      <input id="ftLinks" maxlength="30" autocomplete="off" placeholder="Linkerkant, bijv. Koud" aria-label="Linkerkant van de schaal">
@@ -5563,7 +5811,7 @@ function featuresClient() {
     if (el) el.textContent = tekst || "";
   }
   function ftWisInvoer() {
-    for (const id of ["ftTekst", "ftLinks", "ftRechts"]) {
+    for (const id of ["ftTekst", "ftLinks", "ftRechts", "ftAntwoord"]) {
       const el = $(id);
       if (el) el.value = "";
     }
@@ -5573,9 +5821,11 @@ function featuresClient() {
     const spel = ftSpelVeld.value;
     $("ftTekstRij").classList.toggle("hidden", spel === "golf");
     $("ftGolfRij").classList.toggle("hidden", spel !== "golf");
+    $("ftBlufRij").classList.toggle("hidden", spel !== "bluf");
     const veld = $("ftTekst");
     if (spel === "zeg") { veld.maxLength = 60; veld.placeholder = "Bijvoorbeeld: Een snack voor onderweg"; }
     if (spel === "waarschijnlijk") { veld.maxLength = 120; veld.placeholder = "Bijvoorbeeld: Wie valt als eerste in slaap op de bank?"; }
+    if (spel === "bluf") { veld.maxLength = 120; veld.placeholder = "Bijvoorbeeld: De hond van Frank heet ___ ."; }
   }
   ftSpelVeld.addEventListener("change", ftSpelKeuze);
   ftSpelKeuze();
@@ -5587,6 +5837,11 @@ function featuresClient() {
       const links = $("ftLinks").value.trim(), rechts = $("ftRechts").value.trim();
       if (!links || !rechts) { ftMelding("Vul beide kanten van de schaal in."); return; }
       send("eigenToevoegen", { spel, links, rechts });
+    } else if (spel === "bluf") {
+      const tekst = $("ftTekst").value.trim(), antwoord = $("ftAntwoord").value.trim();
+      if (!tekst.includes("___")) { ftMelding("Zet ___ in je zin waar het antwoord moet komen."); return; }
+      if (!antwoord) { ftMelding("Vul het echte antwoord in — alleen jij ziet het."); return; }
+      send("eigenToevoegen", { spel, tekst, antwoord });
     } else {
       const tekst = $("ftTekst").value.trim();
       if (!tekst) { ftMelding("Vul eerst je vraag in."); return; }
@@ -5615,15 +5870,17 @@ function featuresClient() {
     $("ftEigenKnop").disabled = bezig;
     $("ftEigenHint").textContent = bezig
       ? "Er loopt een spel: eigen vragen invoeren kan weer in de lobby, tussen de spellen door."
-      : "Verzin zelf een categorie, stelling of schaal. Eigen vragen komen met voorrang in het spel, met jouw naam erbij. Maximaal 5 per speler per spel.";
+      : "Verzin zelf een categorie, stelling, schaal of persoonlijke blufzin. Eigen vragen komen met voorrang in het spel, met jouw naam erbij. Maximaal 5 per speler per spel.";
     const lijsten = d.eigenVragen || {};
     let html = "";
-    for (const spel of ["zeg", "waarschijnlijk", "golf"]) {
+    for (const spel of ["zeg", "waarschijnlijk", "golf", "bluf"]) {
       const items = lijsten[spel] || [];
       if (!items.length) continue;
       html += `<p class="eyebrow" style="margin:12px 0 4px">${FT_SPEL_NAMEN[spel]} · ${items.length} eigen</p>`;
       html += items.map(item => {
-        const tekst = spel === "golf" ? `${item.links} ⟷ ${item.rechts}` : item.tekst;
+        const tekst = spel === "golf" ? `${item.links} ⟷ ${item.rechts}`
+          : spel === "bluf" ? item.tekst + (item.antwoord ? ` (antwoord: ${item.antwoord})` : " (antwoord verborgen 🙈)")
+          : item.tekst;
         const magWeg = item.auteurId === playerId || host;
         return `<div class="ft-eigen-item"><span class="ft-tekst">${escapeHtml(tekst)}</span>`
           + `<span class="ft-van">van ${escapeHtml(item.auteurNaam || "een speler")}</span>`
@@ -8321,6 +8578,2014 @@ function liquidClient(){
 }
 const LIQUID_JS="("+liquidClient.toString()+")();";
 // ============================================================
+// FEESTHAL ronde A: bugjacht-vervolg + onderzoeksideeën.
+// Laatste laag vóór het eindblok (na liquid), script /ronde-a.js.
+//
+// 1. Timer-stapeling moeilijkheid × rustig logisch begrensd.
+// 2. Score-uitleg per ronde (basis + dubbel/combo/comeback =
+//    totaal), zodat de score-strip klopt met wat er echt bijkwam.
+// 3. Niemand blijft hangen op een offline speler: is de hele
+//    actieve pool weg (bijv. alleen de tekenaar is nog online,
+//    of de golflengte-zender verdwijnt tijdens de hint), dan
+//    gaat de fase/onthulling meteen door.
+// 4. Verborgen stand tijdens het laatste avondspel: scores
+//    geblurd tot het finale-podium, leiding-meldingen onderdrukt.
+// 5. Gefaseerde Blufquiz-onthulling (blufs eerst, echt antwoord
+//    als laatste) + offline-spelers grijs in ranglijsten.
+// 6. Content erbij waar de banken dun waren (NL-humor,
+//    Klazienaveen subtiel).
+// Golflengte-steal en persoonlijke blufvragen zitten in
+// feesthal-zaterdag.js resp. feesthal-features.js.
+// ============================================================
+
+// ---------- Content: dunne banken aanvullen ----------
+BLUF.push(
+["De hoofdstad van Friesland is ___ .","Leeuwarden"],
+["Een voetbalwedstrijd duurt normaal ___ minuten.","negentig"],
+["Het chemische symbool voor goud is ___ .","Au"],
+["De langste dag van het jaar valt in de maand ___ .","juni"],
+["Een bakkersdozijn telt ___ stuks.","dertien"],
+["In een week zitten ___ uur.","168"],
+["Een vlinder proeft met zijn ___ .","poten"],
+["Het grootste orgaan van de mens is de ___ .","huid"],
+["Een beagle uit Klazienaveen luistert naar de naam ___ .","Bruno"],
+["Het mooiste dorp van de wereld heet volgens de Feesthal ___ .","Klazienaveen"],
+["De eerste man op de maan heette ___ .","Neil Armstrong"]
+);
+WAARSCHIJNLIJK.push(
+"Wie zou als eerste de karaokemicrofoon pakken?",
+"Wie vergeet altijd de boodschappenlijst, maar komt met snacks thuis?",
+"Wie wint een staring contest tegen Bruno de beagle?",
+"Wie zou verdwalen tussen Klazienaveen en Zwartemeer?",
+"Wie bestelt als eerste bitterballen voor de hele tafel?",
+"Wie kan het beste een geheim bewaren tot na het toetje?",
+"Wie zou per ongeluk de hele avond dezelfde grap herhalen?",
+"Wie wordt als eerste herkend door de snackbar om de hoek?"
+);
+GOLF.push(
+["Kattenmens","Hondenmens"],["Vroeg naar bed","Nachtbraker"],
+["Bergen","Strand"],["Koffie","Thee"],["Stilte","Feest"],
+["Thuisblijven","Op reis"],["Sparen","Uitgeven"],["Slaperig","Wakker"]
+);
+ZEG.push(
+"Iets in de schuur","Een snack uit de frituur","Een plaats in Drenthe",
+"Iets wat je in de regen draagt","Iets op een verjaardagstafel",
+"Een dier dat in de sloot leeft","Iets wat Bruno zou stelen",
+"Een liedje van vroeger"
+);
+EMOJI.push(
+["🐶🌷🏡","Bruno thuis in Klazienaveen","Hond in de tuin","Beagle op vakantie","Tulpen plukken"],
+["🍺🎲🃏","Bier en spelletjes aan tafel","Caféavond","Kaarten in de kroeg","Dobbelsteen gooien"],
+["🚲🌧️💨","Fietsen door de regen","Storm op zee","Nat pak halen","Wind mee"],
+["🧀🍷🕯️","Kaas en wijn bij kaarslicht","Kaasmarkt","Wijnproeverij","Romantisch diner"],
+["🎤📻🌙","Geheime zender in de nacht","Radio luisteren","Karaokeavond","Nachtdienst"],
+["🐄🌾🚜","Boerderij in het weiland","Koeien melken","Tractor rijden","Hooibalen stapelen"],
+["🍟🥤🎉","Patatje op een feestje","Snacks halen","Frituuravond","Kinderfeestje"],
+["🦉📚☕","Uil leest met koffie","Avondschool","Boekenclub","Nachtbraker"]
+);
+SPREUK.push(
+["Wie niet waagt,","die niet wint"],
+["Als het kalf verdronken is,","dempt men de put"],
+["Een man een man,","een woord een woord"],
+["Gedane zaken nemen geen","keer"],
+["Honger maakt rauwe bonen","zoet"],
+["Kleine potjes hebben grote","oren"],
+["Na gedane arbeid is het goed","rusten"],
+["Wie het onderste uit de kan wil,","krijgt het lid op de neus"]
+);
+WIE.push(
+["🦫","Bever","Dier"],["🐌","Slak","Dier"],["🦥","Luiaard","Dier"],
+["🎣","Visser","Beroep"],["🪂","Parachutespringer","Beroep"],
+["🧙‍♀️","Heks","Personage"],["🛸","Ufo","Voorwerp"],
+["🎠","Draaimolen","Plek"],["🍿","Popcorn","Eten"]
+);
+
+// ---------- Timer: moeilijkheid × rustig begrensd ----------
+// Vroeger vermenigvuldigde alles: makkelijk (1,4×) + rustig (1,5×)
+// maakte tekenen 189 seconden en moeilijk + rustig werd stiekem
+// makkelijker dan normaal. Nu één logische tabel op de basistijd:
+//   moeilijk 0,7× · normaal 1× · makkelijk 1,4×
+//   + rustig: moeilijk 1× (tijdsdruk weg, rekenen blijft zwaarder)
+//             normaal 1,5× · makkelijk 1,75× (plafond, geen 2,1×)
+const RA_TIMER_FACTOR={
+ makkelijk:{uit:1.4,aan:1.75},
+ normaal:{uit:1,aan:1.5},
+ moeilijk:{uit:0.7,aan:1},
+};
+FeesthalRoom.prototype.timer=function(id){
+ const basis=clamp(this.data?.settings?.games?.[id]?.timer,5,600,DEFAULT_TIMERS[id]||40);
+ const rij=RA_TIMER_FACTOR[this.data?.difficulty]||RA_TIMER_FACTOR.normaal;
+ const factor=this.data?.rustig?rij.aan:rij.uit;
+ return Math.max(5,Math.round(basis*factor));
+};
+
+// ---------- Wie moet er nog iets doen? (pool per spel/fase) ----------
+function raPool(g){
+ if(!g||g.id==="podium")return[];
+ if(g.id==="draw")return g.guessers||[];
+ if(g.id==="golf"&&g.fase==="hint")return[g.zenderId];
+ if(g.id==="golf"&&g.fase==="raad")return(g.participants||[]).filter(x=>x!==g.zenderId);
+ if(g.id==="golf"&&g.fase==="steal")return g.stealVoor||[];
+ return g.participants||[];
+}
+function raKlaar(g,pid){
+ if(g.id==="higher")return pid in (g.answers||{});
+ if(g.id==="geo")return (g.rawPoints?.[pid]>0)||!!g.guesses?.[pid]?.[2];
+ if(g.id==="estimate")return pid in (g.guesses||{});
+ return !!g.guesses?.[pid];
+}
+// Kan de ronde door? Alleen verbonden spelers tellen; is de hele
+// pool offline maar zit er nog iemand aan tafel, dan ook door
+// (anders wacht iedereen op een timer van minuten).
+function raKanDoor(room,g){
+ if(!g||g.phase!=="playing"||g.revealed||g.pausedAt)return false;
+ const pool=raPool(g);
+ const live=pool.filter(pid=>room.data.players[pid]?.connected);
+ if(!live.length)return room.connectedIds().length>0;
+ return live.every(pid=>raKlaar(g,pid));
+}
+
+const raBaseAuto=FeesthalRoom.prototype.autoReveal;
+FeesthalRoom.prototype.autoReveal=async function(){
+ const g=this.data.game;
+ if(g?.pausedAt)return; // tijdens pauze onthult er niets
+ if(raKanDoor(this,g)&&!raPool(g).some(pid=>this.data.players[pid]?.connected)){
+  // Hele pool weg (tekenaar alleen online, zender verdwenen, …):
+  // meteen fase/onthulling door in plaats van timer uitzitten.
+  await this.revealCurrent();
+  return;
+ }
+ return raBaseAuto.call(this);
+};
+
+// ---------- Onthulling: score-uitleg + fase-doorcheck ----------
+function raStandVerborgen(room){
+ const av=room.data?.avond,g=room.data?.game;
+ return !!(av?.active&&av.index+1>=av.queue.length&&g&&g.id!=="podium");
+}
+const raBaseReveal=FeesthalRoom.prototype.revealCurrent;
+FeesthalRoom.prototype.revealCurrent=async function(){
+ const g=this.data.game;
+ if(!g||g.revealed)return raBaseReveal.call(this);
+ const voor={};
+ for(const pid of Object.keys(this.data.players))voor[pid]=this.data.players[pid].score||0;
+ // Verborgen stand: geen "X neemt de leiding over" in de chat
+ // tijdens het laatste avondspel, dat verklapt de stand.
+ const verberg=raStandVerborgen(this);
+ const echteSay=this.meerSay;
+ if(verberg)this.meerSay=function(tekst){
+  if(/leiding/i.test(String(tekst)))return;
+  return echteSay.call(this,tekst);
+ };
+ try{
+  await raBaseReveal.call(this);
+ }finally{
+  if(verberg)delete this.meerSay;
+ }
+ if(g.revealed){
+  // Score-uitleg: basis + bonussen = totaal. De strip toonde
+  // alleen results.points en miste dubbel/combo/comeback,
+  // waardoor er "1000 deze ronde" stond terwijl er 2500 bijkwam.
+  g.scoreUitleg={};
+  for(const pid of Object.keys(this.data.players)){
+   const totaal=(this.data.players[pid].score||0)-(voor[pid]||0);
+   const b=g.bonusUitleg?.[pid]||{};
+   const dubbel=b.dubbel||0,combo=b.combo||0,comeback=b.comeback||0,steal=b.steal||0;
+   g.scoreUitleg[pid]={
+    basis:Math.max(0,totaal-dubbel-combo-comeback-steal),
+    dubbel,combo,comboN:b.comboN||0,comeback,steal,totaal,
+   };
+  }
+  return;
+ }
+ // Fase-overgang (bluf schrijf→stem, golf hint→raad/steal):
+ // kan iedereen die nog moet al klaar zijn (iedereen schreef het
+ // echte antwoord, steal-kandidaten zijn offline)? Dan meteen door.
+ this._raDiepte=(this._raDiepte||0)+1;
+ try{
+  if(this._raDiepte<=3&&raKanDoor(this,this.data.game))await this.revealCurrent();
+ }finally{
+  this._raDiepte--;
+ }
+};
+
+// Vangnet: na elk bericht (bijv. hervatten na pauze waarin iemand
+// offline ging) alsnog door als iedereen die er is klaar is.
+const raBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ const uit=await raBaseHandle.call(this,ws,raw);
+ const g=this.data?.game;
+ if(g&&raKanDoor(this,g)){
+  await this.autoReveal();
+  if(this.data.game!==g||g.revealed||g.fase)return this.commit();
+ }
+ return uit;
+};
+
+// ---------- Status: verborgen stand meesturen ----------
+const raBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=raBaseState.call(this,viewerId);
+ m.standVerborgen=raStandVerborgen(this);
+ if(m.game&&m.standVerborgen)m.game.standVerborgen=true;
+ return m;
+};
+
+// ---------- Browserkant: wordt geladen via /ronde-a.js ----------
+function rondeAClient(){
+ const st=document.createElement("style");
+ st.textContent=`
+ .player-offline{opacity:.55;filter:grayscale(.85)}
+ .player-offline .player-name{text-decoration:underline dotted}
+ .ra-weg{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
+ .ra-banner{margin:8px 0;padding:9px 12px;border-radius:12px;background:#2a1a3a;border:1px solid #7a4a9a;color:#ecd9ff;font-weight:800;text-align:center}
+ body[data-stand-verborgen="1"] .score,
+ body[data-stand-verborgen="1"] .live-score,
+ body[data-stand-verborgen="1"] .lq-score,
+ body[data-stand-verborgen="1"] .podium-points{filter:blur(7px)}
+ .ra-fase-verborgen{visibility:hidden}
+ `;
+ document.head.appendChild(st);
+
+ const rustigWeergave=()=>document.body.dataset.effects==="off"
+  ||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+ // Gefaseerde Blufquiz-onthulling: eerst de blufs (wie trapte
+ // erin?), het echte antwoord als laatste klap. Alleen visueel;
+ // de punten staan al vast. Rustige weergave = alles meteen.
+ let raBlufSleutel="";
+ function blufFase(g){
+  if(!g||g.id!=="bluf"||!g.revealed||rustigWeergave())return;
+  const sleutel=g.round+":"+(g.startedAt||"");
+  if(sleutel===raBlufSleutel)return;
+  const box=$("gameContent");
+  const lijsten=box?.querySelectorAll?.("#zBox .players");
+  if(!lijsten||lijsten.length<1)return;
+  const opties=[...(lijsten[0].children||[])];
+  if(opties.length<2)return;
+  raBlufSleutel=sleutel;
+  const echt=opties.find(r=>(r.textContent||"").includes("✅"));
+  const blufs=opties.filter(r=>r!==echt);
+  const kop=[...(box.querySelectorAll?.("#zBox .eyebrow")||[])]
+   .find(e=>(e.textContent||"").startsWith("Het echte antwoord"));
+  const uitslag=lijsten[1]||null;
+  const strip=$("vbStrip");
+  const verberg=el=>el?.classList?.add("ra-fase-verborgen");
+  const toon=el=>el?.classList?.remove("ra-fase-verborgen");
+  opties.forEach(verberg);verberg(kop);verberg(uitslag);verberg(strip);
+  let stap=0;
+  const volgorde=[...blufs,...(echt?[echt]:[])];
+  const volgende=()=>{
+   if(stap<volgorde.length){
+    toon(volgorde[stap++]);
+    setTimeout(volgende,650);
+   }else{
+    toon(kop);toon(uitslag);toon(strip);
+   }
+  };
+  setTimeout(volgende,450);
+ }
+
+ const raBasisState=renderState;
+ renderState=function(d){
+  raBasisState(d);
+  document.body.dataset.standVerborgen=d?.standVerborgen?"1":"0";
+ };
+ const raBasisGame=renderGame;
+ renderGame=function(g){
+  raBasisGame(g);
+  if(!g)return;
+  document.body.dataset.standVerborgen=g.standVerborgen?"1":"0";
+  const box=$("gameContent");
+  if(box&&g.standVerborgen&&!box.querySelector?.("#raStandBanner")){
+   const b=document.createElement("div");
+   b.id="raStandBanner";b.className="ra-banner";
+   b.textContent="🙈 Finale! De stand blijft verborgen tot het podium…";
+   box.prepend(b);
+  }
+  try{blufFase(g)}catch(e){}
+ };
+}
+const RONDE_A_JS="("+rondeAClient.toString()+")();";
+// ============================================================
+// FEESTHAL ronde B: lobby als voorprogramma + UI-showlaag.
+// Laatste laag vóór het eindblok (na ronde-a), script /ronde-b.js,
+// scriptversie v.
+//
+// 1. Lobby-voorprogramma: join-pop (animatie + geluid) als er
+//    iemand aanschuift, naamgenerator-spin op het startscherm,
+//    ready-check per speler (host ziet wie klaar is en wie nog
+//    niet), warming-up poll "Wie wint vanavond?" en lege stoelen
+//    "nog plek voor X".
+// 2. Onboarding in 3 seconden: per spel een voorbeeldkaart in de
+//    bibliotheek (ⓘ op de tegel) en een korte voorbeeldstrip vóór
+//    de eerste ronde. Geen regelschermen.
+// 3. Onthullingschoreografie: spanningspauze, wie koos wat,
+//    punten tellen op, rangbeweging (▲/▼/–), top-5 plus het
+//    persoonlijke resultaat; superlatieven op het podium op basis
+//    van echte stats (accuracy, beste ronde, langste reeks,
+//    grootste stijger, publieksfavoriet uit de warming-up poll).
+// 4. Instellingen als presets: Kort/Klassiek/Marathon plus tempo,
+//    pittigheid, geluid en thema op één scherm; geavanceerd
+//    (bestaande accordeon) eronder.
+// 5. Toegankelijkheid: selectie onmiskenbaar (vorm + kleur +
+//    label, nooit alleen kleur), contrast, focus-ringen en
+//    reduced-motion (media query + effecten-uit) overal gerespecteerd.
+// Eén-scherm spelschermen, lobby met vaste balken en de gemeten
+// hoogte blijven zoals ze waren: deze laag voegt compacte strips
+// en overlays toe en laat interne lijsten scrollen.
+// ============================================================
+
+// ---------- Server: voorprogramma-state ----------
+function rbData(room){
+ if(!room.data.rb)room.data.rb={ready:{},poll:{},preset:null,
+  tempo:"normaal",pittigheid:"normaal",avondAantal:5,stats:{},pollUitslag:null};
+ return room.data.rb;
+}
+function rbPollTelling(room){
+ const telling={};
+ for(const doel of Object.values(rbData(room).poll||{}))
+  if(room.data.players[doel])telling[doel]=(telling[doel]||0)+1;
+ return telling;
+}
+const RB_PRESETS={
+ kort:{naam:"Kort",avond:3,rondes:0.6,minRondes:3},
+ klassiek:{naam:"Klassiek",avond:5,rondes:1,minRondes:1},
+ marathon:{naam:"Marathon",avond:7,rondes:1.5,minRondes:1},
+};
+const RB_TEMPO={rustig:"Rustig",normaal:"Normaal",snel:"Snel"};
+const RB_PITTIG={mild:"Mild",normaal:"Normaal",pittig:"Pittig"};
+
+function rbPasPresetToe(room,p){
+ const rb=rbData(room);
+ const preset=RB_PRESETS[p.preset]?p.preset:(rb.preset||"klassiek");
+ const tempo=RB_TEMPO[p.tempo]?p.tempo:rb.tempo;
+ const pittigheid=RB_PITTIG[p.pittigheid]?p.pittigheid:rb.pittigheid;
+ rb.preset=preset;rb.tempo=tempo;rb.pittigheid=pittigheid;
+ rb.avondAantal=RB_PRESETS[preset].avond;
+ // Pittigheid = bestaande moeilijkheid (tijd + zwaarte rekenwerk).
+ room.data.difficulty={mild:"makkelijk",normaal:"normaal",pittig:"moeilijk"}[pittigheid];
+ // Tempo rustig loopt via de bestaande rustige timers (logisch
+ // begrensd in ronde A); snel kort de basistimers in. Zo stapelt
+ // er niets dubbel.
+ room.data.rustig=tempo==="rustig";
+ const timerFactor=tempo==="snel"?0.75:1;
+ for(const id of ALL_GAME_IDS){
+  const cfg=room.data.settings.games[id]||{};
+  room.data.settings.games[id]={...cfg,
+   timer:Math.max(5,Math.round((DEFAULT_TIMERS[id]||40)*timerFactor)),
+   rounds:Math.max(RB_PRESETS[preset].minRondes,
+    Math.min(20,Math.round((ROUNDS[id]||5)*RB_PRESETS[preset].rondes))),
+   mode:cfg.mode==="teams"?"teams":"individual",teams:cfg.teams||{}};
+ }
+ room.meerSay?.(`⚙️ Preset ${RB_PRESETS[preset].naam} · tempo ${RB_TEMPO[tempo].toLowerCase()} · ${RB_PITTIG[pittigheid].toLowerCase()} · avond van ${rb.avondAantal} spellen.`);
+}
+
+const rbBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ let p=null;try{p=JSON.parse(raw)}catch{}
+ const id=ws.deserializeAttachment?.()?.id;
+ const me=id?this.data?.players?.[id]:null;
+ if(p&&me&&["rbReady","rbPoll","rbPreset"].includes(p.type)){
+  const rb=rbData(this);
+  const inLobby=!this.data.game||this.data.game.id==="podium";
+  if(p.type==="rbReady"&&inLobby){
+   rb.ready[id]=p.value===undefined?!rb.ready[id]:!!p.value;
+   return this.commit();
+  }
+  if(p.type==="rbPoll"&&inLobby&&this.data.players[p.targetId]){
+   rb.poll[id]=p.targetId;
+   return this.commit();
+  }
+  if(p.type==="rbPreset"&&me.host){
+   rbPasPresetToe(this,p);
+   return this.commit();
+  }
+  return; // niet toegestaan (geen host / spel loopt): stil negeren
+ }
+ const voorGame=this.data?.game||null;
+ const uit=await rbBaseHandle.call(this,ws,raw);
+ const g=this.data?.game;
+ // Spel start vanuit lobby/podium: ready-check reset, de
+ // warming-up poll wordt bewaard als publieksfavoriet-materiaal.
+ if(g&&g.id!=="podium"&&g!==voorGame&&(!voorGame||voorGame.id==="podium")){
+  const rb=rbData(this);
+  if(Object.keys(rb.poll).length)rb.pollUitslag=rbPollTelling(this);
+  rb.ready={};rb.poll={};
+  return this.commit();
+ }
+ return uit;
+};
+
+// ---------- Server: onthulling (wie koos wat + rangbeweging) ----------
+function rbRangen(room){
+ const gesorteerd=Object.values(room.data.players)
+  .sort((a,b)=>(b.score||0)-(a.score||0)||String(a.name).localeCompare(String(b.name)));
+ const rang={};gesorteerd.forEach((p,i)=>{rang[p.id]=i+1});
+ return{rang,gesorteerd};
+}
+function rbKeuzeTekst(g,pid){
+ const r=g.results?.[pid];
+ if(typeof r==="number")return r>0?"✓ woord geraden":"— niet geraden";
+ if(r&&typeof r==="object"){
+  if(r.keuze)return String(r.keuze);
+  if(r.woord)return "“"+r.woord+"”";
+  if(r.value!=null&&r.value!=="")return String(r.value);
+  if(r.bluf)return "bluf: “"+r.bluf+"”";
+  if(r.guess!=null)return String(r.guess);
+  if(r.zender)return "🎚️ gaf de hint";
+  if(r.waarde!=null)return "slider op "+r.waarde;
+  if(r.early)return "⏰ te vroeg geklikt";
+  if(r.ms!=null)return r.ms+" ms";
+  if(r.km!=null)return "pin op "+r.km+" km";
+ }
+ if(g.id==="higher"&&g.answers?.[pid])
+  return g.question?.[g.answers[pid]]?.label||g.answers[pid];
+ const guess=g.guesses?.[pid];
+ if(typeof guess==="string"&&guess)return guess;
+ if(typeof guess==="number")return String(guess);
+ if(guess&&typeof guess==="object"){
+  const stages=Object.values(guess).filter(x=>x&&typeof x==="object"&&x.answer);
+  if(stages.length)return String(stages.at(-1).answer);
+ }
+ return "— geen keuze —";
+}
+
+const rbBaseReveal=FeesthalRoom.prototype.revealCurrent;
+FeesthalRoom.prototype.revealCurrent=async function(){
+ const g=this.data?.game;
+ if(!g||g.revealed||g.id==="podium")return rbBaseReveal.call(this);
+ const voorScore={},voorRang=rbRangen(this).rang;
+ for(const pid of Object.keys(this.data.players))
+  voorScore[pid]=this.data.players[pid].score||0;
+ await rbBaseReveal.call(this);
+ if(!g.revealed||g.rbGeteld)return;
+ g.rbGeteld=true;
+ const rb=rbData(this);
+ const na=rbRangen(this);
+ const deelnemers=(g.participants&&g.participants.length)
+  ?g.participants:Object.keys(g.results||{});
+ const keuzes=deelnemers.filter(pid=>this.data.players[pid]).map(pid=>{
+  const punten=(this.data.players[pid].score||0)-(voorScore[pid]||0);
+  const r=g.results?.[pid];
+  const correct=r&&typeof r==="object"&&typeof r.correct==="boolean"
+   ?r.correct:punten>0;
+  const van=voorRang[pid]||na.rang[pid],naar=na.rang[pid];
+  // Echte stats bijhouden voor de podium-superlatieven.
+  const s=rb.stats[pid]||(rb.stats[pid]={rondes:0,goed:0,punten:0,
+   besteRonde:0,streak:0,besteStreak:0,stijging:0});
+  s.rondes++;if(correct)s.goed++;
+  s.punten+=punten;s.besteRonde=Math.max(s.besteRonde,punten);
+  s.streak=correct?s.streak+1:0;
+  s.besteStreak=Math.max(s.besteStreak,s.streak);
+  if(van>naar)s.stijging+=van-naar;
+  return{id:pid,naam:this.data.players[pid].name,
+   keuze:rbKeuzeTekst(g,pid),correct,punten,van,naar,beweging:van-naar};
+ }).sort((a,b)=>b.punten-a.punten);
+ g.rbOnthulling={keuzes,
+  top5:na.gesorteerd.slice(0,5).map(p=>({id:p.id,naam:p.name,
+   score:p.score||0,beweging:(voorRang[p.id]||na.rang[p.id])-na.rang[p.id]}))};
+};
+
+// ---------- Server: podium-superlatieven uit echte stats ----------
+function rbSuperlatieven(room){
+ const rb=rbData(room);
+ const naam=pid=>room.data.players[pid]?.name;
+ const entries=Object.entries(rb.stats||{})
+  .filter(([pid,s])=>naam(pid)&&s.rondes>0);
+ const gebruikt=new Set(),uit=[];
+ const kies=(icoon,titel,kandidaten)=>{
+  const gesorteerd=kandidaten.filter(k=>k.waarde>0)
+   .sort((a,b)=>b.waarde-a.waarde);
+  // Titels verdelen: niemand twee keer; is er geen ander, dan
+  // vervalt de titel liever dan dezelfde naam te herhalen.
+  const winnaar=gesorteerd.find(k=>!gebruikt.has(k.id));
+  if(!winnaar)return;
+  gebruikt.add(winnaar.id);
+  uit.push({icoon,titel,naam:naam(winnaar.id),detail:winnaar.detail});
+ };
+ kies("🎯","Scherpste van de avond",entries
+  .filter(([,s])=>s.rondes>=3&&s.goed>0)
+  .map(([id,s])=>({id,waarde:s.goed/s.rondes,
+   detail:s.goed+" van "+s.rondes+" rondes goed ("+
+    Math.round(100*s.goed/s.rondes)+"%)"})));
+ kies("💥","Grootste klapper",entries.map(([id,s])=>({id,
+  waarde:s.besteRonde,detail:"+"+s.besteRonde+" punten in één ronde"})));
+ kies("🔥","Langste reeks",entries
+  .filter(([,s])=>s.besteStreak>=2)
+  .map(([id,s])=>({id,waarde:s.besteStreak,
+   detail:s.besteStreak+" goede rondes op rij"})));
+ kies("🚀","Grootste stijger",entries.map(([id,s])=>({id,
+  waarde:s.stijging,detail:s.stijging+" plekken gestegen deze avond"})));
+ kies("🗳️","Publieksfavoriet",Object.entries(rb.pollUitslag||{})
+  .filter(([pid])=>naam(pid))
+  .map(([id,n])=>({id,waarde:n,
+   detail:n+(n===1?" stem":" stemmen")+" in de warming-up"})));
+ return uit;
+}
+const rbBasePodium=FeesthalRoom.prototype.makePodium;
+FeesthalRoom.prototype.makePodium=function(){
+ rbBasePodium.call(this);
+ const g=this.data.game;
+ if(g?.id==="podium"){
+  g.rbSuperlatieven=rbSuperlatieven(this);
+  g.rbTop5=(g.ranking||[]).slice(0,5);
+ }
+};
+
+// ---------- Server: voorprogramma meesturen ----------
+const rbBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=rbBaseState.call(this,viewerId);
+ if(this.data){
+  const rb=rbData(this);
+  m.rb={ready:{...rb.ready},pollTelling:rbPollTelling(this),
+   mijnPollStem:rb.poll[viewerId]||null,preset:rb.preset,
+   tempo:rb.tempo,pittigheid:rb.pittigheid,avondAantal:rb.avondAantal,
+   stats:rb.stats};
+ }
+ return m;
+};
+
+// ---------- Browserkant: wordt geladen via /ronde-b.js ----------
+function rondeBClient(){
+ const st=document.createElement("style");
+ st.id="rbStijl";
+ st.textContent=`
+ /* Voorprogramma-strip in de lobby (vast, pane eronder scrollt) */
+ #rbVoor{flex:none;margin:0;padding:9px 12px;border-radius:16px;
+  background:linear-gradient(145deg,#2c1c0c,#1d1206);color:#fff8ee;
+  border:1px solid #8a5a24}
+ #rbVoor .rb-rij{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ #rbVoor .rb-kop{font-weight:900;font-size:15px}
+ #rbVoor .rb-sub{font-size:12.5px;color:#ffe6c7}
+ #rbVoor button{min-height:48px;padding:8px 12px;font-size:14px;border-radius:13px}
+ #rbVoor .rb-groei{flex:1}
+ .rb-ready-badge{flex:none;font-size:11.5px;font-weight:900;padding:3px 8px;
+  border-radius:999px;background:#123524;color:#a7f3c9;border:1px solid #2f9e63}
+ .rb-ready-badge.rb-wacht{background:#33270f;color:#ffd98a;border-color:#8a6a24}
+ .lq-stoel .rb-ready-badge{position:absolute;top:-8px;right:-6px;z-index:3}
+ /* Join-pop: nieuwe speler springt erin */
+ @keyframes rbPop{0%{transform:scale(.6);opacity:0}
+  60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+ .rb-join-pop{animation:rbPop .55s ease both;outline:3px solid #fff;
+  outline-offset:2px}
+ #rbToast{position:fixed;left:50%;transform:translateX(-50%);
+  top:calc(var(--app-top,0px) + 64px);z-index:95;display:none;
+  background:#fff;color:#10121b;font-weight:900;font-size:16px;
+  padding:12px 18px;border-radius:999px;box-shadow:0 10px 30px #000a;
+  max-width:92vw;text-align:center}
+ #rbToast.rb-aan{display:block;animation:rbPop .45s ease both}
+ /* Naamgenerator */
+ .rb-naamrij{display:flex;gap:8px;align-items:stretch}
+ .rb-naamrij input{flex:1;min-width:0}
+ #rbNaamSpin{flex:none;width:auto;min-height:52px;padding:8px 14px;
+  font-size:15px}
+ #rbNaamSpin.rb-draait{outline:3px solid #fff;outline-offset:2px}
+ /* Chips: gekozen = ring + ✓ + label, nooit alleen kleur */
+ .rb-chips{display:flex;gap:8px;flex-wrap:wrap}
+ .rb-chip{flex:1;min-width:92px;min-height:52px;padding:8px 10px;
+  border-radius:14px;background:#241a12!important;color:#ffe6c7!important;
+  border:2px solid #8a5a24!important;box-shadow:none!important;
+  font-weight:800;position:relative;text-align:center}
+ .rb-chip .rb-chip-sub{display:block;font-size:11.5px;font-weight:700;
+  color:#ffd98a;margin-top:2px}
+ .rb-chip.gekozen{background:#ffffff!important;color:#10121b!important;
+  border-color:#10121b!important;
+  box-shadow:0 0 0 3px #10121b,0 8px 20px #0009!important}
+ .rb-chip.gekozen .rb-chip-sub{color:#3d2c10}
+ .rb-chip.gekozen::after{content:"✓ Gekozen";display:block;font-size:11px;
+  font-weight:900;margin-top:2px}
+ .rb-chip:focus-visible,#rbVoor button:focus-visible,
+ .rb-info-knop:focus-visible{outline:3px solid #fff!important;
+  outline-offset:2px;box-shadow:0 0 0 6px #10121b!important}
+ /* Voorbeeldkaart + poll als overlay */
+ .rb-overlay{position:fixed;left:0;right:0;top:var(--app-top,0px);
+  height:100dvh;height:100svh;height:var(--app-hoogte,100svh);z-index:96;
+  display:none;align-items:center;justify-content:center;
+  background:#0d0803d9;backdrop-filter:blur(6px);padding:16px}
+ .rb-overlay.rb-open{display:flex}
+ .rb-kaart{background:linear-gradient(160deg,#2c1c0c,#171009);color:#fff8ee;
+  border:2px solid #ffb703;border-radius:22px;padding:20px;max-width:440px;
+  width:100%;max-height:100%;overflow-y:auto;overscroll-behavior:contain;
+  box-shadow:0 24px 60px #000c}
+ .rb-kaart h2{margin:4px 0 8px;font-size:24px}
+ .rb-kaart .rb-voorbeeld{background:#ffffff14;border:1px dashed #ffb703;
+  border-radius:14px;padding:12px;font-size:16px;line-height:1.45}
+ .rb-kaart .rb-punten{color:#ffd98a;font-weight:800}
+ .rb-kaart>button{width:100%;min-height:56px;font-size:17px;margin-top:14px}
+ .rb-poll-rij{display:flex;align-items:center;gap:8px;width:100%;
+  min-height:56px;margin:6px 0;padding:8px 12px;border-radius:14px;
+  background:#241a12!important;color:#fff8ee!important;
+  border:2px solid #8a5a24!important;box-shadow:none!important;
+  font-weight:800;text-align:left;position:relative;overflow:hidden}
+ .rb-poll-rij .rb-balk{position:absolute;left:0;top:0;bottom:0;
+  background:#ffb70355;pointer-events:none}
+ .rb-poll-rij.gekozen{border-color:#fff!important;
+  box-shadow:0 0 0 3px #10121b,0 0 0 5px #fff!important}
+ .rb-poll-rij .rb-stemmen{margin-left:auto;font-weight:900;white-space:nowrap}
+ .rb-info-knop{position:absolute;top:6px;right:6px;z-index:4;width:44px;
+  height:44px;min-height:44px;padding:0;border-radius:50%;
+  background:#10121bcc!important;color:#fff!important;
+  border:2px solid #ffb703!important;box-shadow:none!important;
+  font-size:17px;font-weight:900}
+ .game-tile{position:relative}
+ /* Onboarding-strip vóór de eerste ronde */
+ #rbOnboard{flex:none;margin:0 0 8px;padding:10px 12px;border-radius:16px;
+  background:#123524;color:#eafff2;border:2px solid #2f9e63;
+  font-size:15px;line-height:1.4;animation:rbPop .4s ease both}
+ #rbOnboard b{color:#a7f3c9}
+ /* Onthulling */
+ #rbPauze{position:fixed;inset:0;top:var(--app-top,0px);
+  height:100dvh;height:var(--app-hoogte,100dvh);z-index:94;display:none;
+  place-items:center;background:#0d0803cc;color:#fff;text-align:center;
+  font-size:clamp(24px,7vw,36px);font-weight:900;padding:20px}
+ #rbPauze.rb-aan{display:grid}
+ #rbOnthul{flex:0 1 auto;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;margin-top:8px;padding:10px 12px;border-radius:16px;
+  background:linear-gradient(145deg,#241a12,#171009);color:#fff8ee;
+  border:1px solid #8a5a24}
+ #rbOnthul .rb-persoonlijk{font-size:16px;font-weight:900}
+ #rbOnthul .rb-top5{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+ .rb-top-chip{font-size:12.5px;font-weight:800;padding:5px 9px;
+  border-radius:999px;background:#ffffff14;border:1px solid #8a5a24}
+ .rb-top-chip.rb-ik{background:#fff;color:#10121b;border-color:#10121b}
+ #rbOnthul .rb-keuzes{max-height:18dvh;overflow-y:auto;
+  overscroll-behavior:contain;display:grid;gap:5px}
+ .rb-keuze-rij{display:flex;align-items:center;gap:8px;font-size:13.5px;
+  background:#ffffff0d;border-radius:10px;padding:6px 9px;
+  animation:rbPop .4s ease both}
+ .rb-keuze-rij .rb-wie{font-weight:900;white-space:nowrap}
+ .rb-keuze-rij .rb-wat{flex:1;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;color:#ffe6c7}
+ .rb-keuze-rij .rb-pts{font-weight:900;white-space:nowrap}
+ .rb-beweging{font-weight:900;white-space:nowrap}
+ .rb-beweging.rb-op{color:#7bf0a8}.rb-beweging.rb-neer{color:#ff9d9d}
+ .rb-beweging.rb-gelijk{color:#c9c2b4}
+ /* Superlatieven op het podium */
+ #rbSuper{flex:0 1 auto;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;margin-top:10px;padding:12px;border-radius:16px;
+  background:linear-gradient(145deg,#2c1c0c,#171009);color:#fff8ee;
+  border:1px solid #ffb703}
+ #rbSuper h3{margin:0 0 8px;font-size:17px}
+ .rb-super-rij{display:flex;gap:8px;align-items:baseline;padding:6px 0;
+  border-top:1px solid #ffffff22;font-size:14.5px}
+ .rb-super-rij .rb-super-titel{color:#ffd98a;font-weight:800}
+ .rb-super-rij .rb-super-wie{font-weight:900}
+ .rb-super-rij .rb-super-detail{margin-left:auto;color:#ffe6c7;
+  font-size:12.5px;text-align:right}
+ /* Presets in de instellingen */
+ #rbPresets{flex:0 1 auto;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;margin:0 0 10px;padding:12px;border-radius:16px;
+  background:linear-gradient(145deg,#2c1c0c,#171009);color:#fff8ee;
+  border:1px solid #8a5a24}
+ #rbPresets h3{margin:0 0 4px;font-size:17px}
+ #rbPresets .rb-preset-label{font-size:12px;font-weight:900;
+  letter-spacing:1px;text-transform:uppercase;color:#ffd98a;
+  margin:12px 0 6px}
+ #rbPresets .rb-chip{min-height:52px}
+ @media (max-height:780px){
+  #rbPresets .rb-chip-sub{display:none}
+  #rbPresets .rb-preset-label{margin:8px 0 4px}
+  #rbPresets>p.hint{display:none}
+ }
+ /* Reduced motion + effecten uit: geen animatie, alles blijft staan */
+ @media (prefers-reduced-motion:reduce){
+  .rb-join-pop,#rbToast.rb-aan,#rbOnboard,.rb-keuze-rij{animation:none}
+ }
+ body[data-effects="off"] .rb-join-pop,
+ body[data-effects="off"] #rbToast.rb-aan,
+ body[data-effects="off"] #rbOnboard,
+ body[data-effects="off"] .rb-keuze-rij{animation:none}
+ `;
+ document.head.appendChild(st);
+
+ const rustig=()=>document.body.dataset.effects==="off"
+  ||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+ const esc=s=>escapeHtml(String(s??""));
+ let AC=null;
+ const piep=(f,vertraging=0)=>{
+  try{
+   if(localStorage.getItem("feesthal-mute")==="1")return;
+   if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+   const o=AC.createOscillator(),g=AC.createGain();
+   o.type="sine";o.frequency.value=f;
+   g.gain.value=.05;o.connect(g);g.connect(AC.destination);
+   const t=AC.currentTime+vertraging;
+   o.start(t);o.stop(t+.14);
+  }catch(e){}
+ };
+ const joinGeluid=()=>{piep(660);piep(880,.1);piep(1175,.2)};
+ const tril=p=>{try{
+  if(localStorage.getItem("feesthal-tril")!=="0"&&navigator.vibrate)
+   navigator.vibrate(p);
+ }catch(e){}};
+
+ // ---------- Naamgenerator-spin op het startscherm ----------
+ const NAMEN=["Bitterbal Bert","Klazienaveense Kees","Frikandel Fred",
+  "Stroopwafel Saar","Bierviltje Bram","Gehaktbal Gerrit","Poffertjes Piet",
+  "Kroket Karel","Haringsmaak Henk","Oliebollen Olga","Sjoelbak Sjaak",
+  "Veenkoloniale Vera","Bruno de Beagle","Disco Dirk","Karaoke Karin",
+  "Bingo Bertha","Schatgraver Sander","Pannekoek Paula","Vuurwerk Vicky",
+  "Kermis Klaas","Snertkoning Sjoerd","Tulpenbol Truus","Molenaar Miep",
+  "Dartsdonder Daan","Sjoemelende Sjon","Bittergarnituur Bas",
+  "Feestneus Femke","Confetti Cor","Polonaise Petra","Rad-van-Fortuin Ria",
+  "Kampioen van de Kantine","Tafelheld Theo","Gouden Keel Gert",
+  "Dansvloer Dolf","Kroegbaas Koos","Zaterdagavond Zita"];
+ try{
+  const naamVeld=$("name");
+  if(naamVeld&&!$("rbNaamSpin")){
+   const rij=document.createElement("div");rij.className="rb-naamrij";
+   naamVeld.parentElement?.insertBefore(rij,naamVeld);
+   rij.appendChild(naamVeld);
+   const knop=document.createElement("button");
+   knop.type="button";knop.id="rbNaamSpin";
+   knop.textContent="🎲 Naam";
+   knop.setAttribute("aria-label","Verzin een grappige spelersnaam");
+   rij.appendChild(knop);
+   let draait=false;
+   knop.onclick=()=>{
+    if(draait)return;draait=true;
+    knop.classList.add("rb-draait");
+    knop.setAttribute("aria-busy","true");
+    const eind=NAMEN[Math.floor(Math.random()*NAMEN.length)];
+    if(rustig()){
+     naamVeld.value=eind;draait=false;
+     knop.classList.remove("rb-draait");
+     knop.removeAttribute("aria-busy");
+     naamVeld.dispatchEvent?.(new Event("input",{bubbles:true}));
+     return;
+    }
+    let stap=0;const stappen=14;
+    const tik=()=>{
+     naamVeld.value=stap>=stappen?eind
+      :NAMEN[Math.floor(Math.random()*NAMEN.length)];
+     piep(500+stap*45);
+     stap++;
+     if(stap<=stappen)setTimeout(tik,45+stap*stap*1.6);
+     else{
+      draait=false;knop.classList.remove("rb-draait");
+      knop.removeAttribute("aria-busy");
+      piep(1175);tril(30);
+      naamVeld.dispatchEvent?.(new Event("input",{bubbles:true}));
+     }
+    };
+    tik();
+   };
+  }
+ }catch(e){}
+
+ // ---------- Voorbeeldkaarten (onboarding, 3 seconden) ----------
+ const VOORBEELD={
+  higher:["↕","Hoger of Lager","Kies welke van de twee het hoogste getal heeft.","Eiffeltoren (330 m) of Big Ben (96 m)? → Eiffeltoren!","Goed = 100 punten"],
+  geo:["🌍","Wereldraadsel","Herken de beroemde plek aan steeds duidelijkere hints.","Hint: 'Een ijzeren dame in Parijs…' → Eiffeltoren","Sneller goed = meer punten"],
+  draw:["✎","Teken & Raad","Eén speler tekent live, de rest typt het woord.","Tekening van een fiets? Typ: fiets","Snel raden = meer punten"],
+  estimate:["🎯","Schat het!","Raad het getal zo dicht mogelijk.","Hoeveel toetsen heeft een piano? → 88","Dichtstbij wint de punten"],
+  pano:["🧭","Waar ben ik?","Kijk rond in de foto en zet je pin op de kaart.","Grachten en fietsen? Pin op Amsterdam!","Max 5000 punten per ronde"],
+  rekenen:["➗","Snelrekenen","Reken razendsnel uit, snelheid loont.","7 × 8 = 56","Sneller goed = meer punten"],
+  stroop:["🎨","Kleurenkwis","Kies de kleur van de tekst, niet het woord!","Het woord ROOD in blauwe letters → antwoord: blauw","Snel en goed = punten"],
+  spreuk:["📜","Spreekwoorden","Maak het Nederlandse spreekwoord af.","'Wie het laatst lacht…' → 'lacht het best'","Goed = punten, snel = meer"],
+  quiz:["🧠","Weetjes-quiz","Vier antwoorden, één is goed.","Hoofdstad van Drenthe? → Assen","Sneller goed = meer punten"],
+  reflex:["🚦","Wachten op groen","Wacht… wacht… en klik meteen als het groen wordt!","Te vroeg klikken = je ligt eruit","Snelste klik = 1000 punten"],
+  bluf:["🤥","Blufquiz","Verzin een nep-antwoord, stem daarna op het echte.","'De hond van Frank heet ___' → bluf: Fikkie","Wie in jouw bluf trapt: +500 voor jou"],
+  waarschijnlijk:["👉","Meest waarschijnlijke…","Stem op wie aan tafel het beste bij de vraag past.","'Wie valt als eerste in slaap?' → stem op de slaapkop","Meeste stemmen winnen"],
+  golf:["🎚️","Golflengte","De zender geeft één hint, jij zet de slider op de schaal.","Koud ⟷ Heet, hint 'koffie' → slider ver naar Heet","Dichtbij = tot 1000 punten"],
+  zeg:["🗣️","Zeg hetzelfde","Schrijf één woord bij de categorie. Match = punten!","Categorie 'snack': jij 'frikandel', zij ook → match!","Match = 400+ punten"],
+  emoji:["😀","Emoji-raadsel","Raad de zin of film achter de emoji's.","🦁👑🌅 → De Leeuwenkoning","Sneller goed = meer punten"],
+  wie:["🎭","Wie ben ik?","Iedereen ziet wie jij bent, behalve jij. Stel ja/nee-vragen!","'Ben ik een dier?' — 'Ja!' → 'Ben ik Bruno?'","Goed geraden = 800+ punten"],
+ };
+ const overlay=document.createElement("div");
+ overlay.className="rb-overlay";overlay.id="rbOverlay";
+ overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+ document.body.appendChild(overlay);
+ const sluitOverlay=()=>{overlay.classList.remove("rb-open");overlay.innerHTML=""};
+ overlay.addEventListener("click",e=>{if(e.target===overlay)sluitOverlay()});
+ function toonVoorbeeld(id){
+  const v=VOORBEELD[id];if(!v)return;
+  overlay.innerHTML=`<div class="rb-kaart">
+   <div class="eyebrow">Zo werkt het · 3 seconden</div>
+   <h2>${v[0]} ${esc(v[1])}</h2>
+   <p style="font-size:16px;line-height:1.45">${esc(v[2])}</p>
+   <div class="rb-voorbeeld">💡 Voorbeeld<br>${esc(v[3])}</div>
+   <p class="rb-punten">🏆 ${esc(v[4])}</p>
+   <button type="button" id="rbOverlaySluit">✓ Begrepen, spelen maar!</button>
+  </div>`;
+  overlay.classList.add("rb-open");
+  $("rbOverlaySluit")?.addEventListener("click",sluitOverlay);
+  $("rbOverlaySluit")?.focus?.();
+ }
+ // ⓘ op elke bibliotheektegel (starten blijft de tegel zelf)
+ try{
+  document.querySelectorAll("#panel-games .game-tile").forEach(t=>{
+   const knop=t.querySelector?.("button[id]");
+   let id=t.dataset?.game||"";
+   if(!id&&knop)id=({startHigher:"higher",startGeo:"geo",
+    startDraw:"draw",startEstimate:"estimate",startPano:"pano"})[knop.id]
+    ||knop.id.replace(/^start_?/,"").toLowerCase();
+   if(!VOORBEELD[id]||t.querySelector?.(".rb-info-knop"))return;
+   const info=document.createElement("button");
+   info.type="button";info.className="rb-info-knop";info.textContent="ⓘ";
+   info.setAttribute("aria-label","Voorbeeld: hoe werkt "+VOORBEELD[id][1]+"?");
+   info.addEventListener("click",e=>{
+    e.stopPropagation();e.preventDefault();toonVoorbeeld(id);
+   });
+   t.appendChild(info);
+  });
+ }catch(e){}
+
+ // ---------- Lobby-voorprogramma ----------
+ const toast=document.createElement("div");
+ toast.id="rbToast";toast.setAttribute("aria-live","polite");
+ document.body.appendChild(toast);
+ let toastTimer=null;
+ const toonToast=tekst=>{
+  toast.textContent=tekst;toast.classList.add("rb-aan");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toast.classList.remove("rb-aan"),2600);
+ };
+
+ const voor=document.createElement("section");
+ voor.id="rbVoor";voor.setAttribute("aria-label","Voorprogramma");
+ voor.innerHTML=`
+  <div class="rb-rij">
+   <span class="rb-kop">🎬 Voorprogramma</span>
+   <span class="rb-sub" id="rbStoelen"></span>
+   <span class="rb-sub" id="rbPresetStand"></span>
+  </div>
+  <div class="rb-rij" style="margin-top:7px">
+   <button type="button" id="rbReadyKnop" class="rb-groei"
+    aria-pressed="false">⏳ Ik ben nog niet klaar</button>
+   <button type="button" id="rbPollKnop" class="secondary">
+    🗳️ Wie wint vanavond?</button>
+  </div>
+  <div class="rb-sub" id="rbReadyStand" aria-live="polite"
+   style="margin-top:6px"></div>`;
+ try{
+  const home=$("panel-home");
+  const kies=$("uxKiesSpel");
+  if(home){
+   if(kies&&kies.parentElement===home)kies.after(voor);
+   else home.prepend(voor);
+  }
+ }catch(e){}
+ $("rbReadyKnop")?.addEventListener("click",()=>{
+  const aan=$("rbReadyKnop").getAttribute("aria-pressed")==="true";
+  send("rbReady",{value:!aan});tril(20);
+ });
+ $("rbPollKnop")?.addEventListener("click",()=>toonPoll());
+
+ function toonPoll(){
+  const d=state;if(!d)return;
+  const spelers=(d.players||[]).filter(p=>p.connected);
+  const telling=d.rb?.pollTelling||{};
+  const totaal=Object.values(telling).reduce((a,b)=>a+b,0);
+  overlay.innerHTML=`<div class="rb-kaart">
+   <div class="eyebrow">🎬 Warming-up</div>
+   <h2>🗳️ Wie wint vanavond?</h2>
+   <p class="hint">Stem op je favoriet — de winnaar wordt straks
+    misschien de 🗳️ Publieksfavoriet op het podium. Je mag je stem
+    nog veranderen.</p>
+   ${spelers.map(p=>{
+    const n=telling[p.id]||0;
+    const pct=totaal?Math.round(100*n/totaal):0;
+    const mijn=d.rb?.mijnPollStem===p.id;
+    return `<button type="button" class="rb-poll-rij${mijn?" gekozen":""}"
+     data-rb-poll="${esc(p.id)}" aria-pressed="${mijn}">
+     <span class="rb-balk" style="width:${pct}%"></span>
+     <span>${mijn?"✓ ":""}${esc(p.name)}${p.id===playerId?" (jij)":""}</span>
+     <span class="rb-stemmen">${n} ${n===1?"stem":"stemmen"} · ${pct}%</span>
+    </button>`;
+   }).join("")}
+   <button type="button" id="rbOverlaySluit">Sluiten</button>
+  </div>`;
+  overlay.classList.add("rb-open");
+  overlay.querySelectorAll("[data-rb-poll]").forEach(b=>
+   b.addEventListener("click",()=>{
+    send("rbPoll",{targetId:b.dataset.rbPoll});tril(20);piep(880);
+    setTimeout(toonPoll,350);
+   }));
+  $("rbOverlaySluit")?.addEventListener("click",sluitOverlay);
+ }
+
+ // ---------- Presets in de instellingen ----------
+ const presets=document.createElement("section");
+ presets.id="rbPresets";
+ presets.setAttribute("aria-label","Instellingen als presets");
+ presets.innerHTML=`
+  <h3>⚙️ Avond-preset</h3>
+  <p class="hint" style="margin:0">Eén tik zet rondes, tempo en
+   pittigheid goed. Geavanceerd staat eronder.</p>
+  <div class="rb-preset-label">Lengte van de avond</div>
+  <div class="rb-chips" id="rbPresetChips">
+   <button type="button" class="rb-chip" data-rb-preset="kort"
+    aria-pressed="false">⚡ Kort<span class="rb-chip-sub">3 spellen · korte rondes</span></button>
+   <button type="button" class="rb-chip" data-rb-preset="klassiek"
+    aria-pressed="false">🍺 Klassiek<span class="rb-chip-sub">5 spellen · zoals altijd</span></button>
+   <button type="button" class="rb-chip" data-rb-preset="marathon"
+    aria-pressed="false">🌙 Marathon<span class="rb-chip-sub">7 spellen · lange rondes</span></button>
+  </div>
+  <div class="rb-preset-label">Tempo</div>
+  <div class="rb-chips" id="rbTempoChips">
+   <button type="button" class="rb-chip" data-rb-tempo="rustig"
+    aria-pressed="false">🐢 Rustig<span class="rb-chip-sub">extra tijd</span></button>
+   <button type="button" class="rb-chip" data-rb-tempo="normaal"
+    aria-pressed="false">🚶 Normaal</button>
+   <button type="button" class="rb-chip" data-rb-tempo="snel"
+    aria-pressed="false">⚡ Snel<span class="rb-chip-sub">korte timers</span></button>
+  </div>
+  <div class="rb-preset-label">Pittigheid</div>
+  <div class="rb-chips" id="rbPittigChips">
+   <button type="button" class="rb-chip" data-rb-pittig="mild"
+    aria-pressed="false">🌶️ Mild<span class="rb-chip-sub">meer tijd, lichter</span></button>
+   <button type="button" class="rb-chip" data-rb-pittig="normaal"
+    aria-pressed="false">🌶️🌶️ Normaal</button>
+   <button type="button" class="rb-chip" data-rb-pittig="pittig"
+    aria-pressed="false">🌶️🌶️🌶️ Pittig<span class="rb-chip-sub">minder tijd, zwaarder</span></button>
+  </div>
+  <div class="rb-preset-label">Alleen op jouw telefoon</div>
+  <div class="rb-chips">
+   <button type="button" class="rb-chip" id="rbGeluidChip"
+    aria-pressed="true">🔊 Geluid</button>
+   <button type="button" class="rb-chip" data-rb-thema="oranje"
+    aria-pressed="false">🧡 Oranje</button>
+   <button type="button" class="rb-chip" data-rb-thema="neon"
+    aria-pressed="false">💜 Neon</button>
+   <button type="button" class="rb-chip" data-rb-thema="tropisch"
+    aria-pressed="false">🌴 Tropisch</button>
+   <button type="button" class="rb-chip" data-rb-thema="middernacht"
+    aria-pressed="false">🌙 Nacht</button>
+   <button type="button" class="rb-chip" data-rb-thema="goud"
+    aria-pressed="false">👑 Goud</button>
+  </div>
+  <p class="hint" id="rbPresetHint" style="margin:10px 0 0"></p>`;
+ try{
+  const kaart=document.querySelector("#panel-admin .card");
+  if(kaart){
+   const balk=kaart.querySelector(".es-segment");
+   if(balk)balk.before(presets);
+   else kaart.appendChild(presets);
+   const geav=document.createElement("div");
+   geav.className="rb-preset-label";geav.id="rbGeavanceerdKop";
+   geav.textContent="🔧 Geavanceerd";
+   geav.style.cssText="font-size:12px;font-weight:900;letter-spacing:1px;"+
+    "text-transform:uppercase;color:#ffd98a;margin:4px 0 6px";
+   presets.after(geav);
+  }
+ }catch(e){}
+ const huidigePreset=()=>({
+  preset:state?.rb?.preset||"klassiek",
+  tempo:state?.rb?.tempo||"normaal",
+  pittigheid:state?.rb?.pittigheid||"normaal"});
+ const stuurPreset=wijziging=>{
+  send("rbPreset",{...huidigePreset(),...wijziging});tril(20);
+ };
+ presets.querySelectorAll("[data-rb-preset]").forEach(b=>
+  b.addEventListener("click",()=>stuurPreset({preset:b.dataset.rbPreset})));
+ presets.querySelectorAll("[data-rb-tempo]").forEach(b=>
+  b.addEventListener("click",()=>stuurPreset({tempo:b.dataset.rbTempo})));
+ presets.querySelectorAll("[data-rb-pittig]").forEach(b=>
+  b.addEventListener("click",()=>stuurPreset({pittigheid:b.dataset.rbPittig})));
+ const zetGeluidChip=()=>{
+  const aan=localStorage.getItem("feesthal-mute")!=="1";
+  const chip=$("rbGeluidChip");
+  if(chip){
+   chip.classList.toggle("gekozen",aan);
+   chip.setAttribute("aria-pressed",String(aan));
+   chip.textContent=aan?"🔊 Geluid aan":"🔇 Geluid uit";
+  }
+ };
+ $("rbGeluidChip")?.addEventListener("click",()=>{
+  const aan=localStorage.getItem("feesthal-mute")!=="1";
+  localStorage.setItem("feesthal-mute",aan?"1":"0");
+  zetGeluidChip();if(!aan)piep(880);
+ });
+ const zetThemaChips=()=>{
+  let thema="oranje";
+  try{thema=JSON.parse(localStorage.getItem("feesthal-voorkeuren")||"{}")
+   .thema||document.body.dataset.uxTheme||"oranje"}catch(e){}
+  presets.querySelectorAll("[data-rb-thema]").forEach(b=>{
+   const aan=b.dataset.rbThema===thema;
+   b.classList.toggle("gekozen",aan);
+   b.setAttribute("aria-pressed",String(aan));
+  });
+ };
+ presets.querySelectorAll("[data-rb-thema]").forEach(b=>
+  b.addEventListener("click",()=>{
+   try{
+    const pref=JSON.parse(localStorage.getItem("feesthal-voorkeuren")||"{}");
+    pref.thema=b.dataset.rbThema;
+    localStorage.setItem("feesthal-voorkeuren",JSON.stringify(pref));
+   }catch(e){}
+   document.body.dataset.uxTheme=b.dataset.rbThema;
+   zetThemaChips();tril(15);
+  }));
+ zetGeluidChip();zetThemaChips();
+
+ function markeerChips(selector,waarde,attr){
+  presets.querySelectorAll(selector).forEach(b=>{
+   const aan=b.dataset[attr]===waarde;
+   b.classList.toggle("gekozen",aan);
+   b.setAttribute("aria-pressed",String(aan));
+  });
+ }
+
+ // ---------- State: voorprogramma + join-pop + ready-badges ----------
+ let bekendeSpelers=null;
+ const rbBasisState=renderState;
+ renderState=function(d){
+  rbBasisState(d);
+  try{
+   const spelers=d.players||[];
+   const verbonden=spelers.filter(p=>p.connected);
+   const me=spelers.find(p=>p.id===playerId);
+   const inLobby=!d.game||d.game.id==="podium";
+   voor.style.display=inLobby?"":"none";
+   // Join-pop: wie er nieuw bij komt (niet bij de eerste render)
+   const ids=new Set(verbonden.map(p=>p.id));
+   if(bekendeSpelers&&inLobby){
+    const nieuw=verbonden.filter(p=>!bekendeSpelers.has(p.id)
+     &&p.id!==playerId);
+    if(nieuw.length){
+     toonToast("🎉 "+nieuw.map(p=>p.name).join(", ")+
+      (nieuw.length===1?" schuift aan!":" schuiven aan!"));
+     joinGeluid();tril([25,40,25]);
+     nieuw.forEach(p=>{
+      const i=spelers.indexOf(p);
+      const rij=$("players")?.children?.[i];
+      rij?.classList?.add("rb-join-pop");
+      const stoel=document.querySelectorAll(".lq-stoel")?.[i];
+      stoel?.classList?.add("rb-join-pop");
+     });
+    }
+   }
+   bekendeSpelers=ids;
+   // Lege stoelen + preset-stand
+   const plek=Math.max(0,12-verbonden.length);
+   const stoelen=$("rbStoelen");
+   if(stoelen)stoelen.textContent=plek>0
+    ?"🪑 nog plek voor "+plek+(plek===1?" speler":" spelers")
+    :"🪑 tafel vol (12 spelers)";
+   const presetStand=$("rbPresetStand");
+   if(presetStand)presetStand.textContent=d.rb?.preset
+    ?"· ⚙️ "+({kort:"Kort",klassiek:"Klassiek",marathon:"Marathon"}[d.rb.preset]||d.rb.preset)
+     +" · tempo "+(d.rb.tempo||"normaal")
+     +" · "+(d.rb.pittigheid||"normaal")
+    :"";
+   // Ready-check
+   const ready=d.rb?.ready||{};
+   const klaar=verbonden.filter(p=>ready[p.id]);
+   const nietKlaar=verbonden.filter(p=>!ready[p.id]);
+   const knop=$("rbReadyKnop");
+   if(knop){
+    const ik=!!ready[playerId];
+    knop.setAttribute("aria-pressed",String(ik));
+    knop.classList.toggle("gekozen",ik);
+    knop.textContent=ik?"✓ Ik ben klaar!":"⏳ Ik ben nog niet klaar";
+   }
+   const stand=$("rbReadyStand");
+   if(stand)stand.textContent=
+    "✅ "+klaar.length+"/"+verbonden.length+" klaar"+
+    (me?.host&&nietKlaar.length
+     ?" · wacht op: "+nietKlaar.map(p=>p.name).join(", ")
+     :nietKlaar.length?"":" · iedereen klaar, starten maar! 🎉");
+   const pollKnop=$("rbPollKnop");
+   const stemmen=Object.values(d.rb?.pollTelling||{})
+    .reduce((a,b)=>a+b,0);
+   if(pollKnop)pollKnop.textContent="🗳️ Wie wint vanavond?"+
+    (stemmen?" ("+stemmen+")":"");
+   // Ready-badges op spelersrijen en tafelstoelen (vorm + label)
+   const badgeVoor=p=>{
+    const b=document.createElement("span");
+    const aan=!!ready[p.id];
+    b.className="rb-ready-badge"+(aan?"":" rb-wacht");
+    b.textContent=aan?"✓ klaar":"… wacht";
+    return b;
+   };
+   spelers.forEach((p,i)=>{
+    if(!p.connected)return;
+    const rij=$("players")?.children?.[i];
+    if(rij&&!rij.querySelector?.(".rb-ready-badge"))
+     rij.appendChild(badgeVoor(p));
+    const stoel=document.querySelectorAll(".lq-stoel")?.[i];
+    if(stoel&&!stoel.querySelector?.(".rb-ready-badge"))
+     stoel.appendChild(badgeVoor(p));
+   });
+   // Preset-chips markeren
+   markeerChips("[data-rb-preset]",d.rb?.preset||null,"rbPreset");
+   markeerChips("[data-rb-tempo]",d.rb?.tempo||"normaal","rbTempo");
+   markeerChips("[data-rb-pittig]",d.rb?.pittigheid||"normaal","rbPittig");
+   const hint=$("rbPresetHint");
+   if(hint)hint.textContent=me?.host
+    ?"Jij bent partyleader: presets gelden voor de hele kamer."
+    :"👑 Alleen de partyleader kan presets voor de kamer kiezen. "+
+     "Geluid en thema hierboven zijn alleen voor jou.";
+   presets.querySelectorAll("[data-rb-preset],[data-rb-tempo],[data-rb-pittig]")
+    .forEach(b=>{b.disabled=!me?.host});
+   zetGeluidChip();zetThemaChips();
+   // Avondknoppen volgen de preset-lengte (Kort 3 / Klassiek 5 / Marathon 7)
+   document.querySelectorAll("#avondKaart [data-avond]").forEach(b=>{
+    const aan=Number(b.dataset.avond)===(d.rb?.avondAantal||5);
+    b.classList.toggle("gekozen",aan);
+    b.setAttribute("aria-pressed",String(aan));
+   });
+  }catch(e){}
+ };
+
+ // ---------- Spel: onboarding-strip + onthulling + podium ----------
+ let onboardSleutel="",onthulSleutel="",podiumSleutel="";
+ function telOp(el,doel){
+  if(!el)return;
+  if(rustig()||doel<=0){el.textContent="+"+doel;return}
+  let stap=0;const stappen=16;
+  const tik=()=>{
+   stap++;
+   const f=Math.min(1,stap/stappen);
+   el.textContent="+"+Math.round(doel*(1-Math.pow(1-f,3)));
+   if(stap<stappen)setTimeout(tik,45);
+  };
+  tik();
+ }
+ const bewegingHtml=b=>b>0
+  ?`<span class="rb-beweging rb-op">▲ ${b}</span>`
+  :b<0?`<span class="rb-beweging rb-neer">▼ ${-b}</span>`
+  :`<span class="rb-beweging rb-gelijk">– gelijk</span>`;
+
+ const rbBasisGame=renderGame;
+ renderGame=function(g){
+  rbBasisGame(g);
+  if(!g)return;
+  try{
+   const box=$("gameContent");
+   if(!box)return;
+   // Onboarding: voorbeeldstrip in de eerste ronde, 3 seconden,
+   // geen regelscherm en de ronde loopt gewoon door.
+   if(g.id!=="podium"&&(g.round??0)===0&&!g.revealed&&VOORBEELD[g.id]){
+    const sleutel=g.id+":"+(g.startedAt||"");
+    if(sleutel!==onboardSleutel){
+     onboardSleutel=sleutel;
+     const v=VOORBEELD[g.id];
+     const strip=document.createElement("div");
+     strip.id="rbOnboard";strip.setAttribute("aria-live","polite");
+     strip.innerHTML=`<b>${v[0]} ${esc(v[1])}:</b> ${esc(v[2])}`+
+      `<br>💡 ${esc(v[3])}`;
+     box.prepend(strip);
+     setTimeout(()=>strip.remove(),rustig()?5000:3500);
+    }
+   }
+   // Onthullingschoreografie
+   if(g.revealed&&g.rbOnthulling){
+    const sleutel=g.id+":"+(g.round??0)+":"+(g.startedAt||"");
+    if(sleutel!==onthulSleutel&&!box.querySelector?.("#rbOnthul")){
+     onthulSleutel=sleutel;
+     const bouw=()=>{
+      if(box.querySelector?.("#rbOnthul"))return;
+      const o=g.rbOnthulling;
+      const mijn=o.keuzes.find(k=>k.id===playerId);
+      const paneel=document.createElement("section");
+      paneel.id="rbOnthul";
+      paneel.setAttribute("aria-label","Uitslag: wie koos wat");
+      paneel.innerHTML=`
+       <div class="rb-persoonlijk">${mijn
+        ?(mijn.correct?"✅ Goed gedaan!":"🏁 Jouw ronde")+": "+
+         esc(mijn.keuze)+" · <span class='rb-mijn-pts'>+0</span>"+
+         " · plek "+mijn.naar+" "+bewegingHtml(mijn.beweging)
+        :"🏁 Uitslag van deze ronde"}</div>
+       <div class="rb-top5">${(o.top5||[]).map((t,i)=>
+        `<span class="rb-top-chip${t.id===playerId?" rb-ik":""}">`+
+        `${["🥇","🥈","🥉","4.","5."][i]||""} ${esc(t.naam)} · ${t.score} `+
+        `${bewegingHtml(t.beweging)}</span>`).join("")}</div>
+       <div class="rb-keuzes">${o.keuzes.map((k,i)=>`
+        <div class="rb-keuze-rij" style="animation-delay:${i*90}ms">
+         <span>${k.correct?"✅":"❌"}</span>
+         <span class="rb-wie">${esc(k.naam)}${k.id===playerId?" (jij)":""}</span>
+         <span class="rb-wat">${esc(k.keuze)}</span>
+         <span class="rb-pts" data-rb-pts="${k.punten}">+0</span>
+         ${bewegingHtml(k.beweging)}
+        </div>`).join("")}</div>`;
+      box.appendChild(paneel);
+      paneel.querySelectorAll("[data-rb-pts]").forEach(el=>
+       telOp(el,Number(el.dataset.rbPts)||0));
+      if(mijn)telOp(paneel.querySelector(".rb-mijn-pts"),mijn.punten);
+     };
+     if(rustig())bouw();
+     else{
+      // Spanningspauze: tromgeroffel-moment vóór de uitslag
+      let pauze=$("rbPauze");
+      if(!pauze){
+       pauze=document.createElement("div");pauze.id="rbPauze";
+       pauze.setAttribute("aria-live","polite");
+       document.body.appendChild(pauze);
+      }
+      pauze.textContent="🥁 …en de uitslag is…";
+      pauze.classList.add("rb-aan");
+      piep(392);piep(392,.18);piep(392,.36);
+      setTimeout(()=>{pauze.classList.remove("rb-aan");bouw()},900);
+     }
+    }
+   }
+   // Podium-superlatieven
+   if(g.id==="podium"&&(g.rbSuperlatieven||[]).length){
+    const sleutel="podium:"+JSON.stringify(g.rbSuperlatieven);
+    if(sleutel!==podiumSleutel&&!box.querySelector?.("#rbSuper")){
+     podiumSleutel=sleutel;
+     const blok=document.createElement("section");
+     blok.id="rbSuper";
+     blok.setAttribute("aria-label","Superlatieven van de avond");
+     blok.innerHTML=`<h3>🏅 Superlatieven van de avond</h3>`+
+      g.rbSuperlatieven.map(s=>`<div class="rb-super-rij">
+       <span>${esc(s.icoon)}</span>
+       <span class="rb-super-titel">${esc(s.titel)}:</span>
+       <span class="rb-super-wie">${esc(s.naam)}</span>
+       <span class="rb-super-detail">${esc(s.detail)}</span>
+      </div>`).join("");
+     const pane=box.querySelector?.(".es-pod-pane.es-aan")||box;
+     pane.appendChild(blok);
+    }
+   }
+  }catch(e){}
+ };
+}
+const RONDE_B_JS="("+rondeBClient.toString()+")();";
+// ============================================================
+// FEESTHAL ronde C: geo-modi, avondalbum, tv-modus, hints.
+// Laatste laag vóór het eindblok (na ronde-b), script
+// /ronde-c.js, scriptversie w.
+//
+// 1. Geo verder (in feesthal-pano.js): plekken getagd op regio
+//    (nl/europa/wereld) en niveau, Nederland-/Europa-/Wereld-
+//    modus met eigen puntenschaal en kaartstart, niveau-keuze,
+//    sneller laden (1024px starten, 2048px verscherpen,
+//    volgende locatie preloaden tijdens de onthulling).
+//    Hier zit de host-keuze (rcPanoKeuze) in de lobby.
+// 2. Avondalbum: bij elke onthulling wordt het mooiste moment
+//    gelogd (beste leugen, tekening, citaat, foto-finish,
+//    beste pin...). Op het podium opent de host de slideshow:
+//    één moment per scherm, iedereen (ook tv) kijkt mee,
+//    deelknop erbij. Album leeft alleen in deze kamer: nieuwe
+//    avond of wissen = weg, niets wordt bewaard na de kamer.
+// 3. Presentator/tv-modus (?tv=1&kamer=CODE): alleen-lezen
+//    scherm voor de tv aan tafel. Neemt geen spelersplek in,
+//    kan ook als de kamer vol of op slot zit, en krijgt een
+//    server-side geredigeerde status: geen geheime woorden,
+//    identiteiten, doelen of antwoorden, en geen scores
+//    zolang de stand verborgen is. Lobby met QR + grote code,
+//    spel groot in beeld, podium en album gesynchroniseerd.
+// 4. Progressieve hints: Teken & Raad onthult letters naarmate
+//    de tijd verstrijkt; Wereldraadsel geeft vanaf hint 2 de
+//    beginletter en lengte. Laatkomers kijken al mee en doen
+//    de volgende ronde mee; de tv is hun publiekscherm.
+// ============================================================
+
+// ---------- Server: ronde-C-state ----------
+function rcData(room){
+ if(!room.data.rc)room.data.rc={album:[],albumOpen:false,albumIndex:0,
+  panoModus:"wereld",panoNiveau:"normaal"};
+ return room.data.rc;
+}
+const RC_MODI=["nl","europa","wereld"];
+const RC_NIVEAUS=["makkelijk","normaal","moeilijk"];
+
+// ---------- Server: avondalbum-momenten ----------
+function rcMoment(room,g){
+ const naam=pid=>room.data.players[pid]?.name||"Speler";
+ const res=g.results||{};
+ const deelnemers=(g.participants||[]).filter(pid=>room.data.players[pid]);
+ const beste=(lijst,score)=>lijst.slice().sort((a,b)=>score(b)-score(a))[0];
+ if(g.id==="bluf"){
+  const leugenaar=beste(deelnemers,pid=>res[pid]?.gevangen||0);
+  if(leugenaar&&(res[leugenaar]?.gevangen||0)>=1)return{
+   icoon:"🤥",titel:"Beste leugen van de avond",wie:naam(leugenaar),
+   tekst:"“"+(res[leugenaar].bluf||"")+"”",
+   detail:res[leugenaar].gevangen===1?"1 speler trapte erin":
+    res[leugenaar].gevangen+" spelers trapten erin · het echte antwoord was “"+(g.answer||"")+"”"};
+  const doorziener=deelnemers.find(pid=>res[pid]?.correct);
+  if(doorziener)return{icoon:"🕵️",titel:"Niemand trapte erin",wie:naam(doorziener),
+   tekst:"Het echte antwoord was “"+(g.answer||"")+"”",
+   detail:"Alle blufs doorzien deze ronde"};
+ }
+ if(g.id==="draw"){
+  const geraden=Object.keys(res).length;
+  // Tekening bewaren als verkleinde momentopname (alleen in deze kamer).
+  const tekening=(room.strokes||[]).slice(0,60).map(st=>({
+   color:st.color,width:st.width,
+   points:(st.points||[]).filter((_,i)=>i%Math.ceil((st.points||[]).length/120||1)===0)}));
+  return{icoon:"🎨",titel:"Tekening van de avond",wie:naam(g.drawerId),
+   tekst:"Het woord was “"+(g.secretWord||"")+"”",
+   detail:geraden===0?"Niemand raadde het":geraden===1?"1 speler raadde het":geraden+" spelers raadden het",
+   tekening};
+ }
+ if(g.id==="zeg"){
+  const match=beste(deelnemers,pid=>res[pid]?.match||0);
+  if(match&&(res[match]?.match||0)>=1)return{
+   icoon:"🧠",titel:"Zelfde golflengte",wie:naam(match),
+   tekst:"“"+(res[match].woord||"")+"”",
+   detail:(res[match].match+1)+" spelers zeiden hetzelfde"};
+  const uniek=beste(deelnemers,pid=>(res[pid]?.woord||"").length);
+  if(uniek&&res[uniek]?.woord)return{icoon:"💬",titel:"Citaat van de avond",
+   wie:naam(uniek),tekst:"“"+res[uniek].woord+"”",
+   detail:"Niemand zei hetzelfde bij “"+(g.prompt||"")+"”"};
+ }
+ if(g.id==="golf"&&g.hint){
+  const raders=deelnemers.filter(pid=>pid!==g.zenderId&&res[pid]?.afstand!=null);
+  const dichtste=beste(raders,pid=>-(res[pid].afstand));
+  return{icoon:"🎚️",titel:"Hint van de avond",wie:naam(g.zenderId),
+   tekst:"“"+g.hint+"”",
+   detail:(g.links||"")+" ⟷ "+(g.rechts||"")+" · doel op "+g.doel+
+    (dichtste?" · "+naam(dichtste)+" zat er "+res[dichtste].afstand+" naast":"")};
+ }
+ if(g.id==="waarschijnlijk"&&(g.winnaars||[]).length){
+  const winnaar=deelnemers.find(pid=>naam(pid)===g.winnaars[0]);
+  return{icoon:"👉",titel:"Meest waarschijnlijke…",wie:g.winnaars.join(" & "),
+   tekst:g.prompt||"",
+   detail:winnaar?(res[winnaar]?.stemmen||0)+" stemmen van de tafel":"De tafel was het eens"};
+ }
+ if(g.id==="pano"){
+  const pinnen=deelnemers.filter(pid=>res[pid]?.km!=null);
+  const bestePin=beste(pinnen,pid=>-res[pid].km);
+  if(bestePin)return{icoon:"📍",titel:"Beste pin van de avond",wie:naam(bestePin),
+   tekst:g.answer?.name||"Onbekende plek",
+   detail:"Pin op "+res[bestePin].km.toLocaleString("nl-NL")+" km · "+
+    (res[bestePin].geoPoints??res[bestePin].points)+" van 5000 punten"};
+ }
+ if(g.id==="geo"){
+  const snel=deelnemers.find(pid=>res[pid]?.stage===1);
+  const goed=deelnemers.find(pid=>res[pid]?.correct);
+  const wie=snel||goed;
+  if(wie)return{icoon:"🌍",titel:snel?"Geraden bij de eerste hint":"Wereldraadsel gekraakt",
+   wie:naam(wie),tekst:g.location?.name||"De plek",
+   detail:snel?"Alleen het continent was bekend":"Geraden bij hint "+res[wie].stage};
+ }
+ if(g.id==="reflex"){
+  const tijden=deelnemers.filter(pid=>res[pid]?.ms!=null&&!res[pid]?.early)
+   .sort((a,b)=>res[a].ms-res[b].ms);
+  if(tijden.length>=2&&res[tijden[1]].ms-res[tijden[0]].ms<60)return{
+   icoon:"🏁",titel:"Foto-finish!",wie:naam(tijden[0])+" vs "+naam(tijden[1]),
+   tekst:res[tijden[0]].ms+" ms tegen "+res[tijden[1]].ms+" ms",
+   detail:"Slechts "+(res[tijden[1]].ms-res[tijden[0]].ms)+" ms verschil"};
+  if(tijden.length)return{icoon:"⚡",titel:"Snelste vinger van de avond",
+   wie:naam(tijden[0]),tekst:res[tijden[0]].ms+" ms",
+   detail:"Reactietijd bij Wachten op groen"};
+ }
+ if(g.id==="estimate"){
+  const schatters=deelnemers.filter(pid=>res[pid]?.errorPercent!=null);
+  const dichtste=beste(schatters,pid=>-res[pid].errorPercent);
+  if(dichtste&&res[dichtste].errorPercent<=5)return{
+   icoon:"🎯",titel:"Bloedlink geschat",wie:naam(dichtste),
+   tekst:"Schatting: "+res[dichtste].guess,
+   detail:"Maar "+res[dichtste].errorPercent+"% ernaast"};
+ }
+ if(["emoji","quiz","rekenen","stroop","spreuk","wie","higher"].includes(g.id)){
+  const klapper=beste(deelnemers,pid=>
+   typeof res[pid]==="number"?res[pid]:(res[pid]?.points||0));
+  const punten=klapper?(typeof res[klapper]==="number"?res[klapper]:(res[klapper]?.points||0)):0;
+  if(klapper&&punten>=900)return{icoon:"💥",titel:"Klapper van de avond",
+   wie:naam(klapper),tekst:"+"+punten+" punten in één ronde",
+   detail:"Bij "+(g.id==="wie"?"Wie ben ik?":g.id==="emoji"?"Emoji-raadsel":"de quiz")};
+ }
+ return null;
+}
+
+const rcBaseReveal=FeesthalRoom.prototype.revealCurrent;
+FeesthalRoom.prototype.revealCurrent=async function(){
+ const g=this.data?.game;
+ await rcBaseReveal.call(this);
+ if(!g||!g.revealed||g.id==="podium"||g.rcAlbumGeteld)return;
+ // Fase-overgangen (bluf schrijven→stemmen, golf hint→raden) zetten
+ // revealed niet, dus dit loopt alleen bij de echte onthulling.
+ g.rcAlbumGeteld=true;
+ try{
+  const moment=rcMoment(this,g);
+  if(moment){
+   const rc=rcData(this);
+   rc.album.push({id:g.id+":"+(g.round??0)+":"+(g.startedAt||""),spel:g.id,...moment});
+   if(rc.album.length>30)rc.album=rc.album.slice(-30);
+  }
+ }catch(e){}
+};
+
+// ---------- Server: berichten (keuze, album, tv negeren) ----------
+const rcBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ let p=null;try{p=JSON.parse(raw)}catch{}
+ const att=ws.deserializeAttachment?.()||{};
+ if(att.tv)return; // tv is alleen-lezen
+ const id=att.id,me=id?this.data?.players?.[id]:null;
+ if(p&&me&&p.type==="rcPanoKeuze"&&me.host){
+  const rc=rcData(this);
+  if(RC_MODI.includes(p.modus))rc.panoModus=p.modus;
+  if(RC_NIVEAUS.includes(p.niveau))rc.panoNiveau=p.niveau;
+  return this.commit();
+ }
+ if(p&&me&&p.type==="rcAlbum"&&me.host){
+  const rc=rcData(this);
+  if(p.actie==="open"&&rc.album.length){rc.albumOpen=true;rc.albumIndex=0}
+  else if(p.actie==="sluit")rc.albumOpen=false;
+  else if(p.actie==="volgende")rc.albumIndex=Math.min(rc.album.length-1,rc.albumIndex+1);
+  else if(p.actie==="vorige")rc.albumIndex=Math.max(0,rc.albumIndex-1);
+  else if(p.actie==="wis"){rc.album=[];rc.albumOpen=false;rc.albumIndex=0}
+  return this.commit();
+ }
+ // Nieuwe avond = nieuw album (niets bewaren na de kamer/avond).
+ if(p&&me&&p.type==="avondStart"&&me.host){
+  const rc=rcData(this);rc.album=[];rc.albumOpen=false;rc.albumIndex=0;
+ }
+ return rcBaseHandle.call(this,ws,raw);
+};
+
+// ---------- Server: tv-join (geen spelersplek, ook vol/op slot) ----------
+const rcBaseFetch=FeesthalRoom.prototype.fetch;
+FeesthalRoom.prototype.fetch=async function(req){
+ await this.ready;
+ const u=new URL(req.url);
+ if(u.pathname==="/ws"&&u.searchParams.get("tv")==="1"){
+  if(this.data&&Date.now()-this.data.createdAt>21600000){
+   this.data=null;this.strokes=[];await this.ctx.storage.delete("data");
+  }
+  if(!this.data)return new Response("Kamer bestaat niet",{status:404});
+  const pair=new WebSocketPair(),client=pair[0],server=pair[1];
+  this.ctx.acceptWebSocket(server);
+  const tvId="__tv__"+crypto.randomUUID().slice(0,8);
+  server.serializeAttachment({id:tvId,tv:true});
+  try{server.send(JSON.stringify(this.stateMessage(tvId)))}catch(e){}
+  return new Response(null,{status:101,webSocket:client});
+ }
+ return rcBaseFetch.call(this,req);
+};
+
+// ---------- Server: status (album, hints, tv-redactie) ----------
+function rcHintMask(g){
+ const woord=String(g.secretWord||"");
+ if(!woord||!g.startedAt||!g.endsAt)return null;
+ const f=(Date.now()-g.startedAt)/Math.max(1,g.endsAt-g.startedAt);
+ const letters=[...woord].filter(c=>c!==" ").length;
+ const toon=f<1/3?0:f<2/3?1:Math.ceil(letters/2);
+ let gezien=0;
+ const mask=[...woord].map(c=>{
+  if(c===" ")return " ";
+  gezien++;
+  return gezien<=toon?c:"_";
+ }).join(" ");
+ return{mask,letters,volgendeHint:toon===0?"eerste letter op 1/3 van de tijd":
+  toon<Math.ceil(letters/2)?"meer letters op 2/3 van de tijd":null};
+}
+const rcBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=rcBaseState.call(this,viewerId);
+ if(!this.data)return m;
+ const rc=rcData(this);
+ m.rc={panoModus:rc.panoModus,panoNiveau:rc.panoNiveau,
+  albumAantal:rc.album.length,albumOpen:rc.albumOpen,
+  albumIndex:rc.albumIndex,
+  // Tekeningen zijn zwaar: album alleen meesturen als het open staat.
+  album:rc.albumOpen?rc.album:undefined};
+ const g=m.game,echt=this.data.game;
+ const isTv=String(viewerId||"").startsWith("__tv__");
+ if(g&&echt&&!g.revealed&&echt.phase==="playing"){
+  if(g.id==="draw"&&viewerId!==echt.drawerId)g.hintMask=rcHintMask(echt);
+  if(g.id==="geo"&&(echt.clueStage||0)>=1&&echt.location?.name){
+   const naam=echt.location.name;
+   g.letterHint="Begint met een "+naam[0].toUpperCase()+" · "+naam.replace(/\s/g,"").length+" letters";
+  }
+ }
+ if(isTv){
+  m.tv=true;
+  // Geheimen eruit, ook als een eerdere laag ze voor een speler
+  // had klaargezet (wie-identiteiten, golf-doel, tekenwoord).
+  if(g){
+   delete g.secretWord;delete g.location;delete g.answer;
+   delete g.doel;delete g.optiesUitslag;delete g.winnaars;
+   if(g.id==="wie"){g.anderen=[];g.opties=[];g.categorie=null}
+   if(g.id==="bluf")g.mijnOptie=null;
+   if(m.standVerborgen){
+    if(g.rbOnthulling){
+     g.rbOnthulling={keuzes:(g.rbOnthulling.keuzes||[]).map(k=>({...k,punten:0})),
+      top5:(g.rbOnthulling.top5||[]).map(t=>({...t,score:null}))};
+    }
+   }
+  }
+  if(m.standVerborgen)
+   m.players=(m.players||[]).map(p=>({...p,score:null}));
+  if(m.eigenVragen?.bluf)
+   m.eigenVragen={...m.eigenVragen,
+    bluf:m.eigenVragen.bluf.map(x=>({...x,antwoord:null}))};
+ }
+ return m;
+};
+
+// ---------- Browserkant: wordt geladen via /ronde-c.js ----------
+function rondeCClient(){
+ const esc=s=>escapeHtml(String(s??""));
+ const st=document.createElement("style");
+ st.id="rcStijl";
+ st.textContent=`
+ #rcStrip{margin:10px 0;padding:10px 12px;border-radius:16px;
+  background:linear-gradient(145deg,#0c2a1e,#071a12);color:#eafff2;
+  border:1px solid #2f9e63}
+ #rcStrip .rc-kop{font-weight:900;font-size:15px;margin-bottom:6px}
+ #rcStrip .rc-sub{font-size:12.5px;color:#b7f0d0;margin:4px 0 8px}
+ .rc-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+ .rc-chip{flex:1;min-width:92px;min-height:52px;padding:8px 10px;
+  border-radius:14px;background:#0f3d29!important;color:#eafff2!important;
+  border:2px solid #2f9e63!important;box-shadow:none!important;
+  font-weight:800;text-align:center}
+ .rc-chip.gekozen{background:#ffffff!important;color:#10121b!important;
+  border-color:#10121b!important;
+  box-shadow:0 0 0 3px #10121b,0 8px 20px #0009!important}
+ .rc-chip.gekozen::after{content:"✓ Gekozen";display:block;font-size:11px;
+  font-weight:900;margin-top:2px}
+ .rc-chip:disabled{opacity:.75}
+ .rc-chip:focus-visible,#rcStrip button:focus-visible,
+ #rcAlbum button:focus-visible{outline:3px solid #fff!important;
+  outline-offset:2px;box-shadow:0 0 0 6px #10121b!important}
+ #rcHint{flex:none;margin:0 0 8px;padding:9px 12px;border-radius:14px;
+  background:#123524;color:#eafff2;border:2px solid #2f9e63;
+  font-size:17px;font-weight:800;text-align:center;letter-spacing:2px}
+ #rcHint .rc-hint-sub{display:block;font-size:12px;font-weight:700;
+  color:#a7f3c9;letter-spacing:0;margin-top:2px}
+ #rcAlbumKnop{width:100%;min-height:56px;font-size:17px;margin-top:12px}
+ #rcAlbum{position:fixed;left:0;right:0;top:var(--app-top,0px);
+  height:100dvh;height:100svh;height:var(--app-hoogte,100svh);z-index:97;
+  display:none;align-items:center;justify-content:center;
+  background:#071a12e8;backdrop-filter:blur(6px);padding:16px}
+ #rcAlbum.rc-open{display:flex}
+ .rc-album-kaart{background:linear-gradient(160deg,#0c2a1e,#071a12);
+  color:#eafff2;border:2px solid #2f9e63;border-radius:22px;padding:22px;
+  max-width:520px;width:100%;max-height:100%;overflow-y:auto;
+  overscroll-behavior:contain;text-align:center;box-shadow:0 24px 60px #000c}
+ .rc-album-icoon{font-size:64px;line-height:1.1}
+ .rc-album-titel{font-size:15px;font-weight:900;letter-spacing:1px;
+  text-transform:uppercase;color:#a7f3c9;margin-top:6px}
+ .rc-album-wie{font-size:30px;font-weight:900;margin:6px 0}
+ .rc-album-tekst{font-size:21px;line-height:1.4;margin:8px 0}
+ .rc-album-detail{font-size:15px;color:#b7f0d0;margin:6px 0 12px}
+ .rc-album-tekening{width:100%;aspect-ratio:4/3;background:#fff;
+  border-radius:14px;margin:10px 0}
+ .rc-album-nav{display:flex;gap:8px;margin-top:14px}
+ .rc-album-nav button{flex:1;min-height:56px;font-size:16px}
+ .rc-album-voortgang{font-size:13px;font-weight:800;color:#a7f3c9;
+  margin-top:10px}
+ /* TV-modus: groot, rustig, van de bank te lezen */
+ #rcTv{position:fixed;inset:0;z-index:200;display:none;overflow:hidden;
+  background:radial-gradient(120% 120% at 50% 0%,#3a2408,#120a02 70%);
+  color:#fff8ee;font-family:inherit;padding:4vh 5vw;box-sizing:border-box}
+ #rcTv.rc-open{display:flex;flex-direction:column}
+ #rcTv .rc-tv-kop{display:flex;align-items:center;gap:2vw;flex:none}
+ #rcTv .rc-tv-logo{font-size:4.5vh;font-weight:900}
+ #rcTv .rc-tv-code{margin-left:auto;font-size:5vh;font-weight:900;
+  letter-spacing:.35em;background:#fff;color:#10121b;border-radius:2vh;
+  padding:.5vh 2.5vw}
+ #rcTv .rc-tv-main{flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;min-height:0}
+ #rcTv h1{font-size:8vh;margin:1vh 0;line-height:1.05}
+ #rcTv h2{font-size:5.5vh;margin:1vh 0;line-height:1.15}
+ #rcTv .rc-tv-sub{font-size:3.2vh;color:#ffe6c7;margin:1vh 0}
+ #rcTv .rc-tv-spelers{display:flex;gap:1.2vw;flex-wrap:wrap;
+  justify-content:center;margin-top:3vh;max-width:90vw}
+ #rcTv .rc-tv-speler{font-size:3.4vh;font-weight:900;border:3px solid;
+  border-radius:999px;padding:1vh 2vw;background:#00000055}
+ #rcTv .rc-tv-speler.rc-weg{opacity:.45}
+ #rcTv .rc-tv-qr{width:34vh;height:34vh;background:#fff;border-radius:2vh;
+  padding:1.5vh;box-sizing:border-box}
+ #rcTv .rc-tv-timer{font-size:9vh;font-weight:900;font-variant-numeric:tabular-nums}
+ #rcTv .rc-tv-opties{display:flex;gap:1.5vw;flex-wrap:wrap;justify-content:center;
+  margin-top:2vh;max-width:92vw}
+ #rcTv .rc-tv-optie{font-size:3.6vh;font-weight:800;background:#ffffff1c;
+  border:2px solid #ffb703;border-radius:2vh;padding:1.6vh 2.2vw}
+ #rcTv .rc-tv-pano{width:92vw;height:52vh;object-fit:cover;border-radius:2.5vh;
+  animation:rcPan 40s ease-in-out infinite alternate}
+ @keyframes rcPan{from{object-position:0% 50%}to{object-position:100% 50%}}
+ #rcTv .rc-tv-tekening{width:min(88vw,110vh);aspect-ratio:4/3;background:#fff;
+  border-radius:2.5vh}
+ #rcTv .rc-tv-rij{display:flex;gap:2vw;align-items:center;justify-content:center;
+  width:100%;min-height:0}
+ #rcTv .rc-tv-uitslag{font-size:3.4vh;text-align:left;line-height:1.5}
+ #rcTv .rc-tv-podium{font-size:4.2vh;line-height:1.6;font-weight:800}
+ #rcTv input{font-size:6vh;text-align:center;letter-spacing:.4em;
+  text-transform:uppercase;border-radius:2vh;border:3px solid #ffb703;
+  padding:1.5vh 2vw;background:#10121b;color:#fff;width:9ch}
+ #rcTv button{font-size:3.6vh;min-height:8vh;padding:1vh 3vw;border-radius:2vh}
+ @media (prefers-reduced-motion:reduce){#rcTv .rc-tv-pano{animation:none}}
+ `;
+ document.head.appendChild(st);
+
+ const params=new URLSearchParams(location.search);
+ const isTv=params.get("tv")==="1";
+
+ // ---------- Album-slideshow (telefoon + tv delen de render) ----------
+ function albumMomentHtml(moment){
+  if(!moment)return"";
+  let tekening="";
+  if(moment.tekening?.length){
+   const lijnen=moment.tekening.map(st=>
+    `<polyline fill="none" stroke="${esc(st.color||"#202331")}" `+
+    `stroke-width="${Math.max(2,(st.width||4)/2)}" stroke-linecap="round" `+
+    `points="${(st.points||[]).map(p=>(p[0]*400).toFixed(1)+","+(p[1]*300).toFixed(1)).join(" ")}"/>`).join("");
+   tekening=`<svg class="rc-album-tekening" viewBox="0 0 400 300" role="img" `+
+    `aria-label="Tekening van ${esc(moment.wie)}">${lijnen}</svg>`;
+  }
+  return `<div class="rc-album-icoon">${esc(moment.icoon||"📸")}</div>
+   <div class="rc-album-titel">${esc(moment.titel||"Moment van de avond")}</div>
+   <div class="rc-album-wie">${esc(moment.wie||"")}</div>
+   ${tekening}
+   <div class="rc-album-tekst">${esc(moment.tekst||"")}</div>
+   <div class="rc-album-detail">${esc(moment.detail||"")}</div>`;
+ }
+ function albumDeelTekst(d){
+  const regels=["📸 Avondalbum van de Feesthal"];
+  const ranking=d?.game?.id==="podium"?d.game.ranking||[]:[];
+  if(ranking.length)regels.push("🏆 "+ranking.slice(0,3)
+   .map((p,i)=>["🥇","🥈","🥉"][i]+" "+p.name+" ("+(p.score||0)+")").join(" · "));
+  for(const m of d?.rc?.album||[])
+   regels.push(`${m.icoon||"📸"} ${m.titel}: ${m.wie} — ${m.tekst} (${m.detail})`);
+  return regels.join("\n");
+ }
+
+ // QR-encoder (zelfde eigen encoder als in de verbeter-laag,
+ // hier herhaald zodat de tv-lobby zelfstandig een QR tekent).
+ function qrMatrix(tekst){
+  const TABEL={1:[26,10,1,0,0],2:[44,16,1,18,7],3:[70,26,1,22,7],4:[100,18,2,26,7],5:[134,24,2,30,7],6:[172,16,4,34,7]};
+  const bytes=[];const utf8=unescape(encodeURIComponent(tekst));
+  for(let i=0;i<utf8.length;i++)bytes.push(utf8.charCodeAt(i));
+  let versie=0,dataCw=0;
+  for(let v=1;v<=6;v++){const t=TABEL[v];const dc=t[0]-t[1]*t[2];if(bytes.length<=dc-2){versie=v;dataCw=dc;break}}
+  if(!versie)return null;
+  const [totaal,ecPerBlok,blokken,align,restBits]=TABEL[versie];
+  // Bitstroom: modus 0100, lengte, data, terminator, padding
+  const bits=[];
+  const push=(val,n)=>{for(let i=n-1;i>=0;i--)bits.push((val>>i)&1)};
+  push(4,4);push(bytes.length,8);bytes.forEach(b=>push(b,8));
+  push(0,Math.min(4,dataCw*8-bits.length));
+  while(bits.length%8)bits.push(0);
+  const data=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|bits[i+j];data.push(b)}
+  for(let i=0;data.length<dataCw;i++)data.push(i%2?0x11:0xec);
+  // Reed-Solomon
+  const EXP=new Array(512),LOG=new Array(256);
+  for(let i=0,x=1;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d}
+  for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+  const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  let gen=[1];
+  for(let i=0;i<ecPerBlok;i++){const ng=new Array(gen.length+1).fill(0);for(let j=0;j<gen.length;j++){ng[j]^=mul(gen[j],EXP[i]);ng[j+1]^=gen[j]}gen=ng}
+  const ecVan=blok=>{
+   const res=new Array(ecPerBlok).fill(0);
+   for(const b of blok){
+    const factor=b^res.shift();res.push(0);
+    for(let i=0;i<ecPerBlok;i++)res[i]^=mul(gen[ecPerBlok-1-i],factor);
+   }
+   return res;
+  };
+  const perBlok=dataCw/blokken,blokData=[],blokEc=[];
+  for(let i=0;i<blokken;i++){const b=data.slice(i*perBlok,(i+1)*perBlok);blokData.push(b);blokEc.push(ecVan(b))}
+  const cw=[];
+  for(let i=0;i<perBlok;i++)for(let b=0;b<blokken;b++)cw.push(blokData[b][i]);
+  for(let i=0;i<ecPerBlok;i++)for(let b=0;b<blokken;b++)cw.push(blokEc[b][i]);
+  // Matrix
+  const size=17+4*versie;
+  const m=Array.from({length:size},()=>new Array(size).fill(null));
+  const zet=(x,y,v)=>{if(x>=0&&x<size&&y>=0&&y<size)m[y][x]=v};
+  const finder=(x0,y0)=>{
+   for(let dy=-1;dy<8;dy++)for(let dx=-1;dx<8;dx++){
+    const x=x0+dx,y=y0+dy;
+    if(x<0||x>=size||y<0||y>=size)continue;
+    const ring=dx>=0&&dx<7&&(dy===0||dy===6)||dy>=0&&dy<7&&(dx===0||dx===6);
+    const kern=dx>=2&&dx<5&&dy>=2&&dy<5;
+    m[y][x]=(ring||kern)?1:0;
+   }
+  };
+  finder(0,0);finder(size-7,0);finder(0,size-7);
+  for(let i=8;i<size-8;i++){const v=i%2?0:1;if(m[6][i]===null)m[6][i]=v;if(m[i][6]===null)m[i][6]=v}
+  if(align){
+   for(const cy of[6,align])for(const cx of[6,align]){
+    if(m[cy][cx]!==null)continue;
+    for(let dy=-2;dy<3;dy++)for(let dx=-2;dx<3;dx++)
+     m[cy+dy][cx+dx]=(Math.max(Math.abs(dx),Math.abs(dy))!==1)?1:0;
+   }
+  }
+  // Formaatinfo reserveren (masker 0, niveau M)
+  for(let i=0;i<9;i++){if(m[8][i]===null)m[8][i]=0;if(m[i][8]===null)m[i][8]=0}
+  for(let i=0;i<8;i++){if(m[8][size-1-i]===null)m[8][size-1-i]=0;if(m[size-1-i][8]===null)m[size-1-i][8]=0}
+  m[size-8][8]=1;
+  // Data plaatsen (zigzag, masker 0: (rij+kolom) even = omkeren)
+  const databits=[];
+  cw.forEach(b=>{for(let i=7;i>=0;i--)databits.push((b>>i)&1)});
+  for(let i=0;i<restBits;i++)databits.push(0);
+  let idx=0,op=true;
+  for(let x=size-1;x>0;x-=2){
+   if(x===6)x=5;
+   for(let i=0;i<size;i++){
+    const y=op?size-1-i:i;
+    for(const xx of[x,x-1]){
+     if(m[y][xx]!==null)continue;
+     let bit=idx<databits.length?databits[idx++]:0;
+     if((y+xx)%2===0)bit^=1;
+     m[y][xx]=bit;
+    }
+   }
+   op=!op;
+  }
+  // Formaatbits (BCH) plaatsen
+  let fmt=0;{let d=0<<10;for(let i=14;i>=10;i--)if((d>>i)&1)d^=0x537<<(i-10);fmt=((0<<10)|d)^0x5412}
+  const bit=i=>(fmt>>i)&1;
+  for(let i=0;i<6;i++)m[i][8]=bit(i);
+  m[7][8]=bit(6);m[8][8]=bit(7);m[8][7]=bit(8);
+  for(let i=9;i<15;i++)m[8][14-i]=bit(i);
+  for(let i=0;i<8;i++)m[8][size-1-i]=bit(i);
+  for(let i=8;i<15;i++)m[size-15+i][8]=bit(i);
+  m[size-8][8]=1;
+  return m;
+ }
+ function tekenQr(canvas,tekst){
+  const m=qrMatrix(tekst);
+  if(!m)return false;
+  const n=m.length,schaal=8,rand=4;
+  canvas.width=(n+rand*2)*schaal;canvas.height=(n+rand*2)*schaal;
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#10121b";
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)
+   if(m[y][x])ctx.fillRect((x+rand)*schaal,(y+rand)*schaal,schaal,schaal);
+  return true;
+ }
+
+ // ---------- TV-modus: alleen-lezen presentatiescherm ----------
+ if(isTv){
+  const tv=document.createElement("div");tv.id="rcTv";tv.className="rc-open";
+  tv.setAttribute("aria-live","polite");
+  document.body.appendChild(tv);
+  let tvState=null,tvSocket=null,tvTimer=null,tvStrokes=[];
+  const SPEL_NAMEN={higher:"Hoger of Lager",geo:"Wereldraadsel",draw:"Teken & Raad",
+   estimate:"Schat het!",pano:"🌍 Waar ben ik?",rekenen:"Snelrekenen",
+   stroop:"Kleurenkwis",spreuk:"Spreekwoorden",quiz:"Weetjes-quiz",
+   reflex:"Wachten op groen",bluf:"Blufquiz",waarschijnlijk:"Meest waarschijnlijke…",
+   golf:"Golflengte",zeg:"Zeg hetzelfde",emoji:"Emoji-raadsel",wie:"Wie ben ik?"};
+  const joinUrl=code=>location.origin+location.pathname+"?kamer="+code;
+  function tvKop(code){
+   return `<div class="rc-tv-kop"><div class="rc-tv-logo">🎉 Feesthal</div>`+
+    (code?`<div class="rc-tv-code">${esc(code)}</div>`:"")+`</div>`;
+  }
+  function tvVraagCode(){
+   tv.innerHTML=tvKop("")+`<div class="rc-tv-main">
+    <h1>📺 Tv-modus</h1>
+    <p class="rc-tv-sub">Vul de kamercode in die op de telefoon van de partyleader staat.</p>
+    <p><input id="rcTvCode" maxlength="4" autocomplete="off" aria-label="Kamercode"></p>
+    <p><button type="button" id="rcTvStart">Verbinden</button></p></div>`;
+   const input=document.getElementById("rcTvCode");
+   input.focus();
+   const start=()=>{
+    const code=input.value.trim().toUpperCase();
+    if(/^[A-HJ-NP-Z]{4}$/.test(code))tvVerbind(code);
+    else input.focus();
+   };
+   document.getElementById("rcTvStart").onclick=start;
+   input.onkeydown=e=>{if(e.key==="Enter")start()};
+  }
+  function tvVerbind(code){
+   try{tvSocket?.close()}catch(e){}
+   const u=new URL("/api/ws/"+code,location.href);
+   u.protocol=location.protocol==="https:"?"wss:":"ws:";
+   u.searchParams.set("tv","1");
+   tvSocket=new WebSocket(u);
+   tv.innerHTML=tvKop(code)+`<div class="rc-tv-main"><h2>Verbinden met kamer ${esc(code)}…</h2></div>`;
+   tvSocket.onmessage=e=>{
+    let d;try{d=JSON.parse(e.data)}catch{return}
+    if(d.type==="state"){tvState=d;tvState._code=code;tvRender()}
+    else if(d.type==="drawStroke"&&d.stroke){tvStrokes.push(d.stroke);tvRender()}
+    else if(d.type==="drawClear"){tvStrokes=[];tvRender()}
+   };
+   tvSocket.onclose=()=>{setTimeout(()=>tvVerbind(code),2500)};
+  }
+  function tvSpelers(d){
+   return `<div class="rc-tv-spelers">${(d.players||[]).map(p=>
+    `<span class="rc-tv-speler${p.connected?"":" rc-weg"}" style="border-color:${esc(p.color||"#ffb703")}">`+
+    `${p.host?"👑 ":""}${esc(p.name)}${p.score!=null?" · "+p.score:""}</span>`).join("")}</div>`;
+  }
+  function tvPrompt(g){
+   if(g.id==="pano")return{groot:g.revealed?(g.answer?.name||""):"Waar ligt dit?",
+    sub:{nl:"🇳🇱 Nederland-modus",europa:"🇪🇺 Europa-modus",wereld:"🌍 Wereld-modus"}[g.modus]||""};
+   if(g.id==="draw")return{groot:"✏️ Teken & Raad",
+    sub:g.revealed?"Het woord was: "+(g.secretWord||""):
+     "Raad het woord!"+(g.hintMask?"  "+g.hintMask.mask:"")};
+   if(g.id==="geo")return{groot:(g.question?.clues||[]).at(-1)||"Wereldraadsel",
+    sub:g.revealed?"":(g.letterHint||"")};
+   if(g.id==="higher"&&g.question?.a)return{
+    groot:g.question.a.label+"  of  "+g.question.b.label,sub:"Welke heeft het hoogste aantal?"};
+   if(g.id==="estimate")return{groot:g.question?.prompt||"Schat het!",sub:""};
+   if(g.id==="golf")return{groot:(g.links||"")+" ⟷ "+(g.rechts||""),
+    sub:g.hint?"Hint: “"+g.hint+"”":"De zender bedenkt een hint…"};
+   if(g.id==="bluf")return{groot:g.prompt||"Blufquiz",
+    sub:g.fase==="schrijf"?"Schrijf je beste bluf!":"Welke is echt?"};
+   return{groot:g.prompt||SPEL_NAMEN[g.id]||"Feesthal",sub:""};
+  }
+  function tvRender(){
+   const d=tvState;if(!d)return;
+   const code=d._code||"";
+   clearInterval(tvTimer);
+   // Album-slideshow heeft voorrang: iedereen kijkt hetzelfde moment.
+   if(d.rc?.albumOpen&&(d.rc.album||[]).length){
+    const moment=d.rc.album[d.rc.albumIndex||0];
+    tv.innerHTML=tvKop(code)+`<div class="rc-tv-main">
+     <div style="max-width:80vw">${albumMomentHtml(moment)}</div>
+     <p class="rc-tv-sub">📸 Avondalbum · ${(d.rc.albumIndex||0)+1} / ${d.rc.album.length}</p></div>`;
+    return;
+   }
+   const g=d.game;
+   if(!g){
+    tv.innerHTML=tvKop(code)+`<div class="rc-tv-main">
+     <div class="rc-tv-rij">
+      <canvas class="rc-tv-qr" id="rcTvQr" aria-label="QR-code om mee te doen"></canvas>
+      <div><h1>Doe mee!</h1>
+      <p class="rc-tv-sub">Scan de QR-code of ga naar<br><b>${esc(location.host)}</b> en vul code <b>${esc(code)}</b> in.</p>
+      <p class="rc-tv-sub">${(d.players||[]).filter(p=>p.connected).length} spelers aan tafel</p></div>
+     </div>${tvSpelers(d)}</div>`;
+    tekenQr(document.getElementById("rcTvQr"),joinUrl(code));
+    return;
+   }
+   if(g.id==="podium"){
+    const ranking=g.ranking||[];
+    tv.innerHTML=tvKop(code)+`<div class="rc-tv-main">
+     <h1>🏆 ${esc(ranking[0]?.name||"")} wint!</h1>
+     <div class="rc-tv-podium">${ranking.map((p,i)=>
+      `${["🥇","🥈","🥉"][i]||(i+1)+"."} ${esc(p.name)} · ${p.score||0}`).join("<br>")}</div>
+     ${(g.rbSuperlatieven||[]).length?`<p class="rc-tv-sub">`+
+      g.rbSuperlatieven.map(s=>`${esc(s.icoon)} ${esc(s.titel)}: <b>${esc(s.naam)}</b>`).join(" · ")+`</p>`:""}
+     ${d.rc?.albumAantal?`<p class="rc-tv-sub">📸 Het avondalbum met ${d.rc.albumAantal} momenten staat klaar — de partyleader opent het zo.</p>`:""}
+     </div>`;
+    return;
+   }
+   const p=tvPrompt(g);
+   let midden="";
+   if(g.id==="pano"&&g.current?.imgHoog)
+    midden=`<img class="rc-tv-pano" src="${esc(g.current.imgHoog)}" alt="360-graden foto van de te raden plek">`;
+   else if(g.id==="draw"){
+    const strokes=g.revealed||tvStrokes.length?tvStrokes:(g.strokes||[]);
+    const lijnen=(strokes.length?strokes:(g.strokes||[])).map(st=>
+     `<polyline fill="none" stroke="${esc(st.color||"#202331")}" stroke-width="${Math.max(2,(st.width||4)/2)}" `+
+     `stroke-linecap="round" points="${(st.points||[]).map(pt=>(pt[0]*400).toFixed(1)+","+(pt[1]*300).toFixed(1)).join(" ")}"/>`).join("");
+    midden=`<svg class="rc-tv-tekening" viewBox="0 0 400 300" role="img" aria-label="Live tekening">${lijnen}</svg>`;
+   }
+   const opties=(g.options||[]).length&&!g.revealed
+    ?`<div class="rc-tv-opties">${g.options.map(o=>
+      `<span class="rc-tv-optie">${esc(typeof o==="string"?o:o.text||o)}</span>`).join("")}</div>`:"";
+   const uitslag=g.revealed&&g.rbOnthulling?.keuzes?.length
+    ?`<div class="rc-tv-uitslag">${g.rbOnthulling.keuzes.slice(0,8).map(k=>
+      `${k.correct?"✅":"❌"} <b>${esc(k.naam)}</b>: ${esc(k.keuze)}${k.punten?" · +"+k.punten:""}`).join("<br>")}</div>`:"";
+   tv.innerHTML=tvKop(code)+`<div class="rc-tv-main">
+    <p class="rc-tv-sub">${esc(SPEL_NAMEN[g.id]||"")} · ronde ${(g.round??0)+1}${g.total?" / "+g.total:""}</p>
+    <h2>${esc(p.groot)}</h2>
+    ${p.sub?`<p class="rc-tv-sub">${esc(p.sub)}</p>`:""}
+    ${midden}${opties}${uitslag}
+    ${!g.revealed&&g.endsAt?`<div class="rc-tv-timer" id="rcTvTimer"></div>
+     <p class="rc-tv-sub">${g.doneCount??0} van ${g.doneTotal??(g.participants||[]).length} klaar</p>`:""}
+    </div>`;
+   if(!g.revealed&&g.endsAt){
+    const tick=()=>{
+     const el=document.getElementById("rcTvTimer");if(!el)return;
+     el.textContent=Math.max(0,Math.ceil((g.endsAt-Date.now())/1000));
+    };
+    tick();tvTimer=setInterval(tick,250);
+   }
+   if(g.id!=="draw")tvStrokes=[];
+  }
+  const beginCode=(params.get("kamer")||"").toUpperCase();
+  if(/^[A-HJ-NP-Z]{4}$/.test(beginCode))tvVerbind(beginCode);
+  else tvVraagCode();
+  return; // tv doet verder niets: geen lobby, geen knoppen
+ }
+
+ // ---------- Telefoon: lobby-strip (geo-modi + tv-link) ----------
+ const strip=document.createElement("section");
+ strip.id="rcStrip";
+ strip.setAttribute("aria-label","Waar ben ik-modus en tv-scherm");
+ const MODI=[["nl","🇳🇱 Nederland"],["europa","🇪🇺 Europa"],["wereld","🌍 Wereld"]];
+ const NIVEAUS=[["makkelijk","😊 Makkelijk"],["normaal","😐 Normaal"],["moeilijk","🥵 Moeilijk"]];
+ strip.innerHTML=`<div class="rc-kop">🌍 Waar ben ik? — modus</div>
+  <div class="rc-chips" id="rcModi">${MODI.map(([id,label])=>
+   `<button type="button" class="rc-chip" data-rc-modus="${id}" aria-pressed="false">${label}</button>`).join("")}</div>
+  <div class="rc-chips" id="rcNiveaus">${NIVEAUS.map(([id,label])=>
+   `<button type="button" class="rc-chip" data-rc-niveau="${id}" aria-pressed="false">${label}</button>`).join("")}</div>
+  <p class="rc-sub" id="rcModusUitleg"></p>
+  <div class="rc-kop">📺 Tv aan tafel?</div>
+  <p class="rc-sub">Open de tv-modus op een groot scherm: iedereen ziet het spel, de stand en straks het avondalbum. De tv speelt niet mee en ziet geen geheimen.</p>
+  <div class="rc-chips">
+   <button type="button" class="rc-chip" id="rcTvLink">📺 Kopieer tv-link</button>
+   <button type="button" class="rc-chip" id="rcTvOpen">↗️ Open tv-modus</button>
+  </div>`;
+ try{$("panel-home")?.appendChild(strip)}catch(e){}
+ const tvUrl=()=>location.origin+location.pathname+"?tv=1&kamer="+(room||"");
+ strip.querySelectorAll("[data-rc-modus]").forEach(b=>
+  b.onclick=()=>send("rcPanoKeuze",{modus:b.dataset.rcModus}));
+ strip.querySelectorAll("[data-rc-niveau]").forEach(b=>
+  b.onclick=()=>send("rcPanoKeuze",{niveau:b.dataset.rcNiveau}));
+ $("rcTvLink").onclick=async()=>{
+  try{await navigator.clipboard.writeText(tvUrl());
+   $("rcTvLink").textContent="✓ Tv-link gekopieerd";
+   setTimeout(()=>$("rcTvLink").textContent="📺 Kopieer tv-link",2500);
+  }catch(e){$("rcTvLink").textContent=tvUrl()}
+ };
+ $("rcTvOpen").onclick=()=>window.open(tvUrl(),"_blank");
+
+ // ---------- Telefoon: album-overlay ----------
+ const albumOverlay=document.createElement("div");
+ albumOverlay.id="rcAlbum";
+ albumOverlay.setAttribute("role","dialog");
+ albumOverlay.setAttribute("aria-label","Avondalbum");
+ document.body.appendChild(albumOverlay);
+ let albumSleutel="";
+ function toonAlbum(d){
+  const rc=d.rc||{};
+  const open=!!rc.albumOpen&&(rc.album||[]).length>0;
+  albumOverlay.classList.toggle("rc-open",open);
+  if(!open){albumSleutel="";return}
+  const sleutel=(rc.albumIndex||0)+":"+rc.album.length+":"+(rc.album[rc.albumIndex]?.id||"");
+  if(sleutel===albumSleutel)return;
+  albumSleutel=sleutel;
+  const me=(d.players||[]).find(p=>p.id===playerId);
+  const host=!!me?.host;
+  const moment=rc.album[rc.albumIndex||0];
+  albumOverlay.innerHTML=`<div class="rc-album-kaart">
+   ${albumMomentHtml(moment)}
+   <div class="rc-album-voortgang">📸 Avondalbum · ${(rc.albumIndex||0)+1} / ${rc.album.length}</div>
+   <div class="rc-album-nav">
+    ${host?`<button type="button" class="secondary" id="rcAlbumVorige" ${(rc.albumIndex||0)===0?"disabled":""}>⬅️ Vorige</button>
+    <button type="button" id="rcAlbumVolgende" ${(rc.albumIndex||0)>=rc.album.length-1?"disabled":""}>Volgende ➡️</button>`
+    :`<span class="rc-album-detail">De partyleader bladert door het album…</span>`}
+   </div>
+   <div class="rc-album-nav">
+    <button type="button" class="secondary" id="rcAlbumDeel">🔗 Deel album</button>
+    ${host?`<button type="button" class="secondary" id="rcAlbumSluit">Sluiten ✕</button>`:""}
+   </div></div>`;
+  $("rcAlbumVorige")?.addEventListener("click",()=>send("rcAlbum",{actie:"vorige"}));
+  $("rcAlbumVolgende")?.addEventListener("click",()=>send("rcAlbum",{actie:"volgende"}));
+  $("rcAlbumSluit")?.addEventListener("click",()=>send("rcAlbum",{actie:"sluit"}));
+  $("rcAlbumDeel")?.addEventListener("click",async()=>{
+   const tekst=albumDeelTekst(state);
+   try{
+    if(navigator.share){await navigator.share({title:"Avondalbum van de Feesthal",text:tekst});return}
+    throw new Error("geen share");
+   }catch(e){
+    try{await navigator.clipboard.writeText(tekst);
+     $("rcAlbumDeel").textContent="✓ Album gekopieerd";
+    }catch(e2){}
+   }
+  });
+ }
+
+ // ---------- Telefoon: status verwerken ----------
+ const rcBaseRenderState=renderState;
+ renderState=function(d){
+  rcBaseRenderState(d);
+  try{
+   const rc=d.rc||{};
+   const me=(d.players||[]).find(p=>p.id===playerId);
+   const host=!!me?.host;
+   strip.querySelectorAll("[data-rc-modus]").forEach(b=>{
+    const gekozen=b.dataset.rcModus===(rc.panoModus||"wereld");
+    b.classList.toggle("gekozen",gekozen);
+    b.setAttribute("aria-pressed",String(gekozen));
+    b.disabled=!host;
+   });
+   strip.querySelectorAll("[data-rc-niveau]").forEach(b=>{
+    const gekozen=b.dataset.rcNiveau===(rc.panoNiveau||"normaal");
+    b.classList.toggle("gekozen",gekozen);
+    b.setAttribute("aria-pressed",String(gekozen));
+    b.disabled=!host;
+   });
+   $("rcModusUitleg").textContent={
+    nl:"Pins in en rond Nederland, punten op NL-schaal: 90 km ernaast is al flink mis. De kaart start op Nederland.",
+    europa:"Alleen Europese plekken, punten op Europa-schaal. De kaart start op Europa.",
+    wereld:"Alle plekken wereldwijd, punten op wereldschaal. De kaart start op de wereldbol.",
+   }[rc.panoModus||"wereld"]+(host?"":" Alleen de partyleader kiest de modus.");
+   toonAlbum(d);
+   const g=d.game,box=$("gameContent");
+   // Albumknop op het podium
+   if(g?.id==="podium"&&box&&!box.querySelector("#rcAlbumKnop")&&(rc.albumAantal||0)>0){
+    const knop=document.createElement("button");
+    knop.type="button";knop.id="rcAlbumKnop";
+    knop.textContent=host
+     ?"📸 Open het avondalbum ("+rc.albumAantal+" momenten)"
+     :"📸 Avondalbum: "+rc.albumAantal+" momenten (de partyleader opent het)";
+    knop.disabled=!host;
+    knop.onclick=()=>send("rcAlbum",{actie:"open"});
+    box.appendChild(knop);
+   }
+   // Progressieve hints in Teken & Raad en Wereldraadsel
+   if(g&&box&&!g.revealed&&(g.hintMask||g.letterHint)){
+    let hint=$("rcHint");
+    if(!hint){
+     hint=document.createElement("div");hint.id="rcHint";
+     hint.setAttribute("aria-live","polite");
+     box.prepend(hint);
+    }
+    hint.innerHTML=g.hintMask
+     ?"💡 "+esc(g.hintMask.mask)+
+      `<span class="rc-hint-sub">${g.hintMask.letters} letters`+
+      (g.hintMask.volgendeHint?" · "+esc(g.hintMask.volgendeHint):"")+"</span>"
+     :"💡 "+esc(g.letterHint);
+   }else $("rcHint")?.remove();
+  }catch(e){}
+ };
+}
+const RONDE_C_JS="("+rondeCClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -8337,7 +10602,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228t"></script><script src="/extras.js?v=20261228t"></script><script src="/telefoon.js?v=20261228t"></script><script src="/meer.js?v=20261228t"></script><script src="/alles.js?v=20261228t"></script><script src="/feest.js?v=20261228t"></script><script src="/zaterdag.js?v=20261228t"></script><script src="/ux.js?v=20261228t"></script><script src="/verbeter.js?v=20261228t"></script><script src="/selectie.js?v=20261228t"></script><script src="/features.js?v=20261228t"></script><script src="/eenscherm.js?v=20261228t"></script><script src="/plezier.js?v=20261228t"></script><script src="/liquid.js?v=20261228t"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228w"></script><script src="/extras.js?v=20261228w"></script><script src="/telefoon.js?v=20261228w"></script><script src="/meer.js?v=20261228w"></script><script src="/alles.js?v=20261228w"></script><script src="/feest.js?v=20261228w"></script><script src="/zaterdag.js?v=20261228w"></script><script src="/ux.js?v=20261228w"></script><script src="/verbeter.js?v=20261228w"></script><script src="/selectie.js?v=20261228w"></script><script src="/features.js?v=20261228w"></script><script src="/eenscherm.js?v=20261228w"></script><script src="/plezier.js?v=20261228w"></script><script src="/liquid.js?v=20261228w"></script><script src="/ronde-a.js?v=20261228w"></script><script src="/ronde-b.js?v=20261228w"></script><script src="/ronde-c.js?v=20261228w"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -8353,6 +10618,9 @@ export default{
   if(u.pathname==="/eenscherm.js")return jsResponse(EENSCHERM_JS);
   if(u.pathname==="/plezier.js")return jsResponse(PLEZIER_JS);
   if(u.pathname==="/liquid.js")return jsResponse(LIQUID_JS);
+  if(u.pathname==="/ronde-a.js")return jsResponse(RONDE_A_JS);
+  if(u.pathname==="/ronde-b.js")return jsResponse(RONDE_B_JS);
+  if(u.pathname==="/ronde-c.js")return jsResponse(RONDE_C_JS);
 
   // Alltime-klassement (aparte opslag)
   if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");
