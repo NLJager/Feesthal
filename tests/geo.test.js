@@ -20,7 +20,7 @@ test("geo-locaties: gecureerd, alleen buiten, geen interieurs", () => {
   const gezien = new Set();
   for (const p of plekken) {
     assert.ok(!binnen.test(p.name + " " + p.img) || buitenOndanksNaam.test(p.img), `geen binnenplek: ${p.name}`);
-    assert.match(p.img, /^https:\/\/thumb\.wikimedia\.org\//, "wikimedia-thumb");
+    assert.match(p.img, /^https:\/\/(thumb\.wikimedia\.org|panoramax\.)/, "wikimedia/panoramax-thumb");
     assert.ok(Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180, "coördinaten geldig");
     assert.ok(p.name && p.credit && p.creditUrl, "naam + credit aanwezig");
     const sleutel = p.lat.toFixed(3) + "," + p.lon.toFixed(3);
@@ -79,7 +79,7 @@ test("fullscreen: vragen op start, knop in kamer/spel, keuze onthouden", () => {
 });
 
 test("scriptversie gebumpt", () => {
-  assert.match(eindblok, /20261228ah/);
+  assert.match(eindblok, /20261228ai/);
   assert.ok(!/20261228v/.test(eindblok));
-  assert.match(eindblok, /\/ronde-c\.js\?v=20261228ah/);
+  assert.match(eindblok, /\/ronde-c\.js\?v=20261228ai/);
 });

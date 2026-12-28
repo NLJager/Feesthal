@@ -815,7 +815,7 @@ function eenschermClient(){
     panes[id]=p;return p;
    };
    const balk=segmentBalk(
-    [["spelers","👥 Spelers"],["stand","🏆 Stand"],["eigen","✍️ Eigen vragen"]],
+    [["spelers","👥 Spelers"],["stand","🏆 Stand"],["eigen","🔐 Kamer"]],
     id=>toonPane(panes,id));
    // Vaste volgorde: avond, spelknop, segmenten, pane
    [avond,kies,balk,

@@ -402,7 +402,7 @@ function liquidClient(){
  #lqStartKaart button{min-height:54px;font-size:16px}
  /* Startscherm-CTA's: iets meer lucht boven de onderrand,
     nog steeds fixed binnen de gemeten hoogte. */
- html body #selCtaBalk{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+ html body #selCtaBalk{bottom:auto;top:calc(var(--app-top,0px) + var(--app-hoogte,100dvh) - 92px)}
  html body #setup{padding-bottom:90px}
  @media (max-height:640px){html body #setup{padding-bottom:84px}}
 

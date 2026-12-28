@@ -776,6 +776,149 @@ function cleanText(s){return String(s||"").replace(/<[^>]+>/g,"").replace(/\s+/g
 // De oude willekeurige zoekopdracht leverde o.a. een kamer met ramen op.
 const PANO_PLEKKEN=[
  {
+  "img": "https://panoramax.koenhabets.nl/api/pictures/e940ff96-715b-4a0d-a0b4-de994b679e89/sd.jpg",
+  "lat": 52.090665,
+  "lon": 5.121369,
+  "name": "Domplein bij de Domtoren, Utrecht",
+  "credit": "AlvarJL via Panoramax",
+  "creditUrl": "https://panoramax.koenhabets.nl/api/pictures/e940ff96-715b-4a0d-a0b4-de994b679e89/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://panoramax.koenhabets.nl/api/pictures/f1008c51-ab6b-4f76-bc48-7ec95f7347df/sd.jpg",
+  "lat": 52.093184,
+  "lon": 5.118965,
+  "name": "Neude, Utrecht",
+  "credit": "AlvarJL via Panoramax",
+  "creditUrl": "https://panoramax.koenhabets.nl/api/pictures/f1008c51-ab6b-4f76-bc48-7ec95f7347df/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.koenhabets.nl/api/pictures/66452f88-6ec7-4665-ba3d-1a83536e1101/sd.jpg",
+  "lat": 52.093256,
+  "lon": 5.122986,
+  "name": "Janskerkhof, Utrecht",
+  "credit": "AlvarJL via Panoramax",
+  "creditUrl": "https://panoramax.koenhabets.nl/api/pictures/66452f88-6ec7-4665-ba3d-1a83536e1101/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.koenhabets.nl/api/pictures/f224bafb-9db2-46a5-99b2-7aa708a0bfaa/sd.jpg",
+  "lat": 52.083499,
+  "lon": 5.122674,
+  "name": "Oudegracht bij Ledig Erf, Utrecht",
+  "credit": "AlvarJL via Panoramax",
+  "creditUrl": "https://panoramax.koenhabets.nl/api/pictures/f224bafb-9db2-46a5-99b2-7aa708a0bfaa/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.openstreetmap.fr/derivates/a2/2d/65/88/c166-4a4d-8330-f4e21592d5fb/sd.jpg",
+  "lat": 51.441879,
+  "lon": 5.478236,
+  "name": "18 Septemberplein, Eindhoven",
+  "credit": "Peter Bremer via Panoramax",
+  "creditUrl": "https://panoramax.openstreetmap.fr/derivates/a2/2d/65/88/c166-4a4d-8330-f4e21592d5fb/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.openstreetmap.fr/derivates/6a/d4/1f/fd/007b-46ce-887d-5d04718bc63c/sd.jpg",
+  "lat": 51.440903,
+  "lon": 5.480194,
+  "name": "Dommelstraat, Eindhoven",
+  "credit": "Peter Bremer via Panoramax",
+  "creditUrl": "https://panoramax.openstreetmap.fr/derivates/6a/d4/1f/fd/007b-46ce-887d-5d04718bc63c/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 3
+ },
+ {
+  "img": "https://panoramax.openstreetmap.fr/derivates/66/d3/bd/40/1b98-4012-a152-3fb9c9358ede/sd.jpg",
+  "lat": 51.449075,
+  "lon": 5.454807,
+  "name": "Beukenlaan, Strijp-S, Eindhoven",
+  "credit": "Peter Bremer via Panoramax",
+  "creditUrl": "https://panoramax.openstreetmap.fr/derivates/66/d3/bd/40/1b98-4012-a152-3fb9c9358ede/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 3
+ },
+ {
+  "img": "https://panoramax.openstreetmap.fr/derivates/76/54/12/c5/fa1c-4685-916d-5cdcbee27cb3/sd.jpg",
+  "lat": 52.157577,
+  "lon": 4.485496,
+  "name": "Rapenburg, Leiden",
+  "credit": "GrassWarrior via Panoramax",
+  "creditUrl": "https://panoramax.openstreetmap.fr/derivates/76/54/12/c5/fa1c-4685-916d-5cdcbee27cb3/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.openstreetmap.fr/derivates/6f/4f/b8/83/9030-4a8f-afd2-461a314ff81f/sd.jpg",
+  "lat": 52.154726,
+  "lon": 5.392397,
+  "name": "Zuidsingel, Amersfoort",
+  "credit": "AlbaireN via Panoramax",
+  "creditUrl": "https://panoramax.openstreetmap.fr/derivates/6f/4f/b8/83/9030-4a8f-afd2-461a314ff81f/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.koenhabets.nl/api/pictures/639ea555-589c-41f1-9820-fb17f65ee320/sd.jpg",
+  "lat": 50.838776,
+  "lon": 5.686785,
+  "name": "Mergelweg, Maastricht",
+  "credit": "Eebie via Panoramax",
+  "creditUrl": "https://panoramax.koenhabets.nl/api/pictures/639ea555-589c-41f1-9820-fb17f65ee320/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/20120814_Schaapskooi_Bargerveen_Emmen_Dr_NL_%281%29.jpg/1920px-20120814_Schaapskooi_Bargerveen_Emmen_Dr_NL_%281%29.jpg",
+  "lat": 52.686931,
+  "lon": 7.021569,
+  "name": "Schaapskooi Bargerveen bij Klazienaveen",
+  "credit": "Wutsje (Commons)",
+  "creditUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/20120814_Schaapskooi_Bargerveen_Emmen_Dr_NL_%281%29.jpg/1920px-20120814_Schaapskooi_Bargerveen_Emmen_Dr_NL_%281%29.jpg",
+  "license": "CC BY-SA 3.0",
+  "regio": "nl",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/20130608_Coulonh%C3%BBs_%28Fryske_Akademy%29_Leeuwarden_NL.jpg/1920px-20130608_Coulonh%C3%BBs_%28Fryske_Akademy%29_Leeuwarden_NL.jpg",
+  "lat": 53.203469,
+  "lon": 5.792453,
+  "name": "Groeneweg bij Coulonhûs, Leeuwarden",
+  "credit": "Wutsje (Commons)",
+  "creditUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/20130608_Coulonh%C3%BBs_%28Fryske_Akademy%29_Leeuwarden_NL.jpg/1920px-20130608_Coulonh%C3%BBs_%28Fryske_Akademy%29_Leeuwarden_NL.jpg",
+  "license": "CC BY-SA 3.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Mapillary_%281003098144595180%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H45M24S110.jpg/1920px-Mapillary_%281003098144595180%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H45M24S110.jpg",
+  "lat": 51.904588,
+  "lon": 4.486158,
+  "name": "Wilhelminapier, Rotterdam",
+  "credit": "tumblecow (Commons/Mapillary)",
+  "creditUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Mapillary_%281003098144595180%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H45M24S110.jpg/1920px-Mapillary_%281003098144595180%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H45M24S110.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg/1920px-2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg",
   "lat": 45.751092,
   "lon": 21.224417,
@@ -5070,6 +5213,14 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   }
   if(p.type==="skipRound"){
    if(!g||g.id==="podium")return;
+   if(g.id==="mrwhite"){
+    // Fase overslaan via Mr White-logica, nooit revealCurrent (corruptie).
+    if(g.mrFase==="onthullen")this.mrNaarHints?.(g);
+    else if(g.mrFase==="hints")this.mrNaarDiscussie?.(g);
+    else if(g.mrFase==="discussie")this.mrNaarStemmen?.(g);
+    else if(g.mrFase==="stemmen")this.mrTally?.(g);
+    return this.commit();
+   }
    // Briefing (Hoger of Lager): host kan starten zonder dat
    // iedereen op "klaar" tikt, anders blokkeert één idle telefoon.
    if(g.phase==="briefing"){this.beginHigher();return this.commit()}
@@ -7360,7 +7511,7 @@ function eenschermClient(){
     panes[id]=p;return p;
    };
    const balk=segmentBalk(
-    [["spelers","👥 Spelers"],["stand","🏆 Stand"],["eigen","✍️ Eigen vragen"]],
+    [["spelers","👥 Spelers"],["stand","🏆 Stand"],["eigen","🔐 Kamer"]],
     id=>toonPane(panes,id));
    // Vaste volgorde: avond, spelknop, segmenten, pane
    [avond,kies,balk,
@@ -8843,7 +8994,7 @@ function liquidClient(){
  #lqStartKaart button{min-height:54px;font-size:16px}
  /* Startscherm-CTA's: iets meer lucht boven de onderrand,
     nog steeds fixed binnen de gemeten hoogte. */
- html body #selCtaBalk{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+ html body #selCtaBalk{bottom:auto;top:calc(var(--app-top,0px) + var(--app-hoogte,100dvh) - 92px)}
  html body #setup{padding-bottom:90px}
  @media (max-height:640px){html body #setup{padding-bottom:84px}}
 
@@ -9861,8 +10012,8 @@ function rondeBClient(){
  .rb-ready-badge.rb-wacht{background:#33270f;color:#ffd98a;border-color:#8a6a24}
  .lq-stoel .rb-ready-badge{position:absolute;top:0;right:0;z-index:3;max-width:100%}
  /* Join-pop: nieuwe speler springt erin */
- @keyframes rbPop{0%{transform:scale(.6);opacity:0}
-  60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+ @keyframes rbPop{0%{scale:.6;opacity:0}
+  60%{scale:1.12}100%{scale:1;opacity:1}}
  .rb-join-pop{animation:rbPop .55s ease both;outline:3px solid #fff;
   outline-offset:2px}
  #rbToast{position:fixed;left:50%;transform:translateX(-50%);
@@ -13697,8 +13848,8 @@ Object.assign(FeesthalRoom.prototype,{
    const norm=mrNormaliseer(poging),woordNorm=mrNormaliseer(this.mr.woord);
    const partner=mrNormaliseer(this.mr.paar?.find(w=>mrNormaliseer(w)!==woordNorm)||"");
    const stam=s=>s.replace(/(en|s)$/,"");
-   const correct=norm===woordNorm||norm===partner
-    ||stam(norm)===stam(woordNorm)||stam(norm)===stam(partner)
+   const correct=norm===woordNorm
+    ||stam(norm)===stam(woordNorm)
     ||(woordNorm.length>=6&&mrEditAfstand(norm,woordNorm)<=1);
    g.poging={id,tekst:poging,correct};
    if(correct)this.mrEindePartij(g,"mrwhite-geraden");
@@ -13839,6 +13990,10 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  const id=ws.deserializeAttachment()?.id,me=this.data?.players?.[id];
  const g=this.data?.game;
  const fail=m=>{try{ws.send(JSON.stringify({type:"error",message:m}))}catch{}};
+ // Pauze geldt ook voor Mr White/tekenen (deze wrapper zit buiten de keten).
+ if(p&&me&&this.data?.game?.pausedAt&&!["chat","reactie","profiel","hervat","pause"].includes(p.type)){
+  fail("Het spel is gepauzeerd door de partyleader.");return;
+ }
  if(p&&me&&typeof this.mrMessage==="function"){
   if(await this.mrMessage(p,id,me,fail))return this.commit();
  }
@@ -13960,10 +14115,14 @@ function rondeIClient(){
     admin.add(new Option("🕵️ Mr White","mrwhite"));
    if(!TOEGESTAAN.includes(admin.value))admin.value="pano";
   }
-  // Eigen vragen hoorden bij verwijderde spellen.
-  document.querySelectorAll("#panel-home .card").forEach(c=>{
-   if(/eigen vragen/i.test(c.textContent||"")&&c.id!=="lqTafelKaart")c.remove();
-  });
+  // Eigen vragen hoorden bij verwijderde spellen; het kamerslot blijft.
+  const ft=$("ftKaart");
+  if(ft){
+   ft.querySelectorAll("h2,#ftEigenHint,#ftEigenForm,#ftEigenLijst")
+    .forEach(n=>n.remove());
+   const kop=ft.querySelector(".eyebrow");
+   if(kop)kop.textContent="🔐 Kamer op slot";
+  }
   const hint=document.querySelector("#panel-games .hint");
   if(hint)hint.textContent="Drie spellen, gekozen door Frank. Tik op een spel om te starten (partyleader).";
  }catch(e){}
@@ -14668,6 +14827,214 @@ function rondeLClient(){
 }
 const RONDE_L_JS="("+rondeLClient.toString()+")();";
 // ============================================================
+// FEESTHAL ronde N: automatische feestdag-aanpassingen.
+// Traditioneel in Nederland gevierde christelijke feestdagen
+// (+ Sinterklaas als Nederlandse traditie, oudjaar bestaat al
+// in ronde H). Banner/groet in de lobby, decoratie, chat-
+// vragen, punt-eenheid-suggestie. Aan/uit in Uiterlijk.
+// Testen: ?feestdag=kerst|pasen|pinksteren|hemelvaart|
+// goedvrijdag|driekoningen|advent|sinterklaas|oudennieuw
+// Pasen via computus (Anonymous Gregorian), Pinksteren
+// +49/+50, Hemelvaart +39, Goede Vrijdag -2.
+// Alleen browserkant, respectvol en niet opdringerig.
+// ============================================================
+
+function rondeNClient(){
+ const params=new URLSearchParams(location.search);
+ const sim=(params.get("feestdag")||"").toLowerCase();
+ const aan=()=>localStorage.getItem("feesthal-feestdagen")!=="0";
+ const tril=p=>{try{if(localStorage.getItem("feesthal-tril")!=="0"&&navigator.vibrate)navigator.vibrate(p)}catch(e){}};
+ const praat=t=>{try{if(typeof send==="function")send("chat",{text:t})}catch(e){}};
+
+ // Computus: Paaszondag voor jaar j
+ const pasen=j=>{
+  const a=j%19,b=Math.floor(j/100),c=j%100,d=Math.floor(b/4),e=b%4,
+   f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+   h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,
+   l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+   maand=Math.floor((h+l-7*m+114)/31),
+   dag=((h+l-7*m+114)%31)+1;
+  return new Date(j,maand-1,dag);
+ };
+ const plus=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+ const zelfde=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+ // Advent: vier zondagen voor Kerst; start = zondag 22-28 nov
+ const adventStart=j=>{
+  const kerst=new Date(j,11,25);
+  const terug=kerst.getDay()===0?28:kerst.getDay()+21;
+  return plus(kerst,-terug);
+ };
+
+ const FEESTEN={
+  kerst:{icoon:"🎄",kop:"Fijne kerstdagen aan tafel!",
+   sub:"Kerst in Klazienaveen: lichtjes aan, Bruno bij de boom, en punten tellen dubbel zo gezellig.",
+   decor:["❄️","🎄","⭐","🕯️"],eenheid:"kerstkransjes",
+   vragen:["🎄 Kerstvraag: wat is jouw mooiste kerstherinnering?",
+    "🎄 Kerstvraag: kerststol met of zonder spijs?",
+    "🎄 Kerstvraag: wie aan tafel is het beste in cadeaus uitzoeken?"]},
+  advent:{icoon:"🕯️",kop:"Advent: de kaarsjes gaan aan",
+   sub:"Op weg naar Kerst. Elke zondag een kaarsje erbij — aan tafel telt de gezelligheid alvast mee.",
+   decor:["🕯️","⭐","❄️"],eenheid:"kerstkransjes",
+   vragen:["🕯️ Adventsvraag: wanneer gaat bij jou de kerstboom staan?",
+    "🕯️ Adventsvraag: mooiste kerstlied ooit?"]},
+  sinterklaas:{icoon:"🎁",kop:"Sinterklaas aan tafel!",
+   sub:"Pakjesavond: pepernoten in de schaal, rijmen mag, en wie braaf was krijgt punten.",
+   decor:["🎁","🍬","⭐"],eenheid:"pepernoten",
+   vragen:["🎁 Sinterklaasvraag: mooiste surprise die je ooit kreeg?",
+    "🎁 Sinterklaasvraag: pepernoten of kruidnoten — en ja, er is verschil!"]},
+  driekoningen:{icoon:"👑",kop:"Driekoningen: wie vindt de boon?",
+   sub:"6 januari: wie de boon in het brood vindt, is koning of koningin van de avond.",
+   decor:["👑","⭐","🐪"],eenheid:"koningskronen",
+   vragen:["👑 Driekoningenvraag: wie aan tafel zou de beste koning zijn?"]},
+  goedvrijdag:{icoon:"🕯️",kop:"Goede Vrijdag",
+   sub:"Een rustige dag in de aanloop naar Pasen. Vanavond spelen we het kalm en gezellig.",
+   decor:["🕯️"],eenheid:"paaseitjes",
+   vragen:["🕯️ Vraag aan tafel: waar ben je deze week dankbaar voor?"]},
+  pasen:{icoon:"🐣",kop:"Vrolijk Pasen aan tafel!",
+   sub:"Paaseieren zoeken, brunch aan tafel en Bruno snuffelt mee. Wie vindt de meeste punten?",
+   decor:["🐣","🥚","🌷","🐰"],eenheid:"paaseitjes",
+   vragen:["🐣 Paasvraag: paaseieren zoeken — wie aan tafel is er het beste in?",
+    "🐣 Paasvraag: wat hoort er echt op de paasbrunchtafel?",
+    "🐣 Paasvraag: mooiste lenteplek in Klazienaveen?"]},
+  hemelvaart:{icoon:"☁️",kop:"Hemelvaartsdag",
+   sub:"Vrije dag in het voorjaar — dauwtrappen in de ochtend, spelletjes aan tafel in de avond.",
+   decor:["☁️","🌤️","🌷"],eenheid:"paaseitjes",
+   vragen:["☁️ Hemelvaartvraag: vroeg op voor dauwtrappen, of uitslapen?"]},
+  pinksteren:{icoon:"🕊️",kop:"Fijne Pinksterdagen!",
+   sub:"Pinksteren: lang weekend, groen overal en tijd voor een lange spelavond aan tafel.",
+   decor:["🕊️","🌿","☀️"],eenheid:"pinksterbloemen",
+   vragen:["🕊️ Pinkstervraag: wat doe jij het liefst met een lang weekend?"]},
+  oudennieuw:{icoon:"🎆",kop:"Oud en Nieuw aan tafel!",
+   sub:"Oliebollen in de schaal, finale vóór middernacht. De aftelbanner staat hierboven.",
+   decor:["🎆","🥂","✨"],eenheid:"oliebollen",
+   vragen:["🎆 Oudjaar-vraag: oliebollen met of zonder krenten?"]},
+ };
+
+ const bepaal=()=>{
+  if(sim&&FEESTEN[sim])return sim;
+  const nu=new Date(),j=nu.getFullYear();
+  const p=pasen(j);
+  const md=(m,d)=>nu.getMonth()===m-1&&nu.getDate()===d;
+  if(md(12,24)||md(12,25)||md(12,26))return "kerst";
+  if(md(12,31)||md(1,1))return "oudennieuw";
+  if(md(12,5))return "sinterklaas";
+  if(md(1,6))return "driekoningen";
+  if(zelfde(nu,plus(p,-2)))return "goedvrijdag";
+  if(zelfde(nu,p)||zelfde(nu,plus(p,1)))return "pasen";
+  if(zelfde(nu,plus(p,39)))return "hemelvaart";
+  if(zelfde(nu,plus(p,49))||zelfde(nu,plus(p,50)))return "pinksteren";
+  const adv=adventStart(j);
+  if(nu>=adv&&nu<new Date(j,11,24))return "advent";
+  // Sinterklaasperiode: intocht half november t/m 5 december (licht)
+  if((nu.getMonth()===10&&nu.getDate()>=15)||(nu.getMonth()===11&&nu.getDate()<5))
+   return "sinterklaas";
+  return null;
+ };
+
+ const st=document.createElement("style");
+ st.textContent=`
+ #rnFeest{margin:0 0 10px;padding:12px 14px;border-radius:16px;text-align:center;
+  color:#fff;background:linear-gradient(135deg,#14532d,#7c2d12 60%,#92400e);
+  border:1px solid #fbbf2466;box-shadow:0 10px 28px #0006}
+ #rnFeest .rn-kop{font-weight:900;font-size:17px}
+ #rnFeest .rn-sub{font-size:13px;opacity:.94;margin-top:2px}
+ #rnFeest .rn-eenheid{font-size:12px;opacity:.85;margin-top:5px}
+ #rnFeest .rn-knoppen{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:9px}
+ #rnFeest .rn-knoppen button{min-height:44px}
+ #rnDecor{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+ .rn-vlok{position:absolute;top:-40px;font-size:20px;opacity:.75;
+  animation:rnVal linear forwards}
+ @keyframes rnVal{to{transform:translateY(108vh) rotate(160deg);opacity:.1}}
+ body[data-effects="off"] #rnDecor{display:none}
+ @media (prefers-reduced-motion:reduce){#rnDecor{display:none}}
+ #rnSchakel{margin:10px 0;padding:12px 14px;border-radius:14px;
+  border:1px solid var(--line,#444);display:flex;gap:10px;align-items:center;
+  justify-content:space-between}
+ #rnSchakel button{min-height:44px;white-space:nowrap}`;
+ document.head.appendChild(st);
+
+ // Schakelaar in Uiterlijk (altijd zichtbaar, ook buiten feestdagen)
+ try{
+  const look=$("panel-look");
+  const kaart=look?.querySelector(".card")||look;
+  if(kaart&&!$("rnSchakel")){
+   const rij=document.createElement("div");
+   rij.id="rnSchakel";
+   const werkBij=()=>{
+    rij.innerHTML=`<span>🎄 <b>Feestdagen automatisch</b><br>
+      <span class="hint">Kerst, Pasen, Pinksteren en meer: banner,
+      decoratie en vragen passen zich aan de datum aan.</span></span>
+     <button type="button" id="rnKnop" aria-pressed="${aan()}">
+      ${aan()?"Aan ✓":"Uit"}</button>`;
+    $("rnKnop").onclick=()=>{
+     localStorage.setItem("feesthal-feestdagen",aan()?"0":"1");
+     tril(20);werkBij();
+     const b=$("rnFeest");if(b)b.style.display=aan()?"":"none";
+     const d=$("rnDecor");if(d)d.style.display=aan()?"":"none";
+    };
+   };
+   werkBij();kaart.appendChild(rij);
+  }
+ }catch(e){}
+
+ if(!aan()&&!sim)return;
+ const sleutel=bepaal();
+ if(!sleutel)return;
+ const f=FEESTEN[sleutel];
+ document.body.dataset.feestdag=sleutel;
+
+ // Banner in de lobby (niet dubbel met oudjaar-afteller: die blijft leidend)
+ if(sleutel!=="oudennieuw"||sim){
+  const banner=document.createElement("section");
+  banner.id="rnFeest";
+  banner.setAttribute("aria-label","Feestdag: "+f.kop);
+  banner.innerHTML=`
+   <div class="rn-kop">${f.icoon} ${f.kop}</div>
+   <div class="rn-sub">${f.sub}</div>
+   <div class="rn-eenheid">Tip voor de partyleader: zet de punt-eenheid
+    vandaag op <b>${f.eenheid}</b> (in Uiterlijk).</div>
+   <div class="rn-knoppen">
+    <button type="button" id="rnVraag" class="secondary">${f.icoon} Feestdag-vraag</button>
+    <button type="button" id="rnGroet">👋 Groet aan tafel</button>
+   </div>`;
+  try{
+   const home=$("panel-home");
+   if(home)home.prepend(banner);
+   else document.querySelector("main")?.prepend(banner);
+  }catch(e){}
+  let idx=Math.floor(Math.random()*f.vragen.length),laatste=0;
+  $("rnVraag")?.addEventListener("click",()=>{
+   praat(f.vragen[idx%f.vragen.length]);idx++;tril(20);
+  });
+  $("rnGroet")?.addEventListener("click",()=>{
+   const t=Date.now();if(t-laatste<5000)return;laatste=t;tril([30,40,30]);
+   praat(f.icoon+" "+f.kop);
+  });
+ }
+
+ // Zachte decoratie (sneeuw/eieren/blaadjes), spaarzaam
+ if(document.body.dataset.effects!=="off"){
+  const decor=document.createElement("div");
+  decor.id="rnDecor";decor.setAttribute("aria-hidden","true");
+  document.body.appendChild(decor);
+  let gemaakt=0;
+  const maak=()=>{
+   if(gemaakt>=26||!aan())return;
+   gemaakt++;
+   const s=document.createElement("span");
+   s.className="rn-vlok";
+   s.textContent=f.decor[Math.floor(Math.random()*f.decor.length)];
+   s.style.left=(Math.random()*96)+"vw";
+   s.style.animationDuration=(9+Math.random()*8)+"s";
+   decor.appendChild(s);
+   setTimeout(()=>s.remove(),18000);
+  };
+  maak();const iv=setInterval(maak,1400);
+  setTimeout(()=>clearInterval(iv),42000);
+ }
+}
+const RONDE_N_JS="("+rondeNClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -14684,7 +15051,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ah"></script><script src="/extras.js?v=20261228ah"></script><script src="/telefoon.js?v=20261228ah"></script><script src="/meer.js?v=20261228ah"></script><script src="/alles.js?v=20261228ah"></script><script src="/feest.js?v=20261228ah"></script><script src="/zaterdag.js?v=20261228ah"></script><script src="/ux.js?v=20261228ah"></script><script src="/verbeter.js?v=20261228ah"></script><script src="/selectie.js?v=20261228ah"></script><script src="/features.js?v=20261228ah"></script><script src="/eenscherm.js?v=20261228ah"></script><script src="/plezier.js?v=20261228ah"></script><script src="/liquid.js?v=20261228ah"></script><script src="/ronde-a.js?v=20261228ah"></script><script src="/ronde-b.js?v=20261228ah"></script><script src="/ronde-c.js?v=20261228ah"></script><script src="/ronde-d.js?v=20261228ah"></script><script src="/ronde-e.js?v=20261228ah"></script><script src="/ronde-h.js?v=20261228ah"></script><script src="/ronde-i.js?v=20261228ah"></script><script src="/ronde-j.js?v=20261228ah"></script><script src="/ronde-k.js?v=20261228ah"></script><script src="/ronde-l.js?v=20261228ah"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ai"></script><script src="/extras.js?v=20261228ai"></script><script src="/telefoon.js?v=20261228ai"></script><script src="/meer.js?v=20261228ai"></script><script src="/alles.js?v=20261228ai"></script><script src="/feest.js?v=20261228ai"></script><script src="/zaterdag.js?v=20261228ai"></script><script src="/ux.js?v=20261228ai"></script><script src="/verbeter.js?v=20261228ai"></script><script src="/selectie.js?v=20261228ai"></script><script src="/features.js?v=20261228ai"></script><script src="/eenscherm.js?v=20261228ai"></script><script src="/plezier.js?v=20261228ai"></script><script src="/liquid.js?v=20261228ai"></script><script src="/ronde-a.js?v=20261228ai"></script><script src="/ronde-b.js?v=20261228ai"></script><script src="/ronde-c.js?v=20261228ai"></script><script src="/ronde-d.js?v=20261228ai"></script><script src="/ronde-e.js?v=20261228ai"></script><script src="/ronde-h.js?v=20261228ai"></script><script src="/ronde-i.js?v=20261228ai"></script><script src="/ronde-j.js?v=20261228ai"></script><script src="/ronde-k.js?v=20261228ai"></script><script src="/ronde-l.js?v=20261228ai"></script><script src="/ronde-n.js?v=20261228ai"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -14710,6 +15077,7 @@ export default{
   if(u.pathname==="/ronde-j.js")return jsResponse(RONDE_J_JS);
   if(u.pathname==="/ronde-k.js")return jsResponse(RONDE_K_JS);
   if(u.pathname==="/ronde-l.js")return jsResponse(RONDE_L_JS);
+  if(u.pathname==="/ronde-n.js")return jsResponse(RONDE_N_JS);
 
   // Alltime-klassement (aparte opslag)
   if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");

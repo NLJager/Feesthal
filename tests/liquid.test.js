@@ -33,14 +33,14 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/liquid.js?v=20261228ah");
+const js = await haal("/liquid.js?v=20261228ai");
 
 test("bouwvolgorde: liquid als allerlaatste client-laag; versie s; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
   assert.ok(bouw.indexOf("feesthal-liquid.js") > bouw.indexOf("feesthal-plezier.js"));
   assert.ok(bouw.indexOf("feesthal-liquid.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/liquid.js?v=20261228ah"));
+  assert.ok(pagina.includes("/liquid.js?v=20261228ai"));
   assert.ok(!pagina.includes("20261228q"), "geen oude scriptversie r meer");
   assert.ok(pagina.indexOf("/liquid.js") > pagina.indexOf("/plezier.js"),
     "liquid als laatste script");
@@ -226,8 +226,8 @@ test("terug naar start: huis-knop in bovenbalk, bevestiging in kamer", () => {
 });
 
 test("startscherm: CTA-marge onderaan binnen gemeten hoogte", () => {
-  assert.match(js, /#selCtaBalk\{bottom:calc\(14px \+ env\(safe-area-inset-bottom,0px\)\)\}/,
-    "CTA-balk 14px boven onderrand in plaats van 6px");
+  assert.match(js, /#selCtaBalk\{bottom:auto;top:calc\(var\(--app-top,0px\) \+ var\(--app-hoogte,100dvh\) - 92px\)\}/,
+    "CTA-balk hangt aan gemeten hoogte (Opera)");
   assert.match(js, /#setup\{padding-bottom:90px\}/,
     "scrollruimte onder startcontent voor CTA + marge");
 });

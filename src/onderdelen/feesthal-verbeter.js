@@ -308,6 +308,14 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   }
   if(p.type==="skipRound"){
    if(!g||g.id==="podium")return;
+   if(g.id==="mrwhite"){
+    // Fase overslaan via Mr White-logica, nooit revealCurrent (corruptie).
+    if(g.mrFase==="onthullen")this.mrNaarHints?.(g);
+    else if(g.mrFase==="hints")this.mrNaarDiscussie?.(g);
+    else if(g.mrFase==="discussie")this.mrNaarStemmen?.(g);
+    else if(g.mrFase==="stemmen")this.mrTally?.(g);
+    return this.commit();
+   }
    // Briefing (Hoger of Lager): host kan starten zonder dat
    // iedereen op "klaar" tikt, anders blokkeert één idle telefoon.
    if(g.phase==="briefing"){this.beginHigher();return this.commit()}

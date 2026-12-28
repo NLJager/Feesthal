@@ -266,8 +266,8 @@ Object.assign(FeesthalRoom.prototype,{
    const norm=mrNormaliseer(poging),woordNorm=mrNormaliseer(this.mr.woord);
    const partner=mrNormaliseer(this.mr.paar?.find(w=>mrNormaliseer(w)!==woordNorm)||"");
    const stam=s=>s.replace(/(en|s)$/,"");
-   const correct=norm===woordNorm||norm===partner
-    ||stam(norm)===stam(woordNorm)||stam(norm)===stam(partner)
+   const correct=norm===woordNorm
+    ||stam(norm)===stam(woordNorm)
     ||(woordNorm.length>=6&&mrEditAfstand(norm,woordNorm)<=1);
    g.poging={id,tekst:poging,correct};
    if(correct)this.mrEindePartij(g,"mrwhite-geraden");
@@ -408,6 +408,10 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  const id=ws.deserializeAttachment()?.id,me=this.data?.players?.[id];
  const g=this.data?.game;
  const fail=m=>{try{ws.send(JSON.stringify({type:"error",message:m}))}catch{}};
+ // Pauze geldt ook voor Mr White/tekenen (deze wrapper zit buiten de keten).
+ if(p&&me&&this.data?.game?.pausedAt&&!["chat","reactie","profiel","hervat","pause"].includes(p.type)){
+  fail("Het spel is gepauzeerd door de partyleader.");return;
+ }
  if(p&&me&&typeof this.mrMessage==="function"){
   if(await this.mrMessage(p,id,me,fail))return this.commit();
  }
@@ -529,10 +533,14 @@ function rondeIClient(){
     admin.add(new Option("🕵️ Mr White","mrwhite"));
    if(!TOEGESTAAN.includes(admin.value))admin.value="pano";
   }
-  // Eigen vragen hoorden bij verwijderde spellen.
-  document.querySelectorAll("#panel-home .card").forEach(c=>{
-   if(/eigen vragen/i.test(c.textContent||"")&&c.id!=="lqTafelKaart")c.remove();
-  });
+  // Eigen vragen hoorden bij verwijderde spellen; het kamerslot blijft.
+  const ft=$("ftKaart");
+  if(ft){
+   ft.querySelectorAll("h2,#ftEigenHint,#ftEigenForm,#ftEigenLijst")
+    .forEach(n=>n.remove());
+   const kop=ft.querySelector(".eyebrow");
+   if(kop)kop.textContent="🔐 Kamer op slot";
+  }
   const hint=document.querySelector("#panel-games .hint");
   if(hint)hint.textContent="Drie spellen, gekozen door Frank. Tik op een spel om te starten (partyleader).";
  }catch(e){}

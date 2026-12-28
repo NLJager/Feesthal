@@ -68,19 +68,19 @@ test("audit-fixes: voorkeuren, geluid, rondes, koppen", () => {
 });
 
 test("scriptversie aa overal", () => {
-  assert.ok(eindblok.includes("20261228ah"));
+  assert.ok(eindblok.includes("20261228ai"));
   assert.ok(!eindblok.includes("20261228z\""), "geen oude versie meer");
 });
 
-test("geo: 76 gecontroleerde buitenplekken, werkende thumb-breedtes", () => {
+test("geo: 89 gecontroleerde buitenplekken, werkende thumb-breedtes", () => {
   const pano = lees("src/onderdelen/feesthal-pano.js");
   const imgs = pano.match(/"img": "[^"]+"/g) || [];
-  assert.equal(imgs.length, 76, "73 + 3 NL-plekken ronde M");
-  assert.ok(imgs.every(i => i.includes("/1920px-")),
-    "Wikimedia staat 2048px niet meer toe (400), dus 1920px");
+  assert.equal(imgs.length, 89, "76 + 13 NL-plekken ronde N (Panoramax/Commons)");
+  assert.ok(imgs.every(i => i.includes("/1920px-") || i.includes("sd.jpg")),
+    "Wikimedia 1920px of Panoramax sd.jpg");
   assert.ok(pano.includes('replace("/1920px-","/1280px-")'),
     "kleine startversie 1280px");
-  assert.equal((pano.match(/"regio": "nl"/g) || []).length, 13, "13 NL-plekken");
+  assert.equal((pano.match(/"regio": "nl"/g) || []).length, 26, "26 NL-plekken");
   assert.ok(pano.includes("Vondelpark, Amsterdam")
     && pano.includes("Erasmusbrug"), "nieuwe NL-plekken erbij");
 });

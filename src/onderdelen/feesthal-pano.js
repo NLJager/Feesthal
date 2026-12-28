@@ -14,6 +14,149 @@ function cleanText(s){return String(s||"").replace(/<[^>]+>/g,"").replace(/\s+/g
 // De oude willekeurige zoekopdracht leverde o.a. een kamer met ramen op.
 const PANO_PLEKKEN=[
  {
+  "img": "https://panoramax.koenhabets.nl/api/pictures/e940ff96-715b-4a0d-a0b4-de994b679e89/sd.jpg",
+  "lat": 52.090665,
+  "lon": 5.121369,
+  "name": "Domplein bij de Domtoren, Utrecht",
+  "credit": "AlvarJL via Panoramax",
+  "creditUrl": "https://panoramax.koenhabets.nl/api/pictures/e940ff96-715b-4a0d-a0b4-de994b679e89/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://panoramax.koenhabets.nl/api/pictures/f1008c51-ab6b-4f76-bc48-7ec95f7347df/sd.jpg",
+  "lat": 52.093184,
+  "lon": 5.118965,
+  "name": "Neude, Utrecht",
+  "credit": "AlvarJL via Panoramax",
+  "creditUrl": "https://panoramax.koenhabets.nl/api/pictures/f1008c51-ab6b-4f76-bc48-7ec95f7347df/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.koenhabets.nl/api/pictures/66452f88-6ec7-4665-ba3d-1a83536e1101/sd.jpg",
+  "lat": 52.093256,
+  "lon": 5.122986,
+  "name": "Janskerkhof, Utrecht",
+  "credit": "AlvarJL via Panoramax",
+  "creditUrl": "https://panoramax.koenhabets.nl/api/pictures/66452f88-6ec7-4665-ba3d-1a83536e1101/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.koenhabets.nl/api/pictures/f224bafb-9db2-46a5-99b2-7aa708a0bfaa/sd.jpg",
+  "lat": 52.083499,
+  "lon": 5.122674,
+  "name": "Oudegracht bij Ledig Erf, Utrecht",
+  "credit": "AlvarJL via Panoramax",
+  "creditUrl": "https://panoramax.koenhabets.nl/api/pictures/f224bafb-9db2-46a5-99b2-7aa708a0bfaa/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.openstreetmap.fr/derivates/a2/2d/65/88/c166-4a4d-8330-f4e21592d5fb/sd.jpg",
+  "lat": 51.441879,
+  "lon": 5.478236,
+  "name": "18 Septemberplein, Eindhoven",
+  "credit": "Peter Bremer via Panoramax",
+  "creditUrl": "https://panoramax.openstreetmap.fr/derivates/a2/2d/65/88/c166-4a4d-8330-f4e21592d5fb/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.openstreetmap.fr/derivates/6a/d4/1f/fd/007b-46ce-887d-5d04718bc63c/sd.jpg",
+  "lat": 51.440903,
+  "lon": 5.480194,
+  "name": "Dommelstraat, Eindhoven",
+  "credit": "Peter Bremer via Panoramax",
+  "creditUrl": "https://panoramax.openstreetmap.fr/derivates/6a/d4/1f/fd/007b-46ce-887d-5d04718bc63c/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 3
+ },
+ {
+  "img": "https://panoramax.openstreetmap.fr/derivates/66/d3/bd/40/1b98-4012-a152-3fb9c9358ede/sd.jpg",
+  "lat": 51.449075,
+  "lon": 5.454807,
+  "name": "Beukenlaan, Strijp-S, Eindhoven",
+  "credit": "Peter Bremer via Panoramax",
+  "creditUrl": "https://panoramax.openstreetmap.fr/derivates/66/d3/bd/40/1b98-4012-a152-3fb9c9358ede/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 3
+ },
+ {
+  "img": "https://panoramax.openstreetmap.fr/derivates/76/54/12/c5/fa1c-4685-916d-5cdcbee27cb3/sd.jpg",
+  "lat": 52.157577,
+  "lon": 4.485496,
+  "name": "Rapenburg, Leiden",
+  "credit": "GrassWarrior via Panoramax",
+  "creditUrl": "https://panoramax.openstreetmap.fr/derivates/76/54/12/c5/fa1c-4685-916d-5cdcbee27cb3/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.openstreetmap.fr/derivates/6f/4f/b8/83/9030-4a8f-afd2-461a314ff81f/sd.jpg",
+  "lat": 52.154726,
+  "lon": 5.392397,
+  "name": "Zuidsingel, Amersfoort",
+  "credit": "AlbaireN via Panoramax",
+  "creditUrl": "https://panoramax.openstreetmap.fr/derivates/6f/4f/b8/83/9030-4a8f-afd2-461a314ff81f/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://panoramax.koenhabets.nl/api/pictures/639ea555-589c-41f1-9820-fb17f65ee320/sd.jpg",
+  "lat": 50.838776,
+  "lon": 5.686785,
+  "name": "Mergelweg, Maastricht",
+  "credit": "Eebie via Panoramax",
+  "creditUrl": "https://panoramax.koenhabets.nl/api/pictures/639ea555-589c-41f1-9820-fb17f65ee320/sd.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/20120814_Schaapskooi_Bargerveen_Emmen_Dr_NL_%281%29.jpg/1920px-20120814_Schaapskooi_Bargerveen_Emmen_Dr_NL_%281%29.jpg",
+  "lat": 52.686931,
+  "lon": 7.021569,
+  "name": "Schaapskooi Bargerveen bij Klazienaveen",
+  "credit": "Wutsje (Commons)",
+  "creditUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/20120814_Schaapskooi_Bargerveen_Emmen_Dr_NL_%281%29.jpg/1920px-20120814_Schaapskooi_Bargerveen_Emmen_Dr_NL_%281%29.jpg",
+  "license": "CC BY-SA 3.0",
+  "regio": "nl",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/20130608_Coulonh%C3%BBs_%28Fryske_Akademy%29_Leeuwarden_NL.jpg/1920px-20130608_Coulonh%C3%BBs_%28Fryske_Akademy%29_Leeuwarden_NL.jpg",
+  "lat": 53.203469,
+  "lon": 5.792453,
+  "name": "Groeneweg bij Coulonhûs, Leeuwarden",
+  "credit": "Wutsje (Commons)",
+  "creditUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/20130608_Coulonh%C3%BBs_%28Fryske_Akademy%29_Leeuwarden_NL.jpg/1920px-20130608_Coulonh%C3%BBs_%28Fryske_Akademy%29_Leeuwarden_NL.jpg",
+  "license": "CC BY-SA 3.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Mapillary_%281003098144595180%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H45M24S110.jpg/1920px-Mapillary_%281003098144595180%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H45M24S110.jpg",
+  "lat": 51.904588,
+  "lon": 4.486158,
+  "name": "Wilhelminapier, Rotterdam",
+  "credit": "tumblecow (Commons/Mapillary)",
+  "creditUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Mapillary_%281003098144595180%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H45M24S110.jpg/1920px-Mapillary_%281003098144595180%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H45M24S110.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg/1920px-2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg",
   "lat": 45.751092,
   "lon": 21.224417,

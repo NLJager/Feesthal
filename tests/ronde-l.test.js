@@ -10,7 +10,7 @@ test("ronde L geserveerd, versie ag", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL",
     get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/ronde-l.js?v=20261228ah"));
+  assert.ok(pagina.includes("/ronde-l.js?v=20261228ai"));
   const js = await (await worker.fetch(new Request("https://x/ronde-l.js"), env)).text();
   assert.ok(js.includes("__name"));
   for (const stuk of ["riKlok", "aantalWhites", "Mr Whites",
@@ -23,7 +23,7 @@ test("Mr White audit-fixes in bron", () => {
   assert.ok(i.includes("aantalWhites:aantalWhite"));
   assert.ok(i.includes("norm.includes(woordNorm)"), "hintcheck beide richtingen");
   assert.ok(i.includes("this.mr.paar"), "partnerwoord bekend");
-  assert.ok(i.includes("norm===partner"), "partnerwoord als raadpoging telt");
+  assert.ok(!i.includes("norm===partner"), "partnerwoord wint niet (ronde N)");
   assert.ok(i.includes("!(g.guessFeed||[]).length"), "woord wisselen niet na pogingen");
   assert.ok(i.includes("this.strokes.length<150"), "vullen telt mee voor limiet");
   const liquid = lees("src/onderdelen/feesthal-liquid.js");

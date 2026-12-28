@@ -92,3 +92,18 @@ oordeel of het zin heeft (houden/terugdraaien).
     Nog niet: Undercover (alleen op Franks aanwijzing); meer NL-plekken
     buiten Amsterdam vraagt nieuwe bron (Commons-zoekindex was bezet,
     NL-categorie vooral cilindrisch/interieur).
+
+## Ronde N — feestdagen + audit-P0's (Frank: "Ga door" + feestdagen)
+31. Feestdagen automatisch: Kerst/Advent/Sinterklaas/Driekoningen/
+    Goede Vrijdag/Pasen/Hemelvaart/Pinksteren/Oud en Nieuw met
+    computus, banner, decoratie, chat-vragen, eenheid-suggestie,
+    schakelaar in Uiterlijk, ?feestdag=... om vooraf te zien. Ja.
+32. Geo: +13 NL-plekken buiten Amsterdam (Utrecht, Eindhoven,
+    Leiden, Amersfoort, Maastricht, Leeuwarden, Rotterdam,
+    Bargerveen bij Klazienaveen) via Panoramax/Commons, visueel
+    gecontroleerd. Nu 89 plekken, 26 NL. Ja.
+33. Lobby: leeg Eigen-vragen-segment -> 🔐 Kamer, kamerslot terug. Ja.
+34. Start-CTA hangt aan gemeten hoogte (Opera), join-pop/toast
+    centrering blijft staan. Ja.
+35. Mr White: partnerwoord wint niet meer, pauze geldt ook hier,
+    host-overslaan corrumpeert de partij niet meer. Ja.

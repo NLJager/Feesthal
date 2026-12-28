@@ -257,8 +257,8 @@ function rondeBClient(){
  .rb-ready-badge.rb-wacht{background:#33270f;color:#ffd98a;border-color:#8a6a24}
  .lq-stoel .rb-ready-badge{position:absolute;top:0;right:0;z-index:3;max-width:100%}
  /* Join-pop: nieuwe speler springt erin */
- @keyframes rbPop{0%{transform:scale(.6);opacity:0}
-  60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+ @keyframes rbPop{0%{scale:.6;opacity:0}
+  60%{scale:1.12}100%{scale:1;opacity:1}}
  .rb-join-pop{animation:rbPop .55s ease both;outline:3px solid #fff;
   outline-offset:2px}
  #rbToast{position:fixed;left:50%;transform:translateX(-50%);
