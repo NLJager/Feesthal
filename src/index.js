@@ -85,13 +85,13 @@ async function joinRoom(){profile=profileData();if(!profile)return;const code=$(
 function enterLobby(){$("setup").classList.add("hidden");$("lobby").classList.remove("hidden");$("code").textContent=room;leaving=false;connect()}
 function connect(){clearTimeout(retryTimer);const u=new URL("/api/ws/"+room,location.href);u.protocol="wss:";for(const [k,v] of Object.entries(profile))u.searchParams.set(k,v);socket=new WebSocket(u);socket.onopen=()=>{$("dot").classList.add("ok");$("connection").textContent="Verbonden · spelmotor v2"};socket.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}try{if(d.type==="state")renderState(d);if(d.type==="drawStroke"&&d.stroke?.playerId!==playerId)paintDrawStroke(d.stroke);if(d.type==="drawClear")clearDrawCanvas();if(d.type==="chat")addMessage(d.message);if(d.type==="game")renderGame(d.game);if(d.type==="notice")$("adminnote").textContent=d.text;if(d.type==="ack"&&d.action==="answer"){$("answerStatus")?.replaceChildren(document.createTextNode("✓ "+d.message+" Wachten op de anderen."))}if(d.type==="ack"&&d.action==="drawGuess"&&$("drawStatus"))$("drawStatus").textContent=d.message;if(d.type==="error"){if($("answerStatus"))$("answerStatus").replaceChildren(document.createTextNode(d.message));if($("gameNotice"))$("gameNotice").textContent=d.message}}catch(error){console.error("Feesthal-schermfout",error);$("gameContent").innerHTML='<div class="game-stage"><div class="eyebrow">Even opnieuw laden</div><h2>De spelweergave liep vast</h2><p>Je verbinding met de spelkamer is er nog. Probeer het scherm opnieuw te openen.</p><p class="note">'+escapeHtml(error?.message||"Onbekende fout")+'</p><button id="recoverGame">Spelscherm herstellen</button></div>';$("recoverGame")?.addEventListener("click",()=>{if(state?.game)renderGame(state.game)})}};socket.onclose=()=>{if(!leaving){$("dot").classList.remove("ok");$("connection").textContent="Verbinding herstellen…";retryTimer=setTimeout(connect,1800)}}}
 function send(type,data={}){if(socket&&socket.readyState===1){socket.send(JSON.stringify({type,...data}));return true}return false}
-function renderState(d){state=d;applyLook(d.settings?.global||{});const ps=d.players||[];const hasStarted=!!(d.gameStarted||d.game);$("roomInvite").classList.toggle("hidden",hasStarted);$("roomCodeFooter").classList.toggle("hidden",!hasStarted);$("codeFooter").textContent=room;$("count").textContent=ps.length+"/6";$("players").innerHTML=ps.map(p=>'<div class="player'+(p.connected?"":" player-offline")+'">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name" style="color:'+p.color+'">'+escapeHtml(p.name)+'</span><span class="player-meta">'+(p.host?"PARTYLEADER":"")+(p.connected?(p.host?"":"ONLINE"):" 💤 EVEN WEG")+'</span><span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("");const sorted=[...ps].sort((a,b)=>(b.score||0)-(a.score||0));$("scores").innerHTML=sorted.map((p,i)=>'<div class="player'+(p.connected?"":" player-offline")+'"><b>'+(["🥇","🥈","🥉"][i]||"🏅")+'</b>'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name">'+escapeHtml(p.name)+'</span>'+(p.connected?"":'<span class="ra-weg">💤 even weg</span>')+'<span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("")||'<p class="hint">Nog geen spelers.</p>';const me=ps.find(p=>p.id===playerId);const host=!!(me&&me.host);$("adminTab").classList.toggle("hidden",!host);$("startHigher").classList.toggle("hidden",!host);if(host&&!$("panel-admin").classList.contains("active"))loadAdmin(d.settings||{});$("startGeo").classList.toggle("hidden",!host);$("startDraw").classList.toggle("hidden",!host);$("startEstimate").classList.toggle("hidden",!host);if(d.game)renderGame(d.game);else if(!$("gameView").classList.contains("hidden"))restoreLobby()}
+function renderState(d){state=d;applyLook(d.settings?.global||{});const ps=d.players||[];const hasStarted=!!(d.gameStarted||d.game);$("roomInvite")?.classList.toggle("hidden",hasStarted);$("roomCodeFooter")?.classList.toggle("hidden",!hasStarted);$("codeFooter")&&($("codeFooter").textContent=room);$("count").textContent=ps.length+"/6";$("players").innerHTML=ps.map(p=>'<div class="player'+(p.connected?"":" player-offline")+'">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name" style="color:'+p.color+'">'+escapeHtml(p.name)+'</span><span class="player-meta">'+(p.host?"PARTYLEADER":"")+(p.connected?(p.host?"":"ONLINE"):" 💤 EVEN WEG")+'</span><span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("");const sorted=[...ps].sort((a,b)=>(b.score||0)-(a.score||0));$("scores").innerHTML=sorted.map((p,i)=>'<div class="player'+(p.connected?"":" player-offline")+'"><b>'+(["🥇","🥈","🥉"][i]||"🏅")+'</b>'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name">'+escapeHtml(p.name)+'</span>'+(p.connected?"":'<span class="ra-weg">💤 even weg</span>')+'<span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("")||'<p class="hint">Nog geen spelers.</p>';const me=ps.find(p=>p.id===playerId);const host=!!(me&&me.host);$("adminTab")?.classList.toggle("hidden",!host);$("startHigher")?.classList.toggle("hidden",!host);if(host&&!$("panel-admin").classList.contains("active"))loadAdmin(d.settings||{});$("startGeo")?.classList.toggle("hidden",!host);$("startDraw")?.classList.toggle("hidden",!host);$("startEstimate")?.classList.toggle("hidden",!host);if(d.game)renderGame(d.game);else if(!$("gameView").classList.contains("hidden"))restoreLobby()}
 function loadAdmin(settings){const g=settings.global||{goal:5000,finishRule:"round"},games=settings.games||{};$("goal").value=g.goal;$("finishRule").value=g.finishRule||"round";$("celebrations").value=g.celebrations||"on";applyLook(g);loadGameSettings()}
 function loadGameSettings(){const id=$("adminGame").value;const cfg=(state?.settings?.games||{})[id]||{timer:40,mode:"individual",teams:{}};$("gameTimer").value=cfg.timer;$("gameRounds").value=cfg.rounds||5;$("gameMode").value=cfg.mode;$("teamAssign").classList.toggle("hidden",cfg.mode!=="teams");renderTeamAssign(cfg.teams||{})}
 function renderTeamAssign(teams){const ps=state?.players||[];$("teamGrid").innerHTML=ps.map(p=>'<div class="team-box"><label>'+escapeHtml(p.name)+'</label><select data-team-player="'+p.id+'"><option value="A" '+(teams[p.id]==="A"?"selected":"")+'>Team A</option><option value="B" '+(teams[p.id]==="B"?"selected":"")+'>Team B</option></select></div>').join("")}
 function saveGameSettings(){const id=$("adminGame").value;send("gameSettings",{gameId:id,config:{timer:clamp($("gameTimer").value,10,600,40),rounds:clamp($("gameRounds").value,1,20,5),mode:$("gameMode").value,teams:collectTeams()}});$("adminnote").textContent="Instellingen voor dit spel opgeslagen."}
 function collectTeams(){const t={};document.querySelectorAll("[data-team-player]").forEach(x=>t[x.dataset.teamPlayer]=x.value);return t}
-function renderGame(g){if(!g)return;$("roomInvite").classList.add("hidden");$("roomCodeFooter").classList.remove("hidden");$("codeFooter").textContent=room;$("gameView").classList.remove("hidden");$("panel-home").classList.add("hidden");$("panel-games").classList.add("hidden");$("panel-admin").classList.add("hidden");document.querySelector(".tabs").classList.add("hidden");if(g.id==="podium"){const r=g.ranking||[];const order=[r[1],r[0],r[2]].filter(Boolean);$("gameContent").innerHTML='<div class="game-stage"><div class="confetti">✦ ✧ ✦ ✧ ✦</div><div class="eyebrow">De Feesthal-kampioen</div><h2 style="font-size:30px;color:var(--gold)">Wat een finale!</h2><p>Dit is het klassement van deze spelavond.</p><div class="podium">'+order.map((p,i)=>{const rank=i===0?2:i===1?1:3;return '<div class="podium-col'+(p.connected===false?" player-offline":"")+'">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0])+'<div class="podium-name">'+escapeHtml(p.name)+(p.connected===false?'<div class="ra-weg">💤 even weg</div>':"")+'</div><div class="podium-points">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</div><div class="podium-step">'+rank+'</div></div>'}).join("")+'</div><button id="continueGame" class="'+(state?.players?.find(p=>p.id===playerId)?.host?"":"hidden")+'">Verder spelen</button></div>';$("continueGame")?.addEventListener("click",()=>send("continue"));return}if(g.id==="geo"){renderGeoGame(g);return}if(g.id==="draw"){renderDrawGame(g);return}if(g.id==="estimate"){renderEstimateGame(g);return}if(g.id==="higher"){const rawQuestion=g.question||{};const fallbackQuestion={a:{label:"Aantal provincies in Nederland",value:12},b:{label:"Aantal dagen in een week",value:7},correct:"A",explain:"Nederland heeft 12 provincies en een week heeft 7 dagen."};const source=rawQuestion&&typeof rawQuestion==="object"?rawQuestion:fallbackQuestion;const q={a:source.a&&typeof source.a==="object"?{label:String(source.a.label??fallbackQuestion.a.label),value:source.a.value??fallbackQuestion.a.value}:fallbackQuestion.a,b:source.b&&typeof source.b==="object"?{label:String(source.b.label??fallbackQuestion.b.label),value:source.b.value??fallbackQuestion.b.value}:fallbackQuestion.b,correct:source.correct==="B"?"B":"A",explain:String(source.explain??fallbackQuestion.explain)};const correctOption=q[q.correct]||q.a;const me=state?.players?.find(p=>p.id===playerId);const answer=g.answers?.[playerId];clearInterval(localTimer);if(g.phase==="briefing"){const readyCount=Object.keys(g.ready||{}).length;const total=(state?.players||[]).filter(p=>p.connected).length;const iAmReady=!!g.ready?.[playerId];const myScore=me?.score||0;const roleLine=me?.host?'<p class="eyebrow">Partyleader · je speelt gewoon mee</p>':'<p class="eyebrow">Speler</p>';$("gameContent").innerHTML='<div class="game-stage" style="max-width:560px;margin:18px auto;text-align:center;padding:clamp(22px,5vw,38px);border:1px solid rgba(237,196,119,.22);border-radius:24px;background:linear-gradient(145deg,rgba(237,196,119,.10),rgba(255,255,255,.025))"><div style="font-size:30px;margin-bottom:12px;color:var(--gold)">✦</div><div class="eyebrow">Klaar voor de start?</div><h2 style="margin:8px 0 12px">Hoger of Lager</h2><p style="font-size:16px;line-height:1.6;color:#e5e2dc">Kies straks wat het hoogste aantal heeft. Goed gekozen? Dan verdien je <strong style="color:var(--gold)">100 punten</strong>.</p>'+roleLine+'<div class="live-score">Jouw score <strong>'+myScore+'</strong> punten</div><div style="height:1px;background:var(--line);margin:22px 0"></div><p class="hint" id="readyStatus">Gereed: '+readyCount+' / '+total+' spelers</p><button type="button" id="readyGame" style="width:100%;max-width:300px;margin:10px auto 0" '+(iAmReady?'disabled':'')+'>'+(iAmReady?'✓ Je bent klaar':'Ik ben klaar')+'</button><p class="note" style="margin-top:14px">We starten zodra iedereen klaar is.</p></div>';const readyButton=$("readyGame");readyButton?.addEventListener("click",()=>{if(iAmReady)return;if(send("ready")){readyButton.disabled=true;readyButton.textContent="✓ Klaar — wachten op anderen";$("readyStatus").textContent="Jij bent klaar. Nog even wachten op de rest…"}else{$("readyStatus").textContent="Geen verbinding. Probeer het zo nog eens."}});return}$("gameContent").innerHTML='<div class="eyebrow">Hoger of Lager · Ronde '+(g.round+1)+'</div>'+(me?.host?'<p class="eyebrow">Partyleader · je speelt gewoon mee</p>':'<p class="eyebrow">Speler</p>')+'<div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><h2>Welke heeft het hoogste aantal?</h2><p class="hint">Kies A of B. Iedereen speelt tegelijk. Goed antwoord: 100 punten.</p><div class="versus"><button class="choice '+(answer==="A"?"picked ":"")+(g.revealed&&q.correct==="A"?"correct":"")+(g.revealed&&answer==="A"&&q.correct!=="A"?"incorrect":"")+'" data-result="'+(g.revealed?(q.correct==="A"?"correct":answer==="A"?"wrong":"neutral"):"pending")+'" data-answer="A" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.a.label)+'</button><div class="eyebrow">OF</div><button class="choice '+(answer==="B"?"picked ":"")+(g.revealed&&q.correct==="B"?"correct":"")+(g.revealed&&answer==="B"&&q.correct!=="B"?"incorrect":"")+'" data-result="'+(g.revealed?(q.correct==="B"?"correct":answer==="B"?"wrong":"neutral"):"pending")+'" data-answer="B" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.b.label)+'</button></div>'+(g.revealed?'<div class="game-stage"><div class="eyebrow">Het juiste antwoord</div><div class="big-number">'+correctOption.value+'</div><h2>'+escapeHtml(correctOption.label)+'</h2><p>'+escapeHtml(q.explain)+'</p><p class="eyebrow">Ronde afgerond · punten bijgewerkt</p>'+(me?.host?'<p class="hint">Klaar voor de volgende vraag? Jij bepaalt wanneer we doorgaan.</p>':'<p class="hint">Wachten op de partyleader om verder te gaan.</p>')+'</div>':('<p class="hint">'+Object.keys(g.answers||{}).length+' van '+(g.participants||(state?.players||[]).filter(p=>p.connected).map(p=>p.id)).length+' spelers hebben geantwoord.</p><p id="answerStatus" class="hint">'+(answer?'✓ Jouw antwoord is binnen. Wachten op de anderen.':'Kies je antwoord.')+'</p><p id="gameClock" class="eyebrow"></p>'))+'<div class="actions"><button id="nextRound" class="'+(me?.host?"":"hidden")+'">'+(g.revealed?"Volgende vraag":"Wachten op antwoorden")+'</button><button class="secondary '+(me?.host?"":"hidden")+'" id="endGame">Spel beëindigen</button></div>';}else return;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>send("answer",{choice:b.dataset.answer}));$("nextRound")?.addEventListener("click",()=>send(g.revealed?"nextQuestion":"reveal"));$("endGame")?.addEventListener("click",()=>send("endGame"));if(!g.revealed){const tick=()=>{const left=Math.max(0,Math.ceil((g.endsAt-Date.now())/1000));const clock=$("gameClock");if(clock)clock.textContent="Nog "+left+" seconden";};tick();localTimer=setInterval(tick,1000)}}
+function renderGame(g){if(!g)return;$("roomInvite")?.classList.add("hidden");$("roomCodeFooter")?.classList.remove("hidden");$("codeFooter").textContent=room;$("gameView").classList.remove("hidden");$("panel-home").classList.add("hidden");$("panel-games").classList.add("hidden");$("panel-admin").classList.add("hidden");document.querySelector(".tabs").classList.add("hidden");if(g.id==="podium"){const r=g.ranking||[];const order=r.length<=2?r:[r[1],r[0],r[2]].filter(Boolean);$("gameContent").innerHTML='<div class="game-stage"><div class="confetti">✦ ✧ ✦ ✧ ✦</div><div class="eyebrow">De Feesthal-kampioen</div><h2 style="font-size:30px;color:var(--gold)">Wat een finale!</h2><p>Dit is het klassement van deze spelavond.</p><div class="podium">'+order.map((p,i)=>{const rank=r.indexOf(p)+1;return '<div class="podium-col'+(p.connected===false?" player-offline":"")+'">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0])+'<div class="podium-name">'+escapeHtml(p.name)+(p.connected===false?'<div class="ra-weg">💤 even weg</div>':"")+'</div><div class="podium-points">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</div><div class="podium-step">'+rank+'</div></div>'}).join("")+'</div><button id="continueGame" class="'+(state?.players?.find(p=>p.id===playerId)?.host?"":"hidden")+'">Verder spelen</button></div>';$("continueGame")?.addEventListener("click",()=>send("continue"));return}if(g.id==="geo"){renderGeoGame(g);return}if(g.id==="draw"){renderDrawGame(g);return}if(g.id==="estimate"){renderEstimateGame(g);return}if(g.id==="higher"){const rawQuestion=g.question||{};const fallbackQuestion={a:{label:"Aantal provincies in Nederland",value:12},b:{label:"Aantal dagen in een week",value:7},correct:"A",explain:"Nederland heeft 12 provincies en een week heeft 7 dagen."};const source=rawQuestion&&typeof rawQuestion==="object"?rawQuestion:fallbackQuestion;const q={a:source.a&&typeof source.a==="object"?{label:String(source.a.label??fallbackQuestion.a.label),value:source.a.value??fallbackQuestion.a.value}:fallbackQuestion.a,b:source.b&&typeof source.b==="object"?{label:String(source.b.label??fallbackQuestion.b.label),value:source.b.value??fallbackQuestion.b.value}:fallbackQuestion.b,correct:source.correct==="B"?"B":"A",explain:String(source.explain??fallbackQuestion.explain)};const correctOption=q[q.correct]||q.a;const me=state?.players?.find(p=>p.id===playerId);const answer=g.answers?.[playerId];clearInterval(localTimer);if(g.phase==="briefing"){const readyCount=Object.keys(g.ready||{}).length;const total=(state?.players||[]).filter(p=>p.connected).length;const iAmReady=!!g.ready?.[playerId];const myScore=me?.score||0;const roleLine=me?.host?'<p class="eyebrow">Partyleader · je speelt gewoon mee</p>':'<p class="eyebrow">Speler</p>';$("gameContent").innerHTML='<div class="game-stage" style="max-width:560px;margin:18px auto;text-align:center;padding:clamp(22px,5vw,38px);border:1px solid rgba(237,196,119,.22);border-radius:24px;background:linear-gradient(145deg,rgba(237,196,119,.10),rgba(255,255,255,.025))"><div style="font-size:30px;margin-bottom:12px;color:var(--gold)">✦</div><div class="eyebrow">Klaar voor de start?</div><h2 style="margin:8px 0 12px">Hoger of Lager</h2><p style="font-size:16px;line-height:1.6;color:#e5e2dc">Kies straks wat het hoogste aantal heeft. Goed gekozen? Dan verdien je <strong style="color:var(--gold)">100 punten</strong>.</p>'+roleLine+'<div class="live-score">Jouw score <strong>'+myScore+'</strong> punten</div><div style="height:1px;background:var(--line);margin:22px 0"></div><p class="hint" id="readyStatus">Gereed: '+readyCount+' / '+total+' spelers</p><button type="button" id="readyGame" style="width:100%;max-width:300px;margin:10px auto 0" '+(iAmReady?'disabled':'')+'>'+(iAmReady?'✓ Je bent klaar':'Ik ben klaar')+'</button><p class="note" style="margin-top:14px">We starten zodra iedereen klaar is.</p></div>';const readyButton=$("readyGame");readyButton?.addEventListener("click",()=>{if(iAmReady)return;if(send("ready")){readyButton.disabled=true;readyButton.textContent="✓ Klaar — wachten op anderen";$("readyStatus").textContent="Jij bent klaar. Nog even wachten op de rest…"}else{$("readyStatus").textContent="Geen verbinding. Probeer het zo nog eens."}});return}$("gameContent").innerHTML='<div class="eyebrow">Hoger of Lager · Ronde '+(g.round+1)+'</div>'+(me?.host?'<p class="eyebrow">Partyleader · je speelt gewoon mee</p>':'<p class="eyebrow">Speler</p>')+'<div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><h2>Welke heeft het hoogste aantal?</h2><p class="hint">Kies A of B. Iedereen speelt tegelijk. Goed antwoord: 100 punten.</p><div class="versus"><button class="choice '+(answer==="A"?"picked ":"")+(g.revealed&&q.correct==="A"?"correct":"")+(g.revealed&&answer==="A"&&q.correct!=="A"?"incorrect":"")+'" data-result="'+(g.revealed?(q.correct==="A"?"correct":answer==="A"?"wrong":"neutral"):"pending")+'" data-answer="A" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.a.label)+'</button><div class="eyebrow">OF</div><button class="choice '+(answer==="B"?"picked ":"")+(g.revealed&&q.correct==="B"?"correct":"")+(g.revealed&&answer==="B"&&q.correct!=="B"?"incorrect":"")+'" data-result="'+(g.revealed?(q.correct==="B"?"correct":answer==="B"?"wrong":"neutral"):"pending")+'" data-answer="B" '+(g.revealed||answer?'disabled':'')+'>'+escapeHtml(q.b.label)+'</button></div>'+(g.revealed?'<div class="game-stage"><div class="eyebrow">Het juiste antwoord</div><div class="big-number">'+correctOption.value+'</div><h2>'+escapeHtml(correctOption.label)+'</h2><p>'+escapeHtml(q.explain)+'</p><p class="eyebrow">Ronde afgerond · punten bijgewerkt</p>'+(me?.host?'<p class="hint">Klaar voor de volgende vraag? Jij bepaalt wanneer we doorgaan.</p>':'<p class="hint">Wachten op de partyleader om verder te gaan.</p>')+'</div>':('<p class="hint">'+Object.keys(g.answers||{}).length+' van '+(g.participants||(state?.players||[]).filter(p=>p.connected).map(p=>p.id)).length+' spelers hebben geantwoord.</p><p id="answerStatus" class="hint">'+(answer?'✓ Jouw antwoord is binnen. Wachten op de anderen.':'Kies je antwoord.')+'</p><p id="gameClock" class="eyebrow"></p>'))+'<div class="actions"><button id="nextRound" class="'+(me?.host?"":"hidden")+'">'+(g.revealed?"Volgende vraag":"Wachten op antwoorden")+'</button><button class="secondary '+(me?.host?"":"hidden")+'" id="endGame">Spel beëindigen</button></div>';}else return;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>send("answer",{choice:b.dataset.answer}));$("nextRound")?.addEventListener("click",()=>send(g.revealed?"nextQuestion":"reveal"));$("endGame")?.addEventListener("click",()=>send("endGame"));if(!g.revealed){const tick=()=>{const left=Math.max(0,Math.ceil((g.endsAt-Date.now())/1000));const clock=$("gameClock");if(clock)clock.textContent="Nog "+left+" seconden";};tick();localTimer=setInterval(tick,1000)}}
 function renderGeoGame(g){
  const me=state?.players?.find(p=>p.id===playerId),host=!!me?.host,attempts=g.guesses?.[playerId]||{},result=g.results?.[playerId];
  clearInterval(localTimer);
@@ -2749,7 +2749,7 @@ FeesthalRoom.prototype.meerTally=function(){
 FeesthalRoom.prototype.meerStart=async function(forceerPick){
  if(this.connectedIds().length<2){this.meerSay("Er moeten minimaal twee spelers verbonden zijn.");return}
  const t=this.meerTally(),vals=Object.values(t),best=vals.length?Math.max(...vals):0;
- const top=best?Object.keys(t).filter(k=>t[k]===best):[this.meerLast||"quiz"];
+ const top=best?Object.keys(t).filter(k=>t[k]===best):[MEER_IDS.includes(this.meerLast)?this.meerLast:"pano"];
  const pick=forceerPick&&MEER_IDS.includes(forceerPick)?forceerPick:top[Math.floor(Math.random()*top.length)];
  const host=Object.values(this.data.players).find(p=>p.host)||Object.values(this.data.players)[0];
  const fail=m=>this.meerSay(m);
@@ -6637,8 +6637,8 @@ function featuresClient() {
     knop.classList.toggle("hidden", !host);
     knop.textContent = opSlot ? "🔓 Kamer weer openen" : "🔒 Kamer op slot zetten";
     const bezig = !!(d.game && d.game.id !== "podium");
-    $("ftEigenKnop").disabled = bezig;
-    $("ftEigenHint").textContent = bezig
+    if($("ftEigenKnop"))$("ftEigenKnop").disabled = bezig;
+    if($("ftEigenHint"))$("ftEigenHint").textContent = bezig
       ? "Er loopt een spel: eigen vragen invoeren kan weer in de lobby, tussen de spellen door."
       : "Verzin zelf een categorie, stelling, schaal of persoonlijke blufzin. Eigen vragen komen met voorrang in het spel, met jouw naam erbij. Maximaal 5 per speler per spel.";
     const lijsten = d.eigenVragen || {};
@@ -6658,7 +6658,7 @@ function featuresClient() {
           + `</div>`;
       }).join("");
     }
-    $("ftEigenLijst").innerHTML = html || '<p class="hint">Nog geen eigen vragen. Wees de eerste!</p>';
+    if($("ftEigenLijst"))$("ftEigenLijst").innerHTML = html || '<p class="hint">Nog geen eigen vragen. Wees de eerste!</p>';
   }
 
   // ---------- Ontvangst: reacties + eigen/slot-meldingen ----------
@@ -16781,6 +16781,200 @@ function rondeWClient(){
 }
 const RONDE_W_JS="("+rondeWClient.toString()+")();";
 // ============================================================
+// FEESTHAL ronde X (scriptversie as): totale sanity check.
+// Oude spellen uit stemgrid, avond loopt niet vast bij te
+// weinig spelers, startscherm logisch, dubbele/dode knoppen
+// weg, bevestigingen op gevaarlijke acties, eerlijke labels.
+// Alleen Franks 3 spellen.
+// ============================================================
+
+// Oude spellen definitief uit namen/stemming.
+delete MEER_NAMES.keten;delete MEER_NAMES.duel;
+if(typeof AVOND_POOL!=="undefined")AVOND_POOL.splice(0,AVOND_POOL.length,"pano","draw","mrwhite");
+if(typeof ALLE_NAMEN!=="undefined"){
+ delete ALLE_NAMEN.keten;delete ALLE_NAMEN.duel;
+}
+
+// Avondmodus: minimum herchecken bij elk spel in de reeks.
+const rxBaseAvondSpeel=FeesthalRoom.prototype.avondSpeel;
+if(rxBaseAvondSpeel)FeesthalRoom.prototype.avondSpeel=async function(){
+ const av=this.data.avond;
+ if(av){
+  const verbonden=this.connectedIds().length;
+  let id=av.queue[av.index];
+  if(id==="mrwhite"&&verbonden<4){
+   av.queue[av.index]="pano";
+   this.meerSay("🕵️ Mr White heeft minstens 4 spelers nodig. We spelen Waar ben ik? in plaats daarvan.");
+  }else if(id==="draw"&&verbonden<2){
+   av.queue[av.index]="pano";
+   this.meerSay("✎ Teken & Raad heeft minstens 2 spelers nodig. We spelen Waar ben ik? in plaats daarvan.");
+  }else if(!["pano","draw","mrwhite"].includes(id)){
+   av.queue[av.index]="pano";
+  }
+ }
+ return rxBaseAvondSpeel.call(this);
+};
+
+// Podium-stemmen alleen op de 3 spellen, ook na herstart.
+const rxBaseMeerStart=FeesthalRoom.prototype.meerStart;
+if(rxBaseMeerStart)FeesthalRoom.prototype.meerStart=async function(forceerPick){
+ if(forceerPick&&!["pano","draw","mrwhite"].includes(forceerPick))
+  forceerPick="pano";
+ if(this.meerLast&&!["pano","draw","mrwhite"].includes(this.meerLast))
+  this.meerLast="pano";
+ if(this.votes)for(const pid of Object.keys(this.votes))
+  if(!["pano","draw","mrwhite"].includes(this.votes[pid]))
+   delete this.votes[pid];
+ return rxBaseMeerStart.call(this,forceerPick);
+};
+
+function rondeXClient(){
+ const st=document.createElement("style");st.id="rxStijl";
+ st.textContent=`
+ /* Start: joinrij als kolom, codeveld volle breedte */
+ html body #setup #joinBox{flex-direction:column!important;
+  align-items:stretch!important;gap:8px!important}
+ html body #setup #joinBox h2{white-space:normal!important}
+ html body #setup #joinBox input{width:100%!important;
+  box-sizing:border-box!important}
+ html body #setup #joinBox button{width:100%!important}
+ /* Dubbele uitlegknop weg, alleen Zo werkt het blijft */
+ .rx-verberg{display:none!important}
+ /* Tegels compacter */
+ html body .lq-spelbeeld{height:72px!important}
+ `;
+ document.head.appendChild(st);
+
+ // Offline-feedback bij elke knop.
+ try{
+  const rxBaseSend=send;
+  send=function(type,data){
+   const ok=rxBaseSend(type,data);
+   if(!ok){
+    let t=document.getElementById("rxOffline");
+    if(!t){
+     t=document.createElement("div");t.id="rxOffline";
+     t.setAttribute("role","alert");
+     t.style.cssText="position:fixed;left:16px;right:16px;bottom:150px;z-index:99;background:#7f1d1d;color:#fff;padding:12px;border-radius:14px;text-align:center;font-weight:900";
+     document.body.appendChild(t);
+    }
+    t.textContent="Geen verbinding. Probeer het zo nog eens.";
+    t.style.display="block";
+    setTimeout(()=>{t.style.display="none"},2600);
+   }
+   return ok;
+  };
+ }catch(e){}
+
+ function knoppen(){
+  return [...document.querySelectorAll("button")];
+ }
+ function sanity(){
+  // Oude spellen uit podium-stemgrid.
+  knoppen().forEach(b=>{
+   const tekst=(b.textContent||"").trim();
+   if(/Doorfluistertekening|Duel aan tafel/.test(tekst))
+    b.classList.add("rx-verberg");
+   // Dubbele uitleg: ⓘ weg, ❓ blijft.
+   if(tekst==="ⓘ"||tekst==="i")b.classList.add("rx-verberg");
+   // Verlaten in lobby-codekaart weg: 🏠 is de ene uitgang.
+   if(tekst==="Verlaten"&&b.closest("#panel-home"))
+    b.classList.add("rx-verberg");
+   // Eerlijke labels.
+   if(tekst.includes("Nog één ronde (zelfde spel)"))
+    b.textContent="🔁 Nog een keer: zelfde spel";
+   if(tekst.includes("Overslaan naar stemmen"))
+    b.textContent="Naar discussie";
+   if(tekst==="Verder spelen")b.textContent="Terug naar lobby";
+   // Stemkeuze onmiskenbaar.
+   if(b.getAttribute("aria-pressed")==="true"
+    &&/stem/i.test(b.className+" "+(b.dataset.game||""))
+    &&!tekst.startsWith("✓"))b.textContent="✓ "+tekst;
+  });
+  // Publiek-label eerlijk.
+  document.querySelectorAll("button,p,span,div").forEach(el=>{
+   if(el.children.length===0&&/geest-stemmen/.test(el.textContent||""))
+    el.textContent=el.textContent.replace(/\(geest-stemmen\)/g,"(alleen meekijken)")
+     .replace(/geest-stemmen/g,"alleen meekijken");
+  });
+  // Avondlabels: potjes, geen spellen.
+  knoppen().forEach(b=>{
+   if(/Klassiek · 5 spellen/.test(b.textContent||""))
+    b.textContent=b.textContent.replace("5 spellen","5 potjes");
+   if(/Marathon · 7 spellen/.test(b.textContent||""))
+    b.textContent=b.textContent.replace("7 spellen","7 potjes");
+  });
+  // Kies een spel boven de tafel, niet eronder.
+  const kies=document.getElementById("uxKiesSpel");
+  const tafel=document.getElementById("lqTafelKaart");
+  if(kies&&tafel&&kies.parentNode===tafel.parentNode
+   &&kies.compareDocumentPosition(tafel)&Node.DOCUMENT_POSITION_PRECEDING)
+   tafel.parentNode.insertBefore(kies,tafel);
+  // Teams/Mr White-timer: instellingen die niets doen verbergen.
+  const admin=document.getElementById("adminGame");
+  if(admin){
+   const teams=document.getElementById("gameMode")?.closest(".setting-row,div");
+   const teamBlok=document.getElementById("teamAssign");
+   const timer=document.getElementById("gameTimer")?.closest("div");
+   const mr=admin.value==="mrwhite";
+   if(teamBlok)teamBlok.classList.add("rx-verberg");
+   document.querySelectorAll("label").forEach(l=>{
+    if(/Teams indelen|Spelvorm/.test(l.textContent||""))
+     l.classList.add("rx-verberg");
+   });
+   const mode=document.getElementById("gameMode");
+   if(mode)mode.classList.add("rx-verberg");
+   if(timer)timer.style.display=mr?"none":"";
+  }
+  // Album: niet-host kan lokaal sluiten.
+  const album=document.getElementById("rcAlbum");
+  if(album&&album.classList.contains("rc-open")
+   &&!document.getElementById("rcAlbumSluit")
+   &&!document.getElementById("rxAlbumSluit")){
+   const b=document.createElement("button");
+   b.type="button";b.id="rxAlbumSluit";b.className="secondary";
+   b.textContent="Sluiten ✕";
+   b.onclick=()=>{album.classList.remove("rc-open");b.remove()};
+   album.appendChild(b);
+  }
+  // Spelhal-knop: host label + bevestiging, niet-host verbergen.
+  knoppen().forEach(b=>{
+   const tekst=(b.textContent||"").trim();
+   if(tekst.includes("Spelhal")){
+    if(document.body.hasAttribute("data-host")){
+     if(!b.dataset.rxBevestig){
+      b.dataset.rxBevestig="1";
+      b.textContent="Spel beëindigen";
+      b.addEventListener("click",ev=>{
+       if(!confirm("Spel voor iedereen beëindigen?")){
+        ev.preventDefault();ev.stopImmediatePropagation();
+       }
+      },true);
+     }
+    }else b.classList.add("rx-verberg");
+   }
+   if(tekst==="Onthul nu"&&!b.dataset.rxBevestig){
+    b.dataset.rxBevestig="1";
+    b.addEventListener("click",ev=>{
+     if(!confirm("Nu onthullen voor iedereen? Pins die nog niet vaststaan tellen niet mee.")){
+      ev.preventDefault();ev.stopImmediatePropagation();
+     }
+    },true);
+   }
+  });
+ }
+ sanity();setInterval(sanity,900);
+ // Rondes-autosave zoals de hint belooft.
+ const rondes=document.getElementById("gameRounds");
+ if(rondes&&!rondes.dataset.rxSave){
+  rondes.dataset.rxSave="1";
+  rondes.addEventListener("change",()=>{
+   document.getElementById("saveGame")?.click();
+  });
+ }
+}
+const RONDE_X_JS="("+rondeXClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -16797,7 +16991,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ar"></script><script src="/extras.js?v=20261228ar"></script><script src="/telefoon.js?v=20261228ar"></script><script src="/meer.js?v=20261228ar"></script><script src="/alles.js?v=20261228ar"></script><script src="/feest.js?v=20261228ar"></script><script src="/zaterdag.js?v=20261228ar"></script><script src="/ux.js?v=20261228ar"></script><script src="/verbeter.js?v=20261228ar"></script><script src="/selectie.js?v=20261228ar"></script><script src="/features.js?v=20261228ar"></script><script src="/eenscherm.js?v=20261228ar"></script><script src="/plezier.js?v=20261228ar"></script><script src="/liquid.js?v=20261228ar"></script><script src="/ronde-a.js?v=20261228ar"></script><script src="/ronde-b.js?v=20261228ar"></script><script src="/ronde-c.js?v=20261228ar"></script><script src="/ronde-d.js?v=20261228ar"></script><script src="/ronde-e.js?v=20261228ar"></script><script src="/ronde-h.js?v=20261228ar"></script><script src="/ronde-i.js?v=20261228ar"></script><script src="/ronde-j.js?v=20261228ar"></script><script src="/ronde-k.js?v=20261228ar"></script><script src="/ronde-l.js?v=20261228ar"></script><script src="/ronde-n.js?v=20261228ar"></script><script src="/ronde-o.js?v=20261228ar"></script><script src="/ronde-p.js?v=20261228ar"></script><script src="/ronde-q.js?v=20261228ar"></script><script src="/ronde-r.js?v=20261228ar"></script><script src="/ronde-s.js?v=20261228ar"></script><script src="/ronde-t.js?v=20261228ar"></script><script src="/ronde-u.js?v=20261228ar"></script><script src="/ronde-v.js?v=20261228ar"></script><script src="/ronde-w.js?v=20261228ar"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228as"></script><script src="/extras.js?v=20261228as"></script><script src="/telefoon.js?v=20261228as"></script><script src="/meer.js?v=20261228as"></script><script src="/alles.js?v=20261228as"></script><script src="/feest.js?v=20261228as"></script><script src="/zaterdag.js?v=20261228as"></script><script src="/ux.js?v=20261228as"></script><script src="/verbeter.js?v=20261228as"></script><script src="/selectie.js?v=20261228as"></script><script src="/features.js?v=20261228as"></script><script src="/eenscherm.js?v=20261228as"></script><script src="/plezier.js?v=20261228as"></script><script src="/liquid.js?v=20261228as"></script><script src="/ronde-a.js?v=20261228as"></script><script src="/ronde-b.js?v=20261228as"></script><script src="/ronde-c.js?v=20261228as"></script><script src="/ronde-d.js?v=20261228as"></script><script src="/ronde-e.js?v=20261228as"></script><script src="/ronde-h.js?v=20261228as"></script><script src="/ronde-i.js?v=20261228as"></script><script src="/ronde-j.js?v=20261228as"></script><script src="/ronde-k.js?v=20261228as"></script><script src="/ronde-l.js?v=20261228as"></script><script src="/ronde-n.js?v=20261228as"></script><script src="/ronde-o.js?v=20261228as"></script><script src="/ronde-p.js?v=20261228as"></script><script src="/ronde-q.js?v=20261228as"></script><script src="/ronde-r.js?v=20261228as"></script><script src="/ronde-s.js?v=20261228as"></script><script src="/ronde-t.js?v=20261228as"></script><script src="/ronde-u.js?v=20261228as"></script><script src="/ronde-v.js?v=20261228as"></script><script src="/ronde-w.js?v=20261228as"></script><script src="/ronde-x.js?v=20261228as"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -16833,6 +17027,7 @@ export default{
   if(u.pathname==="/ronde-u.js")return jsResponse(RONDE_U_JS);
   if(u.pathname==="/ronde-v.js")return jsResponse(RONDE_V_JS);
   if(u.pathname==="/ronde-w.js")return jsResponse(RONDE_W_JS);
+  if(u.pathname==="/ronde-x.js")return jsResponse(RONDE_X_JS);
   if(u.pathname.startsWith("/pano-foto/")){
    // Stateless: DO en worker zijn andere isolates, dus bouw de
    // tokenmap hier opnieuw op uit de gecureerde plekken.

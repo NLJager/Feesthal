@@ -218,3 +218,11 @@ oordeel of het zin heeft (houden/terugdraaien).
     bier-regen voor iedereen. Ja.
 74. Waar ben ik-instellingen (modus/niveau/tv) van lobby-home
     naar spelkeuze; startscherm alleen naam/karakter/host-join. Ja.
+
+## Ronde X — totale sanity check (script as)
+75. **Render-crash oude tegels** — basis-renderState verwees naar verwijderde startknoppen; null-veilig gemaakt, idem eigen-vragen in features. Zinvol: ja, P0.
+76. **Oude spellen stemgrid** — Doorfluistertekening/Duel uit podium-stemming en namen; meerStart-fallback quiz→pano, stemmen geschoond. Zinvol: ja.
+77. **Avond-vastloper** — Mr White <4 / Teken <2 in avondreeks wordt vervangen door Waar ben ik? met melding. Zinvol: ja.
+78. **Startscherm** — joinrij kolom, codeveld volle breedte, publiek eerlijk label. Zinvol: ja.
+79. **Dubbel/dood** — ⓘ-uitleg weg, Verlaten in codekaart weg (🏠 enige uitgang), Kies een spel boven tafel, teams/Mr White-timer verborgen, rondes-autosave. Zinvol: ja.
+80. **Gevaarlijk/labels** — Spel beëindigen met bevestiging (niet-host verborgen), Onthul nu bevestigen, rematch/discussie/lobby-labels eerlijk, offline-toast, album sluitbaar voor niet-host, solo-podium rank 1. Zinvol: ja.

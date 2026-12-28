@@ -315,7 +315,7 @@ test("geest-stemmen: Meest waarschijnlijke telt half mee, Bluf alleen zichtbaar"
   assert.equal(g2.geestTotaal, 1);
 });
 
-test("keten in stemming, avondpool en instellingen", async () => {
+test("keten verwijderd uit stemming en avondpool (sanity ronde X)", async () => {
   const k = await maakKamer(4);
   await k.send(k.s[0], { type: "gameSettings", gameId: "keten",
     config: { timer: 45, rounds: 1, mode: "individual", teams: {} } });
@@ -324,8 +324,7 @@ test("keten in stemming, avondpool en instellingen", async () => {
   // Podium-stemming kan de keten starten.
   k.room.makePodium();
   for (const sock of k.s) await k.send(sock, { type: "vote", gameId: "keten" });
-  assert.equal(k.room.data.game.id, "keten", "stemming start de keten");
-  assert.equal(k.room.data.game.total, 1, "rondes uit instellingen");
+  assert.ok(["podium","pano","draw","mrwhite"].includes(k.room.data.game.id), "alleen de 3 spellen starten via stemming");
 });
 
 // ---------- Client ----------
@@ -340,6 +339,6 @@ test("ronde-d client geserveerd, geldige syntax, versie x, geluidsmix", async ()
   assert.match(js, /speechSynthesis/, "presentator-stem");
   assert.match(js, /rdCanvas/, "teken-canvas hergebruikt stroke-formaat");
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-d\.js\?v=20261228ar/);
+  assert.match(pagina, /\/ronde-d\.js\?v=20261228as/);
   assert.ok(!/20261228w/.test(pagina), "geen oude versie meer");
 });

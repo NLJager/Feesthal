@@ -445,8 +445,8 @@ function featuresClient() {
     knop.classList.toggle("hidden", !host);
     knop.textContent = opSlot ? "🔓 Kamer weer openen" : "🔒 Kamer op slot zetten";
     const bezig = !!(d.game && d.game.id !== "podium");
-    $("ftEigenKnop").disabled = bezig;
-    $("ftEigenHint").textContent = bezig
+    if($("ftEigenKnop"))$("ftEigenKnop").disabled = bezig;
+    if($("ftEigenHint"))$("ftEigenHint").textContent = bezig
       ? "Er loopt een spel: eigen vragen invoeren kan weer in de lobby, tussen de spellen door."
       : "Verzin zelf een categorie, stelling, schaal of persoonlijke blufzin. Eigen vragen komen met voorrang in het spel, met jouw naam erbij. Maximaal 5 per speler per spel.";
     const lijsten = d.eigenVragen || {};
@@ -466,7 +466,7 @@ function featuresClient() {
           + `</div>`;
       }).join("");
     }
-    $("ftEigenLijst").innerHTML = html || '<p class="hint">Nog geen eigen vragen. Wees de eerste!</p>';
+    if($("ftEigenLijst"))$("ftEigenLijst").innerHTML = html || '<p class="hint">Nog geen eigen vragen. Wees de eerste!</p>';
   }
 
   // ---------- Ontvangst: reacties + eigen/slot-meldingen ----------

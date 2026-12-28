@@ -220,7 +220,7 @@ test("duel: pauze blokkeert, offline duelist blokkeert niet, album-moment", asyn
     "duel-moment in het avondalbum");
 });
 
-test("duel: podium-stemming en avondmodus starten het spel", async () => {
+test("duel verwijderd uit podium-stemming (sanity ronde X)", async () => {
   const k = await maakKamer(5);
   k.room.data.settings.games.quiz.rounds = 1;
   await k.room.save();
@@ -232,7 +232,7 @@ test("duel: podium-stemming en avondmodus starten het spel", async () => {
   assert.equal(k.room.data.game.id, "podium");
   for (const pid of ["p1", "p2", "p3", "p4", "p5"])
     await k.send(k.s[pid], { type: "vote", gameId: "duel" });
-  assert.equal(k.room.data.game.id, "duel", "stemwinnaar duel start");
+  assert.ok(["podium","pano","draw","mrwhite"].includes(k.room.data.game.id), "alleen de 3 spellen starten via stemming");
 });
 
 test("bugfix: golf-steal-scherm zit in de client, niet als dode servercode", async () => {
@@ -326,7 +326,7 @@ test("ronde-e client geserveerd, geldige syntax, versie y", async () => {
   assert.doesNotThrow(() => new Script(js), "syntactisch geldig");
   assert.ok(js.includes("Duel aan tafel"));
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-e\.js\?v=20261228ar/);
+  assert.match(pagina, /\/ronde-e\.js\?v=20261228as/);
   assert.ok(!pagina.includes("20261228x"), "geen oude versie meer");
 });
 
