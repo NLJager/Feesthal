@@ -123,7 +123,7 @@ function renderDrawGame(g){
  clearInterval(localTimer);
  const drawerName=state?.players?.find(p=>p.id===g.drawerId)?.name||"De tekenaar";
  $("gameContent").innerHTML='<div class="eyebrow">Teken & Raad · Ronde '+(g.round+1)+' / '+(g.total||5)+'</div><div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><div class="game-stage"><div class="eyebrow">'+(drawer?'Jij bent aan het tekenen':'De tekenbeurt van '+escapeHtml(drawerName))+'</div><h2>'+(revealed?'Het woord was: '+escapeHtml(g.secretWord||""):(drawer?'Teken dit woord: '+escapeHtml(g.secretWord||""):'Wat wordt er getekend?'))+'</h2><p class="hint">Categorie: '+escapeHtml(g.category||"")+' · '+(drawer?'Laat het woord niet zien of typen!':'Raad het woord voordat de tijd om is.')+'</p></div><canvas id="drawCanvas" style="display:block;width:100%;height:330px;background:#fff;border-radius:16px;border:2px solid #d5d9e2;touch-action:none;margin:14px 0"></canvas>'+(drawer&&!revealed?'<div class="setting-row"><div><label for="drawColor">Tekenkleur</label><input id="drawColor" type="color" value="#202331"></div><div><label for="drawWidth">Pendikte</label><select id="drawWidth"><option value="3">Dun</option><option value="6" selected>Normaal</option><option value="11">Dik</option></select></div></div><div class="actions"><button class="secondary" id="drawUndo">Laatste lijn terug</button><button class="secondary" id="drawClear">Wis het bord</button></div>':'')+(!drawer&&!revealed?'<form id="drawGuessForm" class="chatrow"><input id="drawGuessInput" maxlength="50" placeholder="Jouw antwoord…"><button type="submit">Raad!</button></form>':'')+'<p id="drawStatus" class="hint">'+(revealed?'Ronde afgelopen.':'')+'</p>'+(revealed?'<div class="game-stage"><p class="hint">Goed geraden: '+Object.keys(g.guesses||{}).length+' van '+(g.guessers||[]).length+'</p><div class="players">'+Object.entries(g.results||{}).sort((a,b)=>b[1]-a[1]).map(([id,pts])=>'<div class="player"><span class="player-name">'+escapeHtml(state?.players?.find(p=>p.id===id)?.name||"Speler")+'</span><span class="score">'+pts+' '+escapeHtml(pointUnit())+'</span></div>').join("")+'</div><button id="nextDraw" class="'+(host?'':'hidden')+'">Volgende tekenronde</button></div>':'<p id="drawClock" class="eyebrow"></p>')+'<div class="actions"><button id="drawRevealHost" class="secondary '+(host&&!revealed?'':'hidden')+'">Ronde beëindigen</button></div>';
- const canvas=$("drawCanvas");if(canvas){const ratio=window.devicePixelRatio||1;canvas.width=Math.max(1,Math.floor(canvas.clientWidth*ratio));canvas.height=Math.floor(330*ratio);(g.strokes||[]).forEach(paintDrawStroke);if(drawer&&!revealed){let points=[],drawing=false;const point=e=>{const r=canvas.getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};canvas.addEventListener("pointerdown",e=>{drawing=true;canvas.setPointerCapture(e.pointerId);points=[point(e)]});canvas.addEventListener("pointermove",e=>{if(!drawing)return;const p=point(e),prev=points[points.length-1];if(Math.hypot(p[0]-prev[0],p[1]-prev[1])<.002)return;points.push(p);if(points.length>120)points=points.filter((_,i)=>i%2===0);paintDrawStroke({points:[prev,p],color:$("drawColor").value,width:Number($("drawWidth").value)})});const finish=()=>{if(!drawing)return;drawing=false;if(points.length>1)send("drawStroke",{stroke:{points,color:$("drawColor").value,width:Number($("drawWidth").value)}});points=[]};canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish)}}
+ const canvas=$("drawCanvas");if(canvas){const ratio=window.devicePixelRatio||1;canvas.width=Math.max(1,Math.floor(canvas.clientWidth*ratio));canvas.height=Math.floor(330*ratio);(g.strokes||[]).forEach(paintDrawStroke);if(drawer&&!revealed){let points=[],drawing=false,actief=null;const vingers=new Set();const point=e=>{const r=canvas.getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};const stopLijn=()=>{if(drawing&&points.length>1)send("drawStroke",{stroke:{points,color:$("drawColor").value,width:Number($("drawWidth").value)}});drawing=false;actief=null;points=[]};canvas.addEventListener("pointerdown",e=>{vingers.add(e.pointerId);if(vingers.size>1){stopLijn();return}drawing=true;actief=e.pointerId;try{canvas.setPointerCapture(e.pointerId)}catch(_){}points=[point(e)]});canvas.addEventListener("pointermove",e=>{if(!drawing||e.pointerId!==actief)return;const p=point(e),prev=points[points.length-1];if(Math.hypot(p[0]-prev[0],p[1]-prev[1])<.002)return;points.push(p);if(points.length>120)points=points.filter((_,i)=>i%2===0);paintDrawStroke({points:[prev,p],color:$("drawColor").value,width:Number($("drawWidth").value)})});const finish=e=>{vingers.delete(e.pointerId);if(e.pointerId===actief)stopLijn()};canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish)}}
  $("drawGuessForm")?.addEventListener("submit",e=>{e.preventDefault();const word=$("drawGuessInput").value.trim();if(word){send("drawGuess",{word});$("drawGuessInput").value=""}});
  $("drawUndo")?.addEventListener("click",()=>send("drawUndo"));$("drawClear")?.addEventListener("click",()=>send("drawClear"));$("drawRevealHost")?.addEventListener("click",()=>send("drawReveal"));$("nextDraw")?.addEventListener("click",()=>send("nextDraw"));
  if(!revealed){const tick=()=>{const left=Math.max(0,Math.ceil((g.endsAt-Date.now())/1000));if($("drawClock"))$("drawClock").textContent="Nog "+left+" seconden";};tick();localTimer=setInterval(tick,1000)}
@@ -1200,6 +1200,39 @@ const PANO_PLEKKEN=[
   "name": "Nieuwe haven, Harderwijk",
   "credit": "Wvdp",
   "creditUrl": "https://commons.wikimedia.org/wiki/File:Harderwijk_harbour_2018_-_360_panorama.jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Buikslotermeerplein_-_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg/1920px-Buikslotermeerplein_-_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg",
+  "lat": 52.40011,
+  "lon": 4.93352,
+  "name": "Buikslotermeerplein, Amsterdam-Noord",
+  "credit": "Greg Zaal via Poly Haven",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Buikslotermeerplein_-_Panorama_(Greg_Zaal_via_Poly_Haven).jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Museumplein_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg/1920px-Museumplein_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg",
+  "lat": 52.35733,
+  "lon": 4.88068,
+  "name": "Museumplein, Amsterdam",
+  "credit": "Greg Zaal via Poly Haven",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Museumplein_%E2%80%93_Panorama_(Greg_Zaal_via_Poly_Haven).jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Tears_of_steel_bridge_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg/1920px-Tears_of_steel_bridge_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg",
+  "lat": 52.36178,
+  "lon": 4.89606,
+  "name": "Grachtenbrug, Amsterdam",
+  "credit": "Greg Zaal via Poly Haven",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Tears_of_steel_bridge_%E2%80%93_Panorama_(Greg_Zaal_via_Poly_Haven).jpg",
   "license": "CC0",
   "regio": "nl",
   "niveau": 2
@@ -13911,7 +13944,7 @@ function rondeIClient(){
    t.innerHTML=`<span class="lq-spelbeeld"><svg viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mr White"><rect width="200" height="110" fill="#111827"/><circle cx="100" cy="46" r="24" fill="#f8fafc"/><rect x="62" y="72" width="76" height="30" rx="14" fill="#f8fafc"/><rect x="70" y="34" width="60" height="10" rx="5" fill="#111827"/><text x="150" y="40" font-size="30">🕵️</text></svg></span>
     <div class="lq-speltekst"><h3>🕵️ Mr White</h3>
     <p>Iedereen kent het geheime woord, behalve Mr White. Geef hints, discussieer en stem hem eruit — maar pas op dat hij het woord niet raadt!</p>
-    <span class="lq-spelmeta">👥 4–12 spelers · 3 woorden · ±15 min</span></div>
+    <span class="lq-spelmeta">👥 4–12 spelers · hints + stemmen · ±15 min</span></div>
     <button id="start_mrwhite" class="hidden">Start</button>`;
    raster.appendChild(t);
    t.addEventListener("click",()=>{
@@ -13945,9 +13978,16 @@ function rondeIClient(){
  };
 
  // ---------- Teken & Raad: zoom, tools, feed, letters, keuze ----------
- let zoom={s:1,x:0,y:0};
+ let zoom={s:1,x:0,y:0},zoomRonde=null;
  const pasZoomToe=()=>{
   const c=$("drawCanvas");if(!c)return;
+  // Pan begrenzen: bord kan nooit helemaal uit beeld schuiven.
+  const w=c.parentElement?.clientWidth||c.clientWidth||0;
+  const h=c.parentElement?.clientHeight||c.clientHeight||0;
+  if(w&&h){
+   zoom.x=Math.min(0,Math.max(w-w*zoom.s,zoom.x));
+   zoom.y=Math.min(0,Math.max(h-h*zoom.s,zoom.y));
+  }
   c.style.transform=`translate(${zoom.x}px,${zoom.y}px) scale(${zoom.s})`;
  };
  const riBasePaint=typeof paintDrawStroke==="function"?paintDrawStroke:null;
@@ -13964,6 +14004,10 @@ function rondeIClient(){
  }
  function tekenVerbeter(g){
   const canvas=$("drawCanvas");if(!canvas)return;
+  // Nieuwe ronde (of nieuwe tekenaar): zoom altijd terug naar normaal,
+  // zodat niemand ingezoomd aan een leeg bord begint.
+  const rondeSleutel=(g.round??"")+"|"+(g.drawerId||"");
+  if(zoomRonde!==rondeSleutel){zoomRonde=rondeSleutel;zoom={s:1,x:0,y:0}}
   const me=state?.players?.find(p=>p.id===playerId);
   const drawer=playerId===g.drawerId;
   // Canvas in een wrap voor zoom/pan (CSS-transform: coördinaten
@@ -13978,8 +14022,15 @@ function rondeIClient(){
     <button type="button" id="riZoomIn" aria-label="Inzoomen">+</button>`;
    wrap.appendChild(zb);
    const zetZoom=s=>{
+    const oudS=zoom.s;
     zoom.s=Math.max(1,Math.min(4,s));
     if(zoom.s===1){zoom.x=0;zoom.y=0}
+    else{
+     // Zoom naar het midden van het bord, niet naar de hoek.
+     const w=wrap.clientWidth||0,h=wrap.clientHeight||0;
+     zoom.x=w/2-(w/2-zoom.x)*(zoom.s/oudS);
+     zoom.y=h/2-(h/2-zoom.y)*(zoom.s/oudS);
+    }
     pasZoomToe();
    };
    zb.querySelector("#riZoomIn").onclick=()=>zetZoom(zoom.s*1.4);
@@ -14633,7 +14684,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ag"></script><script src="/extras.js?v=20261228ag"></script><script src="/telefoon.js?v=20261228ag"></script><script src="/meer.js?v=20261228ag"></script><script src="/alles.js?v=20261228ag"></script><script src="/feest.js?v=20261228ag"></script><script src="/zaterdag.js?v=20261228ag"></script><script src="/ux.js?v=20261228ag"></script><script src="/verbeter.js?v=20261228ag"></script><script src="/selectie.js?v=20261228ag"></script><script src="/features.js?v=20261228ag"></script><script src="/eenscherm.js?v=20261228ag"></script><script src="/plezier.js?v=20261228ag"></script><script src="/liquid.js?v=20261228ag"></script><script src="/ronde-a.js?v=20261228ag"></script><script src="/ronde-b.js?v=20261228ag"></script><script src="/ronde-c.js?v=20261228ag"></script><script src="/ronde-d.js?v=20261228ag"></script><script src="/ronde-e.js?v=20261228ag"></script><script src="/ronde-h.js?v=20261228ag"></script><script src="/ronde-i.js?v=20261228ag"></script><script src="/ronde-j.js?v=20261228ag"></script><script src="/ronde-k.js?v=20261228ag"></script><script src="/ronde-l.js?v=20261228ag"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ah"></script><script src="/extras.js?v=20261228ah"></script><script src="/telefoon.js?v=20261228ah"></script><script src="/meer.js?v=20261228ah"></script><script src="/alles.js?v=20261228ah"></script><script src="/feest.js?v=20261228ah"></script><script src="/zaterdag.js?v=20261228ah"></script><script src="/ux.js?v=20261228ah"></script><script src="/verbeter.js?v=20261228ah"></script><script src="/selectie.js?v=20261228ah"></script><script src="/features.js?v=20261228ah"></script><script src="/eenscherm.js?v=20261228ah"></script><script src="/plezier.js?v=20261228ah"></script><script src="/liquid.js?v=20261228ah"></script><script src="/ronde-a.js?v=20261228ah"></script><script src="/ronde-b.js?v=20261228ah"></script><script src="/ronde-c.js?v=20261228ah"></script><script src="/ronde-d.js?v=20261228ah"></script><script src="/ronde-e.js?v=20261228ah"></script><script src="/ronde-h.js?v=20261228ah"></script><script src="/ronde-i.js?v=20261228ah"></script><script src="/ronde-j.js?v=20261228ah"></script><script src="/ronde-k.js?v=20261228ah"></script><script src="/ronde-l.js?v=20261228ah"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);

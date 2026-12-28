@@ -513,7 +513,7 @@ function rondeIClient(){
    t.innerHTML=`<span class="lq-spelbeeld"><svg viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mr White"><rect width="200" height="110" fill="#111827"/><circle cx="100" cy="46" r="24" fill="#f8fafc"/><rect x="62" y="72" width="76" height="30" rx="14" fill="#f8fafc"/><rect x="70" y="34" width="60" height="10" rx="5" fill="#111827"/><text x="150" y="40" font-size="30">🕵️</text></svg></span>
     <div class="lq-speltekst"><h3>🕵️ Mr White</h3>
     <p>Iedereen kent het geheime woord, behalve Mr White. Geef hints, discussieer en stem hem eruit — maar pas op dat hij het woord niet raadt!</p>
-    <span class="lq-spelmeta">👥 4–12 spelers · 3 woorden · ±15 min</span></div>
+    <span class="lq-spelmeta">👥 4–12 spelers · hints + stemmen · ±15 min</span></div>
     <button id="start_mrwhite" class="hidden">Start</button>`;
    raster.appendChild(t);
    t.addEventListener("click",()=>{
@@ -547,9 +547,16 @@ function rondeIClient(){
  };
 
  // ---------- Teken & Raad: zoom, tools, feed, letters, keuze ----------
- let zoom={s:1,x:0,y:0};
+ let zoom={s:1,x:0,y:0},zoomRonde=null;
  const pasZoomToe=()=>{
   const c=$("drawCanvas");if(!c)return;
+  // Pan begrenzen: bord kan nooit helemaal uit beeld schuiven.
+  const w=c.parentElement?.clientWidth||c.clientWidth||0;
+  const h=c.parentElement?.clientHeight||c.clientHeight||0;
+  if(w&&h){
+   zoom.x=Math.min(0,Math.max(w-w*zoom.s,zoom.x));
+   zoom.y=Math.min(0,Math.max(h-h*zoom.s,zoom.y));
+  }
   c.style.transform=`translate(${zoom.x}px,${zoom.y}px) scale(${zoom.s})`;
  };
  const riBasePaint=typeof paintDrawStroke==="function"?paintDrawStroke:null;
@@ -566,6 +573,10 @@ function rondeIClient(){
  }
  function tekenVerbeter(g){
   const canvas=$("drawCanvas");if(!canvas)return;
+  // Nieuwe ronde (of nieuwe tekenaar): zoom altijd terug naar normaal,
+  // zodat niemand ingezoomd aan een leeg bord begint.
+  const rondeSleutel=(g.round??"")+"|"+(g.drawerId||"");
+  if(zoomRonde!==rondeSleutel){zoomRonde=rondeSleutel;zoom={s:1,x:0,y:0}}
   const me=state?.players?.find(p=>p.id===playerId);
   const drawer=playerId===g.drawerId;
   // Canvas in een wrap voor zoom/pan (CSS-transform: coördinaten
@@ -580,8 +591,15 @@ function rondeIClient(){
     <button type="button" id="riZoomIn" aria-label="Inzoomen">+</button>`;
    wrap.appendChild(zb);
    const zetZoom=s=>{
+    const oudS=zoom.s;
     zoom.s=Math.max(1,Math.min(4,s));
     if(zoom.s===1){zoom.x=0;zoom.y=0}
+    else{
+     // Zoom naar het midden van het bord, niet naar de hoek.
+     const w=wrap.clientWidth||0,h=wrap.clientHeight||0;
+     zoom.x=w/2-(w/2-zoom.x)*(zoom.s/oudS);
+     zoom.y=h/2-(h/2-zoom.y)*(zoom.s/oudS);
+    }
     pasZoomToe();
    };
    zb.querySelector("#riZoomIn").onclick=()=>zetZoom(zoom.s*1.4);

@@ -16,7 +16,7 @@ test("geo-locaties: gecureerd, alleen buiten, geen interieurs", () => {
   const binnen = /interior|indoor|inside|museum|church|cathedral|kapelle|kirche|basilika|zimmer|hauptraum|biblioteca|aerial|drone|dji/i;
   // Visueel gecontroleerd buiten, ondanks het woord in de bestandsnaam
   // (haven, museumingang buiten, kerkplein met begraafplaats).
-  const buitenOndanksNaam = /Museumshafen_Leer|Entrance_of_Page_Museum|Flemendorf/;
+  const buitenOndanksNaam = /Museumshafen_Leer|Entrance_of_Page_Museum|Flemendorf|Museumplein/;
   const gezien = new Set();
   for (const p of plekken) {
     assert.ok(!binnen.test(p.name + " " + p.img) || buitenOndanksNaam.test(p.img), `geen binnenplek: ${p.name}`);
@@ -79,7 +79,7 @@ test("fullscreen: vragen op start, knop in kamer/spel, keuze onthouden", () => {
 });
 
 test("scriptversie gebumpt", () => {
-  assert.match(eindblok, /20261228ag/);
+  assert.match(eindblok, /20261228ah/);
   assert.ok(!/20261228v/.test(eindblok));
-  assert.match(eindblok, /\/ronde-c\.js\?v=20261228ag/);
+  assert.match(eindblok, /\/ronde-c\.js\?v=20261228ah/);
 });

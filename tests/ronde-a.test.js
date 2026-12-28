@@ -125,11 +125,13 @@ test("score-uitleg: basis + dubbel + combo = totaal in de strip", async () => {
     if (ronde < 7) await k.send(k.s[0], { type: "xNext" });
   }
   const u = k.room.data.game.scoreUitleg.p1;
-  assert.equal(u.basis, 1000);
-  assert.equal(u.dubbel, 1000, "laatste ronde dubbel");
+  // Basis bevat snelheidspunten (max 1000, zakt met de tijd):
+  // exact 1000 assert-en flikkerde onder belasting (997 gezien).
+  assert.ok(u.basis > 900 && u.basis <= 1000, `basis ~1000, kreeg ${u.basis}`);
+  assert.equal(u.dubbel, u.basis, "laatste ronde dubbel = basis erbij");
   assert.equal(u.combo, 500, "combo ×8 = max 500");
   assert.equal(u.comboN, 8);
-  assert.equal(u.totaal, 2500);
+  assert.equal(u.totaal, u.basis + u.dubbel + u.combo);
   assert.equal(k.score("p1") - voorLaatste, u.totaal, "strip-totaal = echte scorewinst");
   assert.equal(k.room.data.game.results.p1.points, 1000, "results blijft de basis");
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
@@ -315,9 +317,9 @@ test("pauze + offline + hervatten onthult alsnog", async () => {
 test("versie u, ronde-a-route en gefaseerde bluf-onthulling in de client", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/ronde-a.js?v=20261228ag"), "ronde-a met versie u in pagina");
+  assert.ok(pagina.includes("/ronde-a.js?v=20261228ah"), "ronde-a met versie u in pagina");
   assert.ok(!pagina.includes("20261228t"), "geen oude versie meer");
-  const res = await worker.fetch(new Request("https://x/ronde-a.js?v=20261228ag"), env);
+  const res = await worker.fetch(new Request("https://x/ronde-a.js?v=20261228ah"), env);
   assert.equal(res.status, 200);
   const js = await res.text();
   assert.ok(js.startsWith("var __name="), "__name-helper");

@@ -76,3 +76,19 @@ oordeel of het zin heeft (houden/terugdraaien).
 23. Mr White: typen behoudt focus in hint/raad-veld. Ja.
 24. Teken: kleur/dikte/feedback overleven raadpogingen van anderen. Ja, P0.
 25. Teken: woord wisselen geblokkeerd na eerste raadpoging; vullen telt mee voor lijnenlimiet. Ja.
+
+## Ronde M — audit-open punten (Frank: "Ga door")
+26. Teken: pinch-zoom zigzaglijn gefikst — alleen eerste vinger tekent,
+    tweede vinger stopt de lijn i.p.v. punten door elkaar te gooien. Ja, P0.
+27. Teken: zoom reset per ronde/tekenaar, pan begrensd (bord nooit uit
+    beeld), zoomknoppen zoomen naar het midden i.p.v. de hoek. Ja.
+28. Geo: +3 NL-plekken visueel gecontroleerd op contactvel
+    (Buikslotermeerplein, Museumplein, Grachtenbrug Amsterdam; Poly Haven
+    CC0). Afgekeurd: Blender Institute (binnen), Glass passage (overdekt),
+    Pont Napoleon (dubbele fisheye, geen equirect). Nu 76 plekken, 13 NL. Ja.
+29. Beginners: Mr White-tegel "3 woorden" → "hints + stemmen". Ja.
+30. Test-stabiliteit: score-uitleg-test flikkerde op snelheidspunten
+    (997≠1000 onder belasting); assert nu op bereik + dubbel=basis. Ja.
+    Nog niet: Undercover (alleen op Franks aanwijzing); meer NL-plekken
+    buiten Amsterdam vraagt nieuwe bron (Commons-zoekindex was bezet,
+    NL-categorie vooral cilindrisch/interieur).

@@ -443,6 +443,39 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Buikslotermeerplein_-_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg/1920px-Buikslotermeerplein_-_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg",
+  "lat": 52.40011,
+  "lon": 4.93352,
+  "name": "Buikslotermeerplein, Amsterdam-Noord",
+  "credit": "Greg Zaal via Poly Haven",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Buikslotermeerplein_-_Panorama_(Greg_Zaal_via_Poly_Haven).jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Museumplein_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg/1920px-Museumplein_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg",
+  "lat": 52.35733,
+  "lon": 4.88068,
+  "name": "Museumplein, Amsterdam",
+  "credit": "Greg Zaal via Poly Haven",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Museumplein_%E2%80%93_Panorama_(Greg_Zaal_via_Poly_Haven).jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Tears_of_steel_bridge_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg/1920px-Tears_of_steel_bridge_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg",
+  "lat": 52.36178,
+  "lon": 4.89606,
+  "name": "Grachtenbrug, Amsterdam",
+  "credit": "Greg Zaal via Poly Haven",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Tears_of_steel_bridge_%E2%80%93_Panorama_(Greg_Zaal_via_Poly_Haven).jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
   "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Hermesplantsoen_Photosphere.jpg/1920px-Hermesplantsoen_Photosphere.jpg",
   "lat": 51.917182,
   "lon": 4.472695,
