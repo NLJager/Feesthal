@@ -573,6 +573,7 @@ Object.assign(FeesthalRoom.prototype,{
   else if(id==="draw")this.startDraw(0,null);
   else if(id==="estimate")this.startEstimate(0,shuffle(ESTIMATE_QUESTIONS.map((_,i)=>i)));
   else if(ZAT_IDS.includes(id))this.zatStart(id);
+  else if(id==="pano")await this.panoMessage({type:"startGame",gameId:"pano"},host.id,host,fail);
   else await this.extraMessage({type:"startGame",gameId:id},host.id,host,fail);
  },
  async avondNext(){

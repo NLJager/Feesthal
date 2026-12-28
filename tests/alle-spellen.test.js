@@ -251,15 +251,15 @@ test("alleen host start/onthult/gaat door bij pano en extra-spellen", async () =
   assert.equal(k.room.data.game.round, 1);
 });
 
-test("pano zonder foto's geeft fout en blokkeert de kamer niet", async () => {
-  panoLeeg = true;
+test("pano start altijd: gecureerde buitenplekken, geen netwerk nodig", async () => {
+  panoLeeg = true; // Commons onbereikbaar mag niets uitmaken
   try {
     const k = await maakKamer();
     await k.send(k.s1, { type: "startGame", gameId: "pano" });
-    assert.equal(k.room.data.game, null);
-    assert.ok(k.s1.errors().some(m => m.includes("360")), "duidelijke foutmelding");
-    await k.send(k.s1, { type: "startGame", gameId: "quiz" });
-    assert.equal(k.room.data.game?.id, "quiz", "ander spel start daarna gewoon");
+    assert.equal(k.room.data.game?.id, "pano", "pano start uit gecureerde lijst");
+    assert.ok(k.room.pano.deck.length >= 5, "deck gevuld");
+    const namen = k.room.pano.deck.map(d => d.name);
+    assert.equal(new Set(namen).size, namen.length, "geen dubbele plekken in deck");
   } finally { panoLeeg = false; }
 });
 
@@ -486,8 +486,8 @@ test("worker serveert pagina en alle client-scripts met __name-helper en nieuwe 
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie", "features", "eenscherm"]) {
-    assert.ok(pagina.includes(`/${naam}.js?v=20261228s`), `${naam}.js met nieuwe versie n in pagina`);
-    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261228s`), env);
+    assert.ok(pagina.includes(`/${naam}.js?v=20261228t`), `${naam}.js met nieuwe versie n in pagina`);
+    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261228t`), env);
     assert.equal(res.status, 200);
     const js = await res.text();
     assert.ok(js.startsWith("var __name="), `${naam}.js heeft __name-helper`);

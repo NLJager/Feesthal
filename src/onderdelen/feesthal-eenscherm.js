@@ -53,6 +53,89 @@ function eenschermClient(){
    window.addEventListener?.("orientationchange",()=>setTimeout(zet,60));
   }catch(e){}
  })();
+
+ // Volledig scherm vragen (Frank, 28-12): op start- en spelscherm.
+ // Eén keer vragen, keuze onthouden, daarna alleen een ⛶-knop in
+ // merkrij (start) en codebalk (kamer/spel). Meer ruimte = groter spel.
+ (function volledigScherm(){
+  const sleutel="fh-volledig-scherm";
+  const pref=()=>{try{return localStorage.getItem(sleutel)}catch(e){return null}};
+  const zetPref=v=>{try{localStorage.setItem(sleutel,v)}catch(e){}};
+  const isFs=()=>!!document.fullscreenElement;
+  const kan=()=>!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen);
+  const stijl=document.createElement("style");stijl.id="esFsStijl";
+  stijl.textContent=`
+  .es-fs-knop{flex:none;width:48px;height:48px;min-height:48px;padding:0;margin-left:auto;
+   border-radius:14px;font-size:20px;background:#10121bcc;color:#fff;border:1px solid #ffffff44;box-shadow:none}
+  html body #codeBar .es-fs-knop{margin-left:6px}
+  .es-fs-knop.es-fs-pulse{animation:esFsPulse 1.6s ease-in-out infinite}
+  @keyframes esFsPulse{50%{box-shadow:0 0 0 5px #ffb70366}}
+  #esFsVraag{flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:16px;
+   background:#10121bd9;color:#fff;border:1px solid #ffffff44;font-size:14px}
+  #esFsVraag span{flex:1}
+  #esFsVraag button{min-height:48px;padding:8px 14px;border-radius:12px}
+  #esFsHint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--app-hoogte,100svh)*0 + 84px);
+   z-index:90;background:#10121bee;color:#fff;padding:10px 14px;border-radius:14px;font-size:14px;
+   border:1px solid #ffffff44;display:none;max-width:92vw;text-align:center}
+  @media (prefers-reduced-motion:reduce){.es-fs-knop.es-fs-pulse{animation:none}}`;
+  document.head.appendChild(stijl);
+  const hint=document.createElement("div");hint.id="esFsHint";document.body.appendChild(hint);
+  let hintTimer=null;
+  const toonHint=t=>{hint.textContent=t;hint.style.display="block";
+   clearTimeout(hintTimer);hintTimer=setTimeout(()=>hint.style.display="none",4200)};
+  async function wissel(){
+   try{
+    if(isFs())await document.exitFullscreen();
+    else{
+     try{await document.documentElement.requestFullscreen({navigationUI:"hide"})}
+     catch(e){await document.documentElement.requestFullscreen()}
+    }
+   }catch(e){
+    toonHint("Volledig scherm lukt niet in deze browser. Verberg de browserbalk of draai je telefoon voor meer ruimte.");
+   }
+   werkBij();
+  }
+  const knoppen=[];
+  function maakKnop(ouder){
+   if(!ouder||ouder.querySelector(".es-fs-knop"))return;
+   const b=document.createElement("button");
+   b.type="button";b.className="es-fs-knop";b.textContent="⛶";
+   b.title="Volledig scherm";b.setAttribute("aria-label","Volledig scherm aan/uit");
+   b.addEventListener("click",wissel);
+   ouder.appendChild(b);knoppen.push(b);
+  }
+  function werkBij(){
+   for(const b of knoppen){
+    b.textContent=isFs()?"✕":"⛶";
+    b.classList.toggle("es-fs-pulse",!isFs()&&pref()==="aan");
+   }
+   const vraag=document.getElementById("esFsVraag");
+   if(vraag&&isFs())vraag.remove();
+  }
+  maakKnop(document.querySelector(".brand"));
+  maakKnop(document.getElementById("codeBar"));
+  document.addEventListener("fullscreenchange",()=>{
+   if(isFs())zetPref("aan");
+   werkBij();
+   // Hoogte opnieuw meten na fullscreen-wissel
+   try{window.dispatchEvent(new Event("resize"))}catch(e){}
+  });
+  // Eén keer vragen op het startscherm; keuze wordt onthouden.
+  if(kan()&&!isFs()&&pref()===null){
+   const setup=document.getElementById("setup");
+   if(setup&&!document.getElementById("esFsVraag")){
+    const vraag=document.createElement("div");vraag.id="esFsVraag";
+    vraag.innerHTML="<span>⛶ <strong>Volledig scherm?</strong> Meer ruimte om te spelen, zonder browserbalken.</span>";
+    const ja=document.createElement("button");ja.type="button";ja.textContent="Ja, graag";
+    ja.addEventListener("click",()=>{zetPref("aan");vraag.remove();wissel()});
+    const nee=document.createElement("button");nee.type="button";nee.className="secondary";nee.textContent="Nee";
+    nee.addEventListener("click",()=>{zetPref("nee");vraag.remove();werkBij()});
+    vraag.append(ja,nee);
+    setup.prepend(vraag);
+   }
+  }
+  werkBij();
+ })();
  const st=document.createElement("style");
  st.id="esStijl";
  st.textContent=`
