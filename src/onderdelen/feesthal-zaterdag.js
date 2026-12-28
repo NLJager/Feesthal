@@ -745,7 +745,7 @@ function zaterdagClient(){
  renderState=function(d){
   baseState(d);
   const me=(d.players||[]).find(p=>p.id===playerId);
-  GAMES.forEach(x=>$("start_"+x.id).classList.toggle("hidden",!(me&&me.host)));
+  GAMES.forEach(x=>$("start_"+x.id)?.classList.toggle("hidden",!(me&&me.host)));
   renderAvond(d);
   const g=d.game,gepauzeerd=!!g?.pausedAt;
   overlay.classList.toggle("hidden",!gepauzeerd);

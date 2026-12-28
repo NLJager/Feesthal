@@ -30,6 +30,8 @@ class El {
   after(e) { this.parentElement?.appendChild(e); }
   before(e) { this.parentElement?.appendChild(e); }
   remove() {}
+  hasAttribute(k) { return k in (this._attrs || {}); }
+  compareDocumentPosition() { return 4; }
   add() {} // select.add(option)
   addEventListener() {}
   setAttribute(k, v) { (this._attrs ??= {})[k] = String(v); }
@@ -56,8 +58,10 @@ async function laadClient(search = "", wsBox = null) {
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   const inline = pagina.match(/<script>([\s\S]*?)<\/script>/)[1];
   const scripts = [inline];
-  for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie", "features", "eenscherm", "plezier", "liquid", "ronde-a", "ronde-b", "ronde-c", "ronde-d", "ronde-e"]) {
-    scripts.push(await (await worker.fetch(new Request(`https://x/${naam}.js`), env)).text());
+  // ALLE scripts zoals de pagina ze serveert (niet een deelverzameling:
+  // zo glipte een crash in latere rondes langs de tests).
+  for (const m of pagina.matchAll(/<script src="([^"]+)"><\/script>/g)) {
+    scripts.push(await (await worker.fetch(new Request("https://x" + m[1]), env)).text());
   }
   const registry = new Map();
   const el = id => { if (!registry.has(id)) registry.set(id, new El()); return registry.get(id); };
@@ -80,7 +84,7 @@ async function laadClient(search = "", wsBox = null) {
     document, console, URL, URLSearchParams, Option: class { constructor(t, v) { this.text = t; this.value = v; } },
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
     location: { href: "https://x/" + search, search, host: "x", origin: "https://x", pathname: "/", protocol: "https:" },
-    navigator: {},
+    navigator: { vibrate() {}, clipboard: { writeText: async () => {} }, userAgent: "test" },
     crypto: { randomUUID: () => "p1", getRandomValues: a => a },
     fetch: async () => ({ ok: true, json: async () => ({ top: [] }) }),
     WebSocket: class { constructor(url) { this.url = url; if (wsBox) wsBox.socket = this; } send() {} close() {} },
@@ -88,6 +92,19 @@ async function laadClient(search = "", wsBox = null) {
     setTimeout: (fn) => { const t = setTimeout(fn, 0); t.unref?.(); return t; },
     clearTimeout: () => {},
     requestAnimationFrame: fn => fn(),
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    MutationObserver: class { observe() {} disconnect() {} },
+    ResizeObserver: class { observe() {} disconnect() {} },
+    IntersectionObserver: class { observe() {} disconnect() {} },
+    Image: class { constructor() { setTimeout(() => this.onload?.(), 0); } },
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
+    speechSynthesis: { speak() {}, cancel() {}, getVoices: () => [] },
+    SpeechSynthesisUtterance: class { constructor(t) { this.text = t; } },
+    history: { replaceState() {}, pushState() {} },
+    visualViewport: { width: 390, height: 700, offsetTop: 0, offsetLeft: 0, addEventListener() {} },
+    addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; },
+    Event: class { constructor(t) { this.type = t; } },
+    Node: { DOCUMENT_POSITION_FOLLOWING: 4 },
     devicePixelRatio: 1,
     innerWidth: 400, innerHeight: 800,
   };

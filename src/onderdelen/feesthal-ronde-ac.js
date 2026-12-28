@@ -292,7 +292,7 @@ function rondeAcClient(){
   const inhoud=pane.querySelector("#acKamerInhoud");
   // Verborgen lobbykaarten hierheen verhuizen (ids blijven werken):
   // spelers met kick/overdragen, stand, alltime en kamer-op-slot.
-  for(const id of ["players","scores","leaderboard","ftKaart"]){
+  for(const id of ["players","scores","lbList","ftKaart"]){
    const el=document.getElementById(id);
    const kaart=el?.closest?.(".card")||el;
    if(kaart&&kaart!==admin)inhoud.appendChild(kaart);
@@ -333,7 +333,7 @@ function rondeAcClient(){
    acReadyBalk();acKamerPane();
    const balk=document.getElementById("acReady");
    if(balk){
-    const spelers=(d.players||[]).filter(p=>!p.audience);
+    const spelers=(d.players||[]).filter(p=>!p.publiek);
     const ready=d.rb?.ready||{};
     const klaar=spelers.filter(p=>ready[p.id]);
     const ik=spelers.find(p=>p.id===playerId);

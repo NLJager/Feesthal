@@ -318,3 +318,16 @@ oordeel of het zin heeft (houden/terugdraaien).
      radius 50m outdoor, geen adres/weglabels, geen dekking
      -> 360-foto; zonder sleutel inert, foto's blijven.
      Sleutel nooit in config/state. Ja.
+
+## Ronde AD — P0-herstel screenshots Frank (script ay)
+108. Root cause vastlopen + lege lobbytafel: spellen-v4 en
+     zaterdag raakten startknoppen aan van verwijderde spellen
+     (null) bij elke state; throw stopte hele renderketen vóór
+     tekenTafel. Null-veilig gemaakt. Foutgrens met auto-herstel
+     als laatste redmiddel, geen vastloop-scherm meer.
+109. Lobby: spelersstrip altijd zichtbaar, stoelen alsnog
+     getekend als tafel leeg bleef, tab-state synct met paneel,
+     één uitgang. Client-render test laadt nu ALLE scripts.
+110. Teken & Raad: alleen canvas krimpt/groeit, koppen en
+     hostknoppen flex:none zonder overlap, canvas max-height
+     cap weg, zoomknoppen 36px, banner/stappen weg in spel.

@@ -186,7 +186,7 @@ function extrasClient(){
   baseState(d);
   if(!d.game)stopX();
   const me=(d.players||[]).find(p=>p.id===playerId);
-  GAMES.forEach(x=>$("start_"+x.id).classList.toggle("hidden",!(me&&me.host)));
+  GAMES.forEach(x=>$("start_"+x.id)?.classList.toggle("hidden",!(me&&me.host)));
  };
  const baseGame=renderGame;
  renderGame=function(g){
