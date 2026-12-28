@@ -1921,7 +1921,7 @@ function panoClient(){
   const sleutel=P?P.key:"?";
   if(meldingen.has(sleutel))return;
   meldingen.add(sleutel);
-  meldGeladen()
+  try{send("panoGeladen")}catch(e){meldingen.delete(sleutel)}
  }
  // CDN-fallbacks (Frank, 28-12: zwart beeld op Opera). Eén CDN die
  // 403 geeft mag nooit meer panorama én kaart tegelijk slopen:
@@ -1967,6 +1967,8 @@ function panoClient(){
   #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-attribution{display:none}
   #panoStage .leaflet-bar a{width:36px;height:36px;line-height:36px}
   .pano-hint{flex:none;margin:6px 0 0;font-size:12px}
+  #panoClock{display:block;flex:none;text-align:center;font-weight:900;
+   font-size:19px;margin:2px 0;min-height:24px;color:#fff}
   #panoLaad{position:absolute;inset:0;z-index:8;display:grid;place-items:center;
    background:linear-gradient(160deg,#123,#0c0e15);color:#fff;text-align:center;padding:18px}
   #panoLaad .pano-spin{font-size:44px;animation:panoDraai 1.4s linear infinite}
@@ -1991,7 +1993,9 @@ function panoClient(){
   if(!P||P.modus===m)return;
   P.modus=m;
   const stage=$("panoStage");if(stage)stage.dataset.modus=m;
-  setTimeout(()=>{try{P.map&&P.map.invalidateSize()}catch(e){}try{P.viewer&&P.viewer.resize()}catch(e){}},400);
+  [60,200,420].forEach(ms=>setTimeout(()=>{if(!P)return;
+   try{P.map&&P.map.invalidateSize()}catch(e){}
+   try{P.viewer&&P.viewer.resize()}catch(e){}},ms));
  }
  const loads={};
  const loadLib=(kind,src)=>loads[src]||(loads[src]=new Promise((res,rej)=>{
@@ -2016,9 +2020,12 @@ function panoClient(){
    const probeer=()=>{
     if(i>=urls.length)return rej(new Error("Foto kon niet laden"));
     const im=new Image();im.crossOrigin="anonymous";
-    const klok=setTimeout(()=>{im.src="";i++;probeer()},15000);
-    im.onload=()=>{clearTimeout(klok);res(urls[i])};
-    im.onerror=()=>{clearTimeout(klok);i++;probeer()};
+    let beslist=false;
+    const volgende=()=>{if(beslist)return;beslist=true;clearTimeout(klok);
+     im.onload=im.onerror=null;i++;probeer()};
+    const klok=setTimeout(()=>{try{im.src=""}catch(e){}volgende()},10000);
+    im.onload=()=>{if(beslist)return;beslist=true;clearTimeout(klok);res(urls[i])};
+    im.onerror=volgende;
     im.src=urls[i];
    };
    probeer();
@@ -2095,15 +2102,16 @@ function panoClient(){
     <p class="hint pano-hint">Sleep om rond te kijken. Tik op de kaart voor je pin — die wordt dan groot. Moeilijkheid: ${"⭐".repeat(g.current?.niveau||2)}${"☆".repeat(3-(g.current?.niveau||2))}</p>
     <div id="panoStatus" class="hint" style="margin-top:6px"></div>
     <div id="panoActions" class="actions" style="margin-top:6px"></div>
-    <p id="panoClock" class="eyebrow"></p>
+    <p id="panoClock" class="pano-klok"></p>
     <div id="panoResults" class="players"></div>
     <div id="panoCredit" class="note"></div>`;
    const k=key;
-   P.clock=setInterval(()=>{
-    const el=$("panoClock");if(!el||!P)return;
+   const klokTik=()=>{
+    const el=$("panoClock");if(!el||!P||P.g.revealed)return;
     const cur=P.g;
-    el.textContent=cur.revealed?"":(!cur.klokGestart&&Date.now()<(cur.laadTot||0)?"⏳ Foto laden… de klok start zodra het beeld er is":"Nog "+Math.max(0,Math.ceil((cur.endsAt-Date.now())/1000))+" seconden");
-   },1000);
+    el.textContent=(!cur.klokGestart&&Date.now()<(cur.laadTot||0)?"⏳ Foto laden… de klok start zodra het beeld er is":"Nog "+Math.max(0,Math.ceil((cur.endsAt-Date.now())/1000))+" seconden");
+   };
+   klokTik();P.clock=setInterval(klokTik,500);
    initRound(k);
   }
   P.g=g;
@@ -2115,7 +2123,7 @@ function panoClient(){
  function laadFout(t){
   laadTekst(t);
   const b=$("panoRetry");
-  if(b){b.classList.remove("hidden");b.onclick=()=>{b.classList.add("hidden");initViewer(P.key,true)}}
+  if(b){b.classList.remove("hidden");b.onclick=()=>{if(!P)return;b.classList.add("hidden");initViewer(P.key,true)}}
   // Host kan een echt kapotte foto overslaan (server vervangt hem).
   const me=state?.players?.find(p=>p.id===playerId);
   let kapot=$("panoKapot");
@@ -2162,9 +2170,18 @@ function panoClient(){
    return;
   }
   if(!P||P.key!==k||P.map)return;
+  if(typeof L==="undefined"||!L.map){
+   const el=$("panoKaartLaad");
+   if(el)el.innerHTML="🗺️ Kaart kon niet laden.<br><button type=\"button\" id=\"panoKaartRetry\" style=\"min-height:48px;margin-top:10px\">Opnieuw proberen</button>";
+   $("panoKaartRetry")?.addEventListener("click",()=>initKaart(k));
+   return;
+  }
   const g=P.g;
   const kaartStart={nl:[[52.15,5.3],7],europa:[[50.5,10],4],wereld:[[20,0],2]}[g.modus]||[[20,0],2];
-  P.map=L.map("panoMap",{minZoom:1,worldCopyJump:true}).setView(kaartStart[0],kaartStart[1]);
+  try{P.map=L.map("panoMap",{minZoom:1,worldCopyJump:true}).setView(kaartStart[0],kaartStart[1])}
+  catch(e){P.map=null;const el=$("panoKaartLaad");
+   if(el)el.innerHTML="🗺️ Kaart kon niet laden.<br><button type=\"button\" id=\"panoKaartRetry\" style=\"min-height:48px;margin-top:10px\">Opnieuw proberen</button>";
+   $("panoKaartRetry")?.addEventListener("click",()=>initKaart(k));return}
   const tegels=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
    {maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"});
   let tegelFouten=0;
@@ -2178,7 +2195,7 @@ function panoClient(){
   });
   tegels.addTo(P.map);
   P.map.on("click",e=>{
-   if(Date.now()-P.kaartTikOnderdruk<600)return;
+   if(Date.now()-P.kaartTikOnderdruk<900)return;
    if(!P.g.revealed&&!P.g.guesses?.[playerId])setPin(e.latlng);
   });
   const kl=$("panoKaartLaad");if(kl)kl.style.display="none";
@@ -2272,7 +2289,7 @@ function panoClient(){
    await Promise.all([loadMetFallback("css",LIBS.pannellumCss),
     loadMetFallback("js",LIBS.pannellumJs)]);
    if(typeof pannellum==="undefined")throw new Error("pannellum ontbreekt");
-  }catch(e){platteViewer(img);return}
+  }catch(e){platteViewer(img,k);return}
   if(!P||P.key!==k)return;
   try{P.viewer&&P.viewer.destroy()}catch(e){}
   P.plat=false;
@@ -2280,8 +2297,9 @@ function panoClient(){
   const sceneCfg=u=>({type:"equirectangular",panorama:u,autoLoad:true,hfov:110,
    minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,
    showFullscreenCtrl:false,mouseZoom:true,crossOrigin:"anonymous"});
-  P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
-   scenes:{laag:sceneCfg(img),hoog:sceneCfg(g.current.imgHoog||img)}});
+  try{P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
+   scenes:{laag:sceneCfg(img),hoog:sceneCfg(g.current.imgHoog||img)}})}
+  catch(e){platteViewer(img,k);return}
   let geladen=false;
   P.viewer.on("load",()=>{geladen=true;laadKlaar();meldGeladen()
    // Verscherpen naar 1920 zodra die binnen is, kijkrichting blijft.
@@ -2292,13 +2310,13 @@ function panoClient(){
      P.viewer.loadScene("hoog",P.viewer.getPitch(),P.viewer.getYaw(),P.viewer.getHfov())}}catch(e){}
    }).catch(()=>{});
   });
-  P.viewer.on("error",()=>{if(!geladen)platteViewer(img)});
-  setTimeout(()=>{if(P&&P.key===k&&!geladen&&!P.plat)platteViewer(img)},12000);
+  P.viewer.on("error",()=>{if(!geladen&&P&&P.key===k)platteViewer(img,k)});
+  setTimeout(()=>{if(P&&P.key===k&&!geladen&&!P.plat)platteViewer(img,k)},12000);
  }
  // Fallback zonder WebGL/Pannellum: sleepbare platte 360°-foto.
  // Minder mooi, maar altijd beeld in plaats van zwart.
- function platteViewer(img){
-  if(!P)return;
+ function platteViewer(img,k){
+  if(!P||(k&&P.key!==k))return;
   P.plat=true;P.platX=50;P.platY=50;P.platZoom=1;
   const vak=$("panoView");if(!vak)return;
   vak.innerHTML='<div id="panoPlat" role="img" aria-label="360 graden foto, sleep om rond te kijken"></div>';
@@ -2328,6 +2346,7 @@ function panoClient(){
  }
 
  function setPin(ll){
+  if(!P||!P.map||typeof L==="undefined")return;
   P.pin=ll;
   if(P.marker)P.marker.setLatLng(ll);
   else{
@@ -2338,8 +2357,8 @@ function panoClient(){
  }
 
  function drawReveal(g){
+  const a=g.answer;if(!a||!P||!P.map||P.revealDrawn)return;
   P.revealDrawn=true;
-  const a=g.answer;if(!a||!P.map)return;
   const pts=[[a.lat,a.lon]];
   P.layers.push(L.circleMarker([a.lat,a.lon],{radius:10,color:"#edc477",fillColor:"#edc477",fillOpacity:1,weight:2}).addTo(P.map).bindTooltip("Hier is de foto gemaakt"));
   for(const [pid,r] of Object.entries(g.results||{})){
@@ -2350,7 +2369,9 @@ function panoClient(){
    P.layers.push(L.marker([r.lat,r.lon]).addTo(P.map)
     .bindTooltip(`${pl?.name||"Speler"}: ${r.km?.toLocaleString("nl-NL")} km · ${r.geoPoints??r.points} punten`,{permanent:pid===playerId,direction:"top"}));
   }
-  P.map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:{nl:12,europa:9,wereld:6}[g.modus]||6});
+  try{P.map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:{nl:12,europa:9,wereld:6}[g.modus]||6})}
+  catch(e){try{P.map.setView([a.lat,a.lon],5)}catch(err){}}
+  setTimeout(()=>{try{P&&P.map&&P.map.invalidateSize()}catch(e){}},120);
  }
 
  function paint(g,me){
@@ -2358,15 +2379,17 @@ function panoClient(){
   if(!st||!acts||!P)return;
   const locked=!!g.guesses?.[playerId];
   if(g.revealed){
-   st.textContent="";
+   st.textContent="";st.style.display="none";
+   const hintEl=document.querySelector(".pano-hint");if(hintEl)hintEl.style.display="none";
    acts.innerHTML=me?.host
     ?`<button id="panoNext">${g.round+1>=(g.total||5)?"Afronden":"Volgende locatie"}</button><button id="panoEnd" class="secondary">Spel beëindigen</button>`
     :'<span class="hint">Wachten op de partyleader…</span>';
-   zetModus("kaart");
+   if(!P.revealModusGezet){P.revealModusGezet=true;zetModus("kaart")}
    if(g.volgendeImg&&!P.voorgeladen){P.voorgeladen=true;const v=new Image();v.src=g.volgendeImg}
    if(P.map&&!P.revealDrawn)drawReveal(g);
    renderReveal(g);
   }else{
+   st.style.display="";
    st.textContent=locked?"✓ Je pin staat vast. Wachten op de anderen.":(P.pin?"Bevestig je pin, of klik nog eens om hem te verplaatsen.":"Klik op de kaart om je pin te zetten.");
    acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig mijn pin</button>`)
     +(me?.host?'<button id="panoRevealHost" class="secondary">Onthul nu</button>':"");
@@ -18356,6 +18379,988 @@ function rondeAdClient(){
 }
 const RONDE_AD_JS="("+rondeAdClient.toString()+")();";
 // ============================================================
+// RONDE AE — Lobby/tafel-borging na Franks screenshots:
+// 1. Spelers ALTIJD zichtbaar aan de echte visuele tafel:
+//    stoelen worden herbouwd als namen ontbreken/verouderd zijn
+//    (niet alleen als de tafel helemaal leeg is).
+// 2. Geen dubbele info: de spelersstrip is alleen fallback
+//    als de tafel faalt; werkt de tafel, dan is de strip weg
+//    (warm, 2 schermhoogtes, geen overload).
+// 3. Tab-state klopt direct bij klik/paneelwissel, niet pas
+//    bij de volgende state-update.
+// 4. Eén uitgang: elke "Verlaten"-knop in de lobby weg,
+//    het huisje blijft.
+// Alleen Franks 3 spellen.
+// ============================================================
+function rondeAeClient(){
+ const $=id=>document.getElementById(id);
+ const qsa=(s,r=document)=>{try{return[...r.querySelectorAll(s)]}catch(e){return[]}};
+ if(!$("aeStijl")){
+  const st=document.createElement("style");st.id="aeStijl";
+  st.textContent=`
+  .ae-verberg{display:none!important}
+  /* Tafelstoelen nooit onder het blad of buiten de kaart */
+  html body.ru-lobby .lq-stoel{transform:translate(-50%,-50%)}
+  html body.ru-lobby .lq-stoel .lq-naam{white-space:nowrap;overflow:hidden;
+   text-overflow:ellipsis;max-width:92px}
+  `;
+  document.head.appendChild(st);
+ }
+ function aeTabSync(){
+  const actief=document.querySelector(".panel.active")?.id;
+  if(!actief)return;
+  qsa("[data-tab]").forEach(b=>
+   b.classList.toggle("active","panel-"+b.dataset.tab===actief));
+ }
+ // Direct syncen bij klik en bij paneelwissel (class-mutatie).
+ document.addEventListener("click",ev=>{
+  if(ev.target?.closest?.("[data-tab]"))setTimeout(aeTabSync,0);
+ },true);
+ try{
+  const obs=new MutationObserver(()=>aeTabSync());
+  qsa(".panel").forEach(p=>obs.observe(p,{attributes:true,attributeFilter:["class"]}));
+ }catch(e){}
+ function aeVerlatenWeg(){
+  qsa("button").forEach(b=>{
+   if((b.textContent||"").trim()==="Verlaten"&&
+      (b.id==="leave"||b.closest("#panel-home")||b.closest(".hero")))
+    b.classList.add("ae-verberg");
+  });
+ }
+ function aeStoel(p,i,aantal){
+  const hoek=(-90+(360/aantal)*i)*Math.PI/180;
+  const stoel=document.createElement("div");
+  stoel.className="lq-stoel"+(p?"":" lq-vrij")+
+   (p&&p.id===playerId?" lq-ik":"")+(p&&!p.connected?" lq-offline":"");
+  if(Math.sin(hoek)<-0.3)stoel.classList.add("lq-boven");
+  if(Math.cos(hoek)>0.9)stoel.classList.add("lq-rechts");
+  if(Math.cos(hoek)<-0.9)stoel.classList.add("lq-links");
+  stoel.style.left=(50+36.5*Math.cos(hoek))+"%";
+  stoel.style.top=(50+34*Math.sin(hoek))+"%";
+  if(p){
+   const a=(typeof AVATARS!=="undefined"?AVATARS:[]).find(v=>v.id===p.avatar)
+    ||(typeof AVATARS!=="undefined"?AVATARS[0]:null);
+   stoel.innerHTML='<div class="lq-portret">'+(p.host?'<span class="lq-kroon">👑</span>':"")+
+    (a&&typeof avatarSvg==="function"?avatarSvg(a):"")+'<span class="lq-dot"></span></div>'+
+    '<div class="lq-label"><div class="lq-naam">'+escapeHtml(p.name||"Speler")+
+    (p.id===playerId?" (jij)":"")+'</div><div class="lq-punten">'+
+    (p.host?"Partyleader · ":"")+(p.connected?"Aan tafel":"Even weg")+
+    ' · <span class="lq-score">'+(p.score||0)+' punten</span></div></div>';
+  }else{
+   stoel.innerHTML='<div class="lq-portret">+</div>'+
+    '<div class="lq-label"><div class="lq-naam">Vrije stoel</div></div>';
+   stoel.setAttribute?.("aria-label","Vrije stoel, nodig een vriend uit");
+  }
+  return stoel;
+ }
+ function aeLobby(d){
+  aeVerlatenWeg();aeTabSync();
+  const spelers=(d?.players||[]).slice(0,12);
+  const tafel=$("lqTafel");
+  if(!tafel||!spelers.length||d?.game)return;
+  // Namen op stoelen controleren: ontbreekt er één, herbouw alles.
+  const namen=qsa(".lq-stoel .lq-naam",tafel).map(n=>n.textContent||"");
+  const compleet=spelers.every(p=>namen.some(n=>n.includes(p.name||"Speler")));
+  if(!compleet){
+   qsa(".lq-stoel",tafel).forEach(n=>n.remove?.());
+   const aantal=Math.min(12,Math.max(6,spelers.length+2));
+   tafel.classList.toggle("lq-veel",aantal>8);
+   for(let i=0;i<aantal;i++)tafel.appendChild(aeStoel(spelers[i],i,aantal));
+   const sub=$("lqTafelSub");
+   if(sub)sub.textContent=spelers.length===1
+    ?"1 speler aan tafel · nodig vrienden uit"
+    :spelers.length+" spelers aan tafel";
+   $("lqTafelKaart")?.classList.remove("lq-laden");
+   const hint=$("lqTafelHint");
+   if(hint)hint.textContent="Iedereen die binnenkomt, schuift hier aan.";
+  }
+  // Strip alleen als fallback; tafel compleet = geen dubbele info.
+  const strip=$("adSpelers");
+  if(strip){
+   const nu=qsa(".lq-stoel .lq-naam",tafel).map(n=>n.textContent||"");
+   const tafelOk=spelers.every(p=>nu.some(n=>n.includes(p.name||"Speler")));
+   strip.style.display=tafelOk?"none":"";
+  }
+ }
+ const aeRenderStateBinnen=renderState;
+ renderState=function(d){
+  aeRenderStateBinnen(d);
+  try{aeLobby(d)}catch(e){console.error("aeLobby",e)}
+ };
+ aeVerlatenWeg();aeTabSync();
+}
+const RONDE_AE_JS="("+rondeAeClient.toString()+")();";
+// ============================================================
+// RONDE AF — Teken & Raad diepfix (Franks screenshots 28-12):
+// 1. Geen overlap: koppen/hostknoppen/score in eigen rijen,
+//    alleen het canvas krimpt/groeit (flex), de rest nooit
+//    onder zijn eigen inhoud (dat was de overlap-oorzaak:
+//    flex-kinderen met min-height:0 + flex-shrink).
+// 2. Canvas groot + scherp: bitmap volgt de echte CSS-maat
+//    (was vast 330px hoog terwijl CSS ~180px toonde, dus
+//    vervormde lijnen), opnieuw tekenen bij resize/toetsenbord.
+// 3. Tekenen stabiel: canvas-knoop, raadformulier (focus +
+//    getypte tekst) en kleur/dikte overleven broadcasts.
+//    Vroeger bouwde elke state-update het scherm opnieuw:
+//    lijn halverwege weg, toetsenbord dicht, kleur gereset.
+// 4. Zoom compact (34px), palet één scrollrij.
+// Alleen Teken & Raad; andere spellen onaangeraakt.
+// ============================================================
+function rondeAfClient(){
+ const $=id=>document.getElementById(id);
+ if(!$("afStijl")){
+  const st=document.createElement("style");st.id="afStijl";
+  st.textContent=`
+  /* Alleen op het tekenscherm, nooit in andere spellen. */
+  html body[data-af-spel="draw"][data-ingame] #gameContent{
+   display:flex;flex-direction:column;min-height:0;overflow:hidden;gap:4px}
+  html body[data-af-spel="draw"][data-ingame] #gameContent>*{
+   flex:none!important;min-height:auto!important}
+  html body[data-af-spel="draw"][data-ingame] #gameContent>.ri-canvaswrap{
+   flex:1 1 0!important;min-height:170px!important}
+  /* Kop: spelnaam + ronde links, score rechts, één rij. */
+  html body[data-af-spel="draw"] .es-spelkop{
+   display:flex;align-items:center;gap:8px;margin:0;min-height:28px}
+  html body[data-af-spel="draw"] .es-spelkop .eyebrow{
+   flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html body[data-af-spel="draw"] .es-spelkop .live-score{
+   flex:none;margin:0;padding:3px 10px;font-size:13px}
+  html body[data-af-spel="draw"] .es-spelkop .live-score strong{font-size:16px}
+  /* Statusstrip + hostknoppen compact, nooit over de kop heen. */
+  html body[data-af-spel="draw"] #vbStrip{
+   display:flex!important;flex-direction:column!important;gap:4px;margin:0}
+  html body[data-af-spel="draw"] #vbStrip .vb-strip{
+   padding:5px 10px;font-size:13px;white-space:nowrap;overflow:hidden;
+   text-overflow:ellipsis}
+  html body[data-af-spel="draw"] #vbStrip .vb-bar{margin:0}
+  html body[data-af-spel="draw"] #vbStrip .vb-host{
+   display:flex;gap:6px;margin:0}
+  html body[data-af-spel="draw"] #vbStrip .vb-host button{
+   flex:1;min-width:0;min-height:38px!important;padding:4px 6px;
+   font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Titelkaart compact; categorie staat al bij de letters. */
+  html body[data-af-spel="draw"] #gameContent>.game-stage{
+   padding:6px 10px;margin:0}
+  html body[data-af-spel="draw"] #gameContent>.game-stage>.eyebrow,
+  html body[data-af-spel="draw"] #gameContent>.game-stage>p.hint{
+   display:none!important}
+  html body[data-af-spel="draw"] #gameContent>.game-stage h2{
+   font-size:20px!important;margin:0!important;line-height:1.2;
+   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Canvas vult wat overblijft, zoom klein in de hoek. */
+  html body[data-af-spel="draw"] .ri-canvaswrap{
+   position:relative;border-radius:16px;background:#fff}
+  html body[data-af-spel="draw"] #drawCanvas{
+   width:100%!important;height:100%!important;max-height:none!important;
+   margin:0!important;touch-action:none;display:block}
+  html body[data-af-spel="draw"] .ri-zoom{
+   right:6px;bottom:6px;gap:4px}
+  html body[data-af-spel="draw"] .ri-zoom button{
+   width:34px!important;height:34px!important;min-height:34px!important;
+   font-size:15px;opacity:.88;border-radius:10px}
+  /* Letters + feed + formulier compact onder het canvas. */
+  html body[data-af-spel="draw"] .ri-letters{
+   font-size:clamp(15px,5.5vw,22px)!important;margin:2px 0 0;line-height:1.25}
+  html body[data-af-spel="draw"] .ri-feed{
+   max-height:62px!important;margin-top:2px}
+  html body[data-af-spel="draw"] .ri-feed div{padding:4px 9px;font-size:13px}
+  html body[data-af-spel="draw"] #drawGuessForm{margin-top:2px}
+  html body[data-af-spel="draw"] #drawGuessInput{min-height:48px;font-size:16px}
+  html body[data-af-spel="draw"] #drawGuessForm button{
+   min-height:48px;flex:none}
+  html body[data-af-spel="draw"] #drawStatus{margin:0;min-height:0}
+  html body[data-af-spel="draw"] #drawStatus:empty{display:none}
+  html body[data-af-spel="draw"] #drawClock{
+   font-size:14px!important;margin:0!important;min-height:18px}
+  /* Tekenaar: palet één scrollrij, tools compact. */
+  html body[data-af-spel="draw"] .ri-palet{
+   flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin:2px 0;
+   padding-bottom:2px;scrollbar-width:none}
+  html body[data-af-spel="draw"] .ri-palet::-webkit-scrollbar{display:none}
+  html body[data-af-spel="draw"] .ri-palet button{
+   width:34px;height:34px;min-height:34px;flex:none}
+  html body[data-af-spel="draw"] .es-tekenrij{gap:6px}
+  html body[data-af-spel="draw"] .es-tekenrij button{
+   min-height:40px;font-size:13px;white-space:nowrap;overflow:hidden;
+   text-overflow:ellipsis}
+  html body[data-af-spel="draw"] #drawColor,
+  html body[data-af-spel="draw"] #drawWidth{min-height:40px}
+  html body[data-af-spel="draw"] #gameContent>.actions button{
+   min-height:42px;padding:6px}
+  html body[data-af-spel="draw"] #gameContent>.actions:has(>button.hidden:only-child){
+   display:none}
+  `;
+  document.head.appendChild(st);
+ }
+
+ // ---- Staat die broadcasts moet overleven ----
+ let afSleutel=null;        // ronde|tekenaar van het bewaarde canvas
+ let afTekent=false;        // vinger/pen nu op het canvas
+ let afLaatsteSpel=null;    // laatste draw-game (voor repaint)
+ let afResizeTimer=null;
+
+ document.addEventListener("pointerdown",e=>{
+  if(e.target?.id==="drawCanvas")afTekent=true;
+ },true);
+ const afLos=()=>{afTekent=false;afPlanMaat()};
+ document.addEventListener("pointerup",afLos,true);
+ document.addEventListener("pointercancel",afLos,true);
+
+ // Bitmap = CSS-maat × dpr (max 2), daarna alle lijnen opnieuw.
+ // Tijdens het tekenen nooit: dat wist de lopende lijn.
+ function afCanvasMaat(){
+  const c=$("drawCanvas"),g=afLaatsteSpel;
+  if(!c||afTekent)return;
+  const w=c.clientWidth||0,h=c.clientHeight||0;
+  if(w<40||h<40)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const bw=Math.round(w*dpr),bh=Math.round(h*dpr);
+  if(Math.abs(c.width-bw)<=2&&Math.abs(c.height-bh)<=2)return;
+  c.width=bw;c.height=bh;
+  if(g&&typeof paintDrawStroke==="function")
+   (g.strokes||[]).forEach(s=>{try{paintDrawStroke(s)}catch(e){}});
+ }
+ function afPlanMaat(){
+  const raf=typeof requestAnimationFrame==="function"
+   ?requestAnimationFrame:fn=>setTimeout(fn,16);
+  raf(()=>afCanvasMaat());
+ }
+ // Toetsenbord/fullscreen verandert de canvas-hoogte: meebewegen.
+ if(typeof ResizeObserver==="function"){
+  const ro=new ResizeObserver(()=>{
+   clearTimeout(afResizeTimer);
+   afResizeTimer=setTimeout(afCanvasMaat,120);
+  });
+  const afObserveer=()=>{
+   const wrap=document.querySelector(".ri-canvaswrap");
+   if(wrap&&wrap.dataset&&wrap.dataset.afRo!=="1"){
+    wrap.dataset.afRo="1";ro.observe(wrap)}
+  };
+  setInterval(()=>{if(document.body?.dataset?.afSpel==="draw")afObserveer()},1500);
+ }
+
+ const afBaseState=renderState;
+ renderState=function(d){
+  const g=d?.game;
+  const isDraw=g?.id==="draw";
+  try{document.body.dataset.afSpel=isDraw?"draw":""}catch(e){}
+  if(!isDraw){afSleutel=null;afLaatsteSpel=null;return afBaseState(d)}
+  afLaatsteSpel=g;
+  const sleutel=(g.round??"")+"|"+(g.drawerId||"");
+  const zelfdeRonde=sleutel===afSleutel;
+  // Bewaar vóór de herbouw: canvas (lopende lijn + listeners),
+  // raadformulier (focus/toetsenbord/tekst), kleur en dikte.
+  const oudCanvas=zelfdeRonde?$("drawCanvas"):null;
+  const oudForm=zelfdeRonde&&!g.revealed&&!g.guesses?.[playerId]
+   ?$("drawGuessForm"):null;
+  const kleur=$("drawColor")?.value,dikte=$("drawWidth")?.value;
+  const hadFocus=oudForm&&document.activeElement?.id==="drawGuessInput";
+  afBaseState(d);
+  afSleutel=sleutel;
+  try{
+   // Canvas terugzetten in de nieuwe wrap (zoomknoppen blijven).
+   const nieuwCanvas=$("drawCanvas");
+   if(oudCanvas&&nieuwCanvas&&oudCanvas!==nieuwCanvas
+    &&typeof nieuwCanvas.replaceWith==="function"){
+    nieuwCanvas.replaceWith(oudCanvas);
+   }
+   // Raadformulier terug: typen gaat gewoon door.
+   const nieuwForm=$("drawGuessForm");
+   if(oudForm&&nieuwForm&&oudForm!==nieuwForm
+    &&typeof nieuwForm.replaceWith==="function"){
+    nieuwForm.replaceWith(oudForm);
+    if(hadFocus){
+     const inp=$("drawGuessInput");
+     if(inp&&document.activeElement!==inp)
+      inp.focus?.({preventScroll:true});
+    }
+   }
+   // Kleur/dikte van de tekenaar niet resetten bij een gok.
+   if(kleur&&$("drawColor"))$("drawColor").value=kleur;
+   if(dikte&&$("drawWidth"))$("drawWidth").value=dikte;
+   if(kleur){
+    document.querySelectorAll("#riPalet [data-kleur]").forEach(b=>
+     b.classList.toggle("ri-gekozen",b.dataset.kleur===kleur));
+   }
+  }catch(e){/* AF mag het spel nooit breken */}
+  afPlanMaat();
+ };
+}
+const RONDE_AF_JS="("+rondeAfClient.toString()+")();";
+// ============================================================
+// RONDE AG — Startscherm + join-flow (parallelle bugjacht):
+// 1. Code privé na verlaten: veld leeg, ?kamer= uit de URL,
+//    joinvak dicht. Vroeger bleef een getypte/link-code staan.
+// 2. Handmatig typen joint niet meer vanzelf bij de 4e letter
+//    (typfout = verkeerde kamer); Meedoen is de bewuste tik.
+//    QR/link met bekende naam blijft direct joinen.
+// 3. Naam leeg bij host/join: focus + scroll naar naamveld,
+//    fout zichtbaar in plaats van dode knop.
+// 4. Karakterkeuze onmiskenbaar: aria-pressed, dikke ring,
+//    labels wrappen in plaats van afkappen/glitchen.
+// 5. Opera-maten: CTA-balk binnen gemeten hoogte, tegels
+//    min 48px, geen horizontale overflow.
+// Alleen start/join; geen nieuwe spellen.
+// ============================================================
+function rondeAgClient(){
+ const $=id=>document.getElementById(id);
+ if(!$("agStijl")){
+  const st=document.createElement("style");st.id="agStijl";
+  st.textContent=`
+  html body #setup{overflow-x:hidden!important}
+  html body #avatarGrid{gap:8px!important}
+  html body #setup button.avatar-choice{min-height:56px!important;
+   min-width:0!important;overflow:hidden}
+  html body #setup button.avatar-choice span{white-space:normal!important;
+   overflow:visible!important;text-overflow:clip!important;
+   overflow-wrap:anywhere;line-height:1.1}
+  html body #setup button.avatar-choice.selected{
+   outline:3px solid var(--gold,#f0c77e)!important;outline-offset:-3px;
+   box-shadow:0 0 0 2px #0008,0 0 18px #f0c77e66!important}
+  html body #setup button.avatar-choice:not(.selected){opacity:.72}
+  html body #selCtaBalk{max-width:min(620px,calc(100vw - 16px))!important;
+   box-sizing:border-box}
+  html body #selCtaBalk button{min-width:0;overflow-wrap:anywhere}
+  html body #setup #joinBox input{min-width:0}
+  html body #setup #error{min-height:18px;font-weight:700}
+  @media (max-height:640px){
+   html body #setup button.avatar-choice{min-height:48px!important}
+  }`;
+  document.head.appendChild(st);
+ }
+
+ // Karakterkeuze: aria-pressed altijd gelijk aan .selected.
+ function agSyncAvatars(){
+  document.querySelectorAll("#avatarGrid .avatar-choice").forEach(b=>{
+   const aan=b.classList.contains("selected");
+   b.setAttribute("aria-pressed",aan?"true":"false");
+   b.setAttribute("aria-label",(b.textContent||"").trim()+(aan?" (gekozen)":""));
+  });
+ }
+ $("avatarGrid")?.addEventListener?.("click",()=>setTimeout(agSyncAvatars,0));
+ agSyncAvatars();
+
+ // Naam leeg: geen dode knop, maar focus + uitleg.
+ function agNaamCheck(e){
+  const naam=$("name");
+  if(naam&&!naam.value.trim()){
+   e?.preventDefault?.();e?.stopImmediatePropagation?.();
+   const fout=$("error");
+   if(fout)fout.textContent="Vul eerst je spelersnaam in.";
+   naam.scrollIntoView?.({behavior:"smooth",block:"center"});
+   setTimeout(()=>naam.focus?.({preventScroll:true}),120);
+   return false;
+  }
+  return true;
+ }
+ ["create","join"].forEach(id=>{
+  $(id)?.addEventListener?.("click",agNaamCheck,true);
+ });
+
+ // Handmatig typen: sanitizen, maar niet auto-joinen.
+ // Capture op joinBox stopt de oude auto-submit-listener op
+ // het veld zelf; de Meedoen-knop blijft werken.
+ $("joinBox")?.addEventListener?.("input",e=>{
+  if(e.target?.id!=="roomcode")return;
+  e.stopPropagation();
+  e.target.value=(e.target.value||"").toUpperCase()
+   .replace(/[^A-HJ-NP-Z]/g,"").slice(0,4);
+  e.target.dataset.rzGetypt="1";
+ },true);
+ // Enter in codeveld = bewust meedoen.
+ $("roomcode")?.addEventListener?.("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();$("join")?.click?.();}
+ });
+
+ // Code privé na verlaten / terug op startscherm.
+ function agPriveStart(){
+  const veld=$("roomcode");
+  if(veld){veld.value="";delete veld.dataset.rzGetypt;}
+  document.body.classList.remove("rz-join-open");
+  $("joinBox")?.classList.add("hidden");
+  try{localStorage.removeItem("feesthal-kamer")}catch(e){}
+  try{
+   const u=new URL(location.href);
+   if(u.searchParams.has("kamer")||u.searchParams.has("code")){
+    u.searchParams.delete("kamer");u.searchParams.delete("code");
+    history.replaceState(null,"",u.pathname+(u.search||"")+(u.hash||""));
+   }
+  }catch(e){}
+ }
+ // Verlaten-knoppen (home/verlaten) wissen de code direct.
+ document.addEventListener?.("click",e=>{
+  const b=e.target?.closest?.("#leave,#lqStartKnop,[data-ag-verlaat]");
+  if(b)setTimeout(agPriveStart,60);
+ },true);
+ // Vangnet: setup weer zichtbaar terwijl we niet in een kamer
+ // zitten en er geen verse join-link is -> code weg.
+ let agWasInRoom=document.body.hasAttribute("data-inroom");
+ setInterval(()=>{
+  const inRoom=document.body.hasAttribute("data-inroom");
+  const setupZichtbaar=$("setup")&&!$("setup").classList.contains("hidden");
+  if(agWasInRoom&&!inRoom&&setupZichtbaar)agPriveStart();
+  agWasInRoom=inRoom;
+ },800);
+}
+const RONDE_AG_JS="("+rondeAgClient.toString()+")();";
+// ============================================================
+// RONDE AH — chat/reacties/Henk de Hausmeister bugjacht.
+// 1. Reactiebalk: ronde-o zette min-width:44px met hogere
+//    specificiteit (body[data-inroom]) dan ronde-u's min-width:0,
+//    dus 7 knoppen (6 emoji incl. bier + chat) pasten niet op
+//    smalle telefoons: duimpje/chat vielen buiten beeld.
+// 2. Henk-toast stond op bottom:84px en overlappte de vaste
+//    reactie-/tabbalk (132px). Nu erboven, binnen gemeten scherm.
+// 3. Henk telde mee als ongelezen chatbadge én toast; nu alleen
+//    toast, en geen toast als de chat al open staat.
+// Alleen Franks 3 spellen; geen nieuwe spellen.
+// ============================================================
+
+function rondeAhClient(){
+ const $=id=>document.getElementById(id);
+ if(!document.getElementById("ahStijl")){
+  const st=document.createElement("style");st.id="ahStijl";
+  st.textContent=`
+  /* Reactiebalk: alle 7 knoppen altijd binnen beeld */
+  html body[data-inroom] #reactBar{gap:5px!important;overflow:hidden!important}
+  html body[data-inroom] #reactBar button{flex:1 1 0!important;
+   min-width:0!important;width:auto!important;padding:4px 0!important;
+   font-size:clamp(19px,6vw,25px)!important}
+  html body[data-inroom] #reactBar #esChatKnop{position:relative}
+  html body[data-inroom] #reactBar #esChatBadge{position:absolute;
+   top:2px;right:4px;min-width:18px;height:18px;border-radius:999px;
+   font-size:11px;line-height:18px;text-align:center;padding:0 4px;
+   pointer-events:none}
+  /* Henk/startfout-toast boven de vaste balken, nooit eroverheen.
+     Lobby: reactie+tab = --lq-balken-hoogte; spel: alleen reactie. */
+  html body #acToast{bottom:auto!important;
+   left:calc(var(--app-links,0px) + var(--app-breedte,100vw)/2)!important;
+   top:calc(var(--app-top,0px) + var(--app-hoogte,100svh)
+     - var(--lq-balken-hoogte,132px) - 12px)!important;
+   transform:translate(-50%,-100%)!important}
+  html body #acToast.zichtbaar{transform:translate(-50%,-100%)!important}
+  html body[data-ingame] #acToast{
+   top:calc(var(--app-top,0px) + var(--app-hoogte,100svh) - 80px)!important}
+  /* Chat-overlay boven balken en toast */
+  html body #esChat{z-index:96!important}
+  html body #esChat .card{max-height:calc(var(--app-hoogte,100svh) - 110px)!important;
+   overflow:hidden!important;display:flex!important;flex-direction:column!important}
+  html body #esChat #chatlog{flex:1 1 auto!important;min-height:0!important;
+   overflow-y:auto!important}
+  html body #esChat #chatform{flex:none!important}
+  `;
+  document.head.appendChild(st);
+ }
+
+ // --- Henk: alleen toast, geen ongelezen-badge, geen toast
+ //     als de chat al open staat (dan zie je hem daar al). ---
+ const ahAddMessageVorig=addMessage;
+ addMessage=function(m){
+  const isHenk=m&&(m.id==="henk-hausmeister"||m.name==="Henk de Hausmeister");
+  const badge=$("esChatBadge");
+  const badgeTekst=badge?.textContent,badgeAan=badge?.classList?.contains("es-zichtbaar");
+  ahAddMessageVorig(m);
+  if(isHenk&&badge){
+   badge.textContent=badgeTekst||"";
+   badge.classList.toggle("es-zichtbaar",!!badgeAan);
+  }
+  if(isHenk&&$("esChat")?.classList?.contains("es-open")){
+   $("acToast")?.classList?.remove("zichtbaar");
+  }
+ };
+
+ // --- Chat openen/sluiten: aria-expanded synchroon, toast weg
+ //     zodra chat opent, badge leeg bij openen. ---
+ const chatKnop=$("esChatKnop"),chatOverlay=$("esChat");
+ function ahChatSync(){
+  const open=!!chatOverlay?.classList?.contains("es-open");
+  chatKnop?.setAttribute?.("aria-expanded",open?"true":"false");
+  if(open){
+   $("acToast")?.classList?.remove("zichtbaar");
+   const badge=$("esChatBadge");
+   if(badge){badge.textContent="";badge.classList.remove("es-zichtbaar")}
+   const log=$("chatlog");if(log)log.scrollTop=log.scrollHeight;
+  }
+ }
+ if(chatOverlay&&window.MutationObserver){
+  new MutationObserver(ahChatSync).observe(chatOverlay,
+   {attributes:true,attributeFilter:["class"]});
+ }
+ ahChatSync();
+
+ // --- Reacties: client-throttle tegen dubbeltik-spam; server
+ //     begrenst ook al. Bier blijft gewoon meedoen. ---
+ let ahLaatsteReactie=0;
+ document.addEventListener("click",e=>{
+  const b=e.target?.closest?.("#reactBar [data-ft-em]");
+  if(!b)return;
+  const nu=Date.now();
+  if(nu-ahLaatsteReactie<250){e.stopImmediatePropagation();e.preventDefault();return}
+  ahLaatsteReactie=nu;
+ },true);
+}
+const RONDE_AH_JS="("+rondeAhClient.toString()+")();";
+// ============================================================
+// FEESTHAL ronde AI: instellingen/Leader/Uiterlijk sanity.
+// - Hostkeuzes op één plek: Leader > Kamer & spelers.
+//   Punt-eenheid, presentatie en moeilijkheid stonden nog in
+//   Uiterlijk > Kamer, Henk en spelersbeheer in Leader.
+// - Kamer & spelers gebruikt nu hetzelfde rustige menu als de
+//   rest (één onderwerp, Terug-knop echt zichtbaar). Ronde AC
+//   zette de pane buiten de kaart en schakelde met .hidden,
+//   terwijl ronde S met .es-aan en inline display werkt: de
+//   Terug-knop bleef daardoor onzichtbaar.
+// - Geen dode Kamer-ingang meer in Uiterlijk (ook niet voor
+//   niet-hosts), geen emoji-reactiebalk bij instellingen,
+//   geen emoji in instellingen-koppen.
+// Alleen Franks 3 spellen; geen nieuwe spellen.
+// ============================================================
+
+function rondeAiClient(){
+ const $=id=>document.getElementById(id);
+ const qsa=(s,r=document)=>{try{return[...r.querySelectorAll(s)]}catch(e){return[]}};
+
+ if(!$("aiStijl")){
+  const st=document.createElement("style");st.id="aiStijl";
+  st.textContent=`
+  /* Instellingen blijven rustig, ook als een spel loopt:
+     ronde U zette de reactiebalk dan weer aan. */
+  html body.rs-instellingen #reactBar,
+  html body.rs-instellingen[data-ingame] #reactBar{display:none!important}
+  /* Kamer & spelers als gewone menu-pane in de Leader-kaart */
+  #acKamerPane .setting-section{margin:0 0 12px}
+  #acKamerPane #rzBot,#acKamerPane #abStreetview{margin:0 0 12px}
+  #aiHostKeuzes{display:flex;flex-direction:column}
+  #panel-look .ai-weg{display:none!important}
+  `;
+  document.head.appendChild(st);
+ }
+
+ const stripEmoji=tekst=>(tekst||"")
+  .replace(/^[\s\p{Extended_Pictographic}️‍#*0-9️⃣]+/u,"").trim();
+ function koppenSchoon(){
+  qsa("#panel-look h2,#panel-look h3,#panel-admin h2,#panel-admin h3,"+
+      "#panel-look .lq-thema-groep,#panel-admin .lq-thema-groep")
+   .forEach(el=>{
+    if(el.children.length)return;
+    const schoon=stripEmoji(el.textContent);
+    if(schoon&&schoon!==el.textContent)el.textContent=schoon;
+   });
+  // Feestdag-tip wees naar de oude plek van de punt-eenheid.
+  qsa(".rn-eenheid").forEach(el=>{
+   if(/punt-eenheid/.test(el.textContent||"")&&/Uiterlijk/.test(el.textContent||""))
+    el.textContent=el.textContent.replace("(in Uiterlijk)",
+     "(bij Leader > Kamer & spelers)");
+  });
+ }
+
+ function kamerPane(){
+  const admin=$("panel-admin");
+  const kaart=admin?.querySelector(".card");
+  const menu=kaart?.querySelector(".rs-menu");
+  const pane=$("acKamerPane");
+  const knop=$("acKamerKnop");
+  if(!admin||!kaart||!menu||!pane||!knop)return null;
+  // Pane in de kaart, bij de andere panes; .hidden eraf,
+  // zichtbaarheid alleen via .es-aan zoals ronde S.
+  if(pane.parentElement!==kaart)kaart.appendChild(pane);
+  pane.classList.remove("hidden");
+  if(!pane.dataset.aiOpen)pane.classList.remove("es-aan");
+  // Menu-knop in dezelfde vorm als de andere menu-rijen.
+  if(!knop.dataset.aiVorm){
+   knop.dataset.aiVorm="1";
+   knop.className="secondary";
+   knop.innerHTML=`<span><span class="rs-titel">Kamer &amp; spelers</span>
+    <span class="rs-sub">Punt-eenheid, Henk, spelers en kamer op slot</span></span>
+    <span class="rs-pijl">›</span>`;
+  }
+  const terug=kaart.querySelector(".rs-terug");
+  const sluitKamer=()=>{
+   pane.dataset.aiOpen="";
+   pane.classList.remove("es-aan");
+  };
+  if(!knop.dataset.aiBedraad){
+   knop.dataset.aiBedraad="1";
+   knop.onclick=()=>{
+    menu.style.display="none";
+    if(terug){
+     terug.style.display="";
+     terug.classList.remove("hidden");
+     const kop=terug.querySelector(".rs-kop");
+     if(kop)kop.textContent="Kamer & spelers";
+    }
+    qsa(":scope > .es-pane",kaart).forEach(p=>
+     p.classList.toggle("es-aan",p===pane));
+    pane.dataset.aiOpen="1";
+    kaart.scrollIntoView?.({block:"start"});
+   };
+   // Ander onderwerp kiezen of Terug: Kamer-pane dicht.
+   qsa(":scope > button",menu).forEach(b=>{
+    if(b!==knop)b.addEventListener("click",sluitKamer);
+   });
+   terug?.querySelector("button")?.addEventListener("click",()=>{
+    sluitKamer();
+    menu.style.display="";
+    if(terug)terug.style.display="none";
+   });
+  }
+  return{kaart,menu,pane,knop};
+ }
+
+ function hostKeuzesNaarLeader(){
+  const ctx=kamerPane();
+  if(!ctx)return;
+  const inhoud=$("acKamerInhoud")||ctx.pane;
+  let doos=$("aiHostKeuzes");
+  if(!doos){
+   doos=document.createElement("div");doos.id="aiHostKeuzes";
+   inhoud.prepend(doos);
+  }
+  // Eén plek voor hostkeuzes: punt-eenheid eerst, daarna
+  // presentatie en moeilijkheid. Secties verhuizen als geheel,
+  // dus bestaande handlers en ids blijven werken.
+  for(const id of["curSel","celebrations","diffSel"]){
+   const veld=$(id);
+   const sectie=veld?.closest?.(".setting-section");
+   if(sectie&&sectie.parentElement!==doos)doos.appendChild(sectie);
+  }
+  const sel=$("curSel");
+  if(sel){
+   sel.setAttribute("aria-label","Punt-eenheid voor de hele kamer");
+   // Nooit twee punt-eenheid-kiezers tegelijk.
+   qsa("#curSel").slice(1).forEach(extra=>
+    extra.closest?.(".setting-section")?.remove());
+  }
+  // Henk en Street View horen in dezelfde Kamer-pane,
+  // niet los onder het Leader-menu.
+  for(const id of["rzBot","abStreetview"]){
+   const el=$(id);
+   if(el&&el.parentElement!==inhoud)doos.after(el);
+  }
+  const henkKnop=$("rzBotKnop");
+  if(henkKnop){
+   const host=document.body.hasAttribute("data-host");
+   henkKnop.disabled=!host;
+   henkKnop.title=host?"":"Alleen de partyleader kan dit wijzigen";
+  }
+  // Uiterlijk is alleen voor jezelf: dode Kamer-ingang en het
+  // lege hostblok daar weg, voor host en niet-host.
+  qsa("#panel-look .rs-menu button").forEach(b=>{
+   const titel=(b.querySelector(".rs-titel")?.textContent||b.textContent||"").trim();
+   if(titel==="Kamer")b.classList.add("ai-weg");
+  });
+  $("uxHostBlok")?.classList.add("ai-weg");
+ }
+
+ function menuBedienbaar(){
+  // Rondkijken mag voor iedereen; alleen de controls in de
+  // panes blijven host-only (liquid schakelt die uit).
+  qsa("#panel-admin .rs-menu button,#panel-admin .rs-terug button,"+
+      "#panel-look .rs-menu button,#panel-look .rs-terug button")
+   .forEach(b=>{b.disabled=false;b.removeAttribute("disabled")});
+ }
+
+ function sanityAi(){
+  try{hostKeuzesNaarLeader()}catch(e){}
+  try{koppenSchoon()}catch(e){}
+  try{menuBedienbaar()}catch(e){}
+ }
+ sanityAi();
+ setTimeout(sanityAi,400);
+ setInterval(()=>{if(!document.hidden)sanityAi()},2000);
+}
+const RONDE_AI_JS="("+rondeAiClient.toString()+")();";
+// ============================================================
+// RONDE AJ — Mr White stabiliteit (parallelle bugjacht).
+// 1. Sanity-vangnet: ontbrekende/corrupte velden of een
+//    verdwenen geheim (herstart zonder secret) crasht nooit
+//    meer de kamer en lekt niets; partij stopt dan netjes.
+// 2. Fase-voortgang zonder host/weg-speler: onthullen, hints,
+//    discussie en stemmen rekenen opnieuw met alleen de
+//    verbonden levenden; raden krijgt kort respijt als de
+//    geëlimineerde Mr White wegvalt; eliminatie/einde plant
+//    auto-doorgaan ook als het alarm die fase net maakte.
+// 3. Laatste redactie-laag op elke state-payload: woord,
+//    rollen, categorie en stemtelling alleen aan het einde,
+//    stemmen alleen de eigen stem, mijnWoord alleen voor
+//    burgers die meedoen. Client rendert Mr White met
+//    genormaliseerde velden + vangnet in plaats van crash.
+// Alleen Mr White; geen nieuwe spellen.
+// ============================================================
+
+function ajMrHerstel(room){
+ const g=room.data?.game;
+ if(!g||g.id!=="mrwhite")return false;
+ if(!room.mr&&room.data.secret?.mr)room.mr=room.data.secret.mr;
+ if(!Array.isArray(g.participants))g.participants=[];
+ if(!Array.isArray(g.volgorde)||!g.volgorde.length)g.volgorde=[...g.participants];
+ if(!g.levend||typeof g.levend!=="object")g.levend={};
+ for(const id of g.participants)if(g.levend[id]===undefined)g.levend[id]=true;
+ if(!Array.isArray(g.hints))g.hints=[];
+ if(!g.klaar||typeof g.klaar!=="object")g.klaar={};
+ if(!g.stemmen||typeof g.stemmen!=="object")g.stemmen={};
+ if(!Array.isArray(g.afgevallen))g.afgevallen=[];
+ if(!g.results||typeof g.results!=="object")g.results={};
+ if(!Number.isFinite(g.beurt)||g.beurt<0)g.beurt=0;
+ if(!Number.isFinite(g.hintRonde)||g.hintRonde<1)g.hintRonde=1;
+ if(!["onthullen","hints","discussie","stemmen","raden","eliminatie","einde"].includes(g.mrFase))
+  g.mrFase="onthullen";
+ for(const id of g.participants)
+  if(!room.data.players?.[id])g.levend[id]=false;
+ const mrOk=room.mr&&typeof room.mr.woord==="string"&&room.mr.woord
+  &&room.mr.rollen&&typeof room.mr.rollen==="object";
+ if(!mrOk&&g.mrFase!=="einde"){
+  room.data.game=null;room.data.gameStarted=false;
+  room.meerSay?.("🧹 Henk de Hausmeister: de Mr White-partij is gestopt (geheim kwijt na herstart). Start gerust een nieuwe!");
+  return true;
+ }
+ return false;
+}
+
+function ajMrVoortgang(room){
+ const g=room.data?.game;
+ if(!g||g.id!=="mrwhite"||g.pausedAt||!room.mr)return false;
+ const verbonden=id=>!!room.data.players?.[id]?.connected;
+ const levend=g.participants.filter(id=>g.levend[id]);
+ const live=levend.filter(verbonden);
+ if(g.mrFase==="onthullen"){
+  const deel=g.participants.filter(verbonden);
+  if(deel.length&&deel.every(id=>g.klaar[id])){room.mrNaarHints(g);return true}
+  return false;
+ }
+ if(g.mrFase==="hints"){
+  let veranderd=false;
+  while(g.beurt<g.volgorde.length){
+   const aan=g.volgorde[g.beurt];
+   if(g.levend[aan]&&verbonden(aan))break;
+   if(g.levend[aan]&&!g.hints.some(h=>h.id===aan&&h.hintRonde===g.hintRonde))
+    g.hints.push({id:aan,tekst:"—",hintRonde:g.hintRonde});
+   g.beurt++;veranderd=true;
+  }
+  if(g.beurt>=g.volgorde.length){room.mrNaarDiscussie(g);return true}
+  if(veranderd)g.endsAt=Date.now()+45000;
+  return veranderd;
+ }
+ if(g.mrFase==="discussie"){
+  if(live.length&&live.filter(id=>g.klaar[id]).length>live.length/2){
+   room.mrNaarStemmen(g);return true;
+  }
+  return false;
+ }
+ if(g.mrFase==="stemmen"){
+  const stemmers=live.filter(id=>!(g.herstemming&&g.gelijkspel?.includes(id)));
+  if(stemmers.length&&stemmers.every(id=>g.stemmen[id])){
+   room.mrTally(g);return true;
+  }
+  return false;
+ }
+ if(g.mrFase==="raden"){
+  const uit=g.laatsteUit?.id;
+  if(uit&&!verbonden(uit)&&Number.isFinite(g.endsAt)
+     &&g.endsAt>Date.now()+10000){
+   g.endsAt=Date.now()+10000;return true;
+  }
+  return false;
+ }
+ if(g.mrFase==="eliminatie"||g.mrFase==="einde"){
+  const hostWeg=!room.data.players?.[room.data.hostId]?.connected;
+  if(hostWeg&&!g.aaVerderAt){
+   g.aaVerderAt=Date.now()+8000;return true;
+  }
+ }
+ return false;
+}
+
+const ajBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ await this.ready;
+ if(ajMrHerstel(this)){await this.commit();return}
+ const uit=await ajBaseHandle.call(this,ws,raw);
+ if(ajMrVoortgang(this))await this.commit();
+ return uit;
+};
+const ajBaseAlarm=FeesthalRoom.prototype.onAlarm;
+FeesthalRoom.prototype.onAlarm=async function(){
+ await this.ready;
+ if(ajMrHerstel(this)){await this.commit();return}
+ await ajBaseAlarm.call(this);
+ if(ajMrVoortgang(this)){await this.commit();return}
+ await this.syncAlarm?.();
+};
+const ajBaseLeave=FeesthalRoom.prototype.leave;
+FeesthalRoom.prototype.leave=async function(ws){
+ await this.ready;
+ const uit=await ajBaseLeave.call(this,ws);
+ if(ajMrHerstel(this)||ajMrVoortgang(this))await this.commit();
+ return uit;
+};
+
+const ajBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=ajBaseState.call(this,viewerId);
+ const g=m?.game;
+ if(g?.id==="mrwhite"){
+  const doetMee=Array.isArray(g.participants)&&g.participants.includes(viewerId);
+  const rol=this.mr?.rollen?.[viewerId];
+  g.doetMee=doetMee;
+  g.benWhite=doetMee&&rol==="mrwhite";
+  g.mijnWoord=doetMee&&rol==="burger"?(this.mr?.woord||null):null;
+  if(g.mrFase!=="einde"){
+   delete g.woord;delete g.rollen;delete g.categorie;
+   delete g.laatsteTelling;
+  }
+  if(!doetMee)delete g.categorieHint;
+  g.stemmen=g.stemmen?.[viewerId]?{[viewerId]:g.stemmen[viewerId]}:{};
+  delete g.secret;delete g.mr;
+ }
+ return m;
+};
+
+// ---------- Browserkant: /ronde-aj.js ----------
+function rondeAjClient(){
+ const ajBaseRender=renderGame;
+ renderGame=function(g){
+  if(g?.id!=="mrwhite")return ajBaseRender(g);
+  g.participants=Array.isArray(g.participants)?g.participants:[];
+  g.volgorde=Array.isArray(g.volgorde)&&g.volgorde.length
+   ?g.volgorde:[...g.participants];
+  g.levend=g.levend&&typeof g.levend==="object"?g.levend:{};
+  g.hints=Array.isArray(g.hints)?g.hints:[];
+  g.klaar=g.klaar&&typeof g.klaar==="object"?g.klaar:{};
+  g.stemmen=g.stemmen&&typeof g.stemmen==="object"?g.stemmen:{};
+  g.beurt=Number.isFinite(g.beurt)?g.beurt:0;
+  g.hintRonde=Number.isFinite(g.hintRonde)?g.hintRonde:1;
+  try{return ajBaseRender(g)}
+  catch(e){
+   const el=document.getElementById("gameContent");
+   if(el)el.innerHTML="<div class=\"game-stage\"><h2>🕵️ Mr White</h2>"
+    +"<p class=\"hint\">Even geduld, het scherm herstelt zich bij de volgende update…</p></div>";
+  }
+ };
+}
+const RONDE_AJ_JS="("+rondeAjClient.toString()+")();";
+// ============================================================
+// RONDE AK — podium / avondmodus / terug-naar-lobby bugjacht.
+// Bevestigde vastlopers (protocol-reproductie 28-12):
+// 1. Host tikt home (endGame) op een avond-podium: game werd
+//    null terwijl avond actief bleef. avondNext deed daarna
+//    niets en een los spel kon door de avond heen starten.
+// 2. rematch op een avond-podium startte een los spel buiten
+//    de avondreeks om (vote/voteStart waren al geblokkeerd).
+// 3. Podium-stemmen: vertrok de laatste niet-stemmer, dan
+//    startte het winnende spel nooit vanzelf.
+// 4. Finale-gelijkspel: nummer 2 met evenveel punten kreeg
+//    toch "Net niet" en alleen nummer 1 werd kampioen.
+// Alleen Franks 3 spellen; geen nieuwe spellen.
+// ============================================================
+
+const akBasePodium=FeesthalRoom.prototype.makePodium;
+FeesthalRoom.prototype.makePodium=function(){
+ akBasePodium.call(this);
+ const g=this.data.game;
+ if(!g||g.id!=="podium"||!Array.isArray(g.ranking)||!g.ranking.length)return;
+ const top=g.ranking[0].score||0;
+ const kampioenen=g.ranking.filter(x=>(x.score||0)===top);
+ g.gelijkspel=kampioenen.length>1?kampioenen.map(x=>x.name):null;
+ if(kampioenen.length>1&&Array.isArray(g.titels)){
+  g.titels=g.titels.filter(t=>{
+   if(/Kampioen van de avond/.test(t.titel))return false;
+   // "Net niet"/bierhaler klopt niet voor wie bovenaan staat.
+   if(/Net niet|Bierhaler/.test(t.titel)
+      &&kampioenen.some(x=>x.name===t.naam))return false;
+   return true;
+  });
+  g.titels.unshift({naam:kampioenen.map(x=>x.name).join(" & "),
+   titel:"👑 Gedeelde Kampioenen van de avond"});
+ }
+};
+
+// Stemmen afronden zodra iedereen die nog verbonden is gestemd
+// heeft. meerMessage doet dit bij een stem; vertrek deed het niet.
+FeesthalRoom.prototype.akStemAfronden=async function(){
+ const g=this.data?.game;
+ if(!g||g.id!=="podium"||this.data.avond?.active)return false;
+ const live=this.connectedIds();
+ if(!live.length||!live.every(id=>this.votes?.[id]))return false;
+ await this.meerStart();
+ await this.commit();
+ return this.data.game?.id!=="podium";
+};
+
+const akBaseLeave=FeesthalRoom.prototype.leave;
+FeesthalRoom.prototype.leave=async function(ws){
+ const uit=await akBaseLeave.call(this,ws);
+ await this.akStemAfronden();
+ return uit;
+};
+
+const akBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ await this.ready;
+ let p=null;try{p=JSON.parse(String(raw))}catch(e){}
+ const type=p?.type;
+ const bewaakt=["endGame","continue","rematch","vote","voteStart",
+  "startGame","avondStart","avondNext","avondStop"].includes(type);
+ if(!bewaakt)return akBaseHandle.call(this,ws,raw);
+ const id=ws.deserializeAttachment?.()?.id;
+ // Hostovername eerst, net als ronde-aa in de keten hieronder:
+ // anders blokkeert deze laag de nieuwe partyleader.
+ if(typeof this.aaHostCheck==="function")await this.aaHostCheck(id);
+ const me=this.data?.players?.[id];
+ const g=this.data?.game;
+ const avond=this.data?.avond?.active?this.data.avond:null;
+ const fout=m=>{try{ws.send(JSON.stringify({type:"error",message:m}))}catch(e){}};
+
+ if(avond){
+  // Herstel van een oude corrupte stand (avond actief, geen spel):
+  // doorgaan hervat de reeks, stoppen sluit netjes af.
+  if(!g){
+   if(!me?.host)return;
+   if(type==="avondNext"){
+    if(avond.index>=avond.queue.length)return this.avondStop(true);
+    await this.avondSpeel();return this.commit();
+   }
+   if(["endGame","continue","avondStop"].includes(type))
+    return this.avondStop(false);
+   fout("De avondmodus loopt nog: ga door met de avond of stop hem eerst.");
+   return;
+  }
+  if(g.id==="podium"){
+   // Home/endGame op het avond-podium = avond netjes stoppen
+   // en terug naar de lobby, nooit game=null met avond actief.
+   if(type==="endGame"&&me?.host)
+    return this.avondStop(!!g.avond?.finale);
+   if(["rematch","vote","voteStart","startGame","avondStart"].includes(type)){
+    fout("De avondmodus loopt: gebruik de knop voor het volgende spel.");
+    return;
+   }
+  }else if(["rematch","vote","voteStart","startGame","avondStart"].includes(type)){
+   fout("De avondmodus loopt: dit spel eerst afmaken.");
+   return;
+  }
+ }else if(g?.id==="podium"&&type==="endGame"&&me?.host){
+  // Podium zonder avond: home = terug naar de lobby. Niet
+  // opnieuw een podium maken als het doel al bereikt was.
+  this.data.game=null;this.votes={};
+  return this.commit();
+ }
+ return akBaseHandle.call(this,ws,raw);
+};
+
+function rondeAkClient(){
+ // Tijdens de avond geen stemblok op het podium (server blokkeert
+ // het ook); terug-knop eerlijk labelen.
+ setInterval(()=>{
+  if(document.hidden)return;
+  if(document.getElementById("avondPodium"))
+   document.getElementById("meerVote")?.remove();
+  const terug=document.getElementById("continueGame");
+  if(terug&&terug.textContent.trim()==="Verder spelen")
+   terug.textContent="Terug naar lobby";
+ },700);
+}
+const RONDE_AK_JS="("+rondeAkClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -18365,7 +19370,7 @@ const RONDE_AD_JS="("+rondeAdClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261228az";
+const SCRIPT_VERSIE="20261228bf";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -18379,7 +19384,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228az"></script><script src="/extras.js?v=20261228az"></script><script src="/telefoon.js?v=20261228az"></script><script src="/meer.js?v=20261228az"></script><script src="/alles.js?v=20261228az"></script><script src="/feest.js?v=20261228az"></script><script src="/zaterdag.js?v=20261228az"></script><script src="/ux.js?v=20261228az"></script><script src="/verbeter.js?v=20261228az"></script><script src="/selectie.js?v=20261228az"></script><script src="/features.js?v=20261228az"></script><script src="/eenscherm.js?v=20261228az"></script><script src="/plezier.js?v=20261228az"></script><script src="/liquid.js?v=20261228az"></script><script src="/ronde-a.js?v=20261228az"></script><script src="/ronde-b.js?v=20261228az"></script><script src="/ronde-c.js?v=20261228az"></script><script src="/ronde-d.js?v=20261228az"></script><script src="/ronde-e.js?v=20261228az"></script><script src="/ronde-h.js?v=20261228az"></script><script src="/ronde-i.js?v=20261228az"></script><script src="/ronde-j.js?v=20261228az"></script><script src="/ronde-k.js?v=20261228az"></script><script src="/ronde-l.js?v=20261228az"></script><script src="/ronde-n.js?v=20261228az"></script><script src="/ronde-o.js?v=20261228az"></script><script src="/ronde-p.js?v=20261228az"></script><script src="/ronde-q.js?v=20261228az"></script><script src="/ronde-r.js?v=20261228az"></script><script src="/ronde-s.js?v=20261228az"></script><script src="/ronde-t.js?v=20261228az"></script><script src="/ronde-u.js?v=20261228az"></script><script src="/ronde-v.js?v=20261228az"></script><script src="/ronde-w.js?v=20261228az"></script><script src="/ronde-x.js?v=20261228az"></script><script src="/ronde-y.js?v=20261228az"></script><script src="/ronde-z.js?v=20261228az"></script><script src="/ronde-aa.js?v=20261228az"></script><script src="/ronde-ab.js?v=20261228az"></script><script src="/ronde-ac.js?v=20261228az"></script><script src="/ronde-ad.js?v=20261228az"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bf"></script><script src="/extras.js?v=20261228bf"></script><script src="/telefoon.js?v=20261228bf"></script><script src="/meer.js?v=20261228bf"></script><script src="/alles.js?v=20261228bf"></script><script src="/feest.js?v=20261228bf"></script><script src="/zaterdag.js?v=20261228bf"></script><script src="/ux.js?v=20261228bf"></script><script src="/verbeter.js?v=20261228bf"></script><script src="/selectie.js?v=20261228bf"></script><script src="/features.js?v=20261228bf"></script><script src="/eenscherm.js?v=20261228bf"></script><script src="/plezier.js?v=20261228bf"></script><script src="/liquid.js?v=20261228bf"></script><script src="/ronde-a.js?v=20261228bf"></script><script src="/ronde-b.js?v=20261228bf"></script><script src="/ronde-c.js?v=20261228bf"></script><script src="/ronde-d.js?v=20261228bf"></script><script src="/ronde-e.js?v=20261228bf"></script><script src="/ronde-h.js?v=20261228bf"></script><script src="/ronde-i.js?v=20261228bf"></script><script src="/ronde-j.js?v=20261228bf"></script><script src="/ronde-k.js?v=20261228bf"></script><script src="/ronde-l.js?v=20261228bf"></script><script src="/ronde-n.js?v=20261228bf"></script><script src="/ronde-o.js?v=20261228bf"></script><script src="/ronde-p.js?v=20261228bf"></script><script src="/ronde-q.js?v=20261228bf"></script><script src="/ronde-r.js?v=20261228bf"></script><script src="/ronde-s.js?v=20261228bf"></script><script src="/ronde-t.js?v=20261228bf"></script><script src="/ronde-u.js?v=20261228bf"></script><script src="/ronde-v.js?v=20261228bf"></script><script src="/ronde-w.js?v=20261228bf"></script><script src="/ronde-x.js?v=20261228bf"></script><script src="/ronde-y.js?v=20261228bf"></script><script src="/ronde-z.js?v=20261228bf"></script><script src="/ronde-aa.js?v=20261228bf"></script><script src="/ronde-ab.js?v=20261228bf"></script><script src="/ronde-ac.js?v=20261228bf"></script><script src="/ronde-ad.js?v=20261228bf"></script><script src="/ronde-ae.js?v=20261228bf"></script><script src="/ronde-af.js?v=20261228bf"></script><script src="/ronde-ag.js?v=20261228bf"></script><script src="/ronde-ah.js?v=20261228bf"></script><script src="/ronde-ai.js?v=20261228bf"></script><script src="/ronde-aj.js?v=20261228bf"></script><script src="/ronde-ak.js?v=20261228bf"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
@@ -18422,6 +19427,13 @@ export default{
   if(u.pathname==="/ronde-ab.js")return jsResponse(RONDE_AB_JS,u);
   if(u.pathname==="/ronde-ac.js")return jsResponse(RONDE_AC_JS,u);
   if(u.pathname==="/ronde-ad.js")return jsResponse(RONDE_AD_JS,u);
+  if(u.pathname==="/ronde-ae.js")return jsResponse(RONDE_AE_JS,u);
+  if(u.pathname==="/ronde-af.js")return jsResponse(RONDE_AF_JS,u);
+  if(u.pathname==="/ronde-ag.js")return jsResponse(RONDE_AG_JS,u);
+  if(u.pathname==="/ronde-ah.js")return jsResponse(RONDE_AH_JS,u);
+  if(u.pathname==="/ronde-ai.js")return jsResponse(RONDE_AI_JS,u);
+  if(u.pathname==="/ronde-aj.js")return jsResponse(RONDE_AJ_JS,u);
+  if(u.pathname==="/ronde-ak.js")return jsResponse(RONDE_AK_JS,u);
   if(u.pathname==="/api/streetview-config"){
    // Nooit de sleutel zelf in config/state: alleen of hij er is
    // en welke route actief is. Zonder sleutel: 360-foto's.

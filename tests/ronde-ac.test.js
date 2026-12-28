@@ -35,7 +35,7 @@ async function maakKamer(n=3){
 }
 
 test("ronde-ac geserveerd versie ax, lobby/Leader/toast aanwezig",async()=>{
- const js=await(await worker.fetch(new Request("https://feesthal.test/ronde-ac.js?v=20261228az"),{},{})).text();
+ const js=await(await worker.fetch(new Request("https://feesthal.test/ronde-ac.js?v=20261228bf"),{},{})).text();
  new Script(js.replace(/^var __name.*$/m,""));
  assert.match(js,/Kamer & spelers/);
  assert.match(js,/acReady/);
@@ -43,14 +43,14 @@ test("ronde-ac geserveerd versie ax, lobby/Leader/toast aanwezig",async()=>{
  assert.match(js,/Kamercode gekopieerd/);
  assert.match(js,/#leave\{display:none/);
  const pagina=await(await worker.fetch(new Request("https://feesthal.test/"),{},{})).text();
- assert.match(pagina,/\/ronde-ac\.js\?v=20261228az/);
+ assert.match(pagina,/\/ronde-ac\.js\?v=20261228bf/);
  assert.doesNotMatch(pagina,/20261228aw/);
 });
 
 test("scripts immutable alleen met huidige versie, HTML no-store",async()=>{
  const pagina=await worker.fetch(new Request("https://feesthal.test/"),{},{});
  assert.equal(pagina.headers.get("cache-control"),"no-store");
- const huidig=await worker.fetch(new Request("https://feesthal.test/ronde-ac.js?v=20261228az"),{},{});
+ const huidig=await worker.fetch(new Request("https://feesthal.test/ronde-ac.js?v=20261228bf"),{},{});
  assert.match(huidig.headers.get("cache-control"),/immutable/);
  assert.match(huidig.headers.get("cache-control"),/max-age=31536000/);
  const oud=await worker.fetch(new Request("https://feesthal.test/ronde-ac.js?v=20261228aw"),{},{});
