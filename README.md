@@ -66,7 +66,11 @@ uitzetten kan bij 🎨 Uiterlijk.
    moeilijkheid staan bij 🎨 Uiterlijk onder "Voor iedereen aan tafel".
    Alles slaat automatisch op.
 
-## De 18 spellen
+## De 3 spellen van Frank
+
+Waar ben ik? · Teken & Raad · Mr White. Andere spellen zijn verwijderd; alleen spellen die Frank aangeeft komen erbij.
+
+## Historie: eerdere spellen
 
 | Spel | Hoe het werkt |
 |---|---|
@@ -194,7 +198,7 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
 
 ## Tests
 
-`npm test` (Node 22+) — 200 tests: alle 18 spellen end-to-end met gesimuleerde
+`npm test` (Node 22+) — 272 tests: Franks 3 spellen en lobby/UI end-to-end met gesimuleerde
 spelers, avondmodus, pauze, profiel, capaciteit, client-render van elk spel
 tegen een DOM-stub, UX-controles (labels, categorieën, geen badge) en
 layout-contracten voor de één-scherm-UI (geen paginascroll, alleen

@@ -184,3 +184,14 @@ oordeel of het zin heeft (houden/terugdraaien).
 60. Codebalk/topbalk: alle knoppen (incl. kruisje/fullscreen)
     volledig binnen gemeten breedte, code krimpt met ellipsis,
     tab/reactiebalk eveneens begrensd op visualViewport. Ja.
+
+## Ronde U — screenshots + lobby 2 schermen (Frank)
+61. Code leesbaar: compacte icoonknoppen, code kapt nooit af. Ja.
+62. Karaktertegels ruimer, geen schaal-glitch, labels heel. Ja.
+63. Reactiebalk minder emoji, wel bier/duimpje/chat, binnen beeld. Ja.
+64. Startpagina één fullscreen-knop, geen dubbel kruisje. Ja.
+65. Lobby 2 schermen: boven join/spelkeuze, onder tafel vol
+    scherm, scroll-snap, switch-knop/puntjes, tik op speler
+    voor proost, acties proost/high-five/regen/kaart/rad/poll. Ja.
+66. Audit: niet-host Leader-navigatie, reactiebalk terug in
+    spel, oude preview weg, Kamer alleen host, content erbij. Ja.
