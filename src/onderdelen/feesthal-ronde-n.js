@@ -151,17 +151,17 @@ function rondeNClient(){
   // weken banner (niet 20+ dagen). Gaat
   // vóór Advent, zodat december eerst Sint viert en daarna
   // pas naar Kerst toeleeft.
-  if(r=inAanloop(new Date(j,11,5),14,"sinterklaas"))return r;
+  if(r=inAanloop(new Date(j,11,5),7,"sinterklaas"))return r;
   // Advent/Kerst-aanloop: vanaf eerste Adventszondag (maar
   // pas na 5 december) tot kerstavond.
   const adv=adventStart(j);
-  if(nu>=adv&&nu<new Date(j,11,24)){
+  if(nu>=adv&&nu<new Date(j,11,24)&&tot(new Date(j,11,25))<=9){
    const t=tot(new Date(j,11,25));
    return {sleutel:"advent",fase:"aanloop",dagenTot:t};
   }
   // Pasen: alleen de laatste dagen ervoor (Goede Vrijdag zelf
   // is hierboven al dag). Geen banner weken van tevoren (Frank).
-  if(r=inAanloop(p,4,"pasen"))return r;
+  if(r=inAanloop(p,2,"pasen"))return r;
   if(r=inAanloop(plus(p,39),2,"hemelvaart"))return r;
   if(r=inAanloop(plus(p,49),2,"pinksteren"))return r;
   return null;

@@ -159,3 +159,16 @@ oordeel of het zin heeft (houden/terugdraaien).
 52. Geo-score uitgelegd (5000 geo = 1000 avondpunten);
     feestdag-punt-eenheden bestaan echt (kerstkransjes,
     koningskronen, paaseitjes, pinksterbloemen). Ja.
+
+## Ronde S — instellingen herontwerp (Frank: overload + creatief)
+53. Instellingen als rustig menu, één onderwerp tegelijk:
+    Jij (kleedkamer-spiegel), Thema (verfpalet + live mini-lobby),
+    Geluid en trillen (mengpaneel verhuist hierheen), Feestdagen
+    (kalender), Kamer (host apart). Leader zelfde menu. Ja.
+54. Geen emoji-reactiebalk bij instellingen, geen emoji in
+    koppen, niets onder tabbalk (alleen tab-ruimte). Ja.
+55. Feestdag-aanloop korter: Sinterklaas 7 dagen, Advent pas
+    vanaf 9 dagen voor Kerst, Pasen 2 dagen. Geen 20 dagen. Ja.
+56. Beginners-uitleg één keer tonen, sluiten = gezien (heropende
+    bij elke render en at speeltijd); info-knoppen bibliotheek
+    weer zichtbaar. Ja.

@@ -47,6 +47,6 @@ test("beginners: Mr White-tegel zonder jargon", () => {
 });
 
 test("scriptversie ah", () => {
-  assert.match(eindblok, /20261228am/);
+  assert.match(eindblok, /20261228an/);
   assert.ok(!/20261228ag/.test(eindblok));
 });

@@ -61,6 +61,7 @@ function rondeJClient(){
    <button type="button" class="primary" id="rjBegrepen">Begrepen, spelen! ▶️</button></div>`;
   document.body.appendChild(ov);
   ov.querySelector("#rjBegrepen").onclick=()=>{markeer(id);ov.remove()};
+  ov.onclick=e=>{if(e.target===ov){markeer(id);ov.remove()}};
  }
  window.rjToonUitleg=toonUitleg;
 
@@ -93,7 +94,7 @@ function rondeJClient(){
     tegel.appendChild(knop);
    });
    if(!g||!UITLEG[g.id])return;
-   if(!gezien()[g.id])toonUitleg(g.id);
+   if(!gezien()[g.id]){markeer(g.id);toonUitleg(g.id);}
    const rest=g.endsAt?Math.max(0,Math.ceil((g.endsAt-Date.now())/1000)):null;
    const tijd=rest!==null&&rest<=10&&!g.revealed
     ?` <span class="rj-tijd">⏰ Nog ${rest} seconden!</span>`:"";

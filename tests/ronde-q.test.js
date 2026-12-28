@@ -45,11 +45,11 @@ test("feestdag-aanloop kort en realistisch", () => {
   const n = lees("src/onderdelen/feesthal-ronde-n.js");
   assert.ok(n.includes('inAanloop(new Date(j,11,31),4,"oudennieuw")'),
     "oud en nieuw vanaf 27 dec");
-  assert.ok(n.includes('inAanloop(new Date(j,11,5),14,"sinterklaas")'),
-    "Sinterklaas maximaal twee weken");
+  assert.ok(n.includes('inAanloop(new Date(j,11,5),7,"sinterklaas")'),
+    "Sinterklaas maximaal een week");
   assert.ok(!n.includes('inAanloop(new Date(j,11,5),21'),
     "geen 21 dagen Sinterklaas-banner");
-  assert.ok(n.includes('inAanloop(p,4,"pasen")'), "Pasen enkele dagen");
+  assert.ok(n.includes('inAanloop(p,2,"pasen")'), "Pasen enkele dagen");
   assert.ok(n.includes('inAanloop(plus(p,39),2,"hemelvaart")'),
     "Hemelvaart twee dagen");
   assert.ok(n.includes('inAanloop(plus(p,49),2,"pinksteren")'),
@@ -64,13 +64,13 @@ test("ronde Q bedraad: bouw, route en scriptversie am", async () => {
   const index = lees("src/index.js");
   assert.ok(bouw.includes('"feesthal-ronde-q.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-q.js"'), "route bestaat");
-  assert.ok(eindblok.includes("20261228am"), "scriptversie am");
+  assert.ok(eindblok.includes("20261228an"), "scriptversie am");
   assert.ok(!eindblok.includes("20261228al"), "oude versie weg");
   assert.ok(index.includes("RONDE_Q_JS"), "in gebouwde index");
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-q.js?v=20261228am"), "in pagina");
+  assert.ok(pagina.includes("/ronde-q.js?v=20261228an"), "in pagina");
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-q.js?v=20261228am"), {})).text();
+    new Request("https://x/ronde-q.js?v=20261228an"), {})).text();
   assert.ok(js.includes("--app-breedte"), "ronde-q.js serveert inhoud");
 });
