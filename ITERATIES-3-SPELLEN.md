@@ -226,3 +226,17 @@ oordeel of het zin heeft (houden/terugdraaien).
 78. **Startscherm** — joinrij kolom, codeveld volle breedte, publiek eerlijk label. Zinvol: ja.
 79. **Dubbel/dood** — ⓘ-uitleg weg, Verlaten in codekaart weg (🏠 enige uitgang), Kies een spel boven tafel, teams/Mr White-timer verborgen, rondes-autosave. Zinvol: ja.
 80. **Gevaarlijk/labels** — Spel beëindigen met bevestiging (niet-host verborgen), Onthul nu bevestigen, rematch/discussie/lobby-labels eerlijk, offline-toast, album sluitbaar voor niet-host, solo-podium rank 1. Zinvol: ja.
+
+## Ronde Y — open sanity-punten (script at)
+81. Geo-klok start pas als de foto geladen is (eerste speler
+    met beeld start de klok, max 15s laadbuffer per ronde);
+    laadtijd eet geen speeltijd meer. Ja.
+82. Kapotte foto: host kan overslaan, server vervangt de plek
+    (alleen zolang er geen pin vaststaat). Ja.
+83. Beginnersbanner per rol/fase: Mr White hoort niet meer
+    "onthoud je woord", beurt/stem-status persoonlijk,
+    geo-laden-fase benoemd. Ja.
+84. Geo-punten uitgelegd bij onthulling (5000 geo = 1000
+    avondpunten, beide getallen zichtbaar). Ja.
+85. Thema dekt overlays, koppenstapeling compacter, tellers
+    eenduidig "X van Y klaar", hostknoppen alleen in Leader. Ja.

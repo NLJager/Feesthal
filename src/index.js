@@ -1822,7 +1822,28 @@ Object.assign(FeesthalRoom.prototype,{
    await this.autoReveal();
    return true;
   }
+  if(p.type==="panoGeladen"){
+   // Eerste speler met beeld start de klok voor iedereen: zo eet
+   // laadtijd nooit speeltijd, maar wacht niemand eindeloos.
+   if(g?.id==="pano"&&g.phase==="playing"&&!g.revealed&&!g.klokGestart&&g.participants.includes(id)){
+    g.klokGestart=true;
+    const nu=Date.now();
+    if(nu<g.laadTot)g.endsAt=nu+this.timer("pano")*1000;
+   }
+   return true;
+  }
   if(!me.host)return false;
+  if(p.type==="panoFotoKapot"){
+   if(g?.id!=="pano"||g.phase!=="playing"||g.revealed)return true;
+   if(Object.keys(g.guesses||{}).length){fail("Er staat al een pin vast, deze foto kan niet meer worden overgeslagen.");return true}
+   const gebruikt=new Set(this.pano.deck.map(x=>x.img));
+   const vervanger=panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau).find(x=>!gebruikt.has(x.img));
+   if(!vervanger){fail("Geen vervangende foto gevonden.");return true}
+   this.pano.deck[g.round]=vervanger;
+   this.meerSay?.("📷 Kapotte foto overgeslagen, nieuwe locatie geladen.");
+   this.panoSetRound(g.round);
+   return true;
+  }
   if(p.type==="panoReveal"){
    if(g?.id==="pano"&&g.phase==="playing"&&!g.revealed)await this.revealCurrent();
    return true;
@@ -1841,7 +1862,7 @@ Object.assign(FeesthalRoom.prototype,{
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
   this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),modus:this.pano.modus||"wereld",
-   current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000+(n===0?10000:0)/*ronde1 laadbuffer*/};
+   current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,klokGestart:false,laadTot:startedAt+15000,endsAt:startedAt+15000+this.timer("pano")*1000/*laadbuffer: klok start pas als foto er is (panoGeladen), max 15s wachten*/};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
@@ -2046,7 +2067,7 @@ function panoClient(){
    P.clock=setInterval(()=>{
     const el=$("panoClock");if(!el||!P)return;
     const cur=P.g;
-    el.textContent=cur.revealed?"":"Nog "+Math.max(0,Math.ceil((cur.endsAt-Date.now())/1000))+" seconden";
+    el.textContent=cur.revealed?"":(!cur.klokGestart&&Date.now()<(cur.laadTot||0)?"⏳ Foto laden… de klok start zodra het beeld er is":"Nog "+Math.max(0,Math.ceil((cur.endsAt-Date.now())/1000))+" seconden");
    },1000);
    initRound(k);
   }
@@ -2060,6 +2081,16 @@ function panoClient(){
   laadTekst(t);
   const b=$("panoRetry");
   if(b){b.classList.remove("hidden");b.onclick=()=>{b.classList.add("hidden");initViewer(P.key,true)}}
+  // Host kan een echt kapotte foto overslaan (server vervangt hem).
+  const me=state?.players?.find(p=>p.id===playerId);
+  let kapot=$("panoKapot");
+  if(me?.host&&!kapot){
+   kapot=document.createElement("button");kapot.type="button";kapot.id="panoKapot";
+   kapot.textContent="📷 Foto kapot? Sla over";
+   kapot.style.cssText="display:block;margin:10px auto 0;min-height:48px";
+   kapot.onclick=()=>send("panoFotoKapot");
+   b?.parentElement?.appendChild(kapot);
+  }
  }
  // Kaart en panorama laden ONAFHANKELIJK: valt één CDN of de foto
  // uit, dan werkt de andere helft nog en zie je een nette melding
@@ -2140,7 +2171,7 @@ function panoClient(){
   P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
    scenes:{laag:sceneCfg(img),hoog:sceneCfg(g.current.imgHoog||img)}});
   let geladen=false;
-  P.viewer.on("load",()=>{geladen=true;laadKlaar();
+  P.viewer.on("load",()=>{geladen=true;laadKlaar();try{send("panoGeladen")}catch(e){}
    // Verscherpen naar 1920 zodra die binnen is, kijkrichting blijft.
    const hoog=g.current.imgHoog;
    const traag=navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||""));
@@ -2174,7 +2205,7 @@ function panoClient(){
   const stop=()=>{sleep=null};
   el.addEventListener("pointerup",stop);el.addEventListener("pointercancel",stop);
   platPasToe();
-  laadKlaar();
+  laadKlaar();try{send("panoGeladen")}catch(e){}
   const st=$("panoStatus");
   if(st&&!P.g.revealed)st.textContent="Sleep om rond te kijken. Tik op de kaart voor je pin.";
  }
@@ -2238,12 +2269,12 @@ function panoClient(){
   const a=g.answer||{};
   $("panoResults").innerHTML=Object.entries(g.results||{}).sort((x,y)=>y[1].points-x[1].points).map(([pid,r])=>{
    const pl=state?.players?.find(x=>x.id===pid);
-   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}</span><span class="score">${r.geoPoints??r.points} / 5000</span></div>`;
+   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}</span><span class="score">${r.geoPoints??r.points} / 5000 geo · +${r.points} avond</span></div>`;
   }).join("")||'<p class="hint">Geen pins geplaatst.</p>';
   $("panoCredit").innerHTML=a.name
    ?`Locatie: <strong>${escapeHtml(a.name)}</strong><br>Foto: ${escapeHtml(a.credit||"")}${a.license?" · "+escapeHtml(a.license):""} · <a href="${escapeHtml(a.creditUrl||"#")}" target="_blank" rel="noopener">bekijk op Wikimedia Commons ↗</a>`
    :"";
-  const clock=$("panoClock");if(clock)clock.textContent="";
+  const clock=$("panoClock");if(clock)clock.textContent="5000 geo-punten = 1000 avondpunten. Hoe dichterbij, hoe meer.";
  }
 }
 const PANO_JS="("+panoClient.toString()+")();";
@@ -14590,6 +14621,7 @@ function rondeJClient(){
     zetBanner(g.revealed
      ?"🎯 Dit was de plek! Hoe dichterbij je pin stond, hoe meer punten."
      :pin?"✅ Je pin staat. Wachten op de anderen…"+tijd
+     :(!g.klokGestart&&g.laadTot&&Date.now()<g.laadTot)?"⏳ De foto laadt. De klok start pas als het beeld er is."
      :"👀 Kijk rond in de foto, zet dan je pin op de kaart en druk op Bevestig."+tijd,
      stappenHtml(["1 Kijk rond","2 Zet pin","3 Bevestig","4 Uitslag"],
       g.revealed?3:pin?2:(g.endsAt&&g.startedAt&&Date.now()>g.startedAt+(g.endsAt-g.startedAt)/3?1:0)));
@@ -14603,11 +14635,16 @@ function rondeJClient(){
       g.revealed?3:tekenaar?0:1));
    }else if(g.id==="mrwhite"){
     const fasen={onthullen:0,hints:1,discussie:2,stemmen:3,raden:3,eliminatie:3,einde:3};
+    const beurtNaam=(d.players||[]).find(p=>p.id===g.volgorde?.[g.beurt])?.name;
     const teksten={
-     onthullen:"👀 Houd je kaart ingedrukt. Onthoud je woord, laat niemand meekijken!",
-     hints:"💬 Eén hintwoord per persoon. Te duidelijk helpt Mr White, te vaag maakt jou verdacht.",
+     onthullen:g.benWhite?"🕵️ Jij bent Mr White: je ziet géén woord. Doe alsof je het weet!"
+      :g.doetMee===false?"👀 Je kijkt mee. Iedereen ziet een woord, behalve Mr White."
+      :"👀 Houd je kaart ingedrukt. Onthoud je woord, laat niemand meekijken!",
+     hints:g.volgorde?.[g.beurt]===playerId?"💬 Jij bent aan de beurt: geef één hintwoord."
+      :"💬 "+escapeHtml(beurtNaam||"Iemand")+" geeft een hint. Eén woord per persoon.",
      discussie:"🗣️ Praat aan tafel: wie blufft? Druk op klaar als je wilt stemmen.",
-     stemmen:"🗳️ Stem geheim op wie jij denkt dat Mr White is.",
+     stemmen:g.stemmen?.[playerId]?"🗳️ Je stem staat. Wachten op de anderen…"
+      :"🗳️ Stem geheim op wie jij denkt dat Mr White is.",
      raden:"🕵️ Mr White is gevonden! Hij mag nog het woord raden om alleen te winnen.",
      eliminatie:"👋 Die speler ligt eruit. Het spel gaat door met een nieuwe hintronde.",
      einde:"🏆 Partij afgelopen. Burgers 200 punten, Mr White 600 als hij wint."};
@@ -16975,6 +17012,57 @@ function rondeXClient(){
 }
 const RONDE_X_JS="("+rondeXClient.toString()+")();";
 // ============================================================
+// FEESTHAL ronde Y (scriptversie at): open sanity-punten.
+// Thema dekt overlays, koppenstapeling spelscherm korter,
+// tellers eenduidig, host-instellingen op één plek (Leader).
+// Geo-klok/banner zitten in pano.js + ronde-j.js.
+// Alleen Franks 3 spellen.
+// ============================================================
+function rondeYClient(){
+ const st=document.createElement("style");st.id="ryStijl";
+ st.textContent=`
+ /* Thema dekt elke overlay: kaarten volgen de themavariabelen
+    in plaats van vaste donkere vlakken. */
+ html body .es-overlay,html body .rj-overlay,html body #lqStartOverlay{
+  background:color-mix(in srgb,var(--lq-b,#1c1c22) 55%,rgba(0,0,0,.72))!important}
+ html body .es-overlay>.card,html body .rj-kaart,html body #lqStartKaart{
+  background:var(--lq-kaart,rgba(28,28,34,.92))!important;
+  color:var(--lq-tekst,#fff)!important;
+  border:1px solid var(--lq-dim,rgba(255,255,255,.25))!important;
+  backdrop-filter:blur(18px) saturate(160%)}
+ /* Koppenstapeling spelscherm: banner + stappen compacter,
+    zodat foto/tekening de ruimte krijgt. */
+ html body #rjBanner .rj-banner{margin:4px 0!important;
+  padding:7px 10px!important;font-size:15px!important}
+ html body #rjBanner .rj-stappen{margin:4px 0!important}
+ html body #rjBanner .rj-stap{padding:5px 2px!important}
+ html body .es-spelkop{margin:2px 0!important}
+ .ry-verberg{display:none!important}
+ `;
+ document.head.appendChild(st);
+
+ function sanityY(){
+  // Tellers eenduidig: altijd "X van Y", nooit "X/Y klaar"
+  // naast "X van Y" door elkaar.
+  document.querySelectorAll("p,span,div,button").forEach(el=>{
+   if(el.children.length)return;
+   const t=el.textContent||"";
+   if(/^\s*[✅⏳]?\s*\d+\/\d+\s+klaar/.test(t))
+    el.textContent=t.replace(/(\d+)\/(\d+)\s+klaar/,"$1 van $2 klaar");
+  });
+  // Host-instellingen op één plek: in Uiterlijk alleen een
+  // verwijzing naar Leader, geen tweede set hostknoppen.
+  document.querySelectorAll("#panel-look button")
+   .forEach(b=>{
+    const t=(b.textContent||"").trim();
+    if(/^(Kamer vergrendelen|Kamer ontgrendelen|Spel beëindigen)$/.test(t))
+     b.classList.add("ry-verberg");
+   });
+ }
+ sanityY();setInterval(sanityY,900);
+}
+const RONDE_Y_JS="("+rondeYClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -16991,7 +17079,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228as"></script><script src="/extras.js?v=20261228as"></script><script src="/telefoon.js?v=20261228as"></script><script src="/meer.js?v=20261228as"></script><script src="/alles.js?v=20261228as"></script><script src="/feest.js?v=20261228as"></script><script src="/zaterdag.js?v=20261228as"></script><script src="/ux.js?v=20261228as"></script><script src="/verbeter.js?v=20261228as"></script><script src="/selectie.js?v=20261228as"></script><script src="/features.js?v=20261228as"></script><script src="/eenscherm.js?v=20261228as"></script><script src="/plezier.js?v=20261228as"></script><script src="/liquid.js?v=20261228as"></script><script src="/ronde-a.js?v=20261228as"></script><script src="/ronde-b.js?v=20261228as"></script><script src="/ronde-c.js?v=20261228as"></script><script src="/ronde-d.js?v=20261228as"></script><script src="/ronde-e.js?v=20261228as"></script><script src="/ronde-h.js?v=20261228as"></script><script src="/ronde-i.js?v=20261228as"></script><script src="/ronde-j.js?v=20261228as"></script><script src="/ronde-k.js?v=20261228as"></script><script src="/ronde-l.js?v=20261228as"></script><script src="/ronde-n.js?v=20261228as"></script><script src="/ronde-o.js?v=20261228as"></script><script src="/ronde-p.js?v=20261228as"></script><script src="/ronde-q.js?v=20261228as"></script><script src="/ronde-r.js?v=20261228as"></script><script src="/ronde-s.js?v=20261228as"></script><script src="/ronde-t.js?v=20261228as"></script><script src="/ronde-u.js?v=20261228as"></script><script src="/ronde-v.js?v=20261228as"></script><script src="/ronde-w.js?v=20261228as"></script><script src="/ronde-x.js?v=20261228as"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228at"></script><script src="/extras.js?v=20261228at"></script><script src="/telefoon.js?v=20261228at"></script><script src="/meer.js?v=20261228at"></script><script src="/alles.js?v=20261228at"></script><script src="/feest.js?v=20261228at"></script><script src="/zaterdag.js?v=20261228at"></script><script src="/ux.js?v=20261228at"></script><script src="/verbeter.js?v=20261228at"></script><script src="/selectie.js?v=20261228at"></script><script src="/features.js?v=20261228at"></script><script src="/eenscherm.js?v=20261228at"></script><script src="/plezier.js?v=20261228at"></script><script src="/liquid.js?v=20261228at"></script><script src="/ronde-a.js?v=20261228at"></script><script src="/ronde-b.js?v=20261228at"></script><script src="/ronde-c.js?v=20261228at"></script><script src="/ronde-d.js?v=20261228at"></script><script src="/ronde-e.js?v=20261228at"></script><script src="/ronde-h.js?v=20261228at"></script><script src="/ronde-i.js?v=20261228at"></script><script src="/ronde-j.js?v=20261228at"></script><script src="/ronde-k.js?v=20261228at"></script><script src="/ronde-l.js?v=20261228at"></script><script src="/ronde-n.js?v=20261228at"></script><script src="/ronde-o.js?v=20261228at"></script><script src="/ronde-p.js?v=20261228at"></script><script src="/ronde-q.js?v=20261228at"></script><script src="/ronde-r.js?v=20261228at"></script><script src="/ronde-s.js?v=20261228at"></script><script src="/ronde-t.js?v=20261228at"></script><script src="/ronde-u.js?v=20261228at"></script><script src="/ronde-v.js?v=20261228at"></script><script src="/ronde-w.js?v=20261228at"></script><script src="/ronde-x.js?v=20261228at"></script><script src="/ronde-y.js?v=20261228at"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -17028,6 +17116,7 @@ export default{
   if(u.pathname==="/ronde-v.js")return jsResponse(RONDE_V_JS);
   if(u.pathname==="/ronde-w.js")return jsResponse(RONDE_W_JS);
   if(u.pathname==="/ronde-x.js")return jsResponse(RONDE_X_JS);
+  if(u.pathname==="/ronde-y.js")return jsResponse(RONDE_Y_JS);
   if(u.pathname.startsWith("/pano-foto/")){
    // Stateless: DO en worker zijn andere isolates, dus bouw de
    // tokenmap hier opnieuw op uit de gecureerde plekken.

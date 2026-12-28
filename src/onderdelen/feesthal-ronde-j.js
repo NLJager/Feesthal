@@ -103,6 +103,7 @@ function rondeJClient(){
     zetBanner(g.revealed
      ?"🎯 Dit was de plek! Hoe dichterbij je pin stond, hoe meer punten."
      :pin?"✅ Je pin staat. Wachten op de anderen…"+tijd
+     :(!g.klokGestart&&g.laadTot&&Date.now()<g.laadTot)?"⏳ De foto laadt. De klok start pas als het beeld er is."
      :"👀 Kijk rond in de foto, zet dan je pin op de kaart en druk op Bevestig."+tijd,
      stappenHtml(["1 Kijk rond","2 Zet pin","3 Bevestig","4 Uitslag"],
       g.revealed?3:pin?2:(g.endsAt&&g.startedAt&&Date.now()>g.startedAt+(g.endsAt-g.startedAt)/3?1:0)));
@@ -116,11 +117,16 @@ function rondeJClient(){
       g.revealed?3:tekenaar?0:1));
    }else if(g.id==="mrwhite"){
     const fasen={onthullen:0,hints:1,discussie:2,stemmen:3,raden:3,eliminatie:3,einde:3};
+    const beurtNaam=(d.players||[]).find(p=>p.id===g.volgorde?.[g.beurt])?.name;
     const teksten={
-     onthullen:"👀 Houd je kaart ingedrukt. Onthoud je woord, laat niemand meekijken!",
-     hints:"💬 Eén hintwoord per persoon. Te duidelijk helpt Mr White, te vaag maakt jou verdacht.",
+     onthullen:g.benWhite?"🕵️ Jij bent Mr White: je ziet géén woord. Doe alsof je het weet!"
+      :g.doetMee===false?"👀 Je kijkt mee. Iedereen ziet een woord, behalve Mr White."
+      :"👀 Houd je kaart ingedrukt. Onthoud je woord, laat niemand meekijken!",
+     hints:g.volgorde?.[g.beurt]===playerId?"💬 Jij bent aan de beurt: geef één hintwoord."
+      :"💬 "+escapeHtml(beurtNaam||"Iemand")+" geeft een hint. Eén woord per persoon.",
      discussie:"🗣️ Praat aan tafel: wie blufft? Druk op klaar als je wilt stemmen.",
-     stemmen:"🗳️ Stem geheim op wie jij denkt dat Mr White is.",
+     stemmen:g.stemmen?.[playerId]?"🗳️ Je stem staat. Wachten op de anderen…"
+      :"🗳️ Stem geheim op wie jij denkt dat Mr White is.",
      raden:"🕵️ Mr White is gevonden! Hij mag nog het woord raden om alleen te winnen.",
      eliminatie:"👋 Die speler ligt eruit. Het spel gaat door met een nieuwe hintronde.",
      einde:"🏆 Partij afgelopen. Burgers 200 punten, Mr White 600 als hij wint."};

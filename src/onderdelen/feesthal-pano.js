@@ -1060,7 +1060,28 @@ Object.assign(FeesthalRoom.prototype,{
    await this.autoReveal();
    return true;
   }
+  if(p.type==="panoGeladen"){
+   // Eerste speler met beeld start de klok voor iedereen: zo eet
+   // laadtijd nooit speeltijd, maar wacht niemand eindeloos.
+   if(g?.id==="pano"&&g.phase==="playing"&&!g.revealed&&!g.klokGestart&&g.participants.includes(id)){
+    g.klokGestart=true;
+    const nu=Date.now();
+    if(nu<g.laadTot)g.endsAt=nu+this.timer("pano")*1000;
+   }
+   return true;
+  }
   if(!me.host)return false;
+  if(p.type==="panoFotoKapot"){
+   if(g?.id!=="pano"||g.phase!=="playing"||g.revealed)return true;
+   if(Object.keys(g.guesses||{}).length){fail("Er staat al een pin vast, deze foto kan niet meer worden overgeslagen.");return true}
+   const gebruikt=new Set(this.pano.deck.map(x=>x.img));
+   const vervanger=panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau).find(x=>!gebruikt.has(x.img));
+   if(!vervanger){fail("Geen vervangende foto gevonden.");return true}
+   this.pano.deck[g.round]=vervanger;
+   this.meerSay?.("📷 Kapotte foto overgeslagen, nieuwe locatie geladen.");
+   this.panoSetRound(g.round);
+   return true;
+  }
   if(p.type==="panoReveal"){
    if(g?.id==="pano"&&g.phase==="playing"&&!g.revealed)await this.revealCurrent();
    return true;
@@ -1079,7 +1100,7 @@ Object.assign(FeesthalRoom.prototype,{
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
   this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),modus:this.pano.modus||"wereld",
-   current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000+(n===0?10000:0)/*ronde1 laadbuffer*/};
+   current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,klokGestart:false,laadTot:startedAt+15000,endsAt:startedAt+15000+this.timer("pano")*1000/*laadbuffer: klok start pas als foto er is (panoGeladen), max 15s wachten*/};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
@@ -1284,7 +1305,7 @@ function panoClient(){
    P.clock=setInterval(()=>{
     const el=$("panoClock");if(!el||!P)return;
     const cur=P.g;
-    el.textContent=cur.revealed?"":"Nog "+Math.max(0,Math.ceil((cur.endsAt-Date.now())/1000))+" seconden";
+    el.textContent=cur.revealed?"":(!cur.klokGestart&&Date.now()<(cur.laadTot||0)?"⏳ Foto laden… de klok start zodra het beeld er is":"Nog "+Math.max(0,Math.ceil((cur.endsAt-Date.now())/1000))+" seconden");
    },1000);
    initRound(k);
   }
@@ -1298,6 +1319,16 @@ function panoClient(){
   laadTekst(t);
   const b=$("panoRetry");
   if(b){b.classList.remove("hidden");b.onclick=()=>{b.classList.add("hidden");initViewer(P.key,true)}}
+  // Host kan een echt kapotte foto overslaan (server vervangt hem).
+  const me=state?.players?.find(p=>p.id===playerId);
+  let kapot=$("panoKapot");
+  if(me?.host&&!kapot){
+   kapot=document.createElement("button");kapot.type="button";kapot.id="panoKapot";
+   kapot.textContent="📷 Foto kapot? Sla over";
+   kapot.style.cssText="display:block;margin:10px auto 0;min-height:48px";
+   kapot.onclick=()=>send("panoFotoKapot");
+   b?.parentElement?.appendChild(kapot);
+  }
  }
  // Kaart en panorama laden ONAFHANKELIJK: valt één CDN of de foto
  // uit, dan werkt de andere helft nog en zie je een nette melding
@@ -1378,7 +1409,7 @@ function panoClient(){
   P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
    scenes:{laag:sceneCfg(img),hoog:sceneCfg(g.current.imgHoog||img)}});
   let geladen=false;
-  P.viewer.on("load",()=>{geladen=true;laadKlaar();
+  P.viewer.on("load",()=>{geladen=true;laadKlaar();try{send("panoGeladen")}catch(e){}
    // Verscherpen naar 1920 zodra die binnen is, kijkrichting blijft.
    const hoog=g.current.imgHoog;
    const traag=navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||""));
@@ -1412,7 +1443,7 @@ function panoClient(){
   const stop=()=>{sleep=null};
   el.addEventListener("pointerup",stop);el.addEventListener("pointercancel",stop);
   platPasToe();
-  laadKlaar();
+  laadKlaar();try{send("panoGeladen")}catch(e){}
   const st=$("panoStatus");
   if(st&&!P.g.revealed)st.textContent="Sleep om rond te kijken. Tik op de kaart voor je pin.";
  }
@@ -1476,12 +1507,12 @@ function panoClient(){
   const a=g.answer||{};
   $("panoResults").innerHTML=Object.entries(g.results||{}).sort((x,y)=>y[1].points-x[1].points).map(([pid,r])=>{
    const pl=state?.players?.find(x=>x.id===pid);
-   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}</span><span class="score">${r.geoPoints??r.points} / 5000</span></div>`;
+   return `<div class="player"><span class="player-name">${escapeHtml(pl?.name||"Speler")}</span><span class="player-meta">${r.km==null?"Geen pin":r.km.toLocaleString("nl-NL")+" km"}</span><span class="score">${r.geoPoints??r.points} / 5000 geo · +${r.points} avond</span></div>`;
   }).join("")||'<p class="hint">Geen pins geplaatst.</p>';
   $("panoCredit").innerHTML=a.name
    ?`Locatie: <strong>${escapeHtml(a.name)}</strong><br>Foto: ${escapeHtml(a.credit||"")}${a.license?" · "+escapeHtml(a.license):""} · <a href="${escapeHtml(a.creditUrl||"#")}" target="_blank" rel="noopener">bekijk op Wikimedia Commons ↗</a>`
    :"";
-  const clock=$("panoClock");if(clock)clock.textContent="";
+  const clock=$("panoClock");if(clock)clock.textContent="5000 geo-punten = 1000 avondpunten. Hoe dichterbij, hoe meer.";
  }
 }
 const PANO_JS="("+panoClient.toString()+")();";
