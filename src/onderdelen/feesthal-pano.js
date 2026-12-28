@@ -14,7 +14,7 @@ function cleanText(s){return String(s||"").replace(/<[^>]+>/g,"").replace(/\s+/g
 // De oude willekeurige zoekopdracht leverde o.a. een kamer met ramen op.
 const PANO_PLEKKEN=[
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg/2048px-2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg/1920px-2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg",
   "lat": 45.751092,
   "lon": 21.224417,
   "name": "Piața Victoriei, Timișoara (Roemenië)",
@@ -25,7 +25,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg/2048px-Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg/1920px-Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg",
   "lat": 51.502354,
   "lon": -0.135223,
   "name": "Blue Bridge, St James's Park, Londen",
@@ -36,7 +36,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Adliswil_Hauptplatz_panosphere_20200205.jpg/2048px-Adliswil_Hauptplatz_panosphere_20200205.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Adliswil_Hauptplatz_panosphere_20200205.jpg/1920px-Adliswil_Hauptplatz_panosphere_20200205.jpg",
   "lat": 47.312584,
   "lon": 8.525112,
   "name": "Hauptplatz, Adliswil (Zwitserland)",
@@ -47,7 +47,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Square_du_Vert-Galant_panosphere.jpg/2048px-Square_du_Vert-Galant_panosphere.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Square_du_Vert-Galant_panosphere.jpg/1920px-Square_du_Vert-Galant_panosphere.jpg",
   "lat": 48.857503,
   "lon": 2.339925,
   "name": "Square du Vert-Galant, Parijs",
@@ -58,7 +58,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Panoramic_Parliament_Square_Tbilisi.jpg/2048px-Panoramic_Parliament_Square_Tbilisi.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Panoramic_Parliament_Square_Tbilisi.jpg/1920px-Panoramic_Parliament_Square_Tbilisi.jpg",
   "lat": 41.69706,
   "lon": 44.79886,
   "name": "Parlementsplein, Tbilisi (Georgië)",
@@ -69,7 +69,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg/2048px-Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg/1920px-Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg",
   "lat": 50.6681,
   "lon": 17.9222,
   "name": "Marktplein bij het raadhuis, Opole (Polen)",
@@ -80,7 +80,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg/2048px-Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg/1920px-Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg",
   "lat": 51.26294,
   "lon": 15.56567,
   "name": "Marktplein bij het raadhuis, Bolesławiec (Polen)",
@@ -91,7 +91,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg/2048px-Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg/1920px-Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg",
   "lat": 51.36982,
   "lon": 12.73555,
   "name": "Marktplatz, Wurzen (Duitsland)",
@@ -102,7 +102,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg/2048px-Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg/1920px-Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg",
   "lat": 51.34063,
   "lon": 12.37824,
   "name": "Nikolaikirchhof, Leipzig",
@@ -113,7 +113,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg/2048px-Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg/1920px-Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg",
   "lat": 19.427654,
   "lon": -99.149387,
   "name": "Balderas, Mexico-Stad",
@@ -124,7 +124,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg/2048px-Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg/1920px-Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg",
   "lat": 51.12347,
   "lon": 12.49745,
   "name": "Marktplatz, Borna (Duitsland)",
@@ -135,7 +135,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg/2048px-Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg/1920px-Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg",
   "lat": 51.33975,
   "lon": 12.36796,
   "name": "Nikischplatz, Leipzig",
@@ -146,7 +146,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg/2048px-Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg/1920px-Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg",
   "lat": 50.43977,
   "lon": 7.40038,
   "name": "Bij het historische raadhuis, Andernach (Duitsland)",
@@ -157,7 +157,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg/2048px-Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg/1920px-Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg",
   "lat": 51.07673,
   "lon": 12.90332,
   "name": "Markt, Geringswalde (Duitsland)",
@@ -168,7 +168,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg/2048px-Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg/1920px-Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg",
   "lat": 19.347089,
   "lon": -99.158964,
   "name": "Plaza La Conchita, Mexico-Stad",
@@ -179,7 +179,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg/2048px-360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg/1920px-360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg",
   "lat": 40.411042,
   "lon": -3.682441,
   "name": "Fontein van de Gevallen Engel, Madrid",
@@ -190,7 +190,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg/2048px-Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg/1920px-Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg",
   "lat": 53.32273,
   "lon": 11.48913,
   "name": "Slotpark, Ludwigslust (Duitsland)",
@@ -201,7 +201,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Belfort_Castle_Spherical_Panorama.jpg/2048px-Belfort_Castle_Spherical_Panorama.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Belfort_Castle_Spherical_Panorama.jpg/1920px-Belfort_Castle_Spherical_Panorama.jpg",
   "lat": 46.671131,
   "lon": 9.610307,
   "name": "Burcht Belfort (Zwitserland)",
@@ -212,7 +212,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg/2048px-Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg/1920px-Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg",
   "lat": 51.2671,
   "lon": 12.34972,
   "name": "Slot Zöbigker, Markkleeberg (Duitsland)",
@@ -223,7 +223,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg/2048px-Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg/1920px-Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg",
   "lat": 48.184,
   "lon": 16.31164,
   "name": "Schönbrunn, Wenen",
@@ -234,7 +234,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg/2048px-Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg/1920px-Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg",
   "lat": 50.84261,
   "lon": 16.29303,
   "name": "Slot Fürstenstein, Wałbrzych (Polen)",
@@ -245,7 +245,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg/2048px-Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg/1920px-Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg",
   "lat": 49.82253,
   "lon": 11.36997,
   "name": "Burcht Rabenstein, Ahorntal (Duitsland)",
@@ -256,7 +256,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg/2048px-Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg/1920px-Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg",
   "lat": 39.380888,
   "lon": -9.310308,
   "name": "Strand Praia D'El Rey, Portugal",
@@ -267,7 +267,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg/2048px-Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg/1920px-Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg",
   "lat": 51.32217,
   "lon": 12.39564,
   "name": "Bij de Nationale Bibliotheek, Leipzig",
@@ -278,7 +278,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg/2048px-Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg/1920px-Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg",
   "lat": 51.36085,
   "lon": 12.63068,
   "name": "Slotplein, Machern (Duitsland)",
@@ -289,7 +289,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg/2048px-Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg/1920px-Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg",
   "lat": 51.27721,
   "lon": 12.94049,
   "name": "Slot Hubertusburg, Wermsdorf (Duitsland)",
@@ -300,7 +300,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg/2048px-Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg/1920px-Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg",
   "lat": 51.29042,
   "lon": 12.75687,
   "name": "Slot Trebsen aan de Mulde (Duitsland)",
@@ -311,7 +311,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg/2048px-Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg/1920px-Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg",
   "lat": 50.83484,
   "lon": 10.34963,
   "name": "Slot Altenstein, Bad Liebenstein (Duitsland)",
@@ -322,7 +322,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg/2048px-Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg/1920px-Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg",
   "lat": 51.54751,
   "lon": 14.72417,
   "name": "Slotpark, Bad Muskau (Duitsland)",
@@ -333,7 +333,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/T%C3%BCrlersee_panosphere_20200730.jpg/2048px-T%C3%BCrlersee_panosphere_20200730.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/T%C3%BCrlersee_panosphere_20200730.jpg/1920px-T%C3%BCrlersee_panosphere_20200730.jpg",
   "lat": 47.272613,
   "lon": 8.500982,
   "name": "Türlersee (Zwitserland)",
@@ -344,7 +344,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg/2048px-Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg/1920px-Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg",
   "lat": 47.37047,
   "lon": 8.544144,
   "name": "Zwingliplatz, Zürich",
@@ -355,7 +355,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg/2048px-Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg/1920px-Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg",
   "lat": 46.986215,
   "lon": 16.112365,
   "name": "Krafthügel, Loipersdorf (Oostenrijk)",
@@ -366,7 +366,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Eisenerz_Bergmannsplatz_panosphere_20210723.jpg/2048px-Eisenerz_Bergmannsplatz_panosphere_20210723.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Eisenerz_Bergmannsplatz_panosphere_20210723.jpg/1920px-Eisenerz_Bergmannsplatz_panosphere_20210723.jpg",
   "lat": 47.541486,
   "lon": 14.888244,
   "name": "Bergmannsplatz, Eisenerz (Oostenrijk)",
@@ -377,7 +377,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Inverlochy_Castle_panosphere_20211023.jpg/2048px-Inverlochy_Castle_panosphere_20211023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Inverlochy_Castle_panosphere_20211023.jpg/1920px-Inverlochy_Castle_panosphere_20211023.jpg",
   "lat": 56.832277,
   "lon": -5.082364,
   "name": "Inverlochy Castle, Schotland",
@@ -388,7 +388,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg/2048px-Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg/1920px-Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg",
   "lat": 47.376574,
   "lon": 8.536055,
   "name": "Schanzengraben, Zürich",
@@ -399,7 +399,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Paros_New_Golden_Beach_South_Panosphere_20250830.jpg/2048px-Paros_New_Golden_Beach_South_Panosphere_20250830.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Paros_New_Golden_Beach_South_Panosphere_20250830.jpg/1920px-Paros_New_Golden_Beach_South_Panosphere_20250830.jpg",
   "lat": 37.012548,
   "lon": 25.24845,
   "name": "New Golden Beach, Paros (Griekenland)",
@@ -410,7 +410,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Bern_Bundesplatz_panosphere_20211007.jpg/2048px-Bern_Bundesplatz_panosphere_20211007.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Bern_Bundesplatz_panosphere_20211007.jpg/1920px-Bern_Bundesplatz_panosphere_20211007.jpg",
   "lat": 46.946988,
   "lon": 7.443977,
   "name": "Bundesplatz, Bern",
@@ -421,7 +421,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Scheveningen_Pier_panorama_-_2013-11-18.jpg/2048px-Scheveningen_Pier_panorama_-_2013-11-18.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Scheveningen_Pier_panorama_-_2013-11-18.jpg/1920px-Scheveningen_Pier_panorama_-_2013-11-18.jpg",
   "lat": 52.116944,
   "lon": 4.281389,
   "name": "Strand en Pier, Scheveningen",
@@ -432,7 +432,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Harderwijk_harbour_2018_-_360_panorama.jpg/2048px-Harderwijk_harbour_2018_-_360_panorama.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Harderwijk_harbour_2018_-_360_panorama.jpg/1920px-Harderwijk_harbour_2018_-_360_panorama.jpg",
   "lat": 52.351461,
   "lon": 5.614181,
   "name": "Nieuwe haven, Harderwijk",
@@ -441,6 +441,380 @@ const PANO_PLEKKEN=[
   "license": "CC0",
   "regio": "nl",
   "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Hermesplantsoen_Photosphere.jpg/1920px-Hermesplantsoen_Photosphere.jpg",
+  "lat": 51.917182,
+  "lon": 4.472695,
+  "name": "Hermesplantsoen, Rotterdam",
+  "credit": "Vera de Kok",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Hermesplantsoen_Photosphere.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Oudekerkplein_%2839618702055%29.jpg/1920px-Oudekerkplein_%2839618702055%29.jpg",
+  "lat": 52.37393,
+  "lon": 4.89827,
+  "name": "Oudekerksplein, Amsterdam",
+  "credit": "Jam Willem Doormembal from Amsterdam Haarlem Nederland",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Oudekerkplein_%2839618702055%29.jpg",
+  "license": "CC BY 2.0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Sunny_vondelpark_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg/1920px-Sunny_vondelpark_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg",
+  "lat": 52.356555,
+  "lon": 4.857156,
+  "name": "Vondelpark, Amsterdam",
+  "credit": "Greg Zaal",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Sunny_vondelpark_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Van_Hallbrug_360_-_Mapillary_%28j5Tc0x-g8YqAchlnMx6ucQ%29.jpg/1920px-Van_Hallbrug_360_-_Mapillary_%28j5Tc0x-g8YqAchlnMx6ucQ%29.jpg",
+  "lat": 52.378995,
+  "lon": 4.872962,
+  "name": "Van Hallbrug, Amsterdam",
+  "credit": "amsterdam @ Mapillary.com",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Van_Hallbrug_360_-_Mapillary_%28j5Tc0x-g8YqAchlnMx6ucQ%29.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Buyskade_360_-_Mapillary_%28-b2-wA40WV6hlgaLwDbn4w%29.jpg/1920px-Buyskade_360_-_Mapillary_%28-b2-wA40WV6hlgaLwDbn4w%29.jpg",
+  "lat": 52.376899,
+  "lon": 4.870695,
+  "name": "Buyskade, Amsterdam",
+  "credit": "amsterdam @ Mapillary.com",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Buyskade_360_-_Mapillary_%28-b2-wA40WV6hlgaLwDbn4w%29.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Groen_van_Prinstererstraat_360_-_Mapillary_%282D8lQX5bLleRenYuVgXw2Q%29.jpg/1920px-Groen_van_Prinstererstraat_360_-_Mapillary_%282D8lQX5bLleRenYuVgXw2Q%29.jpg",
+  "lat": 52.383287,
+  "lon": 4.872227,
+  "name": "Groen van Prinstererstraat, Amsterdam",
+  "credit": "amsterdam @ Mapillary.com",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Groen_van_Prinstererstraat_360_-_Mapillary_%282D8lQX5bLleRenYuVgXw2Q%29.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Mapillary_%281182281332807743%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H44M37S630.jpg/1920px-Mapillary_%281182281332807743%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H44M37S630.jpg",
+  "lat": 51.905477,
+  "lon": 4.486786,
+  "name": "Kop van Zuid, Rotterdam",
+  "credit": "tumblecow",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Mapillary_%281182281332807743%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H44M37S630.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Mapillary_%28958328602646936%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H43M25S858.jpg/1920px-Mapillary_%28958328602646936%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H43M25S858.jpg",
+  "lat": 51.907182,
+  "lon": 4.491628,
+  "name": "Bij de Erasmusbrug, Rotterdam",
+  "credit": "tumblecow",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Mapillary_%28958328602646936%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H43M25S858.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Parc_de_Belleville%2C_Paris_June_2007.jpg/1920px-Parc_de_Belleville%2C_Paris_June_2007.jpg",
+  "lat": 48.871578,
+  "lon": 2.384017,
+  "name": "Parc de Belleville, Parijs",
+  "credit": "Alexandre Duret-Lutz from Paris, France",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Parc_de_Belleville%2C_Paris_June_2007.jpg",
+  "license": "CC BY-SA 2.0",
+  "regio": "europa",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Alte_Nationalgalerie%2C_Berlin-Mitte%2C_360_Grad_Panorama%2C_160101%2C_ako.jpg/1920px-Alte_Nationalgalerie%2C_Berlin-Mitte%2C_360_Grad_Panorama%2C_160101%2C_ako.jpg",
+  "lat": 52.520433,
+  "lon": 13.399413,
+  "name": "Alte Nationalgalerie, Berlijn",
+  "credit": "Ansgar Koreng",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Alte_Nationalgalerie%2C_Berlin-Mitte%2C_360_Grad_Panorama%2C_160101%2C_ako.jpg",
+  "license": "CC BY-SA 3.0 de",
+  "regio": "europa",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Amphiteater_im_Mauerpark%2C_Berlin%2C_360x180%2C_1705280617%2C_ako.jpg/1920px-Amphiteater_im_Mauerpark%2C_Berlin%2C_360x180%2C_1705280617%2C_ako.jpg",
+  "lat": 52.54288,
+  "lon": 13.403272,
+  "name": "Mauerpark, Berlijn",
+  "credit": "Ansgar Koreng",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Amphiteater_im_Mauerpark%2C_Berlin%2C_360x180%2C_1705280617%2C_ako.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Bielefeld_Jahnplatz_Panorama.jpg/1920px-Bielefeld_Jahnplatz_Panorama.jpg",
+  "lat": 52.02295,
+  "lon": 8.532992,
+  "name": "Jahnplatz, Bielefeld (Duitsland)",
+  "credit": "DerMische",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Bielefeld_Jahnplatz_Panorama.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Braunschweig_Burgplatz_Panorama.jpg/1920px-Braunschweig_Burgplatz_Panorama.jpg",
+  "lat": 52.264646,
+  "lon": 10.523707,
+  "name": "Burgplatz, Braunschweig (Duitsland)",
+  "credit": "DerMische",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Braunschweig_Burgplatz_Panorama.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Museumshafen_Leer_Panorama.jpg/1920px-Museumshafen_Leer_Panorama.jpg",
+  "lat": 53.226014,
+  "lon": 7.451172,
+  "name": "Haven van Leer (Duitsland)",
+  "credit": "DerMische",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Museumshafen_Leer_Panorama.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Mercatorbrunnen_Duisburg_Panorama.jpg/1920px-Mercatorbrunnen_Duisburg_Panorama.jpg",
+  "lat": 51.435304,
+  "lon": 6.761548,
+  "name": "Mercatorfontein, Duisburg (Duitsland)",
+  "credit": "DerMische",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Mercatorbrunnen_Duisburg_Panorama.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/360_photos_of_upper_Malm%C3%B6_-_Stortorget.jpg/1920px-360_photos_of_upper_Malm%C3%B6_-_Stortorget.jpg",
+  "lat": 55.606264,
+  "lon": 13.000884,
+  "name": "Stortorget, Malmö (Zweden)",
+  "credit": "Rose Abrams",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:360_photos_of_upper_Malm%C3%B6_-_Stortorget.jpg",
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/360_photos_of_upper_Malm%C3%B6_-_Lilla_Torg_1.jpg/1920px-360_photos_of_upper_Malm%C3%B6_-_Lilla_Torg_1.jpg",
+  "lat": 55.60519,
+  "lon": 12.99883,
+  "name": "Lilla Torg, Malmö (Zweden)",
+  "credit": "Rose Abrams",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:360_photos_of_upper_Malm%C3%B6_-_Lilla_Torg_1.jpg",
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Riksbron_panorama_i_novemberregn.jpg/1920px-Riksbron_panorama_i_novemberregn.jpg",
+  "lat": 59.328096,
+  "lon": 18.070129,
+  "name": "Riksbron, Stockholm",
+  "credit": "LA2",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Riksbron_panorama_i_novemberregn.jpg",
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Main_Square_in_Bratislava.jpg/1920px-Main_Square_in_Bratislava.jpg",
+  "lat": 48.1435,
+  "lon": 17.108194,
+  "name": "Hoofdplein, Bratislava (Slowakije)",
+  "credit": "Georgy Palpurin ShareBulgaria team",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Main_Square_in_Bratislava.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Aldara_parks.jpg/1920px-Aldara_parks.jpg",
+  "lat": 57.004167,
+  "lon": 24.123333,
+  "name": "Aldara-park, Riga (Letland)",
+  "credit": "U.Bardins",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Aldara_parks.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Jelgava_Palace.jpg/1920px-Jelgava_Palace.jpg",
+  "lat": 56.655556,
+  "lon": 23.732778,
+  "name": "Paleis van Jelgava (Letland)",
+  "credit": "U. Bardins",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Jelgava_Palace.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Lademoen_park_A_Buen_360.jpg/1920px-Lademoen_park_A_Buen_360.jpg",
+  "lat": 63.43667,
+  "lon": 10.42629,
+  "name": "Lademoenpark, Trondheim (Noorwegen)",
+  "credit": "Asbjørn",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Lademoen_park_A_Buen_360.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/360%C2%B0_Krizisce_Areh_-_Ruse_-_Sumik_-_panoramio.jpg/1920px-360%C2%B0_Krizisce_Areh_-_Ruse_-_Sumik_-_panoramio.jpg",
+  "lat": 46.483078,
+  "lon": 15.445477,
+  "name": "Boskruising bij Areh (Slovenië)",
+  "credit": "Miha Kukovec",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:360%C2%B0_Krizisce_Areh_-_Ruse_-_Sumik_-_panoramio.jpg",
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Biebricher_Rheinufer%2C_Wiesbaden%2C_360x180%2C_160409%2C_ako.jpg/1920px-Biebricher_Rheinufer%2C_Wiesbaden%2C_360x180%2C_160409%2C_ako.jpg",
+  "lat": 50.037383,
+  "lon": 8.231227,
+  "name": "Rijnoever bij Biebrich, Wiesbaden (Duitsland)",
+  "credit": "Ansgar Koreng",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Biebricher_Rheinufer%2C_Wiesbaden%2C_360x180%2C_160409%2C_ako.jpg",
+  "license": "CC BY-SA 3.0 de",
+  "regio": "europa",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/2017-03-24_164625_Flemendorf_St.-Marien-Kirche_mit_Friedhof.jpg/1920px-2017-03-24_164625_Flemendorf_St.-Marien-Kirche_mit_Friedhof.jpg",
+  "lat": 54.332659,
+  "lon": 12.797908,
+  "name": "Kerk van Flemendorf (Duitsland)",
+  "credit": "Tim Rademacher",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:2017-03-24_164625_Flemendorf_St.-Marien-Kirche_mit_Friedhof.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Boston_Public_Library_courtyard_photosphere.jpg/1920px-Boston_Public_Library_courtyard_photosphere.jpg",
+  "lat": 42.349514,
+  "lon": -71.077447,
+  "name": "Binnenhof openbare bibliotheek, Boston (VS)",
+  "credit": "Sdkb",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Boston_Public_Library_courtyard_photosphere.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Entrance_of_Page_Museum_-_panoramio.jpg/1920px-Entrance_of_Page_Museum_-_panoramio.jpg",
+  "lat": 34.063643,
+  "lon": -118.355437,
+  "name": "Ingang Page Museum, Los Angeles (VS)",
+  "credit": "Greg Gebhardt",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Entrance_of_Page_Museum_-_panoramio.jpg",
+  "license": "CC BY-SA 3.0",
+  "regio": "wereld",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Spherical_panorama_of_a_snowbound_street_in_Limoilou.jpg/1920px-Spherical_panorama_of_a_snowbound_street_in_Limoilou.jpg",
+  "lat": 46.826,
+  "lon": -71.229,
+  "name": "Besneeuwde straat in Limoilou, Québec (Canada)",
+  "credit": "Wilfredo Rodríguez (Wilfredor)",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Spherical_panorama_of_a_snowbound_street_in_Limoilou.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Panorama_view_near_the_animal_nursery%2C_at_Bestbrook_Mountain_Resort_in_July_2018.jpg/1920px-Panorama_view_near_the_animal_nursery%2C_at_Bestbrook_Mountain_Resort_in_July_2018.jpg",
+  "lat": -28.059213,
+  "lon": 152.299723,
+  "name": "Bestbrook-boerderij, Queensland (Australië)",
+  "credit": "JasonHK",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Panorama_view_near_the_animal_nursery%2C_at_Bestbrook_Mountain_Resort_in_July_2018.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/-arya-_Ci_Manuk_river_Kali_Cimanuk_PANO.jpg/1920px--arya-_Ci_Manuk_river_Kali_Cimanuk_PANO.jpg",
+  "lat": -6.504008,
+  "lon": 108.320605,
+  "name": "Oever van de Ci Manuk, West-Java (Indonesië)",
+  "credit": "Aris riyanto",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:-arya-_Ci_Manuk_river_Kali_Cimanuk_PANO.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Endicott_College_Mingo_Beach_photosphere.jpg/1920px-Endicott_College_Mingo_Beach_photosphere.jpg",
+  "lat": 42.550467,
+  "lon": -70.840567,
+  "name": "Mingo Beach, Beverly (VS)",
+  "credit": "Sdkb",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Endicott_College_Mingo_Beach_photosphere.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Gallaudet_Mall_photosphere.jpg/1920px-Gallaudet_Mall_photosphere.jpg",
+  "lat": 38.906342,
+  "lon": -76.994264,
+  "name": "Gallaudet-campus, Washington DC (VS)",
+  "credit": "Sdkb",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Gallaudet_Mall_photosphere.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Soldiers_and_Sailors_Memorial_Arch_Panorama_-_North_Face.jpg/1920px-Soldiers_and_Sailors_Memorial_Arch_Panorama_-_North_Face.jpg",
+  "lat": 41.765775,
+  "lon": -72.680022,
+  "name": "Soldiers and Sailors Memorial Arch, Hartford (VS)",
+  "credit": "0x0077BE",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Soldiers_and_Sailors_Memorial_Arch_Panorama_-_North_Face.jpg",
+  "license": "CC0",
+  "regio": "wereld",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Cloudland_Canyon_Photosphere_-_panoramio.jpg/1920px-Cloudland_Canyon_Photosphere_-_panoramio.jpg",
+  "lat": 34.835335,
+  "lon": -85.480464,
+  "name": "Cloudland Canyon, Georgia (VS)",
+  "credit": "Allen Lyons",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Cloudland_Canyon_Photosphere_-_panoramio.jpg",
+  "license": "CC BY 3.0",
+  "regio": "wereld",
+  "niveau": 3
  }
 ];
 
@@ -479,7 +853,7 @@ async function fetchPanoDeck(n,modus="wereld",niveau="normaal"){
  }
  return deck;
 }
-const panoImgKlein=img=>String(img).replace("/2048px-","/1024px-");
+const panoImgKlein=img=>String(img).replace("/1920px-","/1280px-"); // Wikimedia staat alleen standaard thumb-breedtes toe (2048/1024 geven 400)
 
 // Server-methoden voor de nieuwe modus. Geheime antwoorden blijven in geheugen, niet in de opslag.
 Object.assign(FeesthalRoom.prototype,{
@@ -687,8 +1061,8 @@ function panoClient(){
   const g=P.g;
   // Eén bedieningsset: eigen +/− en kompas; Pannellum- en
   // Leaflet-dubbels uit (screenshot Frank: twee keer +/−).
-  // Sneller starten: eerst 1024px, daarna onzichtbaar verscherpen
-  // naar 2048px met behoud van kijkrichting.
+  // Sneller starten: eerst 1280px, daarna onzichtbaar verscherpen
+  // naar 1920px met behoud van kijkrichting.
   P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
    scenes:{laag:{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true},
     hoog:{type:"equirectangular",panorama:g.current.imgHoog||g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true}}});

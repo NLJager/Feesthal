@@ -100,7 +100,7 @@ function renderGeoGame(g){
  const labels=["Eerste aanwijzing","Tweede aanwijzing","Laatste aanwijzing"];
  const options=(g.question?.options||[]).map((v,i)=>'<button class="choice geo-choice" data-geo-index="'+i+'" '+(attempt||solved||g.revealed?'disabled':'')+'>'+escapeHtml(v)+'</button>').join("");
  const target=g.location;
- $("gameContent").innerHTML='<div class="eyebrow">Wereldraadsel · Ronde '+(g.round+1)+' / 8</div><div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><div class="game-stage"><div class="eyebrow">🧩 Los het wereldmysterie op</div><h2>'+labels[stage]+'</h2><p class="hint">Drie aanwijzingen. Vier mogelijke antwoorden. Hoe eerder je het goed hebt, hoe meer punten!</p><div class="question-card"><div class="eyebrow">Aanwijzing '+(stage+1)+' van 3</div><h2 id="geoClue">'+clue+'</h2></div></div><div class="geo-choices" id="geoChoices">'+(g.revealed?'':options)+'</div><div id="geoStatus" class="hint">'+(g.revealed?(result?.correct?'Goed geraden bij aanwijzing '+result.stage+'.':'Deze locatie bleef een mysterie.'):(solved?'✓ Jij hebt de locatie gevonden! Wachten op de onthulling.':attempt?'Niet helemaal. Wacht op de volgende aanwijzing voor een nieuwe kans.':'Kies het juiste antwoord. Je hebt één poging per aanwijzing.'))+'</div><p id="geoClock" class="eyebrow"></p><div class="actions"><button id="geoRevealHost" class="secondary '+(host&&!g.revealed?'':'hidden')+'">Onthul het antwoord</button></div>'+(g.revealed?'<div class="game-stage" style="margin-top:14px"><div class="eyebrow">Mysterie opgelost</div><h2>'+escapeHtml(target?.name||"Locatie")+'</h2><p>'+escapeHtml(target?.country||"")+' · '+geoContinent(target?.country||"")+'</p><p class="hint">'+escapeHtml(target?.clue||"")+'</p><p class="big-number">'+(result?.points??0)+'</p><p class="hint">Jouw verdiende punten</p><p><a href="https://www.openstreetmap.org/?mlat='+target?.lat+'&mlon='+target?.lon+'#map=8/'+target?.lat+'/'+target?.lon+'" target="_blank" rel="noopener">Bekijk de locatie op de wereldkaart ↗</a></p><div id="geoRoundResults" class="players"></div><button id="nextGeo" class="'+(host?'':'hidden')+'">Volgende mysterie</button></div>':'');
+ $("gameContent").innerHTML='<div class="eyebrow">Wereldraadsel · Ronde '+(g.round+1)+' / '+(g.total||8)+'</div><div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><div class="game-stage"><div class="eyebrow">🧩 Los het wereldmysterie op</div><h2>'+labels[stage]+'</h2><p class="hint">Drie aanwijzingen. Vier mogelijke antwoorden. Hoe eerder je het goed hebt, hoe meer punten!</p><div class="question-card"><div class="eyebrow">Aanwijzing '+(stage+1)+' van 3</div><h2 id="geoClue">'+clue+'</h2></div></div><div class="geo-choices" id="geoChoices">'+(g.revealed?'':options)+'</div><div id="geoStatus" class="hint">'+(g.revealed?(result?.correct?'Goed geraden bij aanwijzing '+result.stage+'.':'Deze locatie bleef een mysterie.'):(solved?'✓ Jij hebt de locatie gevonden! Wachten op de onthulling.':attempt?'Niet helemaal. Wacht op de volgende aanwijzing voor een nieuwe kans.':'Kies het juiste antwoord. Je hebt één poging per aanwijzing.'))+'</div><p id="geoClock" class="eyebrow"></p><div class="actions"><button id="geoRevealHost" class="secondary '+(host&&!g.revealed?'':'hidden')+'">Onthul het antwoord</button></div>'+(g.revealed?'<div class="game-stage" style="margin-top:14px"><div class="eyebrow">Mysterie opgelost</div><h2>'+escapeHtml(target?.name||"Locatie")+'</h2><p>'+escapeHtml(target?.country||"")+' · '+geoContinent(target?.country||"")+'</p><p class="hint">'+escapeHtml(target?.clue||"")+'</p><p class="big-number">'+(result?.points??0)+'</p><p class="hint">Jouw verdiende punten</p><p><a href="https://www.openstreetmap.org/?mlat='+target?.lat+'&mlon='+target?.lon+'#map=8/'+target?.lat+'/'+target?.lon+'" target="_blank" rel="noopener">Bekijk de locatie op de wereldkaart ↗</a></p><div id="geoRoundResults" class="players"></div><button id="nextGeo" class="'+(host?'':'hidden')+'">Volgende mysterie</button></div>':'');
  $("geoChoices")?.querySelectorAll("[data-geo-index]").forEach(btn=>btn.addEventListener("click",()=>{const answer=g.question.options[Number(btn.dataset.geoIndex)];if(send("geoAnswer",{answer})){document.querySelectorAll(".geo-choice").forEach(x=>x.disabled=true);$("geoStatus").textContent="Antwoord ingestuurd…"}else $("geoStatus").textContent="Geen verbinding. Probeer opnieuw."}));
  $("geoRevealHost")?.addEventListener("click",()=>send("geoReveal"));
  $("nextGeo")?.addEventListener("click",()=>send("nextGeo"));
@@ -110,7 +110,7 @@ function renderGeoGame(g){
 function renderEstimateGame(g){
  const me=state?.players?.find(p=>p.id===playerId),host=!!me?.host,ownGuess=g.guesses?.[playerId],result=g.results?.[playerId];
  clearInterval(localTimer);
- $("gameContent").innerHTML='<div class="eyebrow">Schat het! · Ronde '+(g.round+1)+' / 8</div><div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><div class="game-stage"><div class="eyebrow">🎯 Iedereen speelt tegelijk</div><h2>'+escapeHtml(g.question.prompt)+'</h2><p class="hint">Geef je beste schatting. Hoe dichter je zit, hoe meer punten je verdient.</p>'+(g.revealed?'<p class="big-number">'+Number(g.answer).toLocaleString("nl-NL")+' '+escapeHtml(g.question.unit)+'</p><p class="hint">'+escapeHtml(g.explanation||"")+'</p>':'<form id="estimateForm" class="chatrow"><input id="estimateInput" type="number" min="0" max="1000000000" step="any" inputmode="decimal" placeholder="Jouw schatting…" value="'+(ownGuess??"")+'" '+(ownGuess!=null?'disabled':'')+'><button type="submit" '+(ownGuess!=null?'disabled':'')+'>Schat!</button></form><p id="estimateStatus" class="hint">'+(ownGuess!=null?'Je schatting is vastgelegd. Wachten op de anderen.':'Je hebt één schatting. Denk goed na!')+'</p><p id="estimateClock" class="eyebrow"></p>')+'</div><div class="actions"><button id="estimateRevealHost" class="secondary '+(host&&!g.revealed?'':'hidden')+'">Onthul antwoord</button></div>'+(g.revealed?'<div class="game-stage"><div class="eyebrow">Resultaten</div><p class="big-number">'+(result?.points??0)+' '+escapeHtml(pointUnit())+'</p><p class="hint">'+(result?.guess==null?'Geen schatting ingestuurd.':'Jouw schatting: '+Number(result.guess).toLocaleString("nl-NL")+' '+escapeHtml(g.question.unit)+' · verschil: '+Number(result.difference).toLocaleString("nl-NL")+' '+escapeHtml(g.question.unit))+'</p><div id="estimateResults" class="players"></div><button id="nextEstimate" class="'+(host?'':'hidden')+'">Volgende schatting</button></div>':'');
+ $("gameContent").innerHTML='<div class="eyebrow">Schat het! · Ronde '+(g.round+1)+' / '+(g.total||8)+'</div><div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><div class="game-stage"><div class="eyebrow">🎯 Iedereen speelt tegelijk</div><h2>'+escapeHtml(g.question.prompt)+'</h2><p class="hint">Geef je beste schatting. Hoe dichter je zit, hoe meer punten je verdient.</p>'+(g.revealed?'<p class="big-number">'+Number(g.answer).toLocaleString("nl-NL")+' '+escapeHtml(g.question.unit)+'</p><p class="hint">'+escapeHtml(g.explanation||"")+'</p>':'<form id="estimateForm" class="chatrow"><input id="estimateInput" type="number" min="0" max="1000000000" step="any" inputmode="decimal" placeholder="Jouw schatting…" value="'+(ownGuess??"")+'" '+(ownGuess!=null?'disabled':'')+'><button type="submit" '+(ownGuess!=null?'disabled':'')+'>Schat!</button></form><p id="estimateStatus" class="hint">'+(ownGuess!=null?'Je schatting is vastgelegd. Wachten op de anderen.':'Je hebt één schatting. Denk goed na!')+'</p><p id="estimateClock" class="eyebrow"></p>')+'</div><div class="actions"><button id="estimateRevealHost" class="secondary '+(host&&!g.revealed?'':'hidden')+'">Onthul antwoord</button></div>'+(g.revealed?'<div class="game-stage"><div class="eyebrow">Resultaten</div><p class="big-number">'+(result?.points??0)+' '+escapeHtml(pointUnit())+'</p><p class="hint">'+(result?.guess==null?'Geen schatting ingestuurd.':'Jouw schatting: '+Number(result.guess).toLocaleString("nl-NL")+' '+escapeHtml(g.question.unit)+' · verschil: '+Number(result.difference).toLocaleString("nl-NL")+' '+escapeHtml(g.question.unit))+'</p><div id="estimateResults" class="players"></div><button id="nextEstimate" class="'+(host?'':'hidden')+'">Volgende schatting</button></div>':'');
  $("estimateForm")?.addEventListener("submit",e=>{e.preventDefault();const value=$("estimateInput").value;if(value!==""&&send("estimateAnswer",{value:Number(value)})){$("estimateInput").disabled=true;$("estimateForm").querySelector("button").disabled=true;$("estimateStatus").textContent="Je schatting is vastgelegd."}});
  $("estimateRevealHost")?.addEventListener("click",()=>send("estimateReveal"));$("nextEstimate")?.addEventListener("click",()=>send("nextEstimate"));
  if(g.revealed){const rows=Object.entries(g.results||{}).sort((a,b)=>b[1].points-a[1].points).map(([id,r])=>{const p=state?.players?.find(x=>x.id===id);return '<div class="player"><span class="player-name">'+escapeHtml(p?.name||"Speler")+'</span><span class="player-meta">'+(r.guess==null?'Geen schatting':'Schatting: '+Number(r.guess).toLocaleString("nl-NL")+' '+escapeHtml(g.question.unit))+(r.teamAverage?' · teamgemiddelde':'')+'</span><span class="score">'+r.points+' '+escapeHtml(pointUnit())+'</span></div>'}).join("");$("estimateResults").innerHTML=rows||'<p class="hint">Geen schattingen ontvangen.</p>'}
@@ -122,7 +122,7 @@ function renderDrawGame(g){
  const me=state?.players?.find(p=>p.id===playerId),host=!!me?.host,drawer=playerId===g.drawerId,revealed=!!g.revealed;
  clearInterval(localTimer);
  const drawerName=state?.players?.find(p=>p.id===g.drawerId)?.name||"De tekenaar";
- $("gameContent").innerHTML='<div class="eyebrow">Teken & Raad · Ronde '+(g.round+1)+' / 5</div><div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><div class="game-stage"><div class="eyebrow">'+(drawer?'Jij bent aan het tekenen':'De tekenbeurt van '+escapeHtml(drawerName))+'</div><h2>'+(revealed?'Het woord was: '+escapeHtml(g.secretWord||""):(drawer?'Teken dit woord: '+escapeHtml(g.secretWord||""):'Wat wordt er getekend?'))+'</h2><p class="hint">Categorie: '+escapeHtml(g.category||"")+' · '+(drawer?'Laat het woord niet zien of typen!':'Raad het woord voordat de tijd om is.')+'</p></div><canvas id="drawCanvas" style="display:block;width:100%;height:330px;background:#fff;border-radius:16px;border:2px solid #d5d9e2;touch-action:none;margin:14px 0"></canvas>'+(drawer&&!revealed?'<div class="setting-row"><div><label for="drawColor">Tekenkleur</label><input id="drawColor" type="color" value="#202331"></div><div><label for="drawWidth">Pendikte</label><select id="drawWidth"><option value="3">Dun</option><option value="6" selected>Normaal</option><option value="11">Dik</option></select></div></div><div class="actions"><button class="secondary" id="drawUndo">Laatste lijn terug</button><button class="secondary" id="drawClear">Wis het bord</button></div>':'')+(!drawer&&!revealed?'<form id="drawGuessForm" class="chatrow"><input id="drawGuessInput" maxlength="50" placeholder="Jouw antwoord…"><button type="submit">Raad!</button></form>':'')+'<p id="drawStatus" class="hint">'+(revealed?'Ronde afgelopen.':'')+'</p>'+(revealed?'<div class="game-stage"><p class="hint">Goed geraden: '+Object.keys(g.guesses||{}).length+' van '+(g.guessers||[]).length+'</p><div class="players">'+Object.entries(g.results||{}).sort((a,b)=>b[1]-a[1]).map(([id,pts])=>'<div class="player"><span class="player-name">'+escapeHtml(state?.players?.find(p=>p.id===id)?.name||"Speler")+'</span><span class="score">'+pts+' '+escapeHtml(pointUnit())+'</span></div>').join("")+'</div><button id="nextDraw" class="'+(host?'':'hidden')+'">Volgende tekenronde</button></div>':'<p id="drawClock" class="eyebrow"></p>')+'<div class="actions"><button id="drawRevealHost" class="secondary '+(host&&!revealed?'':'hidden')+'">Ronde beëindigen</button></div>';
+ $("gameContent").innerHTML='<div class="eyebrow">Teken & Raad · Ronde '+(g.round+1)+' / '+(g.total||5)+'</div><div class="live-score">Jouw score <strong>'+(me?.score||0)+'</strong> '+escapeHtml(pointUnit())+'</div><div class="game-stage"><div class="eyebrow">'+(drawer?'Jij bent aan het tekenen':'De tekenbeurt van '+escapeHtml(drawerName))+'</div><h2>'+(revealed?'Het woord was: '+escapeHtml(g.secretWord||""):(drawer?'Teken dit woord: '+escapeHtml(g.secretWord||""):'Wat wordt er getekend?'))+'</h2><p class="hint">Categorie: '+escapeHtml(g.category||"")+' · '+(drawer?'Laat het woord niet zien of typen!':'Raad het woord voordat de tijd om is.')+'</p></div><canvas id="drawCanvas" style="display:block;width:100%;height:330px;background:#fff;border-radius:16px;border:2px solid #d5d9e2;touch-action:none;margin:14px 0"></canvas>'+(drawer&&!revealed?'<div class="setting-row"><div><label for="drawColor">Tekenkleur</label><input id="drawColor" type="color" value="#202331"></div><div><label for="drawWidth">Pendikte</label><select id="drawWidth"><option value="3">Dun</option><option value="6" selected>Normaal</option><option value="11">Dik</option></select></div></div><div class="actions"><button class="secondary" id="drawUndo">Laatste lijn terug</button><button class="secondary" id="drawClear">Wis het bord</button></div>':'')+(!drawer&&!revealed?'<form id="drawGuessForm" class="chatrow"><input id="drawGuessInput" maxlength="50" placeholder="Jouw antwoord…"><button type="submit">Raad!</button></form>':'')+'<p id="drawStatus" class="hint">'+(revealed?'Ronde afgelopen.':'')+'</p>'+(revealed?'<div class="game-stage"><p class="hint">Goed geraden: '+Object.keys(g.guesses||{}).length+' van '+(g.guessers||[]).length+'</p><div class="players">'+Object.entries(g.results||{}).sort((a,b)=>b[1]-a[1]).map(([id,pts])=>'<div class="player"><span class="player-name">'+escapeHtml(state?.players?.find(p=>p.id===id)?.name||"Speler")+'</span><span class="score">'+pts+' '+escapeHtml(pointUnit())+'</span></div>').join("")+'</div><button id="nextDraw" class="'+(host?'':'hidden')+'">Volgende tekenronde</button></div>':'<p id="drawClock" class="eyebrow"></p>')+'<div class="actions"><button id="drawRevealHost" class="secondary '+(host&&!revealed?'':'hidden')+'">Ronde beëindigen</button></div>';
  const canvas=$("drawCanvas");if(canvas){const ratio=window.devicePixelRatio||1;canvas.width=Math.max(1,Math.floor(canvas.clientWidth*ratio));canvas.height=Math.floor(330*ratio);(g.strokes||[]).forEach(paintDrawStroke);if(drawer&&!revealed){let points=[],drawing=false;const point=e=>{const r=canvas.getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};canvas.addEventListener("pointerdown",e=>{drawing=true;canvas.setPointerCapture(e.pointerId);points=[point(e)]});canvas.addEventListener("pointermove",e=>{if(!drawing)return;const p=point(e),prev=points[points.length-1];if(Math.hypot(p[0]-prev[0],p[1]-prev[1])<.002)return;points.push(p);if(points.length>120)points=points.filter((_,i)=>i%2===0);paintDrawStroke({points:[prev,p],color:$("drawColor").value,width:Number($("drawWidth").value)})});const finish=()=>{if(!drawing)return;drawing=false;if(points.length>1)send("drawStroke",{stroke:{points,color:$("drawColor").value,width:Number($("drawWidth").value)}});points=[]};canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish)}}
  $("drawGuessForm")?.addEventListener("submit",e=>{e.preventDefault();const word=$("drawGuessInput").value.trim();if(word){send("drawGuess",{word});$("drawGuessInput").value=""}});
  $("drawUndo")?.addEventListener("click",()=>send("drawUndo"));$("drawClear")?.addEventListener("click",()=>send("drawClear"));$("drawRevealHost")?.addEventListener("click",()=>send("drawReveal"));$("nextDraw")?.addEventListener("click",()=>send("nextDraw"));
@@ -776,7 +776,7 @@ function cleanText(s){return String(s||"").replace(/<[^>]+>/g,"").replace(/\s+/g
 // De oude willekeurige zoekopdracht leverde o.a. een kamer met ramen op.
 const PANO_PLEKKEN=[
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg/2048px-2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg/1920px-2023_Timi%C8%99oara_-_Bulevardul_Regele_Ferdinand_%26_Pia%C8%9Ba_Victoriei_01.jpg",
   "lat": 45.751092,
   "lon": 21.224417,
   "name": "Piața Victoriei, Timișoara (Roemenië)",
@@ -787,7 +787,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg/2048px-Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg/1920px-Spherical_panorama_Blue_Bridge_St_James_Park_20250522.jpg",
   "lat": 51.502354,
   "lon": -0.135223,
   "name": "Blue Bridge, St James's Park, Londen",
@@ -798,7 +798,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Adliswil_Hauptplatz_panosphere_20200205.jpg/2048px-Adliswil_Hauptplatz_panosphere_20200205.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Adliswil_Hauptplatz_panosphere_20200205.jpg/1920px-Adliswil_Hauptplatz_panosphere_20200205.jpg",
   "lat": 47.312584,
   "lon": 8.525112,
   "name": "Hauptplatz, Adliswil (Zwitserland)",
@@ -809,7 +809,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Square_du_Vert-Galant_panosphere.jpg/2048px-Square_du_Vert-Galant_panosphere.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Square_du_Vert-Galant_panosphere.jpg/1920px-Square_du_Vert-Galant_panosphere.jpg",
   "lat": 48.857503,
   "lon": 2.339925,
   "name": "Square du Vert-Galant, Parijs",
@@ -820,7 +820,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Panoramic_Parliament_Square_Tbilisi.jpg/2048px-Panoramic_Parliament_Square_Tbilisi.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Panoramic_Parliament_Square_Tbilisi.jpg/1920px-Panoramic_Parliament_Square_Tbilisi.jpg",
   "lat": 41.69706,
   "lon": 44.79886,
   "name": "Parlementsplein, Tbilisi (Georgië)",
@@ -831,7 +831,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg/2048px-Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg/1920px-Oppeln-Rathaus-Aussen-vNorden-IMG_6080-5x5B-360x180G-PanoS-06-08-2024.jpg",
   "lat": 50.6681,
   "lon": 17.9222,
   "name": "Marktplein bij het raadhuis, Opole (Polen)",
@@ -842,7 +842,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg/2048px-Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg/1920px-Bunzlau-Rathaus-Aussen-vOsten-IMG_6260-5x5B-360x180G-PanoS-07-08-2024.jpg",
   "lat": 51.26294,
   "lon": 15.56567,
   "name": "Marktplein bij het raadhuis, Bolesławiec (Polen)",
@@ -853,7 +853,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg/2048px-Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg/1920px-Wurzen-Marktplatz-mRathaus-uBrunnen-IMG_8646-10x5B-360x180G-PanoS-31-08-2024.jpg",
   "lat": 51.36982,
   "lon": 12.73555,
   "name": "Marktplatz, Wurzen (Duitsland)",
@@ -864,7 +864,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg/2048px-Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg/1920px-Leipzig-Nikolaikirchhof-vNordWest-IMG_2740-11x3B-360x180G-PanoS-10-10-2022.jpg",
   "lat": 51.34063,
   "lon": 12.37824,
   "name": "Nikolaikirchhof, Leipzig",
@@ -875,7 +875,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg/2048px-Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg/1920px-Panor%C3%A1mica_360_-_2026_-_Balderas_-_06.jpg",
   "lat": 19.427654,
   "lon": -99.149387,
   "name": "Balderas, Mexico-Stad",
@@ -886,7 +886,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg/2048px-Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg/1920px-Borna-Marktplatz-mit-Rathaus-IMG_0271-8x5B-360x180G-PanoS-22-09-2024.jpg",
   "lat": 51.12347,
   "lon": 12.49745,
   "name": "Marktplatz, Borna (Duitsland)",
@@ -897,7 +897,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg/2048px-Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg/1920px-Leipzig-Nikischplatz-S%C3%BCd-Ecke-nSkulptur-IMG_2229-8x5B-360x180G-PanoS-26-10-2024.jpg",
   "lat": 51.33975,
   "lon": 12.36796,
   "name": "Nikischplatz, Leipzig",
@@ -908,7 +908,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg/2048px-Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg/1920px-Andernach-historisches_Rathaus-vOsten-IMG_6598-8x3B-360x180G-PanoS-18-06-2025.jpg",
   "lat": 50.43977,
   "lon": 7.40038,
   "name": "Bij het historische raadhuis, Andernach (Duitsland)",
@@ -919,7 +919,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg/2048px-Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg/1920px-Geringswalde-Markt-und-Rathaus-IMG_2947-14x3B-360x180G-PanoS-19-06-2021.jpg",
   "lat": 51.07673,
   "lon": 12.90332,
   "name": "Markt, Geringswalde (Duitsland)",
@@ -930,7 +930,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg/2048px-Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg/1920px-Panor%C3%A1mica_360_-_2026_-_Plaza_La_Conchita.jpg",
   "lat": 19.347089,
   "lon": -99.158964,
   "name": "Plaza La Conchita, Mexico-Stad",
@@ -941,7 +941,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg/2048px-360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg/1920px-360_panorama_Fountain_of_the_Fallen_Angel_Madrid_2026-08-15_05-06-50_1.jpg",
   "lat": 40.411042,
   "lon": -3.682441,
   "name": "Fontein van de Gevallen Engel, Madrid",
@@ -952,7 +952,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg/2048px-Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg/1920px-Ludwigslust-Schloss-und-Park-von-S%C3%BCden-IMG_6328%2B-8x3B-360x180G-PanoS-22-05-2022.jpg",
   "lat": 53.32273,
   "lon": 11.48913,
   "name": "Slotpark, Ludwigslust (Duitsland)",
@@ -963,7 +963,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Belfort_Castle_Spherical_Panorama.jpg/2048px-Belfort_Castle_Spherical_Panorama.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Belfort_Castle_Spherical_Panorama.jpg/1920px-Belfort_Castle_Spherical_Panorama.jpg",
   "lat": 46.671131,
   "lon": 9.610307,
   "name": "Burcht Belfort (Zwitserland)",
@@ -974,7 +974,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg/2048px-Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg/1920px-Markkleeberg-Z%C3%B6bigker-Schloss-vOsten-IMG_3277-5x5B-360x180G-PanoS-25-06-2024.jpg",
   "lat": 51.2671,
   "lon": 12.34972,
   "name": "Slot Zöbigker, Markkleeberg (Duitsland)",
@@ -985,7 +985,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg/2048px-Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg/1920px-Wien-Schloss-Sch%C3%B6nbrunn-Gro%C3%9Fes-Parterre-IMG_4005-5x5B-360x180G-PanoS-14-07-2024.jpg",
   "lat": 48.184,
   "lon": 16.31164,
   "name": "Schönbrunn, Wenen",
@@ -996,7 +996,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg/2048px-Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg/1920px-Waldenburg-Schloss-F%C3%BCrstenstein-Aussen-vNordOst-IMG_5570-5x5B-360x180G-PanoS-05-08-2024.jpg",
   "lat": 50.84261,
   "lon": 16.29303,
   "name": "Slot Fürstenstein, Wałbrzych (Polen)",
@@ -1007,7 +1007,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg/2048px-Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg/1920px-Ahorntal-Rabenstein-Burg-Rabenstein-vNordWest-IMG_0881-8x5B-360x180G-PanoS-28-09-2024.jpg",
   "lat": 49.82253,
   "lon": 11.36997,
   "name": "Burcht Rabenstein, Ahorntal (Duitsland)",
@@ -1018,7 +1018,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg/2048px-Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg/1920px-Tire_tracks_in_beach_in_the_early_morning%2C_Praia_D%27El_Rey%2C_Amoreira%2C_Portugal_julesvernex2.jpg",
   "lat": 39.380888,
   "lon": -9.310308,
   "name": "Strand Praia D'El Rey, Portugal",
@@ -1029,7 +1029,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg/2048px-Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg/1920px-Leipzig-Deutsche-Nationalbibliothek-vS%C3%BCdWest-IMG_1911-8x3B-360x180G-PanoS-22-03-2025.jpg",
   "lat": 51.32217,
   "lon": 12.39564,
   "name": "Bij de Nationale Bibliotheek, Leipzig",
@@ -1040,7 +1040,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg/2048px-Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg/1920px-Machern-Schloss-vom-Vorplatz-IMG_6695-7x3B-360x180G-PanoS-04-07-2023.jpg",
   "lat": 51.36085,
   "lon": 12.63068,
   "name": "Slotplein, Machern (Duitsland)",
@@ -1051,7 +1051,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg/2048px-Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg/1920px-Wermsdorf-Schloss-Hubertusburg-Schlosshof-IMG_6896-9x3B-360x180G-PanoS-14-07-2023.jpg",
   "lat": 51.27721,
   "lon": 12.94049,
   "name": "Slot Hubertusburg, Wermsdorf (Duitsland)",
@@ -1062,7 +1062,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg/2048px-Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg/1920px-Trebsen-Mulde-Schloss-und-Rittergut-IMG_7211-8x3B-360x180G-PanoS-22-07-2023.jpg",
   "lat": 51.29042,
   "lon": 12.75687,
   "name": "Slot Trebsen aan de Mulde (Duitsland)",
@@ -1073,7 +1073,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg/2048px-Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg/1920px-Bad-Liebenstein-Schloss-Altenstein-vS%C3%BCdOst-IMG_8615-9x3B-360x180G-PanoS-20-08-2023.jpg",
   "lat": 50.83484,
   "lon": 10.34963,
   "name": "Slot Altenstein, Bad Liebenstein (Duitsland)",
@@ -1084,7 +1084,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg/2048px-Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg/1920px-Bad-Muskau-Neues-Schloss-von-der-Schlosswiese-IMG_4247-11x3B-360x180G-PanoS-07-05-2023.jpg",
   "lat": 51.54751,
   "lon": 14.72417,
   "name": "Slotpark, Bad Muskau (Duitsland)",
@@ -1095,7 +1095,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/T%C3%BCrlersee_panosphere_20200730.jpg/2048px-T%C3%BCrlersee_panosphere_20200730.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/T%C3%BCrlersee_panosphere_20200730.jpg/1920px-T%C3%BCrlersee_panosphere_20200730.jpg",
   "lat": 47.272613,
   "lon": 8.500982,
   "name": "Türlersee (Zwitserland)",
@@ -1106,7 +1106,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg/2048px-Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg/1920px-Grossm%C3%BCnster_Zwingliplatz_panosphere_20210709.jpg",
   "lat": 47.37047,
   "lon": 8.544144,
   "name": "Zwingliplatz, Zürich",
@@ -1117,7 +1117,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg/2048px-Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg/1920px-Loipersdorf_Krafth%C3%BCgel_panosphere_20210721.jpg",
   "lat": 46.986215,
   "lon": 16.112365,
   "name": "Krafthügel, Loipersdorf (Oostenrijk)",
@@ -1128,7 +1128,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Eisenerz_Bergmannsplatz_panosphere_20210723.jpg/2048px-Eisenerz_Bergmannsplatz_panosphere_20210723.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Eisenerz_Bergmannsplatz_panosphere_20210723.jpg/1920px-Eisenerz_Bergmannsplatz_panosphere_20210723.jpg",
   "lat": 47.541486,
   "lon": 14.888244,
   "name": "Bergmannsplatz, Eisenerz (Oostenrijk)",
@@ -1139,7 +1139,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Inverlochy_Castle_panosphere_20211023.jpg/2048px-Inverlochy_Castle_panosphere_20211023.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Inverlochy_Castle_panosphere_20211023.jpg/1920px-Inverlochy_Castle_panosphere_20211023.jpg",
   "lat": 56.832277,
   "lon": -5.082364,
   "name": "Inverlochy Castle, Schotland",
@@ -1150,7 +1150,7 @@ const PANO_PLEKKEN=[
   "niveau": 3
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg/2048px-Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg/1920px-Z%C3%BCrich_Schanzengraben_Sihl_panosphere_20220503.jpg",
   "lat": 47.376574,
   "lon": 8.536055,
   "name": "Schanzengraben, Zürich",
@@ -1161,7 +1161,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Paros_New_Golden_Beach_South_Panosphere_20250830.jpg/2048px-Paros_New_Golden_Beach_South_Panosphere_20250830.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Paros_New_Golden_Beach_South_Panosphere_20250830.jpg/1920px-Paros_New_Golden_Beach_South_Panosphere_20250830.jpg",
   "lat": 37.012548,
   "lon": 25.24845,
   "name": "New Golden Beach, Paros (Griekenland)",
@@ -1172,7 +1172,7 @@ const PANO_PLEKKEN=[
   "niveau": 2
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Bern_Bundesplatz_panosphere_20211007.jpg/2048px-Bern_Bundesplatz_panosphere_20211007.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Bern_Bundesplatz_panosphere_20211007.jpg/1920px-Bern_Bundesplatz_panosphere_20211007.jpg",
   "lat": 46.946988,
   "lon": 7.443977,
   "name": "Bundesplatz, Bern",
@@ -1183,7 +1183,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Scheveningen_Pier_panorama_-_2013-11-18.jpg/2048px-Scheveningen_Pier_panorama_-_2013-11-18.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Scheveningen_Pier_panorama_-_2013-11-18.jpg/1920px-Scheveningen_Pier_panorama_-_2013-11-18.jpg",
   "lat": 52.116944,
   "lon": 4.281389,
   "name": "Strand en Pier, Scheveningen",
@@ -1194,7 +1194,7 @@ const PANO_PLEKKEN=[
   "niveau": 1
  },
  {
-  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Harderwijk_harbour_2018_-_360_panorama.jpg/2048px-Harderwijk_harbour_2018_-_360_panorama.jpg",
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Harderwijk_harbour_2018_-_360_panorama.jpg/1920px-Harderwijk_harbour_2018_-_360_panorama.jpg",
   "lat": 52.351461,
   "lon": 5.614181,
   "name": "Nieuwe haven, Harderwijk",
@@ -1203,6 +1203,380 @@ const PANO_PLEKKEN=[
   "license": "CC0",
   "regio": "nl",
   "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Hermesplantsoen_Photosphere.jpg/1920px-Hermesplantsoen_Photosphere.jpg",
+  "lat": 51.917182,
+  "lon": 4.472695,
+  "name": "Hermesplantsoen, Rotterdam",
+  "credit": "Vera de Kok",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Hermesplantsoen_Photosphere.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Oudekerkplein_%2839618702055%29.jpg/1920px-Oudekerkplein_%2839618702055%29.jpg",
+  "lat": 52.37393,
+  "lon": 4.89827,
+  "name": "Oudekerksplein, Amsterdam",
+  "credit": "Jam Willem Doormembal from Amsterdam Haarlem Nederland",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Oudekerkplein_%2839618702055%29.jpg",
+  "license": "CC BY 2.0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Sunny_vondelpark_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg/1920px-Sunny_vondelpark_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg",
+  "lat": 52.356555,
+  "lon": 4.857156,
+  "name": "Vondelpark, Amsterdam",
+  "credit": "Greg Zaal",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Sunny_vondelpark_%E2%80%93_Panorama_%28Greg_Zaal_via_Poly_Haven%29.jpg",
+  "license": "CC0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Van_Hallbrug_360_-_Mapillary_%28j5Tc0x-g8YqAchlnMx6ucQ%29.jpg/1920px-Van_Hallbrug_360_-_Mapillary_%28j5Tc0x-g8YqAchlnMx6ucQ%29.jpg",
+  "lat": 52.378995,
+  "lon": 4.872962,
+  "name": "Van Hallbrug, Amsterdam",
+  "credit": "amsterdam @ Mapillary.com",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Van_Hallbrug_360_-_Mapillary_%28j5Tc0x-g8YqAchlnMx6ucQ%29.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Buyskade_360_-_Mapillary_%28-b2-wA40WV6hlgaLwDbn4w%29.jpg/1920px-Buyskade_360_-_Mapillary_%28-b2-wA40WV6hlgaLwDbn4w%29.jpg",
+  "lat": 52.376899,
+  "lon": 4.870695,
+  "name": "Buyskade, Amsterdam",
+  "credit": "amsterdam @ Mapillary.com",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Buyskade_360_-_Mapillary_%28-b2-wA40WV6hlgaLwDbn4w%29.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Groen_van_Prinstererstraat_360_-_Mapillary_%282D8lQX5bLleRenYuVgXw2Q%29.jpg/1920px-Groen_van_Prinstererstraat_360_-_Mapillary_%282D8lQX5bLleRenYuVgXw2Q%29.jpg",
+  "lat": 52.383287,
+  "lon": 4.872227,
+  "name": "Groen van Prinstererstraat, Amsterdam",
+  "credit": "amsterdam @ Mapillary.com",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Groen_van_Prinstererstraat_360_-_Mapillary_%282D8lQX5bLleRenYuVgXw2Q%29.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Mapillary_%281182281332807743%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H44M37S630.jpg/1920px-Mapillary_%281182281332807743%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H44M37S630.jpg",
+  "lat": 51.905477,
+  "lon": 4.486786,
+  "name": "Kop van Zuid, Rotterdam",
+  "credit": "tumblecow",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Mapillary_%281182281332807743%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H44M37S630.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Mapillary_%28958328602646936%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H43M25S858.jpg/1920px-Mapillary_%28958328602646936%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H43M25S858.jpg",
+  "lat": 51.907182,
+  "lon": 4.491628,
+  "name": "Bij de Erasmusbrug, Rotterdam",
+  "credit": "tumblecow",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Mapillary_%28958328602646936%2C_2xLVDRJEoAHer831c5Ffzi%29_%28tumblecow%29_2024-07-18_15H43M25S858.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "nl",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Parc_de_Belleville%2C_Paris_June_2007.jpg/1920px-Parc_de_Belleville%2C_Paris_June_2007.jpg",
+  "lat": 48.871578,
+  "lon": 2.384017,
+  "name": "Parc de Belleville, Parijs",
+  "credit": "Alexandre Duret-Lutz from Paris, France",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Parc_de_Belleville%2C_Paris_June_2007.jpg",
+  "license": "CC BY-SA 2.0",
+  "regio": "europa",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Alte_Nationalgalerie%2C_Berlin-Mitte%2C_360_Grad_Panorama%2C_160101%2C_ako.jpg/1920px-Alte_Nationalgalerie%2C_Berlin-Mitte%2C_360_Grad_Panorama%2C_160101%2C_ako.jpg",
+  "lat": 52.520433,
+  "lon": 13.399413,
+  "name": "Alte Nationalgalerie, Berlijn",
+  "credit": "Ansgar Koreng",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Alte_Nationalgalerie%2C_Berlin-Mitte%2C_360_Grad_Panorama%2C_160101%2C_ako.jpg",
+  "license": "CC BY-SA 3.0 de",
+  "regio": "europa",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Amphiteater_im_Mauerpark%2C_Berlin%2C_360x180%2C_1705280617%2C_ako.jpg/1920px-Amphiteater_im_Mauerpark%2C_Berlin%2C_360x180%2C_1705280617%2C_ako.jpg",
+  "lat": 52.54288,
+  "lon": 13.403272,
+  "name": "Mauerpark, Berlijn",
+  "credit": "Ansgar Koreng",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Amphiteater_im_Mauerpark%2C_Berlin%2C_360x180%2C_1705280617%2C_ako.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Bielefeld_Jahnplatz_Panorama.jpg/1920px-Bielefeld_Jahnplatz_Panorama.jpg",
+  "lat": 52.02295,
+  "lon": 8.532992,
+  "name": "Jahnplatz, Bielefeld (Duitsland)",
+  "credit": "DerMische",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Bielefeld_Jahnplatz_Panorama.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Braunschweig_Burgplatz_Panorama.jpg/1920px-Braunschweig_Burgplatz_Panorama.jpg",
+  "lat": 52.264646,
+  "lon": 10.523707,
+  "name": "Burgplatz, Braunschweig (Duitsland)",
+  "credit": "DerMische",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Braunschweig_Burgplatz_Panorama.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Museumshafen_Leer_Panorama.jpg/1920px-Museumshafen_Leer_Panorama.jpg",
+  "lat": 53.226014,
+  "lon": 7.451172,
+  "name": "Haven van Leer (Duitsland)",
+  "credit": "DerMische",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Museumshafen_Leer_Panorama.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Mercatorbrunnen_Duisburg_Panorama.jpg/1920px-Mercatorbrunnen_Duisburg_Panorama.jpg",
+  "lat": 51.435304,
+  "lon": 6.761548,
+  "name": "Mercatorfontein, Duisburg (Duitsland)",
+  "credit": "DerMische",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Mercatorbrunnen_Duisburg_Panorama.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/360_photos_of_upper_Malm%C3%B6_-_Stortorget.jpg/1920px-360_photos_of_upper_Malm%C3%B6_-_Stortorget.jpg",
+  "lat": 55.606264,
+  "lon": 13.000884,
+  "name": "Stortorget, Malmö (Zweden)",
+  "credit": "Rose Abrams",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:360_photos_of_upper_Malm%C3%B6_-_Stortorget.jpg",
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/360_photos_of_upper_Malm%C3%B6_-_Lilla_Torg_1.jpg/1920px-360_photos_of_upper_Malm%C3%B6_-_Lilla_Torg_1.jpg",
+  "lat": 55.60519,
+  "lon": 12.99883,
+  "name": "Lilla Torg, Malmö (Zweden)",
+  "credit": "Rose Abrams",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:360_photos_of_upper_Malm%C3%B6_-_Lilla_Torg_1.jpg",
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Riksbron_panorama_i_novemberregn.jpg/1920px-Riksbron_panorama_i_novemberregn.jpg",
+  "lat": 59.328096,
+  "lon": 18.070129,
+  "name": "Riksbron, Stockholm",
+  "credit": "LA2",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Riksbron_panorama_i_novemberregn.jpg",
+  "license": "CC BY 4.0",
+  "regio": "europa",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Main_Square_in_Bratislava.jpg/1920px-Main_Square_in_Bratislava.jpg",
+  "lat": 48.1435,
+  "lon": 17.108194,
+  "name": "Hoofdplein, Bratislava (Slowakije)",
+  "credit": "Georgy Palpurin ShareBulgaria team",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Main_Square_in_Bratislava.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 1
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Aldara_parks.jpg/1920px-Aldara_parks.jpg",
+  "lat": 57.004167,
+  "lon": 24.123333,
+  "name": "Aldara-park, Riga (Letland)",
+  "credit": "U.Bardins",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Aldara_parks.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Jelgava_Palace.jpg/1920px-Jelgava_Palace.jpg",
+  "lat": 56.655556,
+  "lon": 23.732778,
+  "name": "Paleis van Jelgava (Letland)",
+  "credit": "U. Bardins",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Jelgava_Palace.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Lademoen_park_A_Buen_360.jpg/1920px-Lademoen_park_A_Buen_360.jpg",
+  "lat": 63.43667,
+  "lon": 10.42629,
+  "name": "Lademoenpark, Trondheim (Noorwegen)",
+  "credit": "Asbjørn",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Lademoen_park_A_Buen_360.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/360%C2%B0_Krizisce_Areh_-_Ruse_-_Sumik_-_panoramio.jpg/1920px-360%C2%B0_Krizisce_Areh_-_Ruse_-_Sumik_-_panoramio.jpg",
+  "lat": 46.483078,
+  "lon": 15.445477,
+  "name": "Boskruising bij Areh (Slovenië)",
+  "credit": "Miha Kukovec",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:360%C2%B0_Krizisce_Areh_-_Ruse_-_Sumik_-_panoramio.jpg",
+  "license": "CC BY-SA 3.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Biebricher_Rheinufer%2C_Wiesbaden%2C_360x180%2C_160409%2C_ako.jpg/1920px-Biebricher_Rheinufer%2C_Wiesbaden%2C_360x180%2C_160409%2C_ako.jpg",
+  "lat": 50.037383,
+  "lon": 8.231227,
+  "name": "Rijnoever bij Biebrich, Wiesbaden (Duitsland)",
+  "credit": "Ansgar Koreng",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Biebricher_Rheinufer%2C_Wiesbaden%2C_360x180%2C_160409%2C_ako.jpg",
+  "license": "CC BY-SA 3.0 de",
+  "regio": "europa",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/2017-03-24_164625_Flemendorf_St.-Marien-Kirche_mit_Friedhof.jpg/1920px-2017-03-24_164625_Flemendorf_St.-Marien-Kirche_mit_Friedhof.jpg",
+  "lat": 54.332659,
+  "lon": 12.797908,
+  "name": "Kerk van Flemendorf (Duitsland)",
+  "credit": "Tim Rademacher",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:2017-03-24_164625_Flemendorf_St.-Marien-Kirche_mit_Friedhof.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "europa",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Boston_Public_Library_courtyard_photosphere.jpg/1920px-Boston_Public_Library_courtyard_photosphere.jpg",
+  "lat": 42.349514,
+  "lon": -71.077447,
+  "name": "Binnenhof openbare bibliotheek, Boston (VS)",
+  "credit": "Sdkb",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Boston_Public_Library_courtyard_photosphere.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Entrance_of_Page_Museum_-_panoramio.jpg/1920px-Entrance_of_Page_Museum_-_panoramio.jpg",
+  "lat": 34.063643,
+  "lon": -118.355437,
+  "name": "Ingang Page Museum, Los Angeles (VS)",
+  "credit": "Greg Gebhardt",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Entrance_of_Page_Museum_-_panoramio.jpg",
+  "license": "CC BY-SA 3.0",
+  "regio": "wereld",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Spherical_panorama_of_a_snowbound_street_in_Limoilou.jpg/1920px-Spherical_panorama_of_a_snowbound_street_in_Limoilou.jpg",
+  "lat": 46.826,
+  "lon": -71.229,
+  "name": "Besneeuwde straat in Limoilou, Québec (Canada)",
+  "credit": "Wilfredo Rodríguez (Wilfredor)",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Spherical_panorama_of_a_snowbound_street_in_Limoilou.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Panorama_view_near_the_animal_nursery%2C_at_Bestbrook_Mountain_Resort_in_July_2018.jpg/1920px-Panorama_view_near_the_animal_nursery%2C_at_Bestbrook_Mountain_Resort_in_July_2018.jpg",
+  "lat": -28.059213,
+  "lon": 152.299723,
+  "name": "Bestbrook-boerderij, Queensland (Australië)",
+  "credit": "JasonHK",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Panorama_view_near_the_animal_nursery%2C_at_Bestbrook_Mountain_Resort_in_July_2018.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/-arya-_Ci_Manuk_river_Kali_Cimanuk_PANO.jpg/1920px--arya-_Ci_Manuk_river_Kali_Cimanuk_PANO.jpg",
+  "lat": -6.504008,
+  "lon": 108.320605,
+  "name": "Oever van de Ci Manuk, West-Java (Indonesië)",
+  "credit": "Aris riyanto",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:-arya-_Ci_Manuk_river_Kali_Cimanuk_PANO.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Endicott_College_Mingo_Beach_photosphere.jpg/1920px-Endicott_College_Mingo_Beach_photosphere.jpg",
+  "lat": 42.550467,
+  "lon": -70.840567,
+  "name": "Mingo Beach, Beverly (VS)",
+  "credit": "Sdkb",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Endicott_College_Mingo_Beach_photosphere.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 3
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Gallaudet_Mall_photosphere.jpg/1920px-Gallaudet_Mall_photosphere.jpg",
+  "lat": 38.906342,
+  "lon": -76.994264,
+  "name": "Gallaudet-campus, Washington DC (VS)",
+  "credit": "Sdkb",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Gallaudet_Mall_photosphere.jpg",
+  "license": "CC BY-SA 4.0",
+  "regio": "wereld",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Soldiers_and_Sailors_Memorial_Arch_Panorama_-_North_Face.jpg/1920px-Soldiers_and_Sailors_Memorial_Arch_Panorama_-_North_Face.jpg",
+  "lat": 41.765775,
+  "lon": -72.680022,
+  "name": "Soldiers and Sailors Memorial Arch, Hartford (VS)",
+  "credit": "0x0077BE",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Soldiers_and_Sailors_Memorial_Arch_Panorama_-_North_Face.jpg",
+  "license": "CC0",
+  "regio": "wereld",
+  "niveau": 2
+ },
+ {
+  "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Cloudland_Canyon_Photosphere_-_panoramio.jpg/1920px-Cloudland_Canyon_Photosphere_-_panoramio.jpg",
+  "lat": 34.835335,
+  "lon": -85.480464,
+  "name": "Cloudland Canyon, Georgia (VS)",
+  "credit": "Allen Lyons",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Cloudland_Canyon_Photosphere_-_panoramio.jpg",
+  "license": "CC BY 3.0",
+  "regio": "wereld",
+  "niveau": 3
  }
 ];
 
@@ -1241,7 +1615,7 @@ async function fetchPanoDeck(n,modus="wereld",niveau="normaal"){
  }
  return deck;
 }
-const panoImgKlein=img=>String(img).replace("/2048px-","/1024px-");
+const panoImgKlein=img=>String(img).replace("/1920px-","/1280px-"); // Wikimedia staat alleen standaard thumb-breedtes toe (2048/1024 geven 400)
 
 // Server-methoden voor de nieuwe modus. Geheime antwoorden blijven in geheugen, niet in de opslag.
 Object.assign(FeesthalRoom.prototype,{
@@ -1449,8 +1823,8 @@ function panoClient(){
   const g=P.g;
   // Eén bedieningsset: eigen +/− en kompas; Pannellum- en
   // Leaflet-dubbels uit (screenshot Frank: twee keer +/−).
-  // Sneller starten: eerst 1024px, daarna onzichtbaar verscherpen
-  // naar 2048px met behoud van kijkrichting.
+  // Sneller starten: eerst 1280px, daarna onzichtbaar verscherpen
+  // naar 1920px met behoud van kijkrichting.
   P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
    scenes:{laag:{type:"equirectangular",panorama:g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true},
     hoog:{type:"equirectangular",panorama:g.current.imgHoog||g.current.img,autoLoad:true,hfov:110,minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,showFullscreenCtrl:false,mouseZoom:true}}});
@@ -2341,7 +2715,7 @@ function allesClient(){
  const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC};
  document.addEventListener("pointerdown",()=>{const c=ac();if(c&&c.state!=="running")c.resume()});
  function beep(f,dur,delay,vol,type){
-  const c=ac();if(!c||muted)return;
+  const c=ac();if(!c||localStorage.getItem("feesthal-mute")==="1")return; // mute vers lezen: ook uitzetten via Uiterlijk/presets dempt direct
   const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+delay;
   o.type=type;o.frequency.value=f;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
@@ -2596,7 +2970,7 @@ FeesthalRoom.prototype.extraReveal=function(){
 // ============================================================
 
 
-const CUR_KEYS=["punten","munten","XP","sterren","tickets","EUR","USD","GBP","JPY","bitter","oliebol","frikandel","kroket","biertje","stroop","pinda"];
+const CUR_KEYS=["punten","munten","XP","sterren","tickets","EUR","USD","GBP","JPY","bitter","oliebol","frikandel","kroket","biertje","stroop","pinda","turf","eierbal","haring","tompouce","gehaktbal","friet","pepernoot","drop","kaas","knakworst","beschuit","eurocent"];
 const FEEST={quiz:QBANK.quiz||[],estimate:QBANK.estimate||[],higher:QBANK.higher||[]};
 QUIZ.push(...FEEST.quiz.map(x=>[x.q,x.a,...x.w]));
 ESTIMATE_QUESTIONS.push(...FEEST.estimate.map(x=>({prompt:x.prompt,answer:x.answer,unit:x.unit,explanation:x.explanation})));
@@ -2741,7 +3115,19 @@ function feestClient(){
   kroket:{p:"",een:" kroket 🍟",meer:" kroketten 🍟",rate:0.01,dec:0,floor:true},
   biertje:{p:"",een:" biertje 🍺",meer:" biertjes 🍺",rate:0.002,dec:0,floor:true},
   stroop:{p:"",een:" stroopwafel 🧇",meer:" stroopwafels 🧇",rate:0.002,dec:0,floor:true},
-  pinda:{p:"",een:" zakje pinda's 🥜",meer:" zakjes pinda's 🥜",rate:0.05,dec:0,floor:true}
+  pinda:{p:"",een:" zakje pinda's 🥜",meer:" zakjes pinda's 🥜",rate:0.05,dec:0,floor:true},
+  turf:{p:"",een:" turfje 🟫",meer:" turfjes 🟫",rate:0.01,dec:0,floor:true},
+  eierbal:{p:"",een:" eierbal 🥚",meer:" eierballen 🥚",rate:0.005,dec:0,floor:true},
+  haring:{p:"",een:" haring 🐟",meer:" haringen 🐟",rate:0.005,dec:0,floor:true},
+  tompouce:{p:"",een:" tompouce 🍰",meer:" tompoucen 🍰",rate:0.005,dec:0,floor:true},
+  gehaktbal:{p:"",een:" gehaktbal 🧆",meer:" gehaktballen 🧆",rate:0.01,dec:0,floor:true},
+  friet:{p:"",een:" frietje 🍟",meer:" frietjes 🍟",rate:0.1,dec:0,floor:true},
+  pepernoot:{p:"",een:" pepernoot 🟠",meer:" pepernoten 🟠",rate:0.1,dec:0,floor:true},
+  drop:{p:"",een:" dropje ⚫",meer:" dropjes ⚫",rate:0.1,dec:0,floor:true},
+  kaas:{p:"",een:" kaasblokje 🧀",meer:" kaasblokjes 🧀",rate:0.05,dec:0,floor:true},
+  knakworst:{p:"",een:" knakworst 🌭",meer:" knakworsten 🌭",rate:0.02,dec:0,floor:true},
+  beschuit:{p:"",een:" beschuit 🍞",meer:" beschuiten 🍞",rate:0.02,dec:0,floor:true},
+  eurocent:{p:"",een:" eurocent 🪙",meer:" eurocent 🪙",rate:1,dec:0,floor:true}
  };
  const basePU=pointUnit;
  const EENHEID={punten:"punten",munten:"munten",XP:"XP",sterren:"sterren",tickets:"tickets"};
@@ -2765,10 +3151,11 @@ function feestClient(){
   const zet=el=>{
    // Alleen kale punten omzetten. Anders zet de volgende tick de eigen
    // output ("10 bitterballen") opnieuw om en zakt alles naar 0.
+   if(el.querySelector?.("span"))return; // podium count-up loopt: niet halverwege bevriezen
    const m=el.textContent.match(/^\s*(-?\d+)\s*(punten|munten|XP|sterren|tickets)?\s*$/);
    if(m)el.textContent=fmt(Number(m[1]));
   };
-  document.querySelectorAll(".score,.podium-points").forEach(zet);
+  document.querySelectorAll(".score,.podium-points,.lq-score").forEach(zet);
   if(!EENHEID[state.currency])
    document.querySelectorAll(".live-score strong,#vbPunten").forEach(zet);
  }
@@ -2804,7 +3191,7 @@ function feestClient(){
  if(card){
   const sec=document.createElement("div");
   sec.className="setting-section";
-  sec.innerHTML='<h3>💶 Punt-eenheid</h3><p class="note">Alleen weergave: de punten zelf veranderen niet.</p><select id="curSel"><option value="punten">Punten</option><option value="munten">Munten</option><option value="XP">XP</option><option value="sterren">Sterren</option><option value="tickets">Tickets</option><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option><option value="GBP">Pond (£)</option><option value="JPY">Yen (¥)</option><option value="bitter">Bitterballen 🟤</option><option value="oliebol">Oliebollen 🎆</option><option value="frikandel">Frikandellen 🌭</option><option value="kroket">Kroketten 🍟</option><option value="biertje">Biertjes 🍺</option><option value="stroop">Stroopwafels 🧇</option><option value="pinda">Zakjes pinda\'s 🥜</option></select>';
+  sec.innerHTML='<h3>💶 Punt-eenheid</h3><p class="note">Alleen weergave: de punten zelf veranderen niet.</p><select id="curSel"><option value="punten">Punten</option><option value="munten">Munten</option><option value="XP">XP</option><option value="sterren">Sterren</option><option value="tickets">Tickets</option><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option><option value="GBP">Pond (£)</option><option value="JPY">Yen (¥)</option><option value="bitter">Bitterballen 🟤</option><option value="oliebol">Oliebollen 🎆</option><option value="frikandel">Frikandellen 🌭</option><option value="kroket">Kroketten 🍟</option><option value="biertje">Biertjes 🍺</option><option value="stroop">Stroopwafels 🧇</option><option value="pinda">Zakjes pinda\'s 🥜</option><option value="turf">Turfjes (Klazienaveen!) 🟫</option><option value="eierbal">Eierballen 🥚</option><option value="haring">Haringen 🐟</option><option value="tompouce">Tompoucen 🍰</option><option value="gehaktbal">Gehaktballen 🧆</option><option value="friet">Frietjes 🍟</option><option value="pepernoot">Pepernoten 🟠</option><option value="drop">Dropjes ⚫</option><option value="kaas">Kaasblokjes 🧀</option><option value="knakworst">Knakworsten 🌭</option><option value="beschuit">Beschuiten 🍞</option><option value="eurocent">Eurocent 🪙</option></select><p class="note" id="curVoorbeeld"></p>';
   card.append(sec);
   $("curSel").onchange=()=>send("currency",{value:$("curSel").value});
  }
@@ -2827,6 +3214,8 @@ function feestClient(){
   bState(d);
   const s=$("curSel");
   if(s&&d.currency&&document.activeElement!==s)s.value=d.currency;
+  const vb=$("curVoorbeeld");
+  if(vb)vb.textContent="Voorbeeld: 1000 punten = "+fmt(1000);
  };
  let pod=false;
  const bGame=renderGame;
@@ -3816,7 +4205,14 @@ function uxClient(){
  const PREF_KEY="feesthal-voorkeuren";
  let pref={thema:"oranje",accent:"#ff7a00",animaties:"aan",groteTekst:"uit",kleur:null};
  try{pref={...pref,...JSON.parse(localStorage.getItem(PREF_KEY)||"{}")}}catch(e){}
- const bewaarPref=()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify(pref))}catch(e){}};
+ const bewaarPref=()=>{try{
+  // Vers lezen en mergen: het liquid-thema (incl. landen) wordt
+  // elders gekozen en mag hier niet met een oude kopie worden
+  // overschreven (thema sprong anders na herladen terug).
+  const vers=JSON.parse(localStorage.getItem(PREF_KEY)||"{}");
+  pref={...vers,...pref,thema:vers.thema||pref.thema};
+  localStorage.setItem(PREF_KEY,JSON.stringify(pref));
+ }catch(e){}};
 
  const st=document.createElement("style");
  st.textContent=`
@@ -3972,7 +4368,7 @@ function uxClient(){
    <p class="note">Alleen de partyleader ziet dit. Deze keuzes gelden voor de hele kamer.</p>
    <div id="uxHostSecties"></div>
   </div>
-  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 16 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
+  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 18 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
  </div>`;
  $("lookTerug").onclick=()=>gaNaarTab("home");
 
@@ -4348,15 +4744,15 @@ FeesthalRoom.prototype.vbNext=function(){
   if(this.goalDone()||g.round+1>=g.deck.length)this.makePodium();else this.setHigherRound(g.round+1);
  }else if(g.id==="geo"||g.id==="estimate"){
   const n=g.round+1;
-  if(this.goalDone()||n>=ROUNDS[g.id])this.makePodium();
+  if(this.goalDone()||n>=(g.total||ROUNDS[g.id]))this.makePodium();
   else if(g.id==="geo")this.startGeo(n,g.order);else this.startEstimate(n,g.order);
  }else if(g.id==="draw"){
   const n=g.round+1;
-  if(this.goalDone()||n>=ROUNDS.draw)this.makePodium();else this.startDraw(n,g);
+  if(this.goalDone()||n>=(g.total||ROUNDS.draw))this.makePodium();else this.startDraw(n,g);
  }else if(g.id==="pano"){
-  if(this.goalDone()||g.round+1>=ROUNDS.pano)this.makePodium();else this.panoSetRound(g.round+1);
+  if(this.goalDone()||g.round+1>=(g.total||ROUNDS.pano))this.makePodium();else this.panoSetRound(g.round+1);
  }else if(EXTRA_IDS.includes(g.id)){
-  if(this.goalDone()||g.round+1>=EXTRA[g.id].rounds)this.makePodium();else this.extraRound(g.id,g.round+1);
+  if(this.goalDone()||g.round+1>=(g.total||EXTRA[g.id].rounds))this.makePodium();else this.extraRound(g.id,g.round+1);
  }else if(ZAT_IDS.includes(g.id)){
   this.zatNext();
  }else return false;
@@ -5383,7 +5779,7 @@ function selectieClient(){
   const naam=avatarNaam();
   zetTekst($("selGekozenStart"),naam?"Gekozen: "+naam:"");
   zetTekst($("selGekozenLook"),naam?"Gekozen karakter: "+naam:"");
-  const thema=document.querySelector("[data-thema].gekozen");
+  const thema=document.querySelector("[data-lq-thema].gekozen")||document.querySelector("[data-thema].gekozen");
   zetTekst($("selGekozenThema"),
    thema?"Gekozen thema: "+thema.textContent.trim():"");
   // Reflexspel: eigen classes + labels naast de id-stijl
@@ -7919,7 +8315,22 @@ function liquidClient(){
   {id:"ijs",naam:"🧊 Blauw ijs",a:"#38bdf8",b:"#2563eb"},
   {id:"groen",naam:"🌿 Groen",a:"#34d399",b:"#059669"},
   {id:"roze",naam:"🌸 Roze",a:"#f472b6",b:"#db2777"},
-  {id:"goud",naam:"👑 Donker goud",a:"#f5c451",b:"#b8860b"}
+  {id:"goud",naam:"👑 Donker goud",a:"#f5c451",b:"#b8860b"},
+  {id:"nl",naam:"🇳🇱 Nederland",a:"#ff8c1a",b:"#21468b",groep:"land"},
+  {id:"de",naam:"🇩🇪 Duitsland",a:"#ffce00",b:"#dd0000",groep:"land"},
+  {id:"il",naam:"🇮🇱 Israël",a:"#4d8dff",b:"#0038b8",groep:"land"},
+  {id:"be",naam:"🇧🇪 België",a:"#fdda24",b:"#ef3340",groep:"land"},
+  {id:"fr",naam:"🇫🇷 Frankrijk",a:"#4d7cff",b:"#ef4135",groep:"land"},
+  {id:"it",naam:"🇮🇹 Italië",a:"#2fbf71",b:"#cd212a",groep:"land"},
+  {id:"es",naam:"🇪🇸 Spanje",a:"#ffc400",b:"#c60b1e",groep:"land"},
+  {id:"eng",naam:"🏴󐁧󐁢󐁥󐁮󐁧󐁿 Engeland",a:"#ff6b6b",b:"#ce1124",groep:"land"},
+  {id:"us",naam:"🇺🇸 Amerika",a:"#5b8cff",b:"#b22234",groep:"land"},
+  {id:"br",naam:"🇧🇷 Brazilië",a:"#ffdf00",b:"#009739",groep:"land"},
+  {id:"jp",naam:"🇯🇵 Japan",a:"#ff6b81",b:"#bc002d",groep:"land"},
+  {id:"gr",naam:"🇬🇷 Griekenland",a:"#4db2ff",b:"#0d5eaf",groep:"land"},
+  {id:"se",naam:"🇸🇪 Zweden",a:"#fecc02",b:"#006aa7",groep:"land"},
+  {id:"ie",naam:"🇮🇪 Ierland",a:"#169b62",b:"#ff883e",groep:"land"},
+  {id:"ua",naam:"🇺🇦 Oekraïne",a:"#ffd700",b:"#0057b7",groep:"land"}
  ];
  const OUD_NAAR_NIEUW={neon:"paars",tropisch:"groen",middernacht:"ijs",goud:"goud",oranje:"oranje"};
  function leesPref(){
@@ -7971,6 +8382,97 @@ function liquidClient(){
   --lq-gloed-c:rgba(253,230,138,.34);--lq-kaart:rgba(245,196,81,.2);
   --lq-kaart2:rgba(184,134,11,.14);--lq-tafel-a:rgba(245,196,81,.72);
   --lq-tafel-b:rgba(184,134,11,.62)}
+ /* Landenthema's: hele UI in vlagkleuren */
+ html body[data-liquid-thema="nl"]{--lq-a:#ff8c1a;--lq-b:#21468b;--lq-glow:#ffd9ae;
+  --lq-bg1:#12275e;--lq-bg2:#060f2a;--lq-dim:#d7e3ff;--lq-tekst:#fff7ea;
+  --lq-gloed-a:rgba(255,140,26,0.6);--lq-gloed-b:rgba(33,70,139,0.52);
+  --lq-gloed-c:rgba(255,217,174,0.34);--lq-kaart:rgba(255,140,26,0.2);
+  --lq-kaart2:rgba(33,70,139,0.14);--lq-tafel-a:rgba(255,140,26,0.72);
+  --lq-tafel-b:rgba(33,70,139,0.62)}
+ html body[data-liquid-thema="de"]{--lq-a:#ffce00;--lq-b:#dd0000;--lq-glow:#ffe27a;
+  --lq-bg1:#26221a;--lq-bg2:#0a0906;--lq-dim:#f5e6c8;--lq-tekst:#fffbeb;
+  --lq-gloed-a:rgba(255,206,0,0.6);--lq-gloed-b:rgba(221,0,0,0.52);
+  --lq-gloed-c:rgba(255,226,122,0.34);--lq-kaart:rgba(255,206,0,0.2);
+  --lq-kaart2:rgba(221,0,0,0.14);--lq-tafel-a:rgba(255,206,0,0.72);
+  --lq-tafel-b:rgba(221,0,0,0.62)}
+ html body[data-liquid-thema="il"]{--lq-a:#4d8dff;--lq-b:#0038b8;--lq-glow:#cfe4ff;
+  --lq-bg1:#0d2a5e;--lq-bg2:#04122c;--lq-dim:#dbeafe;--lq-tekst:#eff6ff;
+  --lq-gloed-a:rgba(77,141,255,0.6);--lq-gloed-b:rgba(0,56,184,0.52);
+  --lq-gloed-c:rgba(207,228,255,0.34);--lq-kaart:rgba(77,141,255,0.2);
+  --lq-kaart2:rgba(0,56,184,0.14);--lq-tafel-a:rgba(77,141,255,0.72);
+  --lq-tafel-b:rgba(0,56,184,0.62)}
+ html body[data-liquid-thema="be"]{--lq-a:#fdda24;--lq-b:#ef3340;--lq-glow:#ffec8a;
+  --lq-bg1:#2a2110;--lq-bg2:#0d0903;--lq-dim:#fdeec9;--lq-tekst:#fffbeb;
+  --lq-gloed-a:rgba(253,218,36,0.6);--lq-gloed-b:rgba(239,51,64,0.52);
+  --lq-gloed-c:rgba(255,236,138,0.34);--lq-kaart:rgba(253,218,36,0.2);
+  --lq-kaart2:rgba(239,51,64,0.14);--lq-tafel-a:rgba(253,218,36,0.72);
+  --lq-tafel-b:rgba(239,51,64,0.62)}
+ html body[data-liquid-thema="fr"]{--lq-a:#4d7cff;--lq-b:#ef4135;--lq-glow:#c7d6ff;
+  --lq-bg1:#101c4a;--lq-bg2:#060b24;--lq-dim:#dbe4ff;--lq-tekst:#f5f7ff;
+  --lq-gloed-a:rgba(77,124,255,0.6);--lq-gloed-b:rgba(239,65,53,0.52);
+  --lq-gloed-c:rgba(199,214,255,0.34);--lq-kaart:rgba(77,124,255,0.2);
+  --lq-kaart2:rgba(239,65,53,0.14);--lq-tafel-a:rgba(77,124,255,0.72);
+  --lq-tafel-b:rgba(239,65,53,0.62)}
+ html body[data-liquid-thema="it"]{--lq-a:#2fbf71;--lq-b:#cd212a;--lq-glow:#b9f4d2;
+  --lq-bg1:#0a3320;--lq-bg2:#04170e;--lq-dim:#d1fae5;--lq-tekst:#ecfdf5;
+  --lq-gloed-a:rgba(47,191,113,0.6);--lq-gloed-b:rgba(205,33,42,0.52);
+  --lq-gloed-c:rgba(185,244,210,0.34);--lq-kaart:rgba(47,191,113,0.2);
+  --lq-kaart2:rgba(205,33,42,0.14);--lq-tafel-a:rgba(47,191,113,0.72);
+  --lq-tafel-b:rgba(205,33,42,0.62)}
+ html body[data-liquid-thema="es"]{--lq-a:#ffc400;--lq-b:#c60b1e;--lq-glow:#ffe08a;
+  --lq-bg1:#3d1503;--lq-bg2:#1a0701;--lq-dim:#fde8c9;--lq-tekst:#fff7ea;
+  --lq-gloed-a:rgba(255,196,0,0.6);--lq-gloed-b:rgba(198,11,30,0.52);
+  --lq-gloed-c:rgba(255,224,138,0.34);--lq-kaart:rgba(255,196,0,0.2);
+  --lq-kaart2:rgba(198,11,30,0.14);--lq-tafel-a:rgba(255,196,0,0.72);
+  --lq-tafel-b:rgba(198,11,30,0.62)}
+ html body[data-liquid-thema="eng"]{--lq-a:#ff6b6b;--lq-b:#ce1124;--lq-glow:#ffd7d7;
+  --lq-bg1:#3d0a12;--lq-bg2:#1a0408;--lq-dim:#ffe1e1;--lq-tekst:#fff5f5;
+  --lq-gloed-a:rgba(255,107,107,0.6);--lq-gloed-b:rgba(206,17,36,0.52);
+  --lq-gloed-c:rgba(255,215,215,0.34);--lq-kaart:rgba(255,107,107,0.2);
+  --lq-kaart2:rgba(206,17,36,0.14);--lq-tafel-a:rgba(255,107,107,0.72);
+  --lq-tafel-b:rgba(206,17,36,0.62)}
+ html body[data-liquid-thema="us"]{--lq-a:#5b8cff;--lq-b:#b22234;--lq-glow:#c9d9ff;
+  --lq-bg1:#131f4d;--lq-bg2:#070d26;--lq-dim:#dbe4ff;--lq-tekst:#f5f7ff;
+  --lq-gloed-a:rgba(91,140,255,0.6);--lq-gloed-b:rgba(178,34,52,0.52);
+  --lq-gloed-c:rgba(201,217,255,0.34);--lq-kaart:rgba(91,140,255,0.2);
+  --lq-kaart2:rgba(178,34,52,0.14);--lq-tafel-a:rgba(91,140,255,0.72);
+  --lq-tafel-b:rgba(178,34,52,0.62)}
+ html body[data-liquid-thema="br"]{--lq-a:#ffdf00;--lq-b:#009739;--lq-glow:#fff3a3;
+  --lq-bg1:#0a3d1e;--lq-bg2:#041a0d;--lq-dim:#fef9c3;--lq-tekst:#fefce8;
+  --lq-gloed-a:rgba(255,223,0,0.6);--lq-gloed-b:rgba(0,151,57,0.52);
+  --lq-gloed-c:rgba(255,243,163,0.34);--lq-kaart:rgba(255,223,0,0.2);
+  --lq-kaart2:rgba(0,151,57,0.14);--lq-tafel-a:rgba(255,223,0,0.72);
+  --lq-tafel-b:rgba(0,151,57,0.62)}
+ html body[data-liquid-thema="jp"]{--lq-a:#ff6b81;--lq-b:#bc002d;--lq-glow:#ffd0d8;
+  --lq-bg1:#3d0a18;--lq-bg2:#1a040b;--lq-dim:#ffe1e6;--lq-tekst:#fff5f7;
+  --lq-gloed-a:rgba(255,107,129,0.6);--lq-gloed-b:rgba(188,0,45,0.52);
+  --lq-gloed-c:rgba(255,208,216,0.34);--lq-kaart:rgba(255,107,129,0.2);
+  --lq-kaart2:rgba(188,0,45,0.14);--lq-tafel-a:rgba(255,107,129,0.72);
+  --lq-tafel-b:rgba(188,0,45,0.62)}
+ html body[data-liquid-thema="gr"]{--lq-a:#4db2ff;--lq-b:#0d5eaf;--lq-glow:#c9e8ff;
+  --lq-bg1:#0a2c52;--lq-bg2:#041426;--lq-dim:#dbeafe;--lq-tekst:#eff6ff;
+  --lq-gloed-a:rgba(77,178,255,0.6);--lq-gloed-b:rgba(13,94,175,0.52);
+  --lq-gloed-c:rgba(201,232,255,0.34);--lq-kaart:rgba(77,178,255,0.2);
+  --lq-kaart2:rgba(13,94,175,0.14);--lq-tafel-a:rgba(77,178,255,0.72);
+  --lq-tafel-b:rgba(13,94,175,0.62)}
+ html body[data-liquid-thema="se"]{--lq-a:#fecc02;--lq-b:#006aa7;--lq-glow:#ffec8a;
+  --lq-bg1:#0a3552;--lq-bg2:#041826;--lq-dim:#fef3c7;--lq-tekst:#fffbeb;
+  --lq-gloed-a:rgba(254,204,2,0.6);--lq-gloed-b:rgba(0,106,167,0.52);
+  --lq-gloed-c:rgba(255,236,138,0.34);--lq-kaart:rgba(254,204,2,0.2);
+  --lq-kaart2:rgba(0,106,167,0.14);--lq-tafel-a:rgba(254,204,2,0.72);
+  --lq-tafel-b:rgba(0,106,167,0.62)}
+ html body[data-liquid-thema="ie"]{--lq-a:#169b62;--lq-b:#ff883e;--lq-glow:#b9f4d2;
+  --lq-bg1:#0a3320;--lq-bg2:#04170e;--lq-dim:#d1fae5;--lq-tekst:#ecfdf5;
+  --lq-gloed-a:rgba(22,155,98,0.6);--lq-gloed-b:rgba(255,136,62,0.52);
+  --lq-gloed-c:rgba(185,244,210,0.34);--lq-kaart:rgba(22,155,98,0.2);
+  --lq-kaart2:rgba(255,136,62,0.14);--lq-tafel-a:rgba(22,155,98,0.72);
+  --lq-tafel-b:rgba(255,136,62,0.62)}
+ html body[data-liquid-thema="ua"]{--lq-a:#ffd700;--lq-b:#0057b7;--lq-glow:#fff0a3;
+  --lq-bg1:#0a2c52;--lq-bg2:#041426;--lq-dim:#fef3c7;--lq-tekst:#fffbeb;
+  --lq-gloed-a:rgba(255,215,0,0.6);--lq-gloed-b:rgba(0,87,183,0.52);
+  --lq-gloed-c:rgba(255,240,163,0.34);--lq-kaart:rgba(255,215,0,0.2);
+  --lq-kaart2:rgba(0,87,183,0.14);--lq-tafel-a:rgba(255,215,0,0.72);
+  --lq-tafel-b:rgba(0,87,183,0.62)}
  html body{background:
   radial-gradient(ellipse 95% 58% at 50% -8%,var(--lq-gloed-a),transparent 66%),
   radial-gradient(ellipse 75% 48% at 112% 106%,var(--lq-gloed-b),transparent 62%),
@@ -8245,6 +8747,7 @@ function liquidClient(){
 
  /* ---------- Thema-keuze met preview ---------- */
  #uxThemas{display:grid!important;grid-template-columns:1fr 1fr;gap:9px}
+ .lq-thema-groep{grid-column:1/-1;font-weight:900;font-size:14px;letter-spacing:.4px;color:var(--lq-glow);margin-top:6px}
  /* Elke previewkaart draagt haar EIGEN themakleuren in
     --lq-eigen-a/b (inline per kaart gezet): kaart én preview-
     balken blijven dus altijd de eigen kleur tonen, ongeacht
@@ -8339,14 +8842,18 @@ function liquidClient(){
  try{
   const doos=$("uxThemas");
   if(doos){
-   doos.innerHTML=THEMAS.map(t=>
+   const kaart=t=>
     `<button type="button" class="lq-thema" data-lq-thema="${t.id}" `+
     `style="--lq-eigen-a:${t.a};--lq-eigen-b:${t.b}" `+
     `aria-label="Thema ${t.naam}">`+
     `<span class="lq-thema-naam">${t.naam}</span>`+
     `<span class="lq-mini"><i class="lq-mini-kaart"></i>`+
-    `<i class="lq-mini-knop"></i><i class="lq-mini-accent"></i></span></button>`
-   ).join("");
+    `<i class="lq-mini-knop"></i><i class="lq-mini-accent"></i></span></button>`;
+   doos.innerHTML=
+    `<div class="lq-thema-groep">🎨 Kleuren</div>`+
+    THEMAS.filter(t=>t.groep!=="land").map(kaart).join("")+
+    `<div class="lq-thema-groep">🌍 Landen</div>`+
+    THEMAS.filter(t=>t.groep==="land").map(kaart).join("");
    qsa("[data-lq-thema]",doos).forEach(b=>b.onclick=()=>{
     thema=b.dataset.lqThema;
     const pref=leesPref();pref.thema=thema;
@@ -8491,7 +8998,7 @@ function liquidClient(){
      `<div class="lq-portret">${p.host?'<span class="lq-kroon">👑</span>':""}`+
      `${a&&typeof avatarSvg==="function"?avatarSvg(a):""}<span class="lq-dot"></span></div>`+
      `<div class="lq-label"><div class="lq-naam">${escapeHtml(p.name||"Speler")}${p.id===playerId?" (jij)":""}</div>`+
-     `<div class="lq-punten">${p.host?"Partyleader · ":""}${p.connected?"Aan tafel":"Even weg"} · <span class="lq-score">${p.score||0}&nbsp;pt</span></div></div>`;
+     `<div class="lq-punten">${p.host?"Partyleader · ":""}${p.connected?"Aan tafel":"Even weg"} · <span class="lq-score">${p.score||0} punten</span></div></div>`;
    }else{
     stoel.classList.add("lq-vrij");
     stoel.innerHTML=`<div class="lq-portret">+</div><div class="lq-label"><div class="lq-naam">Vrije stoel</div></div>`;
@@ -9860,7 +10367,7 @@ const RONDE_B_JS="("+rondeBClient.toString()+")();";
 // 1. Geo verder (in feesthal-pano.js): plekken getagd op regio
 //    (nl/europa/wereld) en niveau, Nederland-/Europa-/Wereld-
 //    modus met eigen puntenschaal en kaartstart, niveau-keuze,
-//    sneller laden (1024px starten, 2048px verscherpen,
+//    sneller laden (1280px starten, 1920px verscherpen,
 //    volgende locatie preloaden tijdens de onthulling).
 //    Hier zit de host-keuze (rcPanoKeuze) in de lobby.
 // 2. Avondalbum: bij elke onthulling wordt het mooiste moment
@@ -12606,7 +13113,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228z"></script><script src="/extras.js?v=20261228z"></script><script src="/telefoon.js?v=20261228z"></script><script src="/meer.js?v=20261228z"></script><script src="/alles.js?v=20261228z"></script><script src="/feest.js?v=20261228z"></script><script src="/zaterdag.js?v=20261228z"></script><script src="/ux.js?v=20261228z"></script><script src="/verbeter.js?v=20261228z"></script><script src="/selectie.js?v=20261228z"></script><script src="/features.js?v=20261228z"></script><script src="/eenscherm.js?v=20261228z"></script><script src="/plezier.js?v=20261228z"></script><script src="/liquid.js?v=20261228z"></script><script src="/ronde-a.js?v=20261228z"></script><script src="/ronde-b.js?v=20261228z"></script><script src="/ronde-c.js?v=20261228z"></script><script src="/ronde-d.js?v=20261228z"></script><script src="/ronde-e.js?v=20261228z"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228aa"></script><script src="/extras.js?v=20261228aa"></script><script src="/telefoon.js?v=20261228aa"></script><script src="/meer.js?v=20261228aa"></script><script src="/alles.js?v=20261228aa"></script><script src="/feest.js?v=20261228aa"></script><script src="/zaterdag.js?v=20261228aa"></script><script src="/ux.js?v=20261228aa"></script><script src="/verbeter.js?v=20261228aa"></script><script src="/selectie.js?v=20261228aa"></script><script src="/features.js?v=20261228aa"></script><script src="/eenscherm.js?v=20261228aa"></script><script src="/plezier.js?v=20261228aa"></script><script src="/liquid.js?v=20261228aa"></script><script src="/ronde-a.js?v=20261228aa"></script><script src="/ronde-b.js?v=20261228aa"></script><script src="/ronde-c.js?v=20261228aa"></script><script src="/ronde-d.js?v=20261228aa"></script><script src="/ronde-e.js?v=20261228aa"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);

@@ -367,7 +367,7 @@ function selectieClient(){
   const naam=avatarNaam();
   zetTekst($("selGekozenStart"),naam?"Gekozen: "+naam:"");
   zetTekst($("selGekozenLook"),naam?"Gekozen karakter: "+naam:"");
-  const thema=document.querySelector("[data-thema].gekozen");
+  const thema=document.querySelector("[data-lq-thema].gekozen")||document.querySelector("[data-thema].gekozen");
   zetTekst($("selGekozenThema"),
    thema?"Gekozen thema: "+thema.textContent.trim():"");
   // Reflexspel: eigen classes + labels naast de id-stijl

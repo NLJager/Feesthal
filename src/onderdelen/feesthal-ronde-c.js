@@ -6,7 +6,7 @@
 // 1. Geo verder (in feesthal-pano.js): plekken getagd op regio
 //    (nl/europa/wereld) en niveau, Nederland-/Europa-/Wereld-
 //    modus met eigen puntenschaal en kaartstart, niveau-keuze,
-//    sneller laden (1024px starten, 2048px verscherpen,
+//    sneller laden (1280px starten, 1920px verscherpen,
 //    volgende locatie preloaden tijdens de onthulling).
 //    Hier zit de host-keuze (rcPanoKeuze) in de lobby.
 // 2. Avondalbum: bij elke onthulling wordt het mooiste moment

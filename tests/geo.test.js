@@ -14,9 +14,12 @@ test("geo-locaties: gecureerd, alleen buiten, geen interieurs", () => {
   const plekken = JSON.parse(m[1]);
   assert.ok(plekken.length >= 39, `minstens 39 plekken, kreeg ${plekken.length}`);
   const binnen = /interior|indoor|inside|museum|church|cathedral|kapelle|kirche|basilika|zimmer|hauptraum|biblioteca|aerial|drone|dji/i;
+  // Visueel gecontroleerd buiten, ondanks het woord in de bestandsnaam
+  // (haven, museumingang buiten, kerkplein met begraafplaats).
+  const buitenOndanksNaam = /Museumshafen_Leer|Entrance_of_Page_Museum|Flemendorf/;
   const gezien = new Set();
   for (const p of plekken) {
-    assert.ok(!binnen.test(p.name + " " + p.img), `geen binnenplek: ${p.name}`);
+    assert.ok(!binnen.test(p.name + " " + p.img) || buitenOndanksNaam.test(p.img), `geen binnenplek: ${p.name}`);
     assert.match(p.img, /^https:\/\/thumb\.wikimedia\.org\//, "wikimedia-thumb");
     assert.ok(Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180, "coördinaten geldig");
     assert.ok(p.name && p.credit && p.creditUrl, "naam + credit aanwezig");
@@ -38,7 +41,7 @@ test("geo-locaties: gecureerd, alleen buiten, geen interieurs", () => {
   assert.match(pano, /schaalKm:90/, "NL-puntenschaal");
   assert.match(pano, /schaalKm:700/, "Europa-puntenschaal");
   assert.match(pano, /volgendeImg/, "volgende locatie preloaden");
-  assert.match(pano, /1024px-/, "klein starten, dan verscherpen");
+  assert.match(pano, /1280px-/, "klein starten, dan verscherpen");
   assert.match(pano, /loadScene\("hoog"/, "verscherpen met behoud van kijkrichting");
 });
 
@@ -76,7 +79,7 @@ test("fullscreen: vragen op start, knop in kamer/spel, keuze onthouden", () => {
 });
 
 test("scriptversie gebumpt", () => {
-  assert.match(eindblok, /20261228z/);
+  assert.match(eindblok, /20261228aa/);
   assert.ok(!/20261228v/.test(eindblok));
-  assert.match(eindblok, /\/ronde-c\.js\?v=20261228z/);
+  assert.match(eindblok, /\/ronde-c\.js\?v=20261228aa/);
 });

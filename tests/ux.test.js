@@ -13,7 +13,7 @@ async function haal(pad) {
 
 test("pagina laadt ux.js met nieuwe versie, selectie en features als laatste", async () => {
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/ux.js?v=20261228z"));
+  assert.ok(pagina.includes("/ux.js?v=20261228aa"));
   assert.ok(pagina.indexOf("/ux.js") > pagina.indexOf("/zaterdag.js"), "ux na zaterdag");
   assert.ok(pagina.indexOf("/verbeter.js") > pagina.indexOf("/ux.js"), "verbeter na ux");
   const js = await haal("/ux.js");

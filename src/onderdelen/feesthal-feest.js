@@ -11,7 +11,7 @@
 
 import QBANK from "./vragen.json";
 
-const CUR_KEYS=["punten","munten","XP","sterren","tickets","EUR","USD","GBP","JPY","bitter","oliebol","frikandel","kroket","biertje","stroop","pinda"];
+const CUR_KEYS=["punten","munten","XP","sterren","tickets","EUR","USD","GBP","JPY","bitter","oliebol","frikandel","kroket","biertje","stroop","pinda","turf","eierbal","haring","tompouce","gehaktbal","friet","pepernoot","drop","kaas","knakworst","beschuit","eurocent"];
 const FEEST={quiz:QBANK.quiz||[],estimate:QBANK.estimate||[],higher:QBANK.higher||[]};
 QUIZ.push(...FEEST.quiz.map(x=>[x.q,x.a,...x.w]));
 ESTIMATE_QUESTIONS.push(...FEEST.estimate.map(x=>({prompt:x.prompt,answer:x.answer,unit:x.unit,explanation:x.explanation})));
@@ -156,7 +156,19 @@ function feestClient(){
   kroket:{p:"",een:" kroket 🍟",meer:" kroketten 🍟",rate:0.01,dec:0,floor:true},
   biertje:{p:"",een:" biertje 🍺",meer:" biertjes 🍺",rate:0.002,dec:0,floor:true},
   stroop:{p:"",een:" stroopwafel 🧇",meer:" stroopwafels 🧇",rate:0.002,dec:0,floor:true},
-  pinda:{p:"",een:" zakje pinda's 🥜",meer:" zakjes pinda's 🥜",rate:0.05,dec:0,floor:true}
+  pinda:{p:"",een:" zakje pinda's 🥜",meer:" zakjes pinda's 🥜",rate:0.05,dec:0,floor:true},
+  turf:{p:"",een:" turfje 🟫",meer:" turfjes 🟫",rate:0.01,dec:0,floor:true},
+  eierbal:{p:"",een:" eierbal 🥚",meer:" eierballen 🥚",rate:0.005,dec:0,floor:true},
+  haring:{p:"",een:" haring 🐟",meer:" haringen 🐟",rate:0.005,dec:0,floor:true},
+  tompouce:{p:"",een:" tompouce 🍰",meer:" tompoucen 🍰",rate:0.005,dec:0,floor:true},
+  gehaktbal:{p:"",een:" gehaktbal 🧆",meer:" gehaktballen 🧆",rate:0.01,dec:0,floor:true},
+  friet:{p:"",een:" frietje 🍟",meer:" frietjes 🍟",rate:0.1,dec:0,floor:true},
+  pepernoot:{p:"",een:" pepernoot 🟠",meer:" pepernoten 🟠",rate:0.1,dec:0,floor:true},
+  drop:{p:"",een:" dropje ⚫",meer:" dropjes ⚫",rate:0.1,dec:0,floor:true},
+  kaas:{p:"",een:" kaasblokje 🧀",meer:" kaasblokjes 🧀",rate:0.05,dec:0,floor:true},
+  knakworst:{p:"",een:" knakworst 🌭",meer:" knakworsten 🌭",rate:0.02,dec:0,floor:true},
+  beschuit:{p:"",een:" beschuit 🍞",meer:" beschuiten 🍞",rate:0.02,dec:0,floor:true},
+  eurocent:{p:"",een:" eurocent 🪙",meer:" eurocent 🪙",rate:1,dec:0,floor:true}
  };
  const basePU=pointUnit;
  const EENHEID={punten:"punten",munten:"munten",XP:"XP",sterren:"sterren",tickets:"tickets"};
@@ -180,10 +192,11 @@ function feestClient(){
   const zet=el=>{
    // Alleen kale punten omzetten. Anders zet de volgende tick de eigen
    // output ("10 bitterballen") opnieuw om en zakt alles naar 0.
+   if(el.querySelector?.("span"))return; // podium count-up loopt: niet halverwege bevriezen
    const m=el.textContent.match(/^\s*(-?\d+)\s*(punten|munten|XP|sterren|tickets)?\s*$/);
    if(m)el.textContent=fmt(Number(m[1]));
   };
-  document.querySelectorAll(".score,.podium-points").forEach(zet);
+  document.querySelectorAll(".score,.podium-points,.lq-score").forEach(zet);
   if(!EENHEID[state.currency])
    document.querySelectorAll(".live-score strong,#vbPunten").forEach(zet);
  }
@@ -219,7 +232,7 @@ function feestClient(){
  if(card){
   const sec=document.createElement("div");
   sec.className="setting-section";
-  sec.innerHTML='<h3>💶 Punt-eenheid</h3><p class="note">Alleen weergave: de punten zelf veranderen niet.</p><select id="curSel"><option value="punten">Punten</option><option value="munten">Munten</option><option value="XP">XP</option><option value="sterren">Sterren</option><option value="tickets">Tickets</option><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option><option value="GBP">Pond (£)</option><option value="JPY">Yen (¥)</option><option value="bitter">Bitterballen 🟤</option><option value="oliebol">Oliebollen 🎆</option><option value="frikandel">Frikandellen 🌭</option><option value="kroket">Kroketten 🍟</option><option value="biertje">Biertjes 🍺</option><option value="stroop">Stroopwafels 🧇</option><option value="pinda">Zakjes pinda\'s 🥜</option></select>';
+  sec.innerHTML='<h3>💶 Punt-eenheid</h3><p class="note">Alleen weergave: de punten zelf veranderen niet.</p><select id="curSel"><option value="punten">Punten</option><option value="munten">Munten</option><option value="XP">XP</option><option value="sterren">Sterren</option><option value="tickets">Tickets</option><option value="EUR">Euro (€)</option><option value="USD">Dollar ($)</option><option value="GBP">Pond (£)</option><option value="JPY">Yen (¥)</option><option value="bitter">Bitterballen 🟤</option><option value="oliebol">Oliebollen 🎆</option><option value="frikandel">Frikandellen 🌭</option><option value="kroket">Kroketten 🍟</option><option value="biertje">Biertjes 🍺</option><option value="stroop">Stroopwafels 🧇</option><option value="pinda">Zakjes pinda\'s 🥜</option><option value="turf">Turfjes (Klazienaveen!) 🟫</option><option value="eierbal">Eierballen 🥚</option><option value="haring">Haringen 🐟</option><option value="tompouce">Tompoucen 🍰</option><option value="gehaktbal">Gehaktballen 🧆</option><option value="friet">Frietjes 🍟</option><option value="pepernoot">Pepernoten 🟠</option><option value="drop">Dropjes ⚫</option><option value="kaas">Kaasblokjes 🧀</option><option value="knakworst">Knakworsten 🌭</option><option value="beschuit">Beschuiten 🍞</option><option value="eurocent">Eurocent 🪙</option></select><p class="note" id="curVoorbeeld"></p>';
   card.append(sec);
   $("curSel").onchange=()=>send("currency",{value:$("curSel").value});
  }
@@ -242,6 +255,8 @@ function feestClient(){
   bState(d);
   const s=$("curSel");
   if(s&&d.currency&&document.activeElement!==s)s.value=d.currency;
+  const vb=$("curVoorbeeld");
+  if(vb)vb.textContent="Voorbeeld: 1000 punten = "+fmt(1000);
  };
  let pod=false;
  const bGame=renderGame;

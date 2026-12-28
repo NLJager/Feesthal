@@ -16,7 +16,14 @@ function uxClient(){
  const PREF_KEY="feesthal-voorkeuren";
  let pref={thema:"oranje",accent:"#ff7a00",animaties:"aan",groteTekst:"uit",kleur:null};
  try{pref={...pref,...JSON.parse(localStorage.getItem(PREF_KEY)||"{}")}}catch(e){}
- const bewaarPref=()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify(pref))}catch(e){}};
+ const bewaarPref=()=>{try{
+  // Vers lezen en mergen: het liquid-thema (incl. landen) wordt
+  // elders gekozen en mag hier niet met een oude kopie worden
+  // overschreven (thema sprong anders na herladen terug).
+  const vers=JSON.parse(localStorage.getItem(PREF_KEY)||"{}");
+  pref={...vers,...pref,thema:vers.thema||pref.thema};
+  localStorage.setItem(PREF_KEY,JSON.stringify(pref));
+ }catch(e){}};
 
  const st=document.createElement("style");
  st.textContent=`
@@ -172,7 +179,7 @@ function uxClient(){
    <p class="note">Alleen de partyleader ziet dit. Deze keuzes gelden voor de hele kamer.</p>
    <div id="uxHostSecties"></div>
   </div>
-  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 16 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
+  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 18 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
  </div>`;
  $("lookTerug").onclick=()=>gaNaarTab("home");
 

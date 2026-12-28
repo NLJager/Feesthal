@@ -159,15 +159,15 @@ FeesthalRoom.prototype.vbNext=function(){
   if(this.goalDone()||g.round+1>=g.deck.length)this.makePodium();else this.setHigherRound(g.round+1);
  }else if(g.id==="geo"||g.id==="estimate"){
   const n=g.round+1;
-  if(this.goalDone()||n>=ROUNDS[g.id])this.makePodium();
+  if(this.goalDone()||n>=(g.total||ROUNDS[g.id]))this.makePodium();
   else if(g.id==="geo")this.startGeo(n,g.order);else this.startEstimate(n,g.order);
  }else if(g.id==="draw"){
   const n=g.round+1;
-  if(this.goalDone()||n>=ROUNDS.draw)this.makePodium();else this.startDraw(n,g);
+  if(this.goalDone()||n>=(g.total||ROUNDS.draw))this.makePodium();else this.startDraw(n,g);
  }else if(g.id==="pano"){
-  if(this.goalDone()||g.round+1>=ROUNDS.pano)this.makePodium();else this.panoSetRound(g.round+1);
+  if(this.goalDone()||g.round+1>=(g.total||ROUNDS.pano))this.makePodium();else this.panoSetRound(g.round+1);
  }else if(EXTRA_IDS.includes(g.id)){
-  if(this.goalDone()||g.round+1>=EXTRA[g.id].rounds)this.makePodium();else this.extraRound(g.id,g.round+1);
+  if(this.goalDone()||g.round+1>=(g.total||EXTRA[g.id].rounds))this.makePodium();else this.extraRound(g.id,g.round+1);
  }else if(ZAT_IDS.includes(g.id)){
   this.zatNext();
  }else return false;

@@ -87,8 +87,8 @@ test("geo NL-modus: NL-plekken vooraan, NL-schaal, kaartstart en preload", async
   assert.equal(g.modus, "nl");
   assert.equal(k.room.pano.deck[0].regio, "nl", "eerste plek is Nederlands");
   assert.equal(k.room.pano.deck[1].regio, "nl", "tweede plek ook");
-  assert.match(g.current.img, /1024px-/, "start klein voor snelheid");
-  assert.match(g.current.imgHoog, /2048px-/, "hoog klaar om te verscherpen");
+  assert.match(g.current.img, /1280px-/, "start klein voor snelheid");
+  assert.match(g.current.imgHoog, /1920px-/, "hoog klaar om te verscherpen");
   const doel = k.room.pano.deck[0];
   // p1 pint ~89 km noordelijk, p2 exact, p3 ver weg
   await k.send(k.s[0], { type: "panoGuess", lat: doel.lat + 0.8, lng: doel.lon });
@@ -101,7 +101,7 @@ test("geo NL-modus: NL-plekken vooraan, NL-schaal, kaartstart en preload", async
   // NL-schaal 90 km: 89 km ernaast ≈ 1860 punten (wereldschaal zou ~4820 zijn)
   assert.ok(na.results.p1.geoPoints > 1500 && na.results.p1.geoPoints < 2200,
     "NL-schaal toegepast: " + na.results.p1.geoPoints);
-  assert.match(na.volgendeImg, /1024px-/, "volgende locatie preloadt tijdens onthulling");
+  assert.match(na.volgendeImg, /1280px-/, "volgende locatie preloadt tijdens onthulling");
   // Album: beste pin gelogd
   const album = k.room.data.rc.album;
   assert.equal(album.length, 1);
@@ -270,6 +270,6 @@ test("ronde-c client geserveerd, geldige syntax, versie w", async () => {
   assert.match(js, /Avondalbum/, "album in client");
   assert.match(js, /rcPanoKeuze/, "modus-keuze in client");
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-c\.js\?v=20261228z/);
+  assert.match(pagina, /\/ronde-c\.js\?v=20261228aa/);
   assert.ok(!/20261228v/.test(pagina), "geen oude versie meer");
 });

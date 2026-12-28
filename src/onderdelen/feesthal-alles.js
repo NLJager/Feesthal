@@ -170,7 +170,7 @@ function allesClient(){
  const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC};
  document.addEventListener("pointerdown",()=>{const c=ac();if(c&&c.state!=="running")c.resume()});
  function beep(f,dur,delay,vol,type){
-  const c=ac();if(!c||muted)return;
+  const c=ac();if(!c||localStorage.getItem("feesthal-mute")==="1")return; // mute vers lezen: ook uitzetten via Uiterlijk/presets dempt direct
   const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+delay;
   o.type=type;o.frequency.value=f;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);

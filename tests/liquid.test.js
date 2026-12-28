@@ -33,14 +33,14 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/liquid.js?v=20261228z");
+const js = await haal("/liquid.js?v=20261228aa");
 
 test("bouwvolgorde: liquid als allerlaatste client-laag; versie s; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
   assert.ok(bouw.indexOf("feesthal-liquid.js") > bouw.indexOf("feesthal-plezier.js"));
   assert.ok(bouw.indexOf("feesthal-liquid.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/liquid.js?v=20261228z"));
+  assert.ok(pagina.includes("/liquid.js?v=20261228aa"));
   assert.ok(!pagina.includes("20261228q"), "geen oude scriptversie r meer");
   assert.ok(pagina.indexOf("/liquid.js") > pagina.indexOf("/plezier.js"),
     "liquid als laatste script");
@@ -255,8 +255,8 @@ test("reactiebalk volgt altijd actief thema, elk scherm", () => {
 });
 
 test("hostlabel zonder losse pt-afbreking; nette laadstatus", () => {
-  assert.match(js, /class="lq-score">\$\{p\.score\|\|0\}&nbsp;pt<\/span>/,
-    "score en pt als één woord");
+  assert.match(js, /class="lq-score">\$\{p\.score\|\|0\} punten<\/span>/,
+    "score met eenheid, zodat valuta-omrekening de tafel ook pakt");
   assert.match(js, /\.lq-punten \.lq-score\{white-space:nowrap\}/,
     "score breekt nooit los af");
   assert.ok(js.includes("Verbinden met de kamer…"), "laadstatus in lobby");

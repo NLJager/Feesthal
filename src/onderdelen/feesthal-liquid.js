@@ -47,7 +47,22 @@ function liquidClient(){
   {id:"ijs",naam:"🧊 Blauw ijs",a:"#38bdf8",b:"#2563eb"},
   {id:"groen",naam:"🌿 Groen",a:"#34d399",b:"#059669"},
   {id:"roze",naam:"🌸 Roze",a:"#f472b6",b:"#db2777"},
-  {id:"goud",naam:"👑 Donker goud",a:"#f5c451",b:"#b8860b"}
+  {id:"goud",naam:"👑 Donker goud",a:"#f5c451",b:"#b8860b"},
+  {id:"nl",naam:"🇳🇱 Nederland",a:"#ff8c1a",b:"#21468b",groep:"land"},
+  {id:"de",naam:"🇩🇪 Duitsland",a:"#ffce00",b:"#dd0000",groep:"land"},
+  {id:"il",naam:"🇮🇱 Israël",a:"#4d8dff",b:"#0038b8",groep:"land"},
+  {id:"be",naam:"🇧🇪 België",a:"#fdda24",b:"#ef3340",groep:"land"},
+  {id:"fr",naam:"🇫🇷 Frankrijk",a:"#4d7cff",b:"#ef4135",groep:"land"},
+  {id:"it",naam:"🇮🇹 Italië",a:"#2fbf71",b:"#cd212a",groep:"land"},
+  {id:"es",naam:"🇪🇸 Spanje",a:"#ffc400",b:"#c60b1e",groep:"land"},
+  {id:"eng",naam:"🏴󐁧󐁢󐁥󐁮󐁧󐁿 Engeland",a:"#ff6b6b",b:"#ce1124",groep:"land"},
+  {id:"us",naam:"🇺🇸 Amerika",a:"#5b8cff",b:"#b22234",groep:"land"},
+  {id:"br",naam:"🇧🇷 Brazilië",a:"#ffdf00",b:"#009739",groep:"land"},
+  {id:"jp",naam:"🇯🇵 Japan",a:"#ff6b81",b:"#bc002d",groep:"land"},
+  {id:"gr",naam:"🇬🇷 Griekenland",a:"#4db2ff",b:"#0d5eaf",groep:"land"},
+  {id:"se",naam:"🇸🇪 Zweden",a:"#fecc02",b:"#006aa7",groep:"land"},
+  {id:"ie",naam:"🇮🇪 Ierland",a:"#169b62",b:"#ff883e",groep:"land"},
+  {id:"ua",naam:"🇺🇦 Oekraïne",a:"#ffd700",b:"#0057b7",groep:"land"}
  ];
  const OUD_NAAR_NIEUW={neon:"paars",tropisch:"groen",middernacht:"ijs",goud:"goud",oranje:"oranje"};
  function leesPref(){
@@ -99,6 +114,97 @@ function liquidClient(){
   --lq-gloed-c:rgba(253,230,138,.34);--lq-kaart:rgba(245,196,81,.2);
   --lq-kaart2:rgba(184,134,11,.14);--lq-tafel-a:rgba(245,196,81,.72);
   --lq-tafel-b:rgba(184,134,11,.62)}
+ /* Landenthema's: hele UI in vlagkleuren */
+ html body[data-liquid-thema="nl"]{--lq-a:#ff8c1a;--lq-b:#21468b;--lq-glow:#ffd9ae;
+  --lq-bg1:#12275e;--lq-bg2:#060f2a;--lq-dim:#d7e3ff;--lq-tekst:#fff7ea;
+  --lq-gloed-a:rgba(255,140,26,0.6);--lq-gloed-b:rgba(33,70,139,0.52);
+  --lq-gloed-c:rgba(255,217,174,0.34);--lq-kaart:rgba(255,140,26,0.2);
+  --lq-kaart2:rgba(33,70,139,0.14);--lq-tafel-a:rgba(255,140,26,0.72);
+  --lq-tafel-b:rgba(33,70,139,0.62)}
+ html body[data-liquid-thema="de"]{--lq-a:#ffce00;--lq-b:#dd0000;--lq-glow:#ffe27a;
+  --lq-bg1:#26221a;--lq-bg2:#0a0906;--lq-dim:#f5e6c8;--lq-tekst:#fffbeb;
+  --lq-gloed-a:rgba(255,206,0,0.6);--lq-gloed-b:rgba(221,0,0,0.52);
+  --lq-gloed-c:rgba(255,226,122,0.34);--lq-kaart:rgba(255,206,0,0.2);
+  --lq-kaart2:rgba(221,0,0,0.14);--lq-tafel-a:rgba(255,206,0,0.72);
+  --lq-tafel-b:rgba(221,0,0,0.62)}
+ html body[data-liquid-thema="il"]{--lq-a:#4d8dff;--lq-b:#0038b8;--lq-glow:#cfe4ff;
+  --lq-bg1:#0d2a5e;--lq-bg2:#04122c;--lq-dim:#dbeafe;--lq-tekst:#eff6ff;
+  --lq-gloed-a:rgba(77,141,255,0.6);--lq-gloed-b:rgba(0,56,184,0.52);
+  --lq-gloed-c:rgba(207,228,255,0.34);--lq-kaart:rgba(77,141,255,0.2);
+  --lq-kaart2:rgba(0,56,184,0.14);--lq-tafel-a:rgba(77,141,255,0.72);
+  --lq-tafel-b:rgba(0,56,184,0.62)}
+ html body[data-liquid-thema="be"]{--lq-a:#fdda24;--lq-b:#ef3340;--lq-glow:#ffec8a;
+  --lq-bg1:#2a2110;--lq-bg2:#0d0903;--lq-dim:#fdeec9;--lq-tekst:#fffbeb;
+  --lq-gloed-a:rgba(253,218,36,0.6);--lq-gloed-b:rgba(239,51,64,0.52);
+  --lq-gloed-c:rgba(255,236,138,0.34);--lq-kaart:rgba(253,218,36,0.2);
+  --lq-kaart2:rgba(239,51,64,0.14);--lq-tafel-a:rgba(253,218,36,0.72);
+  --lq-tafel-b:rgba(239,51,64,0.62)}
+ html body[data-liquid-thema="fr"]{--lq-a:#4d7cff;--lq-b:#ef4135;--lq-glow:#c7d6ff;
+  --lq-bg1:#101c4a;--lq-bg2:#060b24;--lq-dim:#dbe4ff;--lq-tekst:#f5f7ff;
+  --lq-gloed-a:rgba(77,124,255,0.6);--lq-gloed-b:rgba(239,65,53,0.52);
+  --lq-gloed-c:rgba(199,214,255,0.34);--lq-kaart:rgba(77,124,255,0.2);
+  --lq-kaart2:rgba(239,65,53,0.14);--lq-tafel-a:rgba(77,124,255,0.72);
+  --lq-tafel-b:rgba(239,65,53,0.62)}
+ html body[data-liquid-thema="it"]{--lq-a:#2fbf71;--lq-b:#cd212a;--lq-glow:#b9f4d2;
+  --lq-bg1:#0a3320;--lq-bg2:#04170e;--lq-dim:#d1fae5;--lq-tekst:#ecfdf5;
+  --lq-gloed-a:rgba(47,191,113,0.6);--lq-gloed-b:rgba(205,33,42,0.52);
+  --lq-gloed-c:rgba(185,244,210,0.34);--lq-kaart:rgba(47,191,113,0.2);
+  --lq-kaart2:rgba(205,33,42,0.14);--lq-tafel-a:rgba(47,191,113,0.72);
+  --lq-tafel-b:rgba(205,33,42,0.62)}
+ html body[data-liquid-thema="es"]{--lq-a:#ffc400;--lq-b:#c60b1e;--lq-glow:#ffe08a;
+  --lq-bg1:#3d1503;--lq-bg2:#1a0701;--lq-dim:#fde8c9;--lq-tekst:#fff7ea;
+  --lq-gloed-a:rgba(255,196,0,0.6);--lq-gloed-b:rgba(198,11,30,0.52);
+  --lq-gloed-c:rgba(255,224,138,0.34);--lq-kaart:rgba(255,196,0,0.2);
+  --lq-kaart2:rgba(198,11,30,0.14);--lq-tafel-a:rgba(255,196,0,0.72);
+  --lq-tafel-b:rgba(198,11,30,0.62)}
+ html body[data-liquid-thema="eng"]{--lq-a:#ff6b6b;--lq-b:#ce1124;--lq-glow:#ffd7d7;
+  --lq-bg1:#3d0a12;--lq-bg2:#1a0408;--lq-dim:#ffe1e1;--lq-tekst:#fff5f5;
+  --lq-gloed-a:rgba(255,107,107,0.6);--lq-gloed-b:rgba(206,17,36,0.52);
+  --lq-gloed-c:rgba(255,215,215,0.34);--lq-kaart:rgba(255,107,107,0.2);
+  --lq-kaart2:rgba(206,17,36,0.14);--lq-tafel-a:rgba(255,107,107,0.72);
+  --lq-tafel-b:rgba(206,17,36,0.62)}
+ html body[data-liquid-thema="us"]{--lq-a:#5b8cff;--lq-b:#b22234;--lq-glow:#c9d9ff;
+  --lq-bg1:#131f4d;--lq-bg2:#070d26;--lq-dim:#dbe4ff;--lq-tekst:#f5f7ff;
+  --lq-gloed-a:rgba(91,140,255,0.6);--lq-gloed-b:rgba(178,34,52,0.52);
+  --lq-gloed-c:rgba(201,217,255,0.34);--lq-kaart:rgba(91,140,255,0.2);
+  --lq-kaart2:rgba(178,34,52,0.14);--lq-tafel-a:rgba(91,140,255,0.72);
+  --lq-tafel-b:rgba(178,34,52,0.62)}
+ html body[data-liquid-thema="br"]{--lq-a:#ffdf00;--lq-b:#009739;--lq-glow:#fff3a3;
+  --lq-bg1:#0a3d1e;--lq-bg2:#041a0d;--lq-dim:#fef9c3;--lq-tekst:#fefce8;
+  --lq-gloed-a:rgba(255,223,0,0.6);--lq-gloed-b:rgba(0,151,57,0.52);
+  --lq-gloed-c:rgba(255,243,163,0.34);--lq-kaart:rgba(255,223,0,0.2);
+  --lq-kaart2:rgba(0,151,57,0.14);--lq-tafel-a:rgba(255,223,0,0.72);
+  --lq-tafel-b:rgba(0,151,57,0.62)}
+ html body[data-liquid-thema="jp"]{--lq-a:#ff6b81;--lq-b:#bc002d;--lq-glow:#ffd0d8;
+  --lq-bg1:#3d0a18;--lq-bg2:#1a040b;--lq-dim:#ffe1e6;--lq-tekst:#fff5f7;
+  --lq-gloed-a:rgba(255,107,129,0.6);--lq-gloed-b:rgba(188,0,45,0.52);
+  --lq-gloed-c:rgba(255,208,216,0.34);--lq-kaart:rgba(255,107,129,0.2);
+  --lq-kaart2:rgba(188,0,45,0.14);--lq-tafel-a:rgba(255,107,129,0.72);
+  --lq-tafel-b:rgba(188,0,45,0.62)}
+ html body[data-liquid-thema="gr"]{--lq-a:#4db2ff;--lq-b:#0d5eaf;--lq-glow:#c9e8ff;
+  --lq-bg1:#0a2c52;--lq-bg2:#041426;--lq-dim:#dbeafe;--lq-tekst:#eff6ff;
+  --lq-gloed-a:rgba(77,178,255,0.6);--lq-gloed-b:rgba(13,94,175,0.52);
+  --lq-gloed-c:rgba(201,232,255,0.34);--lq-kaart:rgba(77,178,255,0.2);
+  --lq-kaart2:rgba(13,94,175,0.14);--lq-tafel-a:rgba(77,178,255,0.72);
+  --lq-tafel-b:rgba(13,94,175,0.62)}
+ html body[data-liquid-thema="se"]{--lq-a:#fecc02;--lq-b:#006aa7;--lq-glow:#ffec8a;
+  --lq-bg1:#0a3552;--lq-bg2:#041826;--lq-dim:#fef3c7;--lq-tekst:#fffbeb;
+  --lq-gloed-a:rgba(254,204,2,0.6);--lq-gloed-b:rgba(0,106,167,0.52);
+  --lq-gloed-c:rgba(255,236,138,0.34);--lq-kaart:rgba(254,204,2,0.2);
+  --lq-kaart2:rgba(0,106,167,0.14);--lq-tafel-a:rgba(254,204,2,0.72);
+  --lq-tafel-b:rgba(0,106,167,0.62)}
+ html body[data-liquid-thema="ie"]{--lq-a:#169b62;--lq-b:#ff883e;--lq-glow:#b9f4d2;
+  --lq-bg1:#0a3320;--lq-bg2:#04170e;--lq-dim:#d1fae5;--lq-tekst:#ecfdf5;
+  --lq-gloed-a:rgba(22,155,98,0.6);--lq-gloed-b:rgba(255,136,62,0.52);
+  --lq-gloed-c:rgba(185,244,210,0.34);--lq-kaart:rgba(22,155,98,0.2);
+  --lq-kaart2:rgba(255,136,62,0.14);--lq-tafel-a:rgba(22,155,98,0.72);
+  --lq-tafel-b:rgba(255,136,62,0.62)}
+ html body[data-liquid-thema="ua"]{--lq-a:#ffd700;--lq-b:#0057b7;--lq-glow:#fff0a3;
+  --lq-bg1:#0a2c52;--lq-bg2:#041426;--lq-dim:#fef3c7;--lq-tekst:#fffbeb;
+  --lq-gloed-a:rgba(255,215,0,0.6);--lq-gloed-b:rgba(0,87,183,0.52);
+  --lq-gloed-c:rgba(255,240,163,0.34);--lq-kaart:rgba(255,215,0,0.2);
+  --lq-kaart2:rgba(0,87,183,0.14);--lq-tafel-a:rgba(255,215,0,0.72);
+  --lq-tafel-b:rgba(0,87,183,0.62)}
  html body{background:
   radial-gradient(ellipse 95% 58% at 50% -8%,var(--lq-gloed-a),transparent 66%),
   radial-gradient(ellipse 75% 48% at 112% 106%,var(--lq-gloed-b),transparent 62%),
@@ -373,6 +479,7 @@ function liquidClient(){
 
  /* ---------- Thema-keuze met preview ---------- */
  #uxThemas{display:grid!important;grid-template-columns:1fr 1fr;gap:9px}
+ .lq-thema-groep{grid-column:1/-1;font-weight:900;font-size:14px;letter-spacing:.4px;color:var(--lq-glow);margin-top:6px}
  /* Elke previewkaart draagt haar EIGEN themakleuren in
     --lq-eigen-a/b (inline per kaart gezet): kaart én preview-
     balken blijven dus altijd de eigen kleur tonen, ongeacht
@@ -467,14 +574,18 @@ function liquidClient(){
  try{
   const doos=$("uxThemas");
   if(doos){
-   doos.innerHTML=THEMAS.map(t=>
+   const kaart=t=>
     `<button type="button" class="lq-thema" data-lq-thema="${t.id}" `+
     `style="--lq-eigen-a:${t.a};--lq-eigen-b:${t.b}" `+
     `aria-label="Thema ${t.naam}">`+
     `<span class="lq-thema-naam">${t.naam}</span>`+
     `<span class="lq-mini"><i class="lq-mini-kaart"></i>`+
-    `<i class="lq-mini-knop"></i><i class="lq-mini-accent"></i></span></button>`
-   ).join("");
+    `<i class="lq-mini-knop"></i><i class="lq-mini-accent"></i></span></button>`;
+   doos.innerHTML=
+    `<div class="lq-thema-groep">🎨 Kleuren</div>`+
+    THEMAS.filter(t=>t.groep!=="land").map(kaart).join("")+
+    `<div class="lq-thema-groep">🌍 Landen</div>`+
+    THEMAS.filter(t=>t.groep==="land").map(kaart).join("");
    qsa("[data-lq-thema]",doos).forEach(b=>b.onclick=()=>{
     thema=b.dataset.lqThema;
     const pref=leesPref();pref.thema=thema;
@@ -619,7 +730,7 @@ function liquidClient(){
      `<div class="lq-portret">${p.host?'<span class="lq-kroon">👑</span>':""}`+
      `${a&&typeof avatarSvg==="function"?avatarSvg(a):""}<span class="lq-dot"></span></div>`+
      `<div class="lq-label"><div class="lq-naam">${escapeHtml(p.name||"Speler")}${p.id===playerId?" (jij)":""}</div>`+
-     `<div class="lq-punten">${p.host?"Partyleader · ":""}${p.connected?"Aan tafel":"Even weg"} · <span class="lq-score">${p.score||0}&nbsp;pt</span></div></div>`;
+     `<div class="lq-punten">${p.host?"Partyleader · ":""}${p.connected?"Aan tafel":"Even weg"} · <span class="lq-score">${p.score||0} punten</span></div></div>`;
    }else{
     stoel.classList.add("lq-vrij");
     stoel.innerHTML=`<div class="lq-portret">+</div><div class="lq-label"><div class="lq-naam">Vrije stoel</div></div>`;
