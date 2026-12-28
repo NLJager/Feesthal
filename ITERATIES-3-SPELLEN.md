@@ -172,3 +172,15 @@ oordeel of het zin heeft (houden/terugdraaien).
 56. Beginners-uitleg één keer tonen, sluiten = gezien (heropende
     bij elke render en at speeltijd); info-knoppen bibliotheek
     weer zichtbaar. Ja.
+
+## Ronde T — audit-P0's + codebalk (Frank: kruisje half buiten beeld)
+57. Panorama/kaart vulden stage niet (~96px, CSS-specificiteit);
+    reveal-foto was hidden/zwart. Nu echt groot en bereikbaar. Ja.
+58. Geo-antwoord lekte via foto-bestandsnaam (ook volgende
+    ronde): ondoorzichtige /pano-foto/<token> route. Ja.
+59. Laadbuffer elke geo-ronde; woord wisselen na onthulling/
+    tijd-om/tekenen geblokkeerd; raadspam begrensd; dubbel
+    hintsysteem weg (TV houdt masker). Ja.
+60. Codebalk/topbalk: alle knoppen (incl. kruisje/fullscreen)
+    volledig binnen gemeten breedte, code krimpt met ellipsis,
+    tab/reactiebalk eveneens begrensd op visualViewport. Ja.

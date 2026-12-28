@@ -10,7 +10,7 @@ test("ronde L geserveerd, versie ag", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL",
     get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/ronde-l.js?v=20261228an"));
+  assert.ok(pagina.includes("/ronde-l.js?v=20261228ao"));
   const js = await (await worker.fetch(new Request("https://x/ronde-l.js"), env)).text();
   assert.ok(js.includes("__name"));
   for (const stuk of ["riKlok", "aantalWhites", "Mr Whites",

@@ -235,18 +235,16 @@ test("hints: Teken & Raad onthult letters met de tijd; Wereldraadsel beginletter
   const duur = g.endsAt - g.startedAt;
   // Begin: geen letters
   let m = k.room.stateMessage("p2");
-  assert.ok(!/[a-zA-Z]/.test(m.game.hintMask.mask.replace(/_/g, "")), "start zonder letters");
+  assert.equal(m.game.hintMask, undefined, "dubbel hintsysteem weg (ronde T)");
   assert.equal(m.game.secretWord, undefined);
   // Halverwege: eerste letter
   g.startedAt = Date.now() - duur * 0.5; g.endsAt = g.startedAt + duur;
   m = k.room.stateMessage("p2");
-  assert.ok(m.game.hintMask.mask.startsWith(g.secretWord[0] + " ") ||
-    m.game.hintMask.mask[0] === g.secretWord[0], "eerste letter zichtbaar: " + m.game.hintMask.mask);
+assert.equal(m.game.hintMask, undefined);
   // Laat: helft van de letters
   g.startedAt = Date.now() - duur * 0.9; g.endsAt = g.startedAt + duur;
   m = k.room.stateMessage("p2");
-  const zichtbaar = m.game.hintMask.mask.replace(/[ _]/g, "").length;
-  assert.ok(zichtbaar >= 2, "meer letters later: " + m.game.hintMask.mask);
+assert.equal(m.game.hintMask, undefined, "een hintsysteem");
   // Tekenaar krijgt geen masker maar het woord
   const tekenaar = k.room.stateMessage("p1");
   assert.equal(tekenaar.game.hintMask, undefined);
@@ -270,6 +268,6 @@ test("ronde-c client geserveerd, geldige syntax, versie w", async () => {
   assert.match(js, /Avondalbum/, "album in client");
   assert.match(js, /rcPanoKeuze/, "modus-keuze in client");
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-c\.js\?v=20261228an/);
+  assert.match(pagina, /\/ronde-c\.js\?v=20261228ao/);
   assert.ok(!/20261228v/.test(pagina), "geen oude versie meer");
 });

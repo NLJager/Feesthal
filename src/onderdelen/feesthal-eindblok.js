@@ -15,7 +15,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228an"></script><script src="/extras.js?v=20261228an"></script><script src="/telefoon.js?v=20261228an"></script><script src="/meer.js?v=20261228an"></script><script src="/alles.js?v=20261228an"></script><script src="/feest.js?v=20261228an"></script><script src="/zaterdag.js?v=20261228an"></script><script src="/ux.js?v=20261228an"></script><script src="/verbeter.js?v=20261228an"></script><script src="/selectie.js?v=20261228an"></script><script src="/features.js?v=20261228an"></script><script src="/eenscherm.js?v=20261228an"></script><script src="/plezier.js?v=20261228an"></script><script src="/liquid.js?v=20261228an"></script><script src="/ronde-a.js?v=20261228an"></script><script src="/ronde-b.js?v=20261228an"></script><script src="/ronde-c.js?v=20261228an"></script><script src="/ronde-d.js?v=20261228an"></script><script src="/ronde-e.js?v=20261228an"></script><script src="/ronde-h.js?v=20261228an"></script><script src="/ronde-i.js?v=20261228an"></script><script src="/ronde-j.js?v=20261228an"></script><script src="/ronde-k.js?v=20261228an"></script><script src="/ronde-l.js?v=20261228an"></script><script src="/ronde-n.js?v=20261228an"></script><script src="/ronde-o.js?v=20261228an"></script><script src="/ronde-p.js?v=20261228an"></script><script src="/ronde-q.js?v=20261228an"></script><script src="/ronde-r.js?v=20261228an"></script><script src="/ronde-s.js?v=20261228an"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ao"></script><script src="/extras.js?v=20261228ao"></script><script src="/telefoon.js?v=20261228ao"></script><script src="/meer.js?v=20261228ao"></script><script src="/alles.js?v=20261228ao"></script><script src="/feest.js?v=20261228ao"></script><script src="/zaterdag.js?v=20261228ao"></script><script src="/ux.js?v=20261228ao"></script><script src="/verbeter.js?v=20261228ao"></script><script src="/selectie.js?v=20261228ao"></script><script src="/features.js?v=20261228ao"></script><script src="/eenscherm.js?v=20261228ao"></script><script src="/plezier.js?v=20261228ao"></script><script src="/liquid.js?v=20261228ao"></script><script src="/ronde-a.js?v=20261228ao"></script><script src="/ronde-b.js?v=20261228ao"></script><script src="/ronde-c.js?v=20261228ao"></script><script src="/ronde-d.js?v=20261228ao"></script><script src="/ronde-e.js?v=20261228ao"></script><script src="/ronde-h.js?v=20261228ao"></script><script src="/ronde-i.js?v=20261228ao"></script><script src="/ronde-j.js?v=20261228ao"></script><script src="/ronde-k.js?v=20261228ao"></script><script src="/ronde-l.js?v=20261228ao"></script><script src="/ronde-n.js?v=20261228ao"></script><script src="/ronde-o.js?v=20261228ao"></script><script src="/ronde-p.js?v=20261228ao"></script><script src="/ronde-q.js?v=20261228ao"></script><script src="/ronde-r.js?v=20261228ao"></script><script src="/ronde-s.js?v=20261228ao"></script><script src="/ronde-t.js?v=20261228ao"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -47,6 +47,15 @@ export default{
   if(u.pathname==="/ronde-q.js")return jsResponse(RONDE_Q_JS);
   if(u.pathname==="/ronde-r.js")return jsResponse(RONDE_R_JS);
   if(u.pathname==="/ronde-s.js")return jsResponse(RONDE_S_JS);
+  if(u.pathname==="/ronde-t.js")return jsResponse(RONDE_T_JS);
+  if(u.pathname.startsWith("/pano-foto/")){
+   const bron=globalThis.__panoFoto?.get(u.pathname.slice(11));
+   if(!bron)return new Response("Not found",{status:404});
+   const foto=await fetch(bron);
+   return new Response(foto.body,{status:foto.status,headers:{
+    "content-type":foto.headers.get("content-type")||"image/jpeg",
+    "cache-control":"public, max-age=86400"}});
+  }
 
   // Alltime-klassement (aparte opslag)
   if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");
