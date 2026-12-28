@@ -1,4 +1,4 @@
-// Eén-scherm-UI (scriptversie m): elke pagina/staat past binnen één
+// Eén-scherm-UI (scriptversie n): elke pagina/staat past binnen één
 // telefoonscherm (100dvh), zonder paginascroll, op 360x740 en 390x844.
 // Deze tests borgen de layout-contracten per scherm/staat structureel:
 // app-shell, segmenten/accordeons, filters, overlays, sticky CTA's en
@@ -27,17 +27,17 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/eenscherm.js?v=20261228m");
+const js = await haal("/eenscherm.js?v=20261228n");
 
-test("bouwvolgorde: eenscherm als laatste client-laag; versie m; route", async () => {
+test("bouwvolgorde: eenscherm als laatste client-laag; versie n; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
   assert.ok(bouw.indexOf("feesthal-eenscherm.js") > bouw.indexOf("feesthal-features.js"),
     "eenscherm na features");
   assert.ok(bouw.indexOf("feesthal-eenscherm.js") < bouw.indexOf("feesthal-eindblok.js"),
     "eenscherm vóór eindblok");
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/eenscherm.js?v=20261228m"), "eenscherm.js met versie m");
-  assert.ok(!pagina.includes("20261228l"), "geen oude scriptversie l meer");
+  assert.ok(pagina.includes("/eenscherm.js?v=20261228n"), "eenscherm.js met versie n");
+  assert.ok(!pagina.includes("20261228m"), "geen oude scriptversie m meer");
   assert.ok(pagina.indexOf("/eenscherm.js") > pagina.indexOf("/features.js"),
     "eenscherm als laatste script");
   assert.ok(js.startsWith("var __name="), "__name-helper aanwezig");
@@ -45,7 +45,7 @@ test("bouwvolgorde: eenscherm als laatste client-laag; versie m; route", async (
 });
 
 test("app-shell: 100dvh, pagina scrollt nooit, balken in de flow, safe-area", () => {
-  assert.match(js, /height:100vh;height:100svh;height:100dvh/, "dvh met svh/vh-fallback");
+  assert.match(js, /height:100vh;height:100dvh;height:100svh/, "svh als eindwaarde: past mét browserbalken (Samsung Internet rekent dvh te groot)");
   assert.match(js, /html body\{[^}]*overflow:hidden!important/, "body scrollt niet");
   assert.match(js, /overscroll-behavior:none/, "geen overscroll/bounce van de pagina");
   assert.match(js, /html body main\{[^}]*overflow:hidden[^}]*display:flex;flex-direction:column/,
@@ -69,6 +69,8 @@ test("alleen interne lijsten scrollen; geen andere overflow-y:auto", () => {
     ".sel-rang-lijst", ".es-pod-pane.es-scroll", "#esInvite .vb-invite",
     "#uxHostSecties .setting-section", "#gameContent .players",
     "#avondPodium .players", "#allesBadges .players",
+    "#setup", // veilige fallback 28-12: alleen als het echt niet past,
+              // CTA's blijven sticky onderaan bereikbaar
   ];
   const regels = js.match(/[^{}]+{[^}]*overflow-y:auto[^}]*}/g) || [];
   assert.ok(regels.length >= 8, "interne lijst-scrolls aanwezig");
@@ -189,4 +191,31 @@ test("tikdoelen blijven ≥44px in de compacte shell", () => {
     [/#selCtaBalk button\{min-height:56px/, "start/join-CTA 56px"],
   ];
   for (const [re, naam] of maten) assert.match(js, re, naam);
+});
+
+test("echte telefoon met browserbalken: CTA's nooit afgesneden (Frank 28-12)", () => {
+  assert.match(js, /height:100vh;height:100dvh;height:100svh/,
+    "body-hoogte eindigt op svh, niet dvh");
+  assert.ok(!/height:100svh;height:100dvh/.test(js),
+    "dvh mag svh nergens meer overschrijven");
+  assert.match(js, /\.es-overlay\{[^}]*height:100dvh;height:100svh/,
+    "overlays ook svh als eindwaarde");
+  assert.match(js, /#setup\{overflow-y:auto/,
+    "fallback: middengebied scrollt intern als het ooit te hoog is");
+  assert.match(js, /#selCtaBalk\{position:sticky;bottom:0/,
+    "CTA-balk sticky onderaan, altijd bereikbaar");
+  assert.match(js, /\.es-karakterkaart\{[^}]*min-height:min-content/,
+    "karakterkaart krimpt niet onder zijn inhoud");
+  assert.match(js, /@media \(max-height:700px\)/,
+    "compacte regels voor kleine viewports (360x640/390x700 met balken)");
+  assert.match(js, /@media \(max-height:600px\)/,
+    "extra compact onder 600px hoogte");
+  assert.match(js, /#avatarGrid\{overflow-x:hidden/,
+    "geen verdwaalde horizontale scrollbalk onder karakterraster");
+  assert.match(js, /\.avatar-grid\{grid-template-rows:repeat\(4,minmax\(0,1fr\)\)/,
+    "karakterraster vult de hoogte, geen lege ruimte");
+  assert.match(js, /\.game-art\{aspect-ratio:1;display:grid;place-items:center/,
+    "emoji-icoon op spelkaart rond en gecentreerd");
+  assert.match(js, /#cbSnd,html body #vbTril\{background:#3a2a16!important/,
+    "geluid/tril-knoppen zichtbaar, niet vaag grijs");
 });

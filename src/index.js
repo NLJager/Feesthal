@@ -5292,7 +5292,11 @@ function eenschermClient(){
  st.textContent=`
  /* ================= App-shell: nooit paginascroll ================= */
  html,body{height:100%}
- html body{height:100vh;height:100svh;height:100dvh;overflow:hidden!important;
+ /* svh als eindwaarde, niet dvh: Samsung Internet rekent dvh als de
+    grote viewport (achter de onderste browserbalk), waardoor de
+    CTA-knoppen onder de balk vielen en onbereikbaar waren (Frank,
+    28-12). svh = kleinste viewport mét browserbalken: past altijd. */
+ html body{height:100vh;height:100dvh;height:100svh;overflow:hidden!important;
   overscroll-behavior:none}
  html body main{height:100%;max-width:640px;margin:0 auto;overflow:hidden;
   display:flex;flex-direction:column;gap:6px;
@@ -5414,7 +5418,7 @@ function eenschermClient(){
  html body #ftSlotKnop{min-height:48px;width:100%}
 
  /* Chat + QR/deel als overlay over het hele scherm */
- .es-overlay{position:fixed;inset:0;height:100dvh;z-index:70;display:none;
+ .es-overlay{position:fixed;inset:0;height:100dvh;height:100svh;z-index:70;display:none;
   flex-direction:column;gap:8px;background:#100a04f5;backdrop-filter:blur(8px);
   padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px))}
  .es-overlay.es-open{display:flex}
@@ -5757,6 +5761,66 @@ function eenschermClient(){
  html body button.tab{font-size:12px;padding:6px 1px;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
  @media (prefers-reduced-motion:reduce){.es-overlay{backdrop-filter:none}}
+
+ /* --- Ronde 4: echte telefoon met browserbalken (Frank 28-12) ---
+    CTA's waren afgesneden door de onderste browserbalk. Naast svh
+    hierboven: startscherm compacter, raster vult de hoogte in
+    plaats van lege ruimte, en een veilige fallback: als het ooit
+    tóch te hoog is, scrollt alleen het middengebied en blijven de
+    CTA's sticky onderaan bereikbaar. Bereikbaarheid wint altijd. */
+ html body .brand{padding:5px 12px}
+ html body .brand-mark{width:32px;height:32px;font-size:14px}
+ html body .brand h1{font-size:20px}
+ html body #setup{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+ html body #setup::-webkit-scrollbar{display:none}
+ html body #setup .es-karakterkaart{padding:10px 12px;min-height:min-content}
+ html body #setup .es-karakterkaart label{margin:4px 0 3px}
+ html body #setup #name{min-height:46px;padding:8px 12px}
+ html body #avatarGrid{overflow-x:hidden;scrollbar-width:none}
+ html body #avatarGrid::-webkit-scrollbar{display:none}
+ html body .avatar-grid{grid-template-rows:repeat(4,minmax(0,1fr));align-content:stretch}
+ html body button.avatar-choice{min-height:54px;height:100%}
+ html body .avatar-choice .portrait{width:30px;height:30px}
+ html body .sel-gekozen-tekst{padding:5px 10px;font-size:13px;margin-top:5px}
+ html body #setup #joinBox{padding:7px 12px}
+ html body #setup #joinBox input{min-height:46px;font-size:22px;padding:6px 10px}
+ html body #selCtaBalk{position:sticky;bottom:0;padding:6px;z-index:5}
+ html body #selCtaBalk button{min-height:52px}
+ /* Spelkaarten: emoji-icoon rond en gecentreerd, niet samengedrukt */
+ html body .game-art{aspect-ratio:1;display:grid;place-items:center;line-height:1;
+  min-width:32px;max-width:32px}
+ /* Geluid/tril-knoppen zichtbaar in plaats van vaag grijs */
+ html body #cbSnd,html body #vbTril{background:#3a2a16!important;
+  border:1px solid #8a6428!important;color:#ffd9a0!important;opacity:1!important;
+  font-size:17px;border-radius:12px;padding:4px 8px}
+ /* Kleine viewports (browserbalken eraf): alles nog compacter */
+ @media (max-height:700px){
+  html body main{gap:5px;padding-top:calc(5px + env(safe-area-inset-top,0px));
+   padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
+  html body .brand{padding:4px 10px}
+  html body .brand-mark{width:28px;height:28px;font-size:12px;border-radius:9px}
+  html body .brand h1{font-size:18px;letter-spacing:2px}
+  html body #setup .es-karakterkaart h2{font-size:15px}
+  html body #setup .es-karakterkaart label{font-size:11px;margin:2px 0}
+  html body #setup #name{min-height:44px}
+  html body button.avatar-choice{min-height:48px;padding:3px 2px}
+  html body .avatar-choice .portrait{width:25px;height:25px}
+  html body .sel-gekozen-tekst{padding:4px 8px;font-size:12px}
+  html body #setup #joinBox h2{font-size:13px}
+  html body #setup #joinBox input{min-height:44px;font-size:20px}
+  html body #selCtaBalk button{min-height:50px;font-size:14px}
+  html body button.tab{min-height:46px}
+  html body #reactBar button{min-height:44px!important}
+  html body .es-segment button{height:44px;min-height:44px}
+  html body #uxKiesSpel{min-height:46px!important;font-size:16px}
+ }
+ @media (max-height:600px){
+  html body .brand{display:none}
+  html body #setup .es-karakterkaart label{display:none}
+  html body button.avatar-choice{min-height:44px}
+  html body .avatar-choice .portrait{width:22px;height:22px}
+  html body .sel-gekozen-tekst{display:none}
+ }
  `;
  document.head.appendChild(st);
 
@@ -6979,7 +7043,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228m"></script><script src="/extras.js?v=20261228m"></script><script src="/telefoon.js?v=20261228m"></script><script src="/meer.js?v=20261228m"></script><script src="/alles.js?v=20261228m"></script><script src="/feest.js?v=20261228m"></script><script src="/zaterdag.js?v=20261228m"></script><script src="/ux.js?v=20261228m"></script><script src="/verbeter.js?v=20261228m"></script><script src="/selectie.js?v=20261228m"></script><script src="/features.js?v=20261228m"></script><script src="/eenscherm.js?v=20261228m"></script><script src="/plezier.js?v=20261228m"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228n"></script><script src="/extras.js?v=20261228n"></script><script src="/telefoon.js?v=20261228n"></script><script src="/meer.js?v=20261228n"></script><script src="/alles.js?v=20261228n"></script><script src="/feest.js?v=20261228n"></script><script src="/zaterdag.js?v=20261228n"></script><script src="/ux.js?v=20261228n"></script><script src="/verbeter.js?v=20261228n"></script><script src="/selectie.js?v=20261228n"></script><script src="/features.js?v=20261228n"></script><script src="/eenscherm.js?v=20261228n"></script><script src="/plezier.js?v=20261228n"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
