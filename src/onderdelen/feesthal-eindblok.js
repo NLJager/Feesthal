@@ -15,7 +15,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ab"></script><script src="/extras.js?v=20261228ab"></script><script src="/telefoon.js?v=20261228ab"></script><script src="/meer.js?v=20261228ab"></script><script src="/alles.js?v=20261228ab"></script><script src="/feest.js?v=20261228ab"></script><script src="/zaterdag.js?v=20261228ab"></script><script src="/ux.js?v=20261228ab"></script><script src="/verbeter.js?v=20261228ab"></script><script src="/selectie.js?v=20261228ab"></script><script src="/features.js?v=20261228ab"></script><script src="/eenscherm.js?v=20261228ab"></script><script src="/plezier.js?v=20261228ab"></script><script src="/liquid.js?v=20261228ab"></script><script src="/ronde-a.js?v=20261228ab"></script><script src="/ronde-b.js?v=20261228ab"></script><script src="/ronde-c.js?v=20261228ab"></script><script src="/ronde-d.js?v=20261228ab"></script><script src="/ronde-e.js?v=20261228ab"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ac"></script><script src="/extras.js?v=20261228ac"></script><script src="/telefoon.js?v=20261228ac"></script><script src="/meer.js?v=20261228ac"></script><script src="/alles.js?v=20261228ac"></script><script src="/feest.js?v=20261228ac"></script><script src="/zaterdag.js?v=20261228ac"></script><script src="/ux.js?v=20261228ac"></script><script src="/verbeter.js?v=20261228ac"></script><script src="/selectie.js?v=20261228ac"></script><script src="/features.js?v=20261228ac"></script><script src="/eenscherm.js?v=20261228ac"></script><script src="/plezier.js?v=20261228ac"></script><script src="/liquid.js?v=20261228ac"></script><script src="/ronde-a.js?v=20261228ac"></script><script src="/ronde-b.js?v=20261228ac"></script><script src="/ronde-c.js?v=20261228ac"></script><script src="/ronde-d.js?v=20261228ac"></script><script src="/ronde-e.js?v=20261228ac"></script><script src="/ronde-h.js?v=20261228ac"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -36,6 +36,7 @@ export default{
   if(u.pathname==="/ronde-c.js")return jsResponse(RONDE_C_JS);
   if(u.pathname==="/ronde-d.js")return jsResponse(RONDE_D_JS);
   if(u.pathname==="/ronde-e.js")return jsResponse(RONDE_E_JS);
+  if(u.pathname==="/ronde-h.js")return jsResponse(RONDE_H_JS);
 
   // Alltime-klassement (aparte opslag)
   if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");

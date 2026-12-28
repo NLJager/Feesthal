@@ -6,6 +6,14 @@ een kamercode nodig — geen account, geen app.
 
 Live: https://feesthal.franklankhorst123.workers.dev/
 
+
+**Oudjaar:** op 31 december vanaf 12:00 verschijnt vanzelf de
+oudjaar-modus in de lobby: aftellen tot middernacht, proost-knop,
+oudjaar-vragen voor in de chat en om twaalf uur vuurwerk op elk
+scherm. Vooraf testen kan met `?oudjaar=1` achter de link. Het
+telefoonscherm blijft tijdens de avond wakker (Wake Lock);
+uitzetten kan bij 🎨 Uiterlijk.
+
 ## Een zaterdagavond draaien (voor Frank)
 
 1. Open de link op je telefoon, kies je naam en karakter, tik op
