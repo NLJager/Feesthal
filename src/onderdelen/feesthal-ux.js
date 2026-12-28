@@ -179,7 +179,7 @@ function uxClient(){
    <p class="note">Alleen de partyleader ziet dit. Deze keuzes gelden voor de hele kamer.</p>
    <div id="uxHostSecties"></div>
   </div>
-  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 18 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
+  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 3 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
  </div>`;
  $("lookTerug").onclick=()=>gaNaarTab("home");
 

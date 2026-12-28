@@ -83,7 +83,7 @@ function rondeJClient(){
    const g=d.game,me=(d.players||[]).find(p=>p.id===playerId);
    // Bibliotheek: per spel een "Zo werkt het"-knop voor beginners.
    document.querySelectorAll("#panel-games .game-tile").forEach(tegel=>{
-    const id=tegel.dataset.game||tegel.id?.replace("tile-","");
+    const id=tegel.dataset.game||tegel.id?.replace("tile-","")||(tegel.querySelector("#startPano")?"pano":tegel.querySelector("#startDraw")?"draw":"");
     if(!UITLEG[id]||tegel.querySelector(".rj-hoe"))return;
     const knop=document.createElement("button");
     knop.type="button";knop.className="rj-hoe secondary";
@@ -104,7 +104,7 @@ function rondeJClient(){
      :pin?"✅ Je pin staat. Wachten op de anderen…"+tijd
      :"👀 Kijk rond in de foto, zet dan je pin op de kaart en druk op Bevestig."+tijd,
      stappenHtml(["1 Kijk rond","2 Zet pin","3 Bevestig","4 Uitslag"],
-      g.revealed?3:pin?2:0));
+      g.revealed?3:pin?2:(g.endsAt&&g.startedAt&&Date.now()>g.startedAt+(g.endsAt-g.startedAt)/3?1:0)));
    }else if(g.id==="draw"){
     const tekenaar=playerId===g.drawerId;
     const naam=(d.players||[]).find(p=>p.id===g.drawerId)?.name||"De tekenaar";

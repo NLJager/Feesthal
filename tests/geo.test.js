@@ -38,7 +38,7 @@ test("geo-locaties: gecureerd, alleen buiten, geen interieurs", () => {
   assert.ok(plekken.filter(p => p.regio === "nl").length >= 2, "minstens 2 NL-plekken");
   assert.ok(plekken.filter(p => p.regio !== "wereld").length >= 30, "Europa-pool ruim genoeg");
   assert.match(pano, /function panoPool\(modus,niveau\)/, "deck per modus/niveau");
-  assert.match(pano, /schaalKm:90/, "NL-puntenschaal");
+  assert.match(pano, /schaalKm:60/, "NL-puntenschaal");
   assert.match(pano, /schaalKm:700/, "Europa-puntenschaal");
   assert.match(pano, /volgendeImg/, "volgende locatie preloaden");
   assert.match(pano, /1280px-/, "klein starten, dan verscherpen");
@@ -79,7 +79,7 @@ test("fullscreen: vragen op start, knop in kamer/spel, keuze onthouden", () => {
 });
 
 test("scriptversie gebumpt", () => {
-  assert.match(eindblok, /20261228ae/);
+  assert.match(eindblok, /20261228af/);
   assert.ok(!/20261228v/.test(eindblok));
-  assert.match(eindblok, /\/ronde-c\.js\?v=20261228ae/);
+  assert.match(eindblok, /\/ronde-c\.js\?v=20261228af/);
 });

@@ -1587,7 +1587,7 @@ const PANO_PLEKKEN=[
 // met de kaart startend op Nederland. Zodra er meer NL-plekken
 // gecureerd zijn, schuiven die vanzelf vooraan.
 const PANO_MODI={
- nl:{label:"🇳🇱 Nederland",schaalKm:90,kaart:[[52.15,5.3],7]},
+ nl:{label:"🇳🇱 Nederland",schaalKm:60,kaart:[[52.15,5.3],7]},
  europa:{label:"🇪🇺 Europa",schaalKm:700,kaart:[[50.5,10],4]},
  wereld:{label:"🌍 Wereld",schaalKm:2500,kaart:[[20,0],2]},
 };
@@ -1665,7 +1665,7 @@ Object.assign(FeesthalRoom.prototype,{
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
   this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),modus:this.pano.modus||"wereld",
-   current:{img:panoImgKlein(item.img),imgHoog:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
+   current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000+(n===0?10000:0)/*ronde1 laadbuffer*/};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
@@ -1725,7 +1725,7 @@ function panoClient(){
   #panoStage[data-modus="pano"] #panoMapWrap,#panoStage[data-modus="kaart"] #panoViewWrap{
    top:calc(100% - 106px);left:calc(100% - 42% - 8px);width:42%;height:98px;z-index:6;cursor:pointer;
    border:2px solid #ffffffaa;box-shadow:0 10px 28px #000a}
-  .pano-bediening{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:7}
+  .pano-bediening{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:7}
   .pano-bediening button{width:44px;height:44px;min-height:44px;padding:0;font-size:19px;border-radius:12px;
    background:#10121bcc;color:#fff;border:1px solid #ffffff55;box-shadow:none}
   .pano-wissel{position:absolute;left:8px;bottom:8px;z-index:7;min-height:44px;padding:8px 13px;border-radius:999px;
@@ -1749,6 +1749,12 @@ function panoClient(){
   `;
   document.head.appendChild(pst);
  }
+ let panoResizeKlok=null;
+ const panoResize=()=>{clearTimeout(panoResizeKlok);panoResizeKlok=setTimeout(()=>{
+  try{P&&P.map&&P.map.invalidateSize()}catch(e){}
+  try{P&&P.viewer&&P.viewer.resize()}catch(e){}},180)};
+ window.addEventListener?.("resize",panoResize);
+ window.visualViewport?.addEventListener("resize",panoResize);
  function zetModus(m){
   if(!P||P.modus===m)return;
   P.modus=m;
@@ -1793,7 +1799,7 @@ function panoClient(){
 
  // Knop in de spellenlijst en optie in het admin-paneel
  const tile=document.createElement("div");
- tile.className="game-tile";
+ tile.className="game-tile";tile.dataset.game="pano";
  tile.innerHTML=`<div class="game-art">🌐</div><div><h3>🌍 Waar ben ik?</h3><p>Geo-raadspel: kijk rond in een echte 360°-foto en zet je pin op de wereldkaart. Hoe dichterbij, hoe meer punten (max 5000).</p><span class="eyebrow">5 rondes · 360° + wereldkaart</span></div><button id="startPano" class="hidden">Start</button>`;
  $("gameNotice").before(tile);
  $("startPano").onclick=()=>send("startGame",{gameId:"pano"});
@@ -1854,7 +1860,7 @@ function panoClient(){
       <button type="button" id="panoNaarFoto" class="pano-wissel">🌍 Foto</button>
      </div>
     </div>
-    <p class="hint pano-hint">Sleep om rond te kijken. Tik op de kaart voor je pin — die wordt dan groot.</p>
+    <p class="hint pano-hint">Sleep om rond te kijken. Tik op de kaart voor je pin — die wordt dan groot. Moeilijkheid: ${"⭐".repeat(g.current?.niveau||2)}${"☆".repeat(3-(g.current?.niveau||2))}</p>
     <div id="panoStatus" class="hint" style="margin-top:6px"></div>
     <div id="panoActions" class="actions" style="margin-top:6px"></div>
     <p id="panoClock" class="eyebrow"></p>
@@ -1903,8 +1909,8 @@ function panoClient(){
  }
  async function initKaart(k){
   try{
-   await loadMetFallback("css",LIBS.leafletCss);
-   await loadMetFallback("js",LIBS.leafletJs);
+   await Promise.all([loadMetFallback("css",LIBS.leafletCss),
+    loadMetFallback("js",LIBS.leafletJs)]);
   }catch(e){
    const el=$("panoKaartLaad");
    if(el)el.innerHTML="🗺️ Kaart kon niet laden.<br><button type=\"button\" id=\"panoKaartRetry\" style=\"min-height:48px;margin-top:10px\">Opnieuw proberen</button>";
@@ -1944,8 +1950,8 @@ function panoClient(){
   if(!P||P.key!==k)return;
   laadTekst("Foto klaar, 360°-beeld starten…");
   try{
-   await loadMetFallback("css",LIBS.pannellumCss);
-   await loadMetFallback("js",LIBS.pannellumJs);
+   await Promise.all([loadMetFallback("css",LIBS.pannellumCss),
+    loadMetFallback("js",LIBS.pannellumJs)]);
    if(typeof pannellum==="undefined")throw new Error("pannellum ontbreekt");
   }catch(e){platteViewer(img);return}
   if(!P||P.key!==k)return;
@@ -1961,7 +1967,8 @@ function panoClient(){
   P.viewer.on("load",()=>{geladen=true;laadKlaar();
    // Verscherpen naar 1920 zodra die binnen is, kijkrichting blijft.
    const hoog=g.current.imgHoog;
-   if(hoog&&hoog!==img)laadAfbeelding([hoog]).then(u=>{
+   const traag=navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||""));
+   if(hoog&&hoog!==img&&!traag)laadAfbeelding([hoog]).then(u=>{
     try{if(P&&P.viewer&&!P.verscherpt){P.verscherpt=true;
      P.viewer.loadScene("hoog",P.viewer.getPitch(),P.viewer.getYaw(),P.viewer.getHfov())}}catch(e){}
    }).catch(()=>{});
@@ -2022,9 +2029,9 @@ function panoClient(){
    pts.push([r.lat,r.lon]);
    P.layers.push(L.polyline([[r.lat,r.lon],[a.lat,a.lon]],{color:"#ff8f91",weight:2,dashArray:"6 6"}).addTo(P.map));
    P.layers.push(L.marker([r.lat,r.lon]).addTo(P.map)
-    .bindTooltip(`${pl?.name||"Speler"}: ${r.km?.toLocaleString("nl-NL")} km · ${r.geoPoints??r.points} punten`,{permanent:true,direction:"top"}));
+    .bindTooltip(`${pl?.name||"Speler"}: ${r.km?.toLocaleString("nl-NL")} km · ${r.geoPoints??r.points} punten`,{permanent:pid===playerId,direction:"top"}));
   }
-  P.map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:6});
+  P.map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:{nl:12,europa:9,wereld:6}[g.modus]||6});
  }
 
  function paint(g,me){
@@ -4505,7 +4512,7 @@ function uxClient(){
    <p class="note">Alleen de partyleader ziet dit. Deze keuzes gelden voor de hele kamer.</p>
    <div id="uxHostSecties"></div>
   </div>
-  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 18 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
+  <p class="note" style="text-align:center;margin-top:18px">Feesthal · 3 spellen · gemaakt voor zaterdagavond 🇳🇱</p>
  </div>`;
  $("lookTerug").onclick=()=>gaNaarTab("home");
 
@@ -14346,7 +14353,7 @@ function rondeJClient(){
    const g=d.game,me=(d.players||[]).find(p=>p.id===playerId);
    // Bibliotheek: per spel een "Zo werkt het"-knop voor beginners.
    document.querySelectorAll("#panel-games .game-tile").forEach(tegel=>{
-    const id=tegel.dataset.game||tegel.id?.replace("tile-","");
+    const id=tegel.dataset.game||tegel.id?.replace("tile-","")||(tegel.querySelector("#startPano")?"pano":tegel.querySelector("#startDraw")?"draw":"");
     if(!UITLEG[id]||tegel.querySelector(".rj-hoe"))return;
     const knop=document.createElement("button");
     knop.type="button";knop.className="rj-hoe secondary";
@@ -14367,7 +14374,7 @@ function rondeJClient(){
      :pin?"✅ Je pin staat. Wachten op de anderen…"+tijd
      :"👀 Kijk rond in de foto, zet dan je pin op de kaart en druk op Bevestig."+tijd,
      stappenHtml(["1 Kijk rond","2 Zet pin","3 Bevestig","4 Uitslag"],
-      g.revealed?3:pin?2:0));
+      g.revealed?3:pin?2:(g.endsAt&&g.startedAt&&Date.now()>g.startedAt+(g.endsAt-g.startedAt)/3?1:0)));
    }else if(g.id==="draw"){
     const tekenaar=playerId===g.drawerId;
     const naam=(d.players||[]).find(p=>p.id===g.drawerId)?.name||"De tekenaar";
@@ -14403,6 +14410,129 @@ function rondeJClient(){
 }
 const RONDE_J_JS="("+rondeJClient.toString()+")();";
 // ============================================================
+// FEESTHAL ronde K (scriptversie af): dooritereren aan de 3
+// aangegeven spellen. Alleen: 🌍 Waar ben ik? · ✎ Teken & Raad
+// · 🕵️ Mr White. Geen nieuwe spellen, geen Undercover-modus.
+// Iteraties 11+ per spel, zie ITERATIES-3-SPELLEN.md.
+// ============================================================
+
+// Teken & Raad: extra Nederlandse tafelwoorden (eigen bank).
+const RK_TEKEN_EXTRA=[
+ ["bitterbal","Borrel"],["oliebollen","Oudjaar"],["frikandel speciaal","Snacks"],
+ ["kroket","Snacks"],["tompouce","Gebak"],["hagelslag","Ontbijt"],
+ ["klompen","Nederland"],["tulp","Bloemen"],["kaas","Eten"],
+ ["drop","Snoep"],["pepernoten","Sinterklaas"],["kerstbal","Kerst"],
+ ["vuurwerk","Oudjaar"],["schaatsen","Winter"],["paraplu","Weer"],
+ ["fietsbel","Verkeer"],["bushalte","Straat"],["rotonde","Verkeer"],
+ ["kanaal","Dorp"],["brug","Water"],["sluis","Water"],
+ ["windmolen","Nederland"],["beagle","Dieren"],["hondenmand","Dieren"],
+ ["tractor","Boerderij"],["kruiwagen","Tuin"],["barbecue","Tuin"],
+ ["karaoke","Feest"],["dj","Feest"],["discobal","Feest"],
+ ["dartbord","Café"],["biljart","Café"],["accordeon","Muziek"],
+ ["geheime zender","Klazienaveen"],["turf","Klazienaveen"],
+ ["kampvuur","Buiten"],["tent","Vakantie"],["caravan","Vakantie"],
+ ["strandbal","Zomer"],["zonnebril","Zomer"],["sneeuwbal","Winter"],
+];
+for(const [word,category] of RK_TEKEN_EXTRA)
+ if(!DRAW_WORDS.some(w=>w.word===word))DRAW_WORDS.push({word,category});
+
+// Mr White: extra woordparen (eigen bank, puur Mr White).
+const RK_MR_EXTRA=[
+ ["bitterbal","eierbal","Borrel"],["oliebollen","appelflappen","Oudjaar"],
+ ["klompen","sneakers","Schoenen"],["fietsbel","toeter","Verkeer"],
+ ["kanaal","rivier","Water"],["brug","tunnel","Verkeer"],
+ ["karaoke","playbackshow","Feest"],["dartbord","sjoelbak","Café"],
+ ["accordeon","harmonica","Muziek"],["kampvuur","vuurkorf","Buiten"],
+ ["strandbal","voetbal","Sport"],["zonnebril","pet","Zomer"],
+ ["sneeuwbal","sneeuwpop","Winter"],["kerstbal","piek","Kerst"],
+ ["drop","lolly","Snoep"],["kaas","worst","Borrel"],
+ ["hagelslag","jam","Ontbijt"],["tulp","roos","Bloemen"],
+ ["beagle","labrador","Honden"],["tractor","vrachtwagen","Boerderij"],
+ ["barbecue","gourmetstel","Eten"],["tent","bungalow","Vakantie"],
+ ["schaatsen","skiën","Winter"],["paraplu","regenpak","Weer"],
+ ["geheime zender","radio","Klazienaveen"],["turfsteker","veenarbeider","Klazienaveen"],
+ ["discobal","stroboscoop","Feest"],["biljart","poolen","Café"],
+ ["frikandel","kroket","Snacks"],["tompouce","gebakje","Gebak"],
+];
+for(const paar of RK_MR_EXTRA)
+ if(!MR_WOORDEN.some(p=>p[0]===paar[0]&&p[1]===paar[1]))MR_WOORDEN.push(paar);
+
+// Mr White: burgers zien de categorie als extra houvast voor
+// hun hint (Mr White en publiek niet: dat zou hem helpen).
+const rkBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=rkBaseState.call(this,viewerId);
+ const g=m.game;
+ if(g?.id==="mrwhite"&&this.mr&&this.mr.rollen?.[viewerId]==="burger"
+    &&g.mrFase!=="einde")
+  g.categorieHint=this.mr.categorie;
+ return m;
+};
+
+// ---------- Browserkant: /ronde-k.js ----------
+function rondeKClient(){
+ const st=document.createElement("style");
+ st.textContent=`
+ .rk-chip{display:inline-block;margin:6px 0;padding:7px 12px;border-radius:999px;
+  background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);
+  font-weight:850;font-size:15px}
+ .rk-tip{margin:8px 0;padding:10px 12px;border-radius:14px;
+  background:rgba(0,0,0,.28);font-size:15px;line-height:1.4}`;
+ document.head.appendChild(st);
+
+ const GEO_TIPS=[
+  "💡 Tip: lees de borden. Welke taal zie je?",
+  "💡 Tip: kijk naar auto's en kentekenplaten.",
+  "💡 Tip: planten en bomen verraden het klimaat.",
+  "💡 Tip: rijdt het verkeer links of rechts?",
+  "💡 Tip: zoek een vlag, kerk of bekend gebouw.",
+ ];
+ let tipNr=0;
+
+ const rkBaseGame=renderGame;
+ renderGame=function(g){
+  rkBaseGame(g);
+  try{
+   const inhoud=$("gameContent");if(!inhoud||!g)return;
+   // Waar ben ik?: roulerende beginners-tip onder de hint.
+   if(g.id==="pano"&&!g.revealed&&!$("rkGeoTip")){
+    const d=document.createElement("div");
+    d.id="rkGeoTip";d.className="rk-tip";
+    d.innerHTML=GEO_TIPS[tipNr%GEO_TIPS.length]
+     +' <button type="button" id="rkTipVolgende" class="secondary" '
+     +'style="min-height:44px;margin-left:6px">Nieuwe tip</button>';
+    inhoud.appendChild(d);
+    d.querySelector("#rkTipVolgende").onclick=()=>{
+     tipNr++;d.firstChild.textContent=GEO_TIPS[tipNr%GEO_TIPS.length]+" ";
+    };
+   }
+   // Mr White: categorie-chip alleen als server hem meegeeft
+   // (alleen burgers krijgen categorieHint).
+   if(g.id==="mrwhite"&&g.categorieHint&&!$("rkCategorie")){
+    const c=document.createElement("div");
+    c.id="rkCategorie";c.className="rk-chip";
+    c.textContent="Categorie: "+g.categorieHint
+     +" — geef een hint die hierbij past, maar zeg het woord niet!";
+    inhoud.prepend(c);
+   }
+   // Teken & Raad: teller bij de raad-feed voor beginners.
+   if(g.id==="draw"&&Array.isArray(g.guessFeed)&&g.guessFeed.length
+      &&!$("rkFeedTeller")){
+    const feed=$("riFeed");
+    if(feed){
+     const t=document.createElement("p");
+     t.id="rkFeedTeller";t.className="hint";t.style.margin="6px 0 0";
+     const goed=g.guessFeed.filter(f=>f.correct).length;
+     t.textContent="Raadpogingen: "+g.guessFeed.length
+      +(goed?" · "+goed+" goed geraden ✓":" · nog niemand goed, blijf proberen!");
+     feed.before(t);
+    }
+   }
+  }catch(e){/* ronde K mag het spel nooit breken */}
+ };
+}
+const RONDE_K_JS="("+rondeKClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -14419,7 +14549,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228ae"></script><script src="/extras.js?v=20261228ae"></script><script src="/telefoon.js?v=20261228ae"></script><script src="/meer.js?v=20261228ae"></script><script src="/alles.js?v=20261228ae"></script><script src="/feest.js?v=20261228ae"></script><script src="/zaterdag.js?v=20261228ae"></script><script src="/ux.js?v=20261228ae"></script><script src="/verbeter.js?v=20261228ae"></script><script src="/selectie.js?v=20261228ae"></script><script src="/features.js?v=20261228ae"></script><script src="/eenscherm.js?v=20261228ae"></script><script src="/plezier.js?v=20261228ae"></script><script src="/liquid.js?v=20261228ae"></script><script src="/ronde-a.js?v=20261228ae"></script><script src="/ronde-b.js?v=20261228ae"></script><script src="/ronde-c.js?v=20261228ae"></script><script src="/ronde-d.js?v=20261228ae"></script><script src="/ronde-e.js?v=20261228ae"></script><script src="/ronde-h.js?v=20261228ae"></script><script src="/ronde-i.js?v=20261228ae"></script><script src="/ronde-j.js?v=20261228ae"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228af"></script><script src="/extras.js?v=20261228af"></script><script src="/telefoon.js?v=20261228af"></script><script src="/meer.js?v=20261228af"></script><script src="/alles.js?v=20261228af"></script><script src="/feest.js?v=20261228af"></script><script src="/zaterdag.js?v=20261228af"></script><script src="/ux.js?v=20261228af"></script><script src="/verbeter.js?v=20261228af"></script><script src="/selectie.js?v=20261228af"></script><script src="/features.js?v=20261228af"></script><script src="/eenscherm.js?v=20261228af"></script><script src="/plezier.js?v=20261228af"></script><script src="/liquid.js?v=20261228af"></script><script src="/ronde-a.js?v=20261228af"></script><script src="/ronde-b.js?v=20261228af"></script><script src="/ronde-c.js?v=20261228af"></script><script src="/ronde-d.js?v=20261228af"></script><script src="/ronde-e.js?v=20261228af"></script><script src="/ronde-h.js?v=20261228af"></script><script src="/ronde-i.js?v=20261228af"></script><script src="/ronde-j.js?v=20261228af"></script><script src="/ronde-k.js?v=20261228af"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS);
@@ -14443,6 +14573,7 @@ export default{
   if(u.pathname==="/ronde-h.js")return jsResponse(RONDE_H_JS);
   if(u.pathname==="/ronde-i.js")return jsResponse(RONDE_I_JS);
   if(u.pathname==="/ronde-j.js")return jsResponse(RONDE_J_JS);
+  if(u.pathname==="/ronde-k.js")return jsResponse(RONDE_K_JS);
 
   // Alltime-klassement (aparte opslag)
   if(u.pathname==="/api/lb")return env.ROOMS.get(env.ROOMS.idFromName("GLOBAL")).fetch("https://room/lb-get");

@@ -56,3 +56,15 @@ oordeel of het zin heeft (houden/terugdraaien).
     uitgeschakelde spelers, ?-knop. Ja.
     Nog niet: Undercover-modus (verwant woord) — alleen als Frank het
     aangeeft; puur Mr White eerst perfect.
+
+## Ronde K — iteraties 11+ (dooritereren, Frank: "Ga door")
+11. Geo: zoom/kompas naar boven (zat onder kaart-thumbnail, onbereikbaar). Ja, P0-fix.
+12. Geo: ronde 1 +10s laadbuffer, libs parallel laden, niet verscherpen op traag internet. Ja.
+13. Geo: uitleg-knop op geo-tegel, stappenbalk stap 2 licht op, reveal-zoom per modus, NL-schaal 60km. Ja.
+14. Geo: moeilijkheidssterren + roulerende beginners-tips. Ja.
+15. Teken: +40 Nederlandse tafelwoorden (bitterbal, geheime zender, beagle). Ja.
+16. Teken: raadpogingen-teller bij feed. Ja.
+17. Mr White: +30 woordparen. Ja.
+18. Mr White: categorie-chip alleen voor burgers (Mr White krijgt hem niet). Ja.
+19. Lobby: voetnoot "18 spellen" → "3 spellen". Ja.
+    Nog niet: meer NL-geo-plekken (vereist visuele controle), Undercover (alleen op Franks aanwijzing).

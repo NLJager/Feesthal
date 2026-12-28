@@ -825,7 +825,7 @@ const PANO_PLEKKEN=[
 // met de kaart startend op Nederland. Zodra er meer NL-plekken
 // gecureerd zijn, schuiven die vanzelf vooraan.
 const PANO_MODI={
- nl:{label:"🇳🇱 Nederland",schaalKm:90,kaart:[[52.15,5.3],7]},
+ nl:{label:"🇳🇱 Nederland",schaalKm:60,kaart:[[52.15,5.3],7]},
  europa:{label:"🇪🇺 Europa",schaalKm:700,kaart:[[50.5,10],4]},
  wereld:{label:"🌍 Wereld",schaalKm:2500,kaart:[[20,0],2]},
 };
@@ -903,7 +903,7 @@ Object.assign(FeesthalRoom.prototype,{
   this.pano.answer=item;this.pano.guesses={};
   const startedAt=Date.now();
   this.data.game={id:"pano",phase:"playing",round:n,total:this.roundsFor("pano"),modus:this.pano.modus||"wereld",
-   current:{img:panoImgKlein(item.img),imgHoog:item.img},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000};
+   current:{img:panoImgKlein(item.img),imgHoog:item.img,niveau:item.niveau||2},guesses:{},results:{},revealed:false,participants:this.connectedIds(),startedAt,endsAt:startedAt+this.timer("pano")*1000+(n===0?10000:0)/*ronde1 laadbuffer*/};
  },
  revealPano(){
   const g=this.data.game,a=this.pano?.answer;
@@ -963,7 +963,7 @@ function panoClient(){
   #panoStage[data-modus="pano"] #panoMapWrap,#panoStage[data-modus="kaart"] #panoViewWrap{
    top:calc(100% - 106px);left:calc(100% - 42% - 8px);width:42%;height:98px;z-index:6;cursor:pointer;
    border:2px solid #ffffffaa;box-shadow:0 10px 28px #000a}
-  .pano-bediening{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:7}
+  .pano-bediening{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:7}
   .pano-bediening button{width:44px;height:44px;min-height:44px;padding:0;font-size:19px;border-radius:12px;
    background:#10121bcc;color:#fff;border:1px solid #ffffff55;box-shadow:none}
   .pano-wissel{position:absolute;left:8px;bottom:8px;z-index:7;min-height:44px;padding:8px 13px;border-radius:999px;
@@ -987,6 +987,12 @@ function panoClient(){
   `;
   document.head.appendChild(pst);
  }
+ let panoResizeKlok=null;
+ const panoResize=()=>{clearTimeout(panoResizeKlok);panoResizeKlok=setTimeout(()=>{
+  try{P&&P.map&&P.map.invalidateSize()}catch(e){}
+  try{P&&P.viewer&&P.viewer.resize()}catch(e){}},180)};
+ window.addEventListener?.("resize",panoResize);
+ window.visualViewport?.addEventListener("resize",panoResize);
  function zetModus(m){
   if(!P||P.modus===m)return;
   P.modus=m;
@@ -1031,7 +1037,7 @@ function panoClient(){
 
  // Knop in de spellenlijst en optie in het admin-paneel
  const tile=document.createElement("div");
- tile.className="game-tile";
+ tile.className="game-tile";tile.dataset.game="pano";
  tile.innerHTML=`<div class="game-art">🌐</div><div><h3>🌍 Waar ben ik?</h3><p>Geo-raadspel: kijk rond in een echte 360°-foto en zet je pin op de wereldkaart. Hoe dichterbij, hoe meer punten (max 5000).</p><span class="eyebrow">5 rondes · 360° + wereldkaart</span></div><button id="startPano" class="hidden">Start</button>`;
  $("gameNotice").before(tile);
  $("startPano").onclick=()=>send("startGame",{gameId:"pano"});
@@ -1092,7 +1098,7 @@ function panoClient(){
       <button type="button" id="panoNaarFoto" class="pano-wissel">🌍 Foto</button>
      </div>
     </div>
-    <p class="hint pano-hint">Sleep om rond te kijken. Tik op de kaart voor je pin — die wordt dan groot.</p>
+    <p class="hint pano-hint">Sleep om rond te kijken. Tik op de kaart voor je pin — die wordt dan groot. Moeilijkheid: ${"⭐".repeat(g.current?.niveau||2)}${"☆".repeat(3-(g.current?.niveau||2))}</p>
     <div id="panoStatus" class="hint" style="margin-top:6px"></div>
     <div id="panoActions" class="actions" style="margin-top:6px"></div>
     <p id="panoClock" class="eyebrow"></p>
@@ -1141,8 +1147,8 @@ function panoClient(){
  }
  async function initKaart(k){
   try{
-   await loadMetFallback("css",LIBS.leafletCss);
-   await loadMetFallback("js",LIBS.leafletJs);
+   await Promise.all([loadMetFallback("css",LIBS.leafletCss),
+    loadMetFallback("js",LIBS.leafletJs)]);
   }catch(e){
    const el=$("panoKaartLaad");
    if(el)el.innerHTML="🗺️ Kaart kon niet laden.<br><button type=\"button\" id=\"panoKaartRetry\" style=\"min-height:48px;margin-top:10px\">Opnieuw proberen</button>";
@@ -1182,8 +1188,8 @@ function panoClient(){
   if(!P||P.key!==k)return;
   laadTekst("Foto klaar, 360°-beeld starten…");
   try{
-   await loadMetFallback("css",LIBS.pannellumCss);
-   await loadMetFallback("js",LIBS.pannellumJs);
+   await Promise.all([loadMetFallback("css",LIBS.pannellumCss),
+    loadMetFallback("js",LIBS.pannellumJs)]);
    if(typeof pannellum==="undefined")throw new Error("pannellum ontbreekt");
   }catch(e){platteViewer(img);return}
   if(!P||P.key!==k)return;
@@ -1199,7 +1205,8 @@ function panoClient(){
   P.viewer.on("load",()=>{geladen=true;laadKlaar();
    // Verscherpen naar 1920 zodra die binnen is, kijkrichting blijft.
    const hoog=g.current.imgHoog;
-   if(hoog&&hoog!==img)laadAfbeelding([hoog]).then(u=>{
+   const traag=navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||""));
+   if(hoog&&hoog!==img&&!traag)laadAfbeelding([hoog]).then(u=>{
     try{if(P&&P.viewer&&!P.verscherpt){P.verscherpt=true;
      P.viewer.loadScene("hoog",P.viewer.getPitch(),P.viewer.getYaw(),P.viewer.getHfov())}}catch(e){}
    }).catch(()=>{});
@@ -1260,9 +1267,9 @@ function panoClient(){
    pts.push([r.lat,r.lon]);
    P.layers.push(L.polyline([[r.lat,r.lon],[a.lat,a.lon]],{color:"#ff8f91",weight:2,dashArray:"6 6"}).addTo(P.map));
    P.layers.push(L.marker([r.lat,r.lon]).addTo(P.map)
-    .bindTooltip(`${pl?.name||"Speler"}: ${r.km?.toLocaleString("nl-NL")} km · ${r.geoPoints??r.points} punten`,{permanent:true,direction:"top"}));
+    .bindTooltip(`${pl?.name||"Speler"}: ${r.km?.toLocaleString("nl-NL")} km · ${r.geoPoints??r.points} punten`,{permanent:pid===playerId,direction:"top"}));
   }
-  P.map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:6});
+  P.map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:{nl:12,europa:9,wereld:6}[g.modus]||6});
  }
 
  function paint(g,me){
