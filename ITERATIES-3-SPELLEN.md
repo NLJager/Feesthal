@@ -550,3 +550,23 @@ oordeel of het zin heeft (houden/terugdraaien).
   onthullingsritme-sync op servertijd.
 
 - Ronde BD (bz): Franks screenshot-feedback Waar ben ik? — foto-proxy User-Agent (Wikimedia 403-fix, was 79/89 kapot), foto parallel voorgeladen + retry, Mapillary-fallback 7s, countdown 950ms/stap, geo beeldvullend (Nu-doen weg, balken dun, hulptekst weg, klok/status overlay, korte knoppen, kaart-thumb groter), Henk groet direct bij 2e join, geen droog-tekst meer. 418 tests groen.
+
+## Ronde BE — geo-cooldown over kamers + onthulling-sync (script ca)
+- 3 parallelle onderzoeken: herhalingsgeheugen/cooldown
+  (shuffle-bag, host-localStorage, verval), onthullings-
+  ritme synchroon op servertijd (Jackbox/Kahoot), scripts
+  bundelen (65 tags -> 1 app.<hash>.js aanbevolen, apart
+  migreren in 2 stappen, niet vlak voor de stop).
+- Geo-cooldown over kamers heen: host-telefoon bewaart
+  lokaal gezien-foto-sleutels (max 30, verval 60 dagen,
+  geen coördinaten), stuurt ze mee als geoVermijd bij
+  start Waar ben ik?; server valideert/begrenst en mijdt
+  ze zolang de verse pool het toelaat. Kamer-geheugen
+  verruimd naar 60.
+- Onthullings-badge pulseert in fase op servertijd
+  (klokoffset AZ), alle telefoons dezelfde beat;
+  reduced-motion zonder puls. Alleen pano/draw/mrwhite.
+- Tests ronde-be 2/2, totaal 420/420 groen.
+- Restpunten: scripts bundelen tot 1 app.js met hash
+  (2-staps migratie), locatiegeheugen-wisknop in
+  Instellingen, nabijheids-cooldown (zelfde straat/plein).

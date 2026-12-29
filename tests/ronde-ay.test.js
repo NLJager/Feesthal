@@ -10,9 +10,9 @@ test("ronde-ay geserveerd met versie bu",async()=>{
  const bouw=readFileSync(new URL("../bouw.mjs",import.meta.url),"utf8");
  assert.ok(bouw.includes("feesthal-ronde-ay.js"));
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/ronde-ay\.js\?v=20261229bz/);
+ assert.match(pagina,/\/ronde-ay\.js\?v=20261229ca/);
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-ay.js?v=20261229bz"),{})).text();
+  new Request("https://x/ronde-ay.js?v=20261229ca"),{})).text();
  assert.match(js,/Toch starten/);
  assert.match(js,/__name/);
 });
@@ -65,8 +65,8 @@ test("geo-deck: recente plekken worden vermeden (shuffle-bag)",async()=>{
 test("herhalingsgeheugen per kamer opgeslagen, begrensd",()=>{
  const pano=lees("feesthal-pano.js");
  assert.match(pano,/this\.data\.geoGezien/);
- assert.match(pano,/slice\(-25\)/);
- assert.match(pano,/fetchPanoDeck\(this\.roundsFor\("pano"\),modus,rcKeuze\.panoNiveau,this\.data\.geoGezien/);
+ assert.match(pano,/slice\(-60\)/);
+ assert.match(pano,/fetchPanoDeck\(this\.roundsFor\("pano"\),modus,rcKeuze\.panoNiveau,vermijd/);
 });
 
 test("ready-check: bevestiging noemt wie niet klaar is",()=>{

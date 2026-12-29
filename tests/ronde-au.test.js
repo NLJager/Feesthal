@@ -8,7 +8,7 @@ const lees=f=>readFileSync(new URL("../src/onderdelen/"+f,import.meta.url),"utf8
 
 test("ronde-au geserveerd en in pagina",async()=>{
  const pagina=await (await worker.fetch(new Request("https://x/"),{})).text();
- const m=pagina.match(/\/ronde-au\.js\?v=(20261229b[a-z])/);
+ const m=pagina.match(/\/ronde-au\.js\?v=(20261229[a-z][a-z])/);
  assert.ok(m,"ronde-au script in pagina");
  const js=await (await worker.fetch(
   new Request("https://x/ronde-au.js?v="+m[1]),{})).text();

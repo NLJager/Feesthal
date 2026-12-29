@@ -40,12 +40,12 @@ async function maakKamer(aantal=4){
 }
 test("ronde-at geserveerd versie bq",async()=>{
  const js=await(await worker.fetch(
-  new Request("https://feesthal.test/ronde-at.js?v=20261229bz"),{},{})).text();
+  new Request("https://feesthal.test/ronde-at.js?v=20261229ca"),{},{})).text();
  new Script(js.replace(/^var __name.*$/m,""));
  assert.match(js,/atLike/);assert.match(js,/drawSkipVote/);
  const pagina=await(await worker.fetch(
   new Request("https://feesthal.test/"),{},{})).text();
- assert.match(pagina,/\/ronde-at\.js\?v=20261229bz/);
+ assert.match(pagina,/\/ronde-at\.js\?v=20261229ca/);
 });
 test("ronde-at: moeilijkheid, snelheidsscore, tempo, anti-lek, duimpje",async()=>{
  const{room,socks,send}=await maakKamer(4);

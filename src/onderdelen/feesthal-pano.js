@@ -1210,13 +1210,20 @@ Object.assign(FeesthalRoom.prototype,{
    if(this.connectedIds().length<1){fail("Er is nog niemand verbonden.");return true}
    const rcKeuze=this.data.rc||{};
    const modus=PANO_MODI[rcKeuze.panoModus]?rcKeuze.panoModus:"wereld";
-   const deck=await mapillaryDeck(await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau,this.data.geoGezien||[]),this.env);
+   // Ronde BE: host-telefoon stuurt lokaal bewaarde foto-
+   // sleutels mee (cooldown over kamers heen). Alleen
+   // strings, begrensd; verse pool eerst, herhaling mag
+   // pas als de pool op is (fetchPanoDeck regelt dat).
+   const hostVermijd=(Array.isArray(p.geoVermijd)?p.geoVermijd:[])
+    .filter(x=>typeof x==="string"&&x.length<=300).slice(0,30);
+   const vermijd=[...new Set([...(this.data.geoGezien||[]),...hostVermijd])];
+   const deck=await mapillaryDeck(await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau,vermijd),this.env);
    if(deck.length<this.roundsFor("pano")){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
    // Herhalingsgeheugen per kamer (max ~5 potjes): wie opnieuw
    // speelt ziet eerst verse plekken. Alleen img-sleutels,
    // geen coördinaten; lift mee op de bestaande commit.
-   this.data.geoGezien=[...(this.data.geoGezien||[]),
-    ...deck.map(x=>x.img)].slice(-25);
+   this.data.geoGezien=[...vermijd,
+    ...deck.map(x=>x.img)].slice(-60);
    this.freshStartIfNeeded();
    this.data.gameStarted=true;
    this.pano={deck,answer:null,guesses:{},modus,beweging:rcKeuze.panoBeweging==="vast"?"vast":"bewegen",hints:{},hintRonde:{}};
