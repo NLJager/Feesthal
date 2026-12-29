@@ -10,9 +10,9 @@ test("ronde-be geserveerd met versie ca, geen tv", async () => {
   const bouw = readFileSync(new URL("../bouw.mjs", import.meta.url), "utf8");
   assert.ok(bouw.includes("feesthal-ronde-be.js"));
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
-  assert.match(pagina, /\/ronde-be\.js\?v=20261229cf/);
+  assert.match(pagina, /\/ronde-be\.js\?v=20261229cg/);
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-be.js?v=20261229cf"), {})).text();
+    new Request("https://x/ronde-be.js?v=20261229cg"), {})).text();
   assert.match(js, /fhGeoGezienV1/);
   assert.match(js, /geoVermijd/);
   assert.match(js, /Onthulling/);
