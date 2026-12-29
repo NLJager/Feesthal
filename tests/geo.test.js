@@ -79,7 +79,7 @@ test("fullscreen: vragen op start, knop in kamer/spel, keuze onthouden", () => {
 });
 
 test("scriptversie gebumpt", () => {
-  assert.match(eindblok, /20261228bu/);
+  assert.match(eindblok, /20261229bw/);
   assert.ok(!/20261228v/.test(eindblok));
-  assert.match(eindblok, /\/ronde-c\.js\?v=20261228bu/);
+  assert.match(eindblok, /\/ronde-c\.js\?v=20261229bw/);
 });

@@ -594,7 +594,7 @@ export class FeesthalRoom{
     g.strokes=this.strokes;
    }
   }
-  return{type:"state",players:Object.values(this.data.players),settings:this.data.settings,game:g,gameStarted:!!this.data.gameStarted};
+  return{type:"state",serverNow:Date.now(),players:Object.values(this.data.players),settings:this.data.settings,game:g,gameStarted:!!this.data.gameStarted};
  }
 
  // ---------- Hoger of Lager ----------
@@ -1900,6 +1900,66 @@ async function mapillaryDeck(deck,env){
  return uit;
 }
 
+
+// Ronde AZ: hint-ladder (onderzoek GeoGuess/WorldGuessr/
+// OpenGuessr). Goedkoop beginnen, duur eindigen, cumulatief
+// maximumpercentage i.p.v. meteen halveren:
+// wereld halfrond 90% -> werelddeel 80% -> land 50% ->
+// cirkel 35%; europa richting 80% -> land 50% -> cirkel
+// 35%; nl alleen cirkel 50% (land/richting zegt daar
+// niets). Teksthints elke ronde (de puntenkap is de
+// prijs, beginner zit nooit vast), cirkel max 2 per spel.
+// Alles server-only en privé per aanvrager; land/continent
+// staan nooit in het client-object van de locatie.
+function panoLand(a){
+ const m=String(a?.name||"").match(/\(([^)]+)\)\s*$/);
+ if(m)return m[1];
+ if(a?.regio==="nl")return "Nederland";
+ const stad=[["Londen","Engeland"],["Parijs","Frankrijk"],
+  ["Leipzig","Duitsland"],["Mexico-Stad","Mexico"],
+  ["Madrid","Spanje"],["Wenen","Oostenrijk"],
+  ["Zürich","Zwitserland"],["Bern","Zwitserland"],
+  ["Schotland","Schotland"],["Portugal","Portugal"],
+  ["Berlijn","Duitsland"],["Stockholm","Zweden"]]; // BA: land-hint ontbrak hier
+ for(const [zoek,land] of stad)
+  if(String(a?.name||"").includes(zoek))return land;
+ return null;
+}
+function panoWerelddeel(a){
+ if(a.lon<-30)return a.lat>12?"Noord-Amerika":"Zuid-Amerika";
+ if(a.lon>=-30&&a.lon<60&&a.lat>35)return "Europa";
+ if(a.lon>=-20&&a.lon<55&&a.lat<=35)return "Afrika";
+ if(a.lon>=110&&a.lat<-10)return "Oceanië";
+ return "Azië";
+}
+function panoHintStappen(modus,a){
+ const land=panoLand(a);
+ const cirkelNaTekst={stap:"cirkel",label:"zoekcirkel op de kaart",maxPct:35};
+ if(modus==="nl")
+  return [{stap:"cirkel",label:"zoekcirkel op de kaart",maxPct:50}];
+ if(modus==="europa"){
+  const richting=a.lat>=54?"Noord-Europa":a.lat<=44?"Zuid-Europa"
+   :a.lon<=5?"West-Europa":a.lon>=20?"Oost-Europa":"Midden-Europa";
+  const stappen=[{stap:"richting",label:"welk deel van Europa",
+   tekst:"💡 Deze plek ligt in "+richting+".",maxPct:80}];
+  if(land)stappen.push({stap:"land",label:"het land",
+   tekst:"💡 Het land is "+land+".",maxPct:50});
+  stappen.push(cirkelNaTekst);
+  return stappen;
+ }
+ const halfrond=Math.abs(a.lat)<5?"rond de evenaar"
+  :a.lat>0?"op het noordelijk halfrond":"op het zuidelijk halfrond";
+ const stappen=[
+  {stap:"halfrond",label:"welk halfrond",
+   tekst:"💡 Deze plek ligt "+halfrond+".",maxPct:90},
+  {stap:"werelddeel",label:"het werelddeel",
+   tekst:"💡 Het werelddeel is "+panoWerelddeel(a)+".",maxPct:80}];
+ if(land)stappen.push({stap:"land",label:"het land",
+  tekst:"💡 Het land is "+land+".",maxPct:50});
+ stappen.push(cirkelNaTekst);
+ return stappen;
+}
+
 // Server-methoden voor de nieuwe modus. Geheime antwoorden blijven in geheugen, niet in de opslag.
 Object.assign(FeesthalRoom.prototype,{
  async panoMessage(p,id,me,fail){
@@ -1944,22 +2004,35 @@ Object.assign(FeesthalRoom.prototype,{
    return true;
   }
   if(p.type==="panoHint"){
-   // WorldGuessr-les: 2 hints per spel, cirkel als zoekgebied,
-   // halve punten deze ronde. Server kiest een verschoven
-   // middelpunt zodat de cirkel het antwoord niet exact lekt.
+   // Ronde AZ hint-ladder: volgende stap kopen. Tekststappen
+   // mogen elke ronde, de cirkel max 2 per spel. Server kiest
+   // een verschoven cirkelmiddelpunt zodat het antwoord niet
+   // exact lekt. Puntenkap is cumulatief (maxPct).
    if(g?.id!=="pano"||g.phase!=="playing"||g.revealed||!g.participants.includes(id)||g.guesses[id])return true;
-   this.pano.hints=this.pano.hints||{};this.pano.hintRonde=this.pano.hintRonde||{};
-   if(this.pano.hintRonde[id]===g.round)return true;
-   if((this.pano.hints[id]||0)>=2){fail("Je hints zijn op (2 per spel).");return true}
    const a=this.pano.answer;if(!a)return true;
-   const radiusKm=(PANO_MODI[g.modus]||PANO_MODI.wereld).hintKm;
-   const hoek=Math.random()*Math.PI*2,afstand=radiusKm*(0.25+Math.random()*0.45);
-   const dLat=afstand*Math.cos(hoek)/111;
-   const dLon=afstand*Math.sin(hoek)/(111*Math.max(0.25,Math.cos(a.lat*Math.PI/180)));
-   this.pano.hints[id]=(this.pano.hints[id]||0)+1;
-   this.pano.hintRonde[id]=g.round;
-   this.pano.hintCirkel=this.pano.hintCirkel||{};
-   this.pano.hintCirkel[id]={lat:a.lat+dLat,lon:a.lon+dLon,radiusKm,round:g.round};
+   this.pano.hints=this.pano.hints||{};this.pano.hintRonde=this.pano.hintRonde||{};
+   this.pano.hintLadder=this.pano.hintLadder||{};
+   let ladder=this.pano.hintLadder[id];
+   if(!ladder||ladder.round!==g.round)
+    ladder=this.pano.hintLadder[id]={round:g.round,stap:0,maxPct:100,teksten:[]};
+   const stappen=panoHintStappen(g.modus,a);
+   const volgende=stappen[ladder.stap];
+   if(!volgende)return true;
+   if(volgende.stap==="cirkel"){
+    if(this.pano.hintRonde[id]===g.round)return true;
+    if((this.pano.hints[id]||0)>=2){fail("Je cirkelhints zijn op (2 per spel).");return true}
+    const radiusKm=(PANO_MODI[g.modus]||PANO_MODI.wereld).hintKm;
+    const hoek=Math.random()*Math.PI*2,afstand=radiusKm*(0.25+Math.random()*0.45);
+    const dLat=afstand*Math.cos(hoek)/111;
+    const dLon=afstand*Math.sin(hoek)/(111*Math.max(0.25,Math.cos(a.lat*Math.PI/180)));
+    this.pano.hints[id]=(this.pano.hints[id]||0)+1;
+    this.pano.hintRonde[id]=g.round;
+    this.pano.hintCirkel=this.pano.hintCirkel||{};
+    this.pano.hintCirkel[id]={lat:a.lat+dLat,lon:a.lon+dLon,radiusKm,round:g.round};
+   }else{
+    ladder.teksten.push(volgende.tekst);
+   }
+   ladder.stap+=1;ladder.maxPct=volgende.maxPct;
    return true;
   }
   if(p.type==="panoGeladen"){
@@ -2042,12 +2115,14 @@ Object.assign(FeesthalRoom.prototype,{
    const schaal=(PANO_MODI[g.modus]||PANO_MODI.wereld).schaalKm;
    let geoPts=gs?(km<=0.025?5000:Math.round(5000*Math.exp(-km/schaal))):0;
    const oordeelGeo=geoPts;
-   const hintGebruikt=this.pano.hintRonde?.[pid]===g.round;
-   if(hintGebruikt)geoPts=Math.floor(geoPts/2);
+   const ladder=this.pano.hintLadder?.[pid];
+   const hintMaxPct=ladder&&ladder.round===g.round?ladder.maxPct:100;
+   const hintGebruikt=hintMaxPct<100;
+   if(hintGebruikt)geoPts=Math.floor(geoPts*hintMaxPct/100);
    const pts=Math.round(geoPts/5);
    personal[pid]=pts;
    g.results[pid]={km:km==null?null:Math.round(km*10)/10,lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts,geoPoints:geoPts,hint:hintGebruikt,
-    oordeel:km==null?"Geen pin":km<=0.025?"🎯 Voltreffer!":oordeelGeo>=4500?"🔥 Bijna exact":oordeelGeo>=3500?"👏 Sterk":oordeelGeo>=2000?"🙂 Goede regio":oordeelGeo>=800?"🌍 Ver weg":"🧭 Andere kant van de wereld"};
+    hintMaxPct,oordeel:km==null?"Geen pin":km<=0.025?"🎯 Voltreffer!":oordeelGeo>=4500?"🔥 Bijna exact":oordeelGeo>=3500?"👏 Sterk":oordeelGeo>=2000?"🙂 Goede regio":oordeelGeo>=800?"🌍 Ver weg":"🧭 Andere kant van de wereld"};
   }
   this.award(g,personal,this.data.settings.games.pano);
  }
@@ -2063,7 +2138,21 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
   g.hintsOver=doetMee?Math.max(0,2-(this.pano?.hints?.[viewerId]||0)):0;
   const cirkel=this.pano?.hintCirkel?.[viewerId];
   g.mijnHint=doetMee&&cirkel&&cirkel.round===g.round&&!g.revealed?cirkel:null;
-  g.hintGebruikt=doetMee&&this.pano?.hintRonde?.[viewerId]===g.round;
+  const ladder=this.pano?.hintLadder?.[viewerId];
+  const mijnLadder=doetMee&&ladder&&ladder.round===g.round?ladder:null;
+  g.hintGebruikt=!!mijnLadder&&mijnLadder.maxPct<100;
+  g.hintMaxPct=mijnLadder?mijnLadder.maxPct:100;
+  g.mijnHintTeksten=mijnLadder&&!g.revealed?[...mijnLadder.teksten]:[];
+  // Alleen de volgende stap tonen (label + puntenkap), nooit
+  // de inhoud van toekomstige hints.
+  g.hintVolgende=null;
+  if(doetMee&&!g.revealed&&!g.guesses?.[viewerId]&&this.pano?.answer){
+   const stappen=panoHintStappen(g.modus,this.pano.answer);
+   const volgende=stappen[mijnLadder?mijnLadder.stap:0];
+   if(volgende&&!(volgende.stap==="cirkel"&&g.hintsOver<=0))
+    g.hintVolgende={label:volgende.label,maxPct:volgende.maxPct,
+     cirkel:volgende.stap==="cirkel"};
+  }
  }
  return m;
 };
@@ -2274,7 +2363,7 @@ function panoClient(){
    const klokTik=()=>{
     const el=$("panoClock");if(!el||!P||P.g.revealed)return;
     const cur=P.g;
-    const rest=Math.ceil((cur.endsAt-Date.now())/1000);
+    const rest=Math.ceil((cur.endsAt-(window.__fhServerNu?window.__fhServerNu():Date.now()))/1000);
     // Ronde AW: geplaatste pin telt altijd. Op T-2s automatisch
     // bevestigen, zodat een goede pin nooit 0 scoort omdat je
     // vergat op Bevestig te tikken.
@@ -2635,9 +2724,10 @@ function panoClient(){
    const klaar=Object.keys(g.guesses||{}).length,totaal=(g.participants||[]).length;
    st.textContent=(locked?"✓ Je pin staat vast. Wachten op de anderen.":(P.pin?"Bevestig je pin, of klik nog eens om hem te verplaatsen.":"Klik op de kaart om je pin te zetten."))
     +` · 📍 ${klaar}/${totaal} pins vast`
-    +(g.beweging==="vast"?" · 🚫 niet bewegen":"");
+    +(g.beweging==="vast"?" · 🚫 niet bewegen":"")
+    +((g.mijnHintTeksten||[]).length?" "+g.mijnHintTeksten.join(" "):"");
    acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig mijn pin</button>`)
-    +(!locked&&!g.hintGebruikt&&(g.hintsOver||0)>0?`<button id="panoHint" class="secondary">💡 Hint (${g.hintsOver} over, halve punten)</button>`:"")
+    +(!locked&&g.hintVolgende?`<button id="panoHint" class="secondary">💡 Hint: ${escapeHtml(g.hintVolgende.label)} (max ${g.hintVolgende.maxPct}% punten${g.hintVolgende.cirkel?", "+(g.hintsOver||0)+" cirkels over":""})</button>`:"")
     +(me?.host?'<button id="panoRevealHost" class="secondary">Onthul nu</button>':"");
    if(P.map&&g.mijnHint&&P.hintSleutel!==g.round+":"+g.mijnHint.lat){
     P.hintSleutel=g.round+":"+g.mijnHint.lat;
@@ -14941,7 +15031,7 @@ function rondeIClient(){
    b.onclick=()=>send("mrStem",{doel:b.dataset.stem}));
   const klok=$("riKlok");
   if(klok&&g.endsAt)
-   klok.textContent="Nog "+Math.max(0,Math.ceil((g.endsAt-Date.now())/1000))+" seconden";
+   klok.textContent="Nog "+Math.max(0,Math.ceil((g.endsAt-(window.__fhServerNu?window.__fhServerNu():Date.now()))/1000))+" seconden";
  }
 
  const riBaseGame=renderGame;
@@ -15247,7 +15337,7 @@ function rondeLClient(){
  setInterval(()=>{
   try{
    const g=state?.game;if(!g||!g.endsAt||g.revealed)return;
-   const rest=Math.max(0,Math.ceil((g.endsAt-Date.now())/1000));
+   const rest=Math.max(0,Math.ceil((g.endsAt-(window.__fhServerNu?window.__fhServerNu():Date.now()))/1000));
    const tekst="⏰ Nog "+rest+" seconden";
    const a=$("riKlok");if(a)a.textContent=tekst;
    const b=$("drawClock");if(b)b.textContent=tekst;
@@ -17890,9 +17980,9 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   if(!me||g?.id!=="draw"||g.phase!=="playing"||g.revealed||id!==g.drawerId||g.pausedAt)return;
   const now=Date.now();
   this.aaSeg=this.aaSeg||{};
-  if(now-(this.aaSeg[id]||0)<60)return;
+  if(now-(this.aaSeg[id]||0)<120)return; // BA-audit: helft DO-berichten
   this.aaSeg[id]=now;
-  const pts=(Array.isArray(p.stroke?.points)?p.stroke.points.slice(0,12):[])
+  const pts=(Array.isArray(p.stroke?.points)?p.stroke.points.slice(0,24):[])
    .filter(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(n=>Number.isFinite(n)&&n>=0&&n<=1))
    .map(pt=>[Math.round(pt[0]*1000)/1000,Math.round(pt[1]*1000)/1000]);
   if(pts.length<2)return;
@@ -17956,8 +18046,8 @@ FeesthalRoom.prototype.onAlarm=async function(){
 function rondeAAClient(){
  const $=id=>document.getElementById(id);
  // Live lijnsegmenten: punten bundelen tot één polyline per
- // ~80 ms (max 12), afgerond op 3 decimalen. Scheelt ~2/3
- // van de berichten en maakt de live lijn vloeiender.
+ // ~160 ms (max 24, BA performance-audit: helft van de
+ // DO-berichten, visueel even vloeiend), 3 decimalen.
  let actiefId=null,buffer=[],laatsteFlush=0,flushTimer=null;
  const rond=p=>[Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000];
  const flushSegment=()=>{
@@ -17965,7 +18055,7 @@ function rondeAAClient(){
   if(buffer.length<2){buffer=[];return}
   laatsteFlush=Date.now();
   if(typeof send==="function")send("drawSegment",{stroke:{
-   points:buffer.slice(0,12),color:$("drawColor")?.value||"#202331",
+   points:buffer.slice(0,24),color:$("drawColor")?.value||"#202331",
    width:Number($("drawWidth")?.value||4)}});
   buffer=[buffer[buffer.length-1]];
  };
@@ -17984,8 +18074,8 @@ function rondeAAClient(){
   if(vorig&&Math.hypot(p[0]-vorig[0],p[1]-vorig[1])<.004)return;
   buffer.push(p);
   const nu=Date.now();
-  if(buffer.length>=12||nu-laatsteFlush>=80)flushSegment();
-  else if(!flushTimer)flushTimer=setTimeout(flushSegment,80-(nu-laatsteFlush));
+  if(buffer.length>=24||nu-laatsteFlush>=160)flushSegment();
+  else if(!flushTimer)flushTimer=setTimeout(flushSegment,160-(nu-laatsteFlush));
  },true);
  const stop=e=>{
   if(e.pointerId!==actiefId)return;
@@ -21682,6 +21772,528 @@ function rondeAyClient(){
 }
 const RONDE_AY_JS="("+rondeAyClient.toString()+")();";
 // ============================================================
+// RONDE AZ — klokoffset + tekst-deelkaart (script bv).
+// Onderzoek performance/betrouwbaarheid: countdowns liepen
+// op de telefoonklok (Date.now), dus telefoons met een
+// scheve klok zagen andere seconden dan de server beslist.
+// Server stuurt nu serverNow mee op elk state-bericht
+// (piggyback, geen extra DO-verkeer); client schat het
+// verschil (mediaan van laatste samples, begrensd) en
+// klokken van de 3 spellen rekenen daarmee. Server blijft
+// leidend voor tijd-om. Plus Wordle-les: deelkaart als
+// platte tekst (emoji, geen spoilers, geen kamercode),
+// werkt in WhatsApp/chat waar een PNG soms niet plakt.
+// Geo-hint-ladder zit server-side in feesthal-pano.js.
+// Client-only hier, geen TV-modus, alleen Franks 3 spellen.
+// ============================================================
+function rondeAzClient(){
+ const $=id=>document.getElementById(id);
+
+ // ---------- Klokoffset ----------
+ let offset=0;const samples=[];
+ window.__fhKlokOffset=()=>offset;
+ window.__fhServerNu=()=>Date.now()+offset;
+ const verwerkServerNu=serverNow=>{
+  if(!Number.isFinite(serverNow))return;
+  const verschil=serverNow-Date.now();
+  // Scheve telefoonklok corrigeren mag, onzin niet:
+  // meer dan 5 minuten verschil is geen klok maar een bug.
+  if(Math.abs(verschil)>5*60*1000)return;
+  samples.push(verschil);
+  if(samples.length>7)samples.shift();
+  const gesorteerd=[...samples].sort((a,b)=>a-b);
+  offset=gesorteerd[Math.floor(gesorteerd.length/2)];
+ };
+ let aangehaakt=null;
+ const haakAan=()=>{
+  try{
+   if(typeof socket==="undefined"||!socket||socket===aangehaakt)return;
+   aangehaakt=socket;
+   socket.addEventListener("message",e=>{
+    try{const d=JSON.parse(e.data);
+     if(d&&d.type==="state")verwerkServerNu(d.serverNow);
+    }catch(err){}
+   });
+  }catch(e){}
+ };
+ haakAan();setInterval(()=>{if(!document.hidden)haakAan()},1500);
+
+ // ---------- Tekst-deelkaart ----------
+ const deelTekst=async tekst=>{
+  try{if(navigator.share){await navigator.share({text:tekst});return}}
+  catch(e){if(e?.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(tekst);
+   window.__fhToast?.("Gekopieerd","Plak de kaart waar je wilt delen.",{duur:3000})}
+  catch(e){window.__fhToast?.("Delen lukt niet",tekst,{duur:6000})}};
+ const tekstKaart=()=>{
+  const ps=[...(((typeof state!=="undefined"&&state?.players)||[]))]
+   .sort((a,b)=>(b.score||0)-(a.score||0));
+  const medaille=i=>i===0?"🥇":i===1?"🥈":i===2?"🥉":"🍺";
+  const regels=["🍺 Feesthal — avondstand"];
+  if(ps.length)ps.slice(0,8).forEach((p,i)=>
+   regels.push(medaille(i)+" "+(p.name||"Speler")+" · "+(p.score||0)+" punten"));
+  else regels.push("Nog geen stand — eerst spelen!");
+  regels.push("🌍 Waar ben ik? · ✎ Teken & Raad · 🕵️ Mr White");
+  regels.push("🧹 Henk: Klazienaveen wint altijd.");
+  // Algemene link zonder kamercode: geen actieve kamer lekken.
+  regels.push("Speel mee op je telefoon: "+location.origin+location.pathname);
+  return regels.join("\n");
+ };
+ const zetKnop=()=>{
+  if($("azTekstKaart"))return;
+  const doel=$("ayMijnKaart")||$("axAlbumFoto")||$("asAlbum");
+  if(!doel)return;
+  const b=document.createElement("button");
+  b.id="azTekstKaart";
+  b.textContent="💬 Deel als tekst";
+  b.onclick=()=>deelTekst(tekstKaart());
+  doel.after(b);
+ };
+ zetKnop();setInterval(()=>{if(!document.hidden)zetKnop()},2000);
+}
+const RONDE_AZ_JS="("+rondeAzClient.toString()+")();";
+// ============================================================
+// RONDE BA — eigen woorden echt in het spel (script bw).
+// Onderzoek Drawful/skribbl/Jackbox + eigen audit:
+// - Blind inleveren via serverpool per kamer, nooit via
+//   chat (ronde AS lekte het woord aan de hele tafel).
+//   State stuurt alleen tellingen + je EIGEN lijst, nooit
+//   andermans woorden of indieners.
+// - Indiener wordt WOORDBAAS als zijn woord valt: kent het
+//   woord, speelt die ronde/partij niet mee voor punten,
+//   krijgt bij onthulling de auteursbadge. Zo kan elk
+//   woord aan een volle tafel echt vallen zonder voordeel
+//   (geen cherry-pick als tekenaar, geen Mr White-burger
+//   die het paar kent en stemmen stuurt).
+// - Teken: eigen-ronde geforceerd woord, >=4 spelers,
+//   cooldown 2 bankrondes, 40% kans, factor gecapt 1,25.
+// - Mr White: >=5 deelnemers (baas eruit = >=4 over),
+//   niet in partij 1, max 1 eigen paar per spel, 50% kans.
+//   Chatfilter op woord+partner (bestond nog niet).
+// - Host kan pool wissen; indiener kan eigen woord wissen.
+//   Geen host-inzage vooraf (host speelt mee = voordeel).
+// Alleen Franks 3 spellen, telefoon-only, geen TV-modus.
+// ============================================================
+function baNorm(w){
+ return String(w||"").trim().toLowerCase()
+  .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()
+  .replace(/^(de|het|een) /,"");
+}
+function baSchoonWoord(tekst){
+ const t=String(tekst||"").trim().replace(/\s+/g," ");
+ if(t.length<2||t.length>30)return null;
+ if(!/^[\p{L}][\p{L} '-]*$/u.test(t))return null;
+ if(t.split(" ").length>3)return null;
+ return t;
+}
+const BA_CATEGORIEEN=["Van de tafel","Eten & drinken","Dieren",
+ "Café & feest","Ons dorp","Huis & tuin","Sport & spel",
+ "Natuur & weer","Werk & school"];
+function baPool(room){
+ if(!Array.isArray(room.data.eigenWoorden))
+  room.data.eigenWoorden=[];
+ return room.data.eigenWoorden;
+}
+const BA_MAX_PER_SPELER=5,BA_MAX_POOL=60;
+
+function baVoegToe(room,id,item){
+ const soort=item?.soort==="white"?"white":"teken";
+ const pool=baPool(room);
+ const categorie=BA_CATEGORIEEN.includes(item?.categorie)
+  ?item.categorie:"Van de tafel";
+ const mijn=pool.filter(e=>e.soort===soort&&e.indiener===id
+  &&!e.gebruikt).length;
+ if(mijn>=BA_MAX_PER_SPELER)
+  return "Je hebt al "+BA_MAX_PER_SPELER
+   +" eigen woorden klaarstaan voor dit spel. Eerst spelen!";
+ if(pool.filter(e=>!e.gebruikt).length>=BA_MAX_POOL)
+  return "De eigen-woordenpool zit vol. Eerst spelen!";
+ room.data.eigenTeller=(room.data.eigenTeller||0)+1;
+ const basis={id:room.data.eigenTeller,soort,indiener:id,
+  categorie,gebruikt:false,at:Date.now()};
+ if(soort==="teken"){
+  const woord=baSchoonWoord(item?.tekst);
+  if(!woord)return "Eigen tekenwoord: 2-30 tekens, alleen letters en spaties.";
+  const norm=baNorm(woord);
+  if(pool.some(e=>e.soort==="teken"&&baNorm(e.tekst)===norm))
+   return "Dat eigen woord staat al klaar aan tafel.";
+  if(typeof DRAW_WORDS!=="undefined"
+   &&DRAW_WORDS.some(w=>baNorm(w.word)===norm))
+   return "Dat woord zit al in de gewone woordenbank.";
+  pool.push({...basis,tekst:woord});
+  return null;
+ }
+ const delen=String(item?.tekst||"").split(/[/|]/)
+  .map(s=>baSchoonWoord(s)).filter(Boolean);
+ if(delen.length!==2||delen.some(d=>d.length<3)
+  ||baNorm(delen[0])===baNorm(delen[1])
+  ||baNorm(delen[0]).includes(baNorm(delen[1]))
+  ||baNorm(delen[1]).includes(baNorm(delen[0])))
+  return "Mr White-paar als: oliebol / appelbol (twee duidelijk verschillende woorden).";
+ const sleutel=[baNorm(delen[0]),baNorm(delen[1])].sort().join("|");
+ if(pool.some(e=>e.soort==="white"&&e.sleutel===sleutel))
+  return "Dat Mr White-paar staat al klaar aan tafel.";
+ pool.push({...basis,tekst:delen.join(" / "),paar:delen,sleutel});
+ return null;
+}
+
+const baBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ await this.ready;
+ let p=null;try{p=JSON.parse(raw)}catch{}
+ const id=ws.deserializeAttachment()?.id,me=this.data?.players?.[id];
+ if(!p||!me)return baBaseHandle.call(this,ws,raw);
+ const fail=m=>{try{ws.send(JSON.stringify(
+  {type:"error",message:m}))}catch{}};
+ const ack=m=>{try{ws.send(JSON.stringify(
+  {type:"ack",action:"eigenWoord",status:"accepted",
+   message:m}))}catch{}};
+ const g=this.data?.game;
+
+ // Woordbaas doet niet mee voor punten of stemmen.
+ if(g?.id==="draw"&&g.eigenBaasId===id
+  &&(p.type==="drawLike"||p.type==="drawSkipVote")){
+  fail("🙈 Jij bent woordbaas deze ronde: kijk mee, de badge is van jou.");
+  return;
+ }
+ // Mr White-chatfilter: woord of partner nooit in chat
+ // (baas kent beide, burgers kennen het woord).
+ if(p.type==="chat"&&g?.id==="mrwhite"&&g.mrFase!=="einde"
+  &&this.mr?.woord){
+  const tekst=baNorm(p.text);
+  const geheim=[this.mr.woord,...(this.mr.paar||[])]
+   .map(baNorm).filter(Boolean);
+  const lekt=geheim.some(w=>new RegExp(
+   "(^| )"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"( |$)").test(tekst));
+  if(lekt){
+   fail("🤫 Het woord blijft geheim tot de onthulling.");
+   return;
+  }
+ }
+ if(p.type==="eigenWoordenWis"){
+  if(!me.host){fail("Alleen de partyleader kan de eigen-woordenpool wissen.");return}
+  this.data.eigenWoorden=[];
+  ack("Eigen-woordenpool gewist.");
+  return this.commit();
+ }
+ if(p.type==="eigenWoordVerwijder"){
+  const pool=baPool(this);
+  const i=pool.findIndex(e=>e.id===p.id&&e.indiener===id
+   &&!e.gebruikt);
+  if(i<0){fail("Dat eigen woord staat niet (meer) klaar.");return}
+  pool.splice(i,1);
+  ack("Eigen woord verwijderd.");
+  return this.commit();
+ }
+ if(p.type==="eigenWoord"||p.type==="eigenWoorden"){
+  const items=p.type==="eigenWoorden"
+   ?(Array.isArray(p.items)?p.items.slice(0,5):[])
+   :[{soort:p.soort,tekst:p.tekst,categorie:p.categorie}];
+  if(!items.length){fail("Niets om blind in te leveren.");return}
+  let gelukt=0;const fouten=[];
+  for(const item of items){
+   const fout=baVoegToe(this,id,item);
+   if(fout)fouten.push(fout);else gelukt++;
+  }
+  // Snoei gebruikte items: laatste 20 bewaren.
+  const pool=baPool(this);
+  const gebruikt=pool.filter(e=>e.gebruikt);
+  if(gebruikt.length>20)
+   this.data.eigenWoorden=pool.filter(e=>!e.gebruikt
+    ||gebruikt.slice(-20).includes(e));
+  if(gelukt)ack("🙈 Blind ingeleverd ("+gelukt+")! Valt jouw "
+   +"woord, dan ben jij woordbaas: meekijken, geen punten, "
+   +"wel de badge.");
+  if(fouten.length)fail(fouten[0]);
+  if(gelukt)return this.commit();
+  return;
+ }
+ return baBaseHandle.call(this,ws,raw);
+};
+
+// State: tellingen voor iedereen, eigen lijst alleen voor
+// de indiener zelf, auteursbadge pas na onthulling.
+const baBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=baBaseState.call(this,viewerId);
+ const pool=Array.isArray(this.data?.eigenWoorden)
+  ?this.data.eigenWoorden.filter(e=>!e.gebruikt):[];
+ m.eigenTelling={
+  teken:pool.filter(e=>e.soort==="teken").length,
+  white:pool.filter(e=>e.soort==="white").length};
+ m.eigenMijn=pool.filter(e=>e.indiener===viewerId)
+  .map(e=>({id:e.id,soort:e.soort,tekst:e.tekst}));
+ const g=m.game;
+ if(g?.eigenBaasId&&(g.revealed||g.mrFase==="einde"))
+  g.eigenVan=this.data.players[g.eigenBaasId]?.name||"iemand";
+ return m;
+};
+
+// Teken & Raad: eigen-ronde met woordbaas.
+const baBaseStartDraw=FeesthalRoom.prototype.startDraw;
+FeesthalRoom.prototype.startDraw=function(round,prev){
+ baBaseStartDraw.call(this,round,prev);
+ const g=this.data.game;
+ if(!g||g.id!=="draw")return;
+ this.data.eigenTekenTeller=(this.data.eigenTekenTeller||0)+1;
+ const verbonden=this.connectedIds();
+ if(verbonden.length<4)return;
+ const laatste=this.data.eigenTekenLaatste||0;
+ if(laatste&&this.data.eigenTekenTeller-laatste<3)return;
+ const kandidaten=baPool(this).filter(e=>e.soort==="teken"
+  &&!e.gebruikt&&verbonden.includes(e.indiener));
+ if(!kandidaten.length)return;
+ if(Math.random()>=0.4)return;
+ const eigen=kandidaten[
+  Math.floor(Math.random()*kandidaten.length)];
+ eigen.gebruikt=true;
+ this.data.eigenTekenLaatste=this.data.eigenTekenTeller;
+ const baas=eigen.indiener;
+ const deelnemers=g.participants||verbonden;
+ if(g.drawerId===baas){
+  const i=deelnemers.indexOf(baas);
+  g.drawerId=deelnemers[(i+1)%deelnemers.length];
+ }
+ g.guessers=deelnemers.filter(x=>x!==g.drawerId&&x!==baas);
+ g.eigenBaasId=baas;
+ g.secretWord=eigen.tekst;
+ g.category=eigen.categorie||"Van de tafel";
+ const factor=typeof atMoeilijkheid==="function"
+  ?Math.min(atMoeilijkheid(eigen.tekst).factor,1.25):1.25;
+ g.moeilijkheid="eigen";g.puntenFactor=factor;
+ g.keuze=[{word:eigen.tekst,category:g.category,
+  label:"eigen",factor,eigen:true}];
+ g.gekozen=true;
+ g.usedWords=[...(g.usedWords||[]),eigen.tekst];
+};
+
+// Mr White: eigen paar met woordbaas buiten de partij.
+if(typeof FeesthalRoom.prototype.mrWoord==="function"){
+ const baBaseMrWoord=FeesthalRoom.prototype.mrWoord;
+ FeesthalRoom.prototype.mrWoord=function(n){
+  baBaseMrWoord.call(this,n);
+  const g=this.data.game;
+  if(!g||g.id!=="mrwhite"||!this.mr)return;
+  if(n<1||this.mr.eigenGebruikt)return;
+  const deelnemers=g.participants||[];
+  const kandidaten=baPool(this).filter(e=>e.soort==="white"
+   &&!e.gebruikt&&Array.isArray(e.paar)
+   &&(deelnemers.length>=5&&deelnemers.includes(e.indiener)
+    ||!deelnemers.includes(e.indiener)));
+  if(!kandidaten.length)return;
+  if(Math.random()>=0.5)return;
+  const eigen=kandidaten[
+   Math.floor(Math.random()*kandidaten.length)];
+  eigen.gebruikt=true;
+  this.mr.eigenGebruikt=true;
+  this.mr.paar=[eigen.paar[0],eigen.paar[1],
+   eigen.categorie||"Van de tafel"];
+  this.mr.categorie=this.mr.paar[2];
+  this.mr.woord=Math.random()<.5?eigen.paar[0]:eigen.paar[1];
+  if(!deelnemers.includes(eigen.indiener))return;
+  // Woordbaas eruit, rollen/volgorde opnieuw zonder baas.
+  const baas=eigen.indiener;
+  const ids=deelnemers.filter(x=>x!==baas);
+  g.participants=ids;
+  g.eigenBaasId=baas;
+  delete g.levend[baas];
+  const aantalWhite=ids.length>=9?2:1;
+  const vorige=new Set(this.mr.vorigeWhites||[]);
+  let poolIds=ids.filter(x=>!vorige.has(x));
+  if(poolIds.length<aantalWhite+2)poolIds=[...ids];
+  const whites=shuffle(poolIds).slice(0,aantalWhite);
+  const rollen={};
+  for(const x of ids)rollen[x]=whites.includes(x)
+   ?"mrwhite":"burger";
+  this.mr.rollen=rollen;
+  this.mr.vorigeWhites=whites;
+  const burgers=shuffle(ids.filter(x=>rollen[x]==="burger"));
+  let volgorde=[];let pos=ids.indexOf(burgers[0]);
+  for(let i=0;i<ids.length;i++)
+   volgorde.push(ids[pos++%ids.length]);
+  let guard=0;
+  while(volgorde.slice(0,2).some(x=>rollen[x]==="mrwhite")
+   &&guard++<20){
+   const wi=volgorde.findIndex(x=>rollen[x]==="mrwhite");
+   const bi=volgorde.findIndex(
+    (x,i)=>i>wi&&rollen[x]==="burger");
+   if(bi<0)break;
+   [volgorde[wi],volgorde[bi]]=[volgorde[bi],volgorde[wi]];
+  }
+  g.volgorde=volgorde;g.beurt=0;
+  g.aantalWhites=aantalWhite;
+  g.maxStemmingen=ids.length>=9?3:2;
+ };
+}
+
+// ---------- Browserkant: /ronde-ba.js ----------
+function rondeBaClient(){
+ const $=id=>document.getElementById(id);
+ const esc=s=>String(s??"").replace(/[&<>"']/g,
+  c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
+   '"':"&quot;","'":"&#39;"}[c]));
+
+ // Performance-audit BA: AR-dedupe sloeg nooit aan omdat
+ // serverNow elke state uniek maakte. Signatuur zonder
+ // serverNow; klokoffset (AZ) leest de socket zelf.
+ try{
+  const basis=(typeof renderState==="function")?renderState:null;
+  if(basis&&!window.__baDedupe){
+   window.__baDedupe=true;
+   let vorige=null;
+   renderState=function(d){
+    try{
+     const sig=JSON.stringify({...d,serverNow:0});
+     if(sig===vorige)return;
+     vorige=sig;
+    }catch(e){}
+    return basis(d);
+   };
+  }
+ }catch(e){}
+
+ let aangehaakt=null;
+ const haakAan=()=>{
+  try{
+   if(typeof socket==="undefined"||!socket
+    ||socket===aangehaakt)return;
+   aangehaakt=socket;
+   socket.addEventListener("message",e=>{
+    try{const d=JSON.parse(e.data);
+     if(d&&d.type==="ack"&&d.action==="eigenWoord")
+      window.__fhToast?.("Eigen woorden",d.message,{duur:4500});
+    }catch(err){}
+   });
+  }catch(e){}
+ };
+ haakAan();setInterval(()=>{if(!document.hidden)haakAan()},1500);
+
+ const tellingTekst=()=>{
+  try{
+   const t=state?.eigenTelling||{teken:0,white:0};
+   const mijn=state?.eigenMijn||[];
+   return "🙈 Blind klaar aan tafel: "+t.teken
+    +" tekenwoord(en), "+t.white+" Mr White-paar(en)"
+    +" · van jou: "+mijn.length
+    +". Niemand ziet ze vooraf.";
+  }catch(e){return ""}
+ };
+ const mijnLijst=()=>{
+  try{
+   const mijn=state?.eigenMijn||[];
+   if(!mijn.length)return "";
+   return "<div><b>Jouw ingeleverde woorden:</b></div>"
+    +mijn.map(e=>'<div class="as-rij"><span>'
+     +(e.soort==="white"?"🕵️ ":"✎ ")+esc(e.tekst)
+     +'</span><button data-ba-weg="'+e.id
+     +'" aria-label="Verwijder eigen woord">✕</button></div>')
+     .join("");
+  }catch(e){return ""}
+ };
+
+ const richtIn=()=>{
+  const knop=$("asStuur");
+  if(!knop||knop.dataset.ba)return;
+  knop.dataset.ba="1";
+  knop.textContent="🙈 Blind inleveren aan de tafel";
+  const uitleg=document.createElement("div");
+  uitleg.id="baUitleg";
+  uitleg.textContent="Eigen woorden gaan blind de pool in. "
+   +"Valt jouw woord, dan ben jij woordbaas: je kijkt mee, "
+   +"geen punten die ronde, wel de auteursbadge.";
+  knop.after(uitleg);
+  const cat=document.createElement("select");
+  cat.id="baCategorie";
+  cat.setAttribute("aria-label","Categorie eigen woord");
+  cat.innerHTML=["Van de tafel","Eten & drinken","Dieren",
+   "Café & feest","Ons dorp","Huis & tuin","Sport & spel",
+   "Natuur & weer","Werk & school"]
+   .map(c=>'<option value="'+esc(c)+'">'+esc(c)+"</option>")
+   .join("");
+  uitleg.after(cat);
+  const telling=document.createElement("div");
+  telling.id="baTelling";
+  cat.after(telling);
+  const mijn=document.createElement("div");
+  mijn.id="baMijn";
+  mijn.addEventListener("click",e=>{
+   const b=e.target.closest?.("[data-ba-weg]");
+   if(b)try{send("eigenWoordVerwijder",
+    {id:Number(b.dataset.baWeg)})}catch(err){}
+  });
+  telling.after(mijn);
+  const wis=document.createElement("button");
+  wis.id="baWis";
+  wis.textContent="🧹 Pool wissen (partyleader)";
+  wis.onclick=()=>{try{send("eigenWoordenWis",{})}catch(e){}};
+  mijn.after(wis);
+  knop.onclick=()=>{
+   const items=[];
+   const t=$("asTeken")?.value.trim();
+   const w=$("asWhite")?.value.trim();
+   const categorie=$("baCategorie")?.value||"Van de tafel";
+   if(t)items.push({soort:"teken",tekst:t,categorie});
+   if(w)items.push({soort:"white",tekst:w,categorie});
+   if(!items.length){
+    window.__fhToast?.("Nog leeg",
+     "Vul eerst een eigen woord in.",{duur:3000});return}
+   let ok=false;
+   try{ok=send("eigenWoorden",{items})}catch(e){}
+   if(ok){
+    if($("asTeken"))$("asTeken").value="";
+    if($("asWhite"))$("asWhite").value="";
+   }else window.__fhToast?.("Niet verbonden",
+    "Join eerst een lobby, dan blind inleveren.",{duur:3500});
+  };
+ };
+
+ // Woordbaas-banner + auteursbadge in het spelscherm.
+ const baasBanner=()=>{
+  try{
+   const g=state?.game,doel=$("gameContent");
+   if(!g||!doel||!g.eigenBaasId)return;
+   const sleutel=g.id+"-"+g.round+"-"+g.eigenBaasId
+    +"-"+(g.revealed||g.mrFase==="einde"?"eind":"spel");
+   if($("baBaas")?.dataset.sleutel===sleutel)return;
+   $("baBaas")?.remove();
+   const d=document.createElement("div");
+   d.id="baBaas";d.dataset.sleutel=sleutel;
+   d.style.cssText="margin:8px 0;padding:10px 12px;"
+    +"border-radius:14px;background:rgba(0,0,0,.30);"
+    +"border:2px dashed rgba(255,255,255,.45);"
+    +"font-weight:800;text-align:center";
+   if(g.revealed||g.mrFase==="einde")
+    d.textContent="✏️ Eigen woord van "
+     +(g.eigenVan||"de tafel")+" — woordbaas-badge!";
+   else if(g.eigenBaasId===(typeof playerId!=="undefined"
+    ?playerId:null))
+    d.textContent="🙈 Jouw woord valt — jij bent woordbaas. "
+     +"Kijk mee, geen punten deze ronde.";
+   else{
+    const baas=(state.players||[])
+     .find(p=>p.id===g.eigenBaasId);
+    d.textContent="🙈 Eigen woord van de tafel! "
+     +(baas?baas.name:"Iemand")
+     +" is woordbaas en kijkt mee.";
+   }
+   doel.prepend(d);
+  }catch(e){}
+ };
+
+ const werkBij=()=>{
+  richtIn();
+  baasBanner();
+  if(!$("asPaneel")?.classList.contains("open"))return;
+  const el=$("baTelling");
+  if(el)el.textContent=tellingTekst();
+  const mijn=$("baMijn");
+  if(mijn)mijn.innerHTML=mijnLijst();
+ };
+ werkBij();setInterval(()=>{if(!document.hidden)werkBij()},2000);
+}
+const RONDE_BA_JS="("+rondeBaClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -21691,7 +22303,7 @@ const RONDE_AY_JS="("+rondeAyClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261228bu";
+const SCRIPT_VERSIE="20261229bw";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -21718,7 +22330,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261228bu"></script><script src="/extras.js?v=20261228bu"></script><script src="/telefoon.js?v=20261228bu"></script><script src="/meer.js?v=20261228bu"></script><script src="/alles.js?v=20261228bu"></script><script src="/feest.js?v=20261228bu"></script><script src="/zaterdag.js?v=20261228bu"></script><script src="/ux.js?v=20261228bu"></script><script src="/verbeter.js?v=20261228bu"></script><script src="/selectie.js?v=20261228bu"></script><script src="/features.js?v=20261228bu"></script><script src="/eenscherm.js?v=20261228bu"></script><script src="/plezier.js?v=20261228bu"></script><script src="/liquid.js?v=20261228bu"></script><script src="/ronde-a.js?v=20261228bu"></script><script src="/ronde-b.js?v=20261228bu"></script><script src="/ronde-c.js?v=20261228bu"></script><script src="/ronde-d.js?v=20261228bu"></script><script src="/ronde-e.js?v=20261228bu"></script><script src="/ronde-h.js?v=20261228bu"></script><script src="/ronde-i.js?v=20261228bu"></script><script src="/ronde-j.js?v=20261228bu"></script><script src="/ronde-k.js?v=20261228bu"></script><script src="/ronde-l.js?v=20261228bu"></script><script src="/ronde-n.js?v=20261228bu"></script><script src="/ronde-o.js?v=20261228bu"></script><script src="/ronde-p.js?v=20261228bu"></script><script src="/ronde-q.js?v=20261228bu"></script><script src="/ronde-r.js?v=20261228bu"></script><script src="/ronde-s.js?v=20261228bu"></script><script src="/ronde-t.js?v=20261228bu"></script><script src="/ronde-u.js?v=20261228bu"></script><script src="/ronde-v.js?v=20261228bu"></script><script src="/ronde-w.js?v=20261228bu"></script><script src="/ronde-x.js?v=20261228bu"></script><script src="/ronde-y.js?v=20261228bu"></script><script src="/ronde-z.js?v=20261228bu"></script><script src="/ronde-aa.js?v=20261228bu"></script><script src="/ronde-ab.js?v=20261228bu"></script><script src="/ronde-ac.js?v=20261228bu"></script><script src="/ronde-ad.js?v=20261228bu"></script><script src="/ronde-ae.js?v=20261228bu"></script><script src="/ronde-af.js?v=20261228bu"></script><script src="/ronde-ag.js?v=20261228bu"></script><script src="/ronde-ah.js?v=20261228bu"></script><script src="/ronde-ai.js?v=20261228bu"></script><script src="/ronde-aj.js?v=20261228bu"></script><script src="/ronde-ak.js?v=20261228bu"></script><script src="/ronde-ap.js?v=20261228bu"></script><script src="/ronde-av.js?v=20261228bu"></script><script src="/ronde-aq.js?v=20261228bu"></script><script src="/ronde-at.js?v=20261228bu"></script><script src="/ronde-as.js?v=20261228bu"></script><script src="/ronde-ar.js?v=20261228bu"></script><script src="/ronde-au.js?v=20261228bu"></script><script src="/ronde-al.js?v=20261228bu"></script><script src="/ronde-an.js?v=20261228bu"></script><script src="/ronde-ax.js?v=20261228bu"></script><script src="/ronde-ay.js?v=20261228bu"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261229bw"></script><script src="/extras.js?v=20261229bw"></script><script src="/telefoon.js?v=20261229bw"></script><script src="/meer.js?v=20261229bw"></script><script src="/alles.js?v=20261229bw"></script><script src="/feest.js?v=20261229bw"></script><script src="/zaterdag.js?v=20261229bw"></script><script src="/ux.js?v=20261229bw"></script><script src="/verbeter.js?v=20261229bw"></script><script src="/selectie.js?v=20261229bw"></script><script src="/features.js?v=20261229bw"></script><script src="/eenscherm.js?v=20261229bw"></script><script src="/plezier.js?v=20261229bw"></script><script src="/liquid.js?v=20261229bw"></script><script src="/ronde-a.js?v=20261229bw"></script><script src="/ronde-b.js?v=20261229bw"></script><script src="/ronde-c.js?v=20261229bw"></script><script src="/ronde-d.js?v=20261229bw"></script><script src="/ronde-e.js?v=20261229bw"></script><script src="/ronde-h.js?v=20261229bw"></script><script src="/ronde-i.js?v=20261229bw"></script><script src="/ronde-j.js?v=20261229bw"></script><script src="/ronde-k.js?v=20261229bw"></script><script src="/ronde-l.js?v=20261229bw"></script><script src="/ronde-n.js?v=20261229bw"></script><script src="/ronde-o.js?v=20261229bw"></script><script src="/ronde-p.js?v=20261229bw"></script><script src="/ronde-q.js?v=20261229bw"></script><script src="/ronde-r.js?v=20261229bw"></script><script src="/ronde-s.js?v=20261229bw"></script><script src="/ronde-t.js?v=20261229bw"></script><script src="/ronde-u.js?v=20261229bw"></script><script src="/ronde-v.js?v=20261229bw"></script><script src="/ronde-w.js?v=20261229bw"></script><script src="/ronde-x.js?v=20261229bw"></script><script src="/ronde-y.js?v=20261229bw"></script><script src="/ronde-z.js?v=20261229bw"></script><script src="/ronde-aa.js?v=20261229bw"></script><script src="/ronde-ab.js?v=20261229bw"></script><script src="/ronde-ac.js?v=20261229bw"></script><script src="/ronde-ad.js?v=20261229bw"></script><script src="/ronde-ae.js?v=20261229bw"></script><script src="/ronde-af.js?v=20261229bw"></script><script src="/ronde-ag.js?v=20261229bw"></script><script src="/ronde-ah.js?v=20261229bw"></script><script src="/ronde-ai.js?v=20261229bw"></script><script src="/ronde-aj.js?v=20261229bw"></script><script src="/ronde-ak.js?v=20261229bw"></script><script src="/ronde-ap.js?v=20261229bw"></script><script src="/ronde-av.js?v=20261229bw"></script><script src="/ronde-aq.js?v=20261229bw"></script><script src="/ronde-at.js?v=20261229bw"></script><script src="/ronde-as.js?v=20261229bw"></script><script src="/ronde-ar.js?v=20261229bw"></script><script src="/ronde-au.js?v=20261229bw"></script><script src="/ronde-al.js?v=20261229bw"></script><script src="/ronde-an.js?v=20261229bw"></script><script src="/ronde-ax.js?v=20261229bw"></script><script src="/ronde-ay.js?v=20261229bw"></script><script src="/ronde-az.js?v=20261229bw"></script><script src="/ronde-ba.js?v=20261229bw"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
@@ -21773,6 +22385,8 @@ export default{
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);
   if(u.pathname==="/ronde-ay.js")return jsResponse(RONDE_AY_JS,u);
+  if(u.pathname==="/ronde-az.js")return jsResponse(RONDE_AZ_JS,u);
+  if(u.pathname==="/ronde-ba.js")return jsResponse(RONDE_BA_JS,u);
   if(u.pathname==="/ronde-aq.js")return jsResponse(RONDE_AQ_JS,u);
   if(u.pathname==="/ronde-au.js")return jsResponse(RONDE_AU_JS,u);
   if(u.pathname==="/ronde-av.js")return jsResponse(RONDE_AV_JS,u);

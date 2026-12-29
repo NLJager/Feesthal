@@ -82,9 +82,9 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
   if(!me||g?.id!=="draw"||g.phase!=="playing"||g.revealed||id!==g.drawerId||g.pausedAt)return;
   const now=Date.now();
   this.aaSeg=this.aaSeg||{};
-  if(now-(this.aaSeg[id]||0)<60)return;
+  if(now-(this.aaSeg[id]||0)<120)return; // BA-audit: helft DO-berichten
   this.aaSeg[id]=now;
-  const pts=(Array.isArray(p.stroke?.points)?p.stroke.points.slice(0,12):[])
+  const pts=(Array.isArray(p.stroke?.points)?p.stroke.points.slice(0,24):[])
    .filter(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(n=>Number.isFinite(n)&&n>=0&&n<=1))
    .map(pt=>[Math.round(pt[0]*1000)/1000,Math.round(pt[1]*1000)/1000]);
   if(pts.length<2)return;
@@ -148,8 +148,8 @@ FeesthalRoom.prototype.onAlarm=async function(){
 function rondeAAClient(){
  const $=id=>document.getElementById(id);
  // Live lijnsegmenten: punten bundelen tot één polyline per
- // ~80 ms (max 12), afgerond op 3 decimalen. Scheelt ~2/3
- // van de berichten en maakt de live lijn vloeiender.
+ // ~160 ms (max 24, BA performance-audit: helft van de
+ // DO-berichten, visueel even vloeiend), 3 decimalen.
  let actiefId=null,buffer=[],laatsteFlush=0,flushTimer=null;
  const rond=p=>[Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000];
  const flushSegment=()=>{
@@ -157,7 +157,7 @@ function rondeAAClient(){
   if(buffer.length<2){buffer=[];return}
   laatsteFlush=Date.now();
   if(typeof send==="function")send("drawSegment",{stroke:{
-   points:buffer.slice(0,12),color:$("drawColor")?.value||"#202331",
+   points:buffer.slice(0,24),color:$("drawColor")?.value||"#202331",
    width:Number($("drawWidth")?.value||4)}});
   buffer=[buffer[buffer.length-1]];
  };
@@ -176,8 +176,8 @@ function rondeAAClient(){
   if(vorig&&Math.hypot(p[0]-vorig[0],p[1]-vorig[1])<.004)return;
   buffer.push(p);
   const nu=Date.now();
-  if(buffer.length>=12||nu-laatsteFlush>=80)flushSegment();
-  else if(!flushTimer)flushTimer=setTimeout(flushSegment,80-(nu-laatsteFlush));
+  if(buffer.length>=24||nu-laatsteFlush>=160)flushSegment();
+  else if(!flushTimer)flushTimer=setTimeout(flushSegment,160-(nu-laatsteFlush));
  },true);
  const stop=e=>{
   if(e.pointerId!==actiefId)return;

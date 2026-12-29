@@ -11,7 +11,7 @@ test("beginnerslaag: uitleg, stappen, banner, ?-knop per spel", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL",
     get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/ronde-j.js?v=20261228bu"));
+  assert.ok(pagina.includes("/ronde-j.js?v=20261229bw"));
   const js = await (await worker.fetch(new Request("https://x/ronde-j.js"), env)).text();
   assert.ok(js.includes("__name"), "helper aanwezig");
   for (const stuk of ["Zo werkt het", "Begrepen, spelen", "1 Kijk rond",

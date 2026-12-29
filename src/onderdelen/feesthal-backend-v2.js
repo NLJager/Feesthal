@@ -384,7 +384,7 @@ export class FeesthalRoom{
     g.strokes=this.strokes;
    }
   }
-  return{type:"state",players:Object.values(this.data.players),settings:this.data.settings,game:g,gameStarted:!!this.data.gameStarted};
+  return{type:"state",serverNow:Date.now(),players:Object.values(this.data.players),settings:this.data.settings,game:g,gameStarted:!!this.data.gameStarted};
  }
 
  // ---------- Hoger of Lager ----------

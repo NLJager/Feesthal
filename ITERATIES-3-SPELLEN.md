@@ -460,3 +460,52 @@ oordeel of het zin heeft (houden/terugdraaien).
   toewijzen), hint-ladder i.p.v. halvering, land-fase
   beginners, scripts bundelen+hash, tekst-deelkaart,
   countdown op absoluut servertijdstip + klokoffset.
+
+## Ronde AZ — hint-ladder, klokoffset, tekst-deelkaart (script bv)
+- 3 parallelle onderzoeken: geo hint-ladder/beginners
+  (GeoGuess/WorldGuessr/OpenGuessr), eigen woorden echt in
+  spel (Drawful/skribbl/Jackbox), performance/countdown/
+  deelkaart (web.dev/Wordle).
+- Geo hint-ladder i.p.v. meteen halveren: wereld halfrond
+  90% -> werelddeel 80% -> land 50% -> cirkel 35%; europa
+  richting 80% -> land 50% -> cirkel 35%; nl alleen cirkel
+  50% (ongewijzigd). Cumulatief maximum, teksthints elke
+  ronde, cirkel max 2 per spel, privé per aanvrager, alleen
+  volgende stap zichtbaar met puntenkap op de knop.
+- Klokoffset: serverNow piggyback op elk state-bericht
+  (geen extra DO-verkeer), client-mediaan begrensd op
+  5 min, klokken van alle 3 spellen rekenen op servertijd;
+  server blijft leidend voor tijd-om.
+- Tekst-deelkaart (Wordle-les): emoji-avondstand als platte
+  tekst delen/kopiëren, geen spoilers, geen kamercode.
+- Restpunten: eigen woorden echt in spel (blind inleveren,
+  indiener nooit tekenaar/Mr White, ~1 op 3 rondes,
+  moderate-filter), beginners landfase met 4 knoppen,
+  scripts bundelen via buildstap (niet handmatig plakken),
+  host-localStorage geo-cooldown over kamers heen.
+
+## Ronde BA — eigen woorden blind in spel, woordbaas (script bw)
+- 3 parallelle onderzoeken: eigen woorden eerlijkheid
+  (Drawful/skribbl/Jackbox), geo beginners/cooldown
+  (landfase-spec + panoLand-fix Berlijn/Stockholm),
+  performance/DO-audit.
+- Eigen woorden blind via serverpool per kamer (batch-
+  actie eigenWoorden, 1 commit): state alleen tellingen +
+  eigen lijst voor indiener, nooit andermans woorden.
+  AS-chatlek gedicht. Categorie uit vaste lijst.
+- Woordbaas-model: indiener kent het woord, speelt die
+  ronde/partij niet mee voor punten, auteursbadge bij
+  onthulling. Teken: geforceerd woord, >=4 spelers,
+  cooldown 2 bankrondes, 40% kans, factor cap 1,25.
+  Mr White: >=5 deelnemers, niet partij 1, max 1 eigen
+  paar per spel, 50% kans, baas buiten partij, nieuw
+  chatfilter op woord+partner.
+- Validatie/dedup/bankcheck, max 5 per speler per spel,
+  pool max 60, zelf verwijderen + host pool wissen.
+- Performance: render-dedupe gerepareerd (serverNow uit
+  signatuur), teken-segmenten 80->160ms/max 24 (helft
+  DO-berichten), telling alleen als Extra-paneel open.
+- Tests ronde-ba 7/7.
+- Restpunten: scripts bundelen tot 1 app.js met hash,
+  geo landfase 4 knoppen + host-localStorage cooldown,
+  hint stap-token tegen dubbel kopen, chat save-debounce.

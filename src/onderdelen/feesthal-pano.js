@@ -1138,6 +1138,66 @@ async function mapillaryDeck(deck,env){
  return uit;
 }
 
+
+// Ronde AZ: hint-ladder (onderzoek GeoGuess/WorldGuessr/
+// OpenGuessr). Goedkoop beginnen, duur eindigen, cumulatief
+// maximumpercentage i.p.v. meteen halveren:
+// wereld halfrond 90% -> werelddeel 80% -> land 50% ->
+// cirkel 35%; europa richting 80% -> land 50% -> cirkel
+// 35%; nl alleen cirkel 50% (land/richting zegt daar
+// niets). Teksthints elke ronde (de puntenkap is de
+// prijs, beginner zit nooit vast), cirkel max 2 per spel.
+// Alles server-only en privé per aanvrager; land/continent
+// staan nooit in het client-object van de locatie.
+function panoLand(a){
+ const m=String(a?.name||"").match(/\(([^)]+)\)\s*$/);
+ if(m)return m[1];
+ if(a?.regio==="nl")return "Nederland";
+ const stad=[["Londen","Engeland"],["Parijs","Frankrijk"],
+  ["Leipzig","Duitsland"],["Mexico-Stad","Mexico"],
+  ["Madrid","Spanje"],["Wenen","Oostenrijk"],
+  ["Zürich","Zwitserland"],["Bern","Zwitserland"],
+  ["Schotland","Schotland"],["Portugal","Portugal"],
+  ["Berlijn","Duitsland"],["Stockholm","Zweden"]]; // BA: land-hint ontbrak hier
+ for(const [zoek,land] of stad)
+  if(String(a?.name||"").includes(zoek))return land;
+ return null;
+}
+function panoWerelddeel(a){
+ if(a.lon<-30)return a.lat>12?"Noord-Amerika":"Zuid-Amerika";
+ if(a.lon>=-30&&a.lon<60&&a.lat>35)return "Europa";
+ if(a.lon>=-20&&a.lon<55&&a.lat<=35)return "Afrika";
+ if(a.lon>=110&&a.lat<-10)return "Oceanië";
+ return "Azië";
+}
+function panoHintStappen(modus,a){
+ const land=panoLand(a);
+ const cirkelNaTekst={stap:"cirkel",label:"zoekcirkel op de kaart",maxPct:35};
+ if(modus==="nl")
+  return [{stap:"cirkel",label:"zoekcirkel op de kaart",maxPct:50}];
+ if(modus==="europa"){
+  const richting=a.lat>=54?"Noord-Europa":a.lat<=44?"Zuid-Europa"
+   :a.lon<=5?"West-Europa":a.lon>=20?"Oost-Europa":"Midden-Europa";
+  const stappen=[{stap:"richting",label:"welk deel van Europa",
+   tekst:"💡 Deze plek ligt in "+richting+".",maxPct:80}];
+  if(land)stappen.push({stap:"land",label:"het land",
+   tekst:"💡 Het land is "+land+".",maxPct:50});
+  stappen.push(cirkelNaTekst);
+  return stappen;
+ }
+ const halfrond=Math.abs(a.lat)<5?"rond de evenaar"
+  :a.lat>0?"op het noordelijk halfrond":"op het zuidelijk halfrond";
+ const stappen=[
+  {stap:"halfrond",label:"welk halfrond",
+   tekst:"💡 Deze plek ligt "+halfrond+".",maxPct:90},
+  {stap:"werelddeel",label:"het werelddeel",
+   tekst:"💡 Het werelddeel is "+panoWerelddeel(a)+".",maxPct:80}];
+ if(land)stappen.push({stap:"land",label:"het land",
+  tekst:"💡 Het land is "+land+".",maxPct:50});
+ stappen.push(cirkelNaTekst);
+ return stappen;
+}
+
 // Server-methoden voor de nieuwe modus. Geheime antwoorden blijven in geheugen, niet in de opslag.
 Object.assign(FeesthalRoom.prototype,{
  async panoMessage(p,id,me,fail){
@@ -1182,22 +1242,35 @@ Object.assign(FeesthalRoom.prototype,{
    return true;
   }
   if(p.type==="panoHint"){
-   // WorldGuessr-les: 2 hints per spel, cirkel als zoekgebied,
-   // halve punten deze ronde. Server kiest een verschoven
-   // middelpunt zodat de cirkel het antwoord niet exact lekt.
+   // Ronde AZ hint-ladder: volgende stap kopen. Tekststappen
+   // mogen elke ronde, de cirkel max 2 per spel. Server kiest
+   // een verschoven cirkelmiddelpunt zodat het antwoord niet
+   // exact lekt. Puntenkap is cumulatief (maxPct).
    if(g?.id!=="pano"||g.phase!=="playing"||g.revealed||!g.participants.includes(id)||g.guesses[id])return true;
-   this.pano.hints=this.pano.hints||{};this.pano.hintRonde=this.pano.hintRonde||{};
-   if(this.pano.hintRonde[id]===g.round)return true;
-   if((this.pano.hints[id]||0)>=2){fail("Je hints zijn op (2 per spel).");return true}
    const a=this.pano.answer;if(!a)return true;
-   const radiusKm=(PANO_MODI[g.modus]||PANO_MODI.wereld).hintKm;
-   const hoek=Math.random()*Math.PI*2,afstand=radiusKm*(0.25+Math.random()*0.45);
-   const dLat=afstand*Math.cos(hoek)/111;
-   const dLon=afstand*Math.sin(hoek)/(111*Math.max(0.25,Math.cos(a.lat*Math.PI/180)));
-   this.pano.hints[id]=(this.pano.hints[id]||0)+1;
-   this.pano.hintRonde[id]=g.round;
-   this.pano.hintCirkel=this.pano.hintCirkel||{};
-   this.pano.hintCirkel[id]={lat:a.lat+dLat,lon:a.lon+dLon,radiusKm,round:g.round};
+   this.pano.hints=this.pano.hints||{};this.pano.hintRonde=this.pano.hintRonde||{};
+   this.pano.hintLadder=this.pano.hintLadder||{};
+   let ladder=this.pano.hintLadder[id];
+   if(!ladder||ladder.round!==g.round)
+    ladder=this.pano.hintLadder[id]={round:g.round,stap:0,maxPct:100,teksten:[]};
+   const stappen=panoHintStappen(g.modus,a);
+   const volgende=stappen[ladder.stap];
+   if(!volgende)return true;
+   if(volgende.stap==="cirkel"){
+    if(this.pano.hintRonde[id]===g.round)return true;
+    if((this.pano.hints[id]||0)>=2){fail("Je cirkelhints zijn op (2 per spel).");return true}
+    const radiusKm=(PANO_MODI[g.modus]||PANO_MODI.wereld).hintKm;
+    const hoek=Math.random()*Math.PI*2,afstand=radiusKm*(0.25+Math.random()*0.45);
+    const dLat=afstand*Math.cos(hoek)/111;
+    const dLon=afstand*Math.sin(hoek)/(111*Math.max(0.25,Math.cos(a.lat*Math.PI/180)));
+    this.pano.hints[id]=(this.pano.hints[id]||0)+1;
+    this.pano.hintRonde[id]=g.round;
+    this.pano.hintCirkel=this.pano.hintCirkel||{};
+    this.pano.hintCirkel[id]={lat:a.lat+dLat,lon:a.lon+dLon,radiusKm,round:g.round};
+   }else{
+    ladder.teksten.push(volgende.tekst);
+   }
+   ladder.stap+=1;ladder.maxPct=volgende.maxPct;
    return true;
   }
   if(p.type==="panoGeladen"){
@@ -1280,12 +1353,14 @@ Object.assign(FeesthalRoom.prototype,{
    const schaal=(PANO_MODI[g.modus]||PANO_MODI.wereld).schaalKm;
    let geoPts=gs?(km<=0.025?5000:Math.round(5000*Math.exp(-km/schaal))):0;
    const oordeelGeo=geoPts;
-   const hintGebruikt=this.pano.hintRonde?.[pid]===g.round;
-   if(hintGebruikt)geoPts=Math.floor(geoPts/2);
+   const ladder=this.pano.hintLadder?.[pid];
+   const hintMaxPct=ladder&&ladder.round===g.round?ladder.maxPct:100;
+   const hintGebruikt=hintMaxPct<100;
+   if(hintGebruikt)geoPts=Math.floor(geoPts*hintMaxPct/100);
    const pts=Math.round(geoPts/5);
    personal[pid]=pts;
    g.results[pid]={km:km==null?null:Math.round(km*10)/10,lat:gs?gs.lat:null,lon:gs?gs.lon:null,points:pts,geoPoints:geoPts,hint:hintGebruikt,
-    oordeel:km==null?"Geen pin":km<=0.025?"🎯 Voltreffer!":oordeelGeo>=4500?"🔥 Bijna exact":oordeelGeo>=3500?"👏 Sterk":oordeelGeo>=2000?"🙂 Goede regio":oordeelGeo>=800?"🌍 Ver weg":"🧭 Andere kant van de wereld"};
+    hintMaxPct,oordeel:km==null?"Geen pin":km<=0.025?"🎯 Voltreffer!":oordeelGeo>=4500?"🔥 Bijna exact":oordeelGeo>=3500?"👏 Sterk":oordeelGeo>=2000?"🙂 Goede regio":oordeelGeo>=800?"🌍 Ver weg":"🧭 Andere kant van de wereld"};
   }
   this.award(g,personal,this.data.settings.games.pano);
  }
@@ -1301,7 +1376,21 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
   g.hintsOver=doetMee?Math.max(0,2-(this.pano?.hints?.[viewerId]||0)):0;
   const cirkel=this.pano?.hintCirkel?.[viewerId];
   g.mijnHint=doetMee&&cirkel&&cirkel.round===g.round&&!g.revealed?cirkel:null;
-  g.hintGebruikt=doetMee&&this.pano?.hintRonde?.[viewerId]===g.round;
+  const ladder=this.pano?.hintLadder?.[viewerId];
+  const mijnLadder=doetMee&&ladder&&ladder.round===g.round?ladder:null;
+  g.hintGebruikt=!!mijnLadder&&mijnLadder.maxPct<100;
+  g.hintMaxPct=mijnLadder?mijnLadder.maxPct:100;
+  g.mijnHintTeksten=mijnLadder&&!g.revealed?[...mijnLadder.teksten]:[];
+  // Alleen de volgende stap tonen (label + puntenkap), nooit
+  // de inhoud van toekomstige hints.
+  g.hintVolgende=null;
+  if(doetMee&&!g.revealed&&!g.guesses?.[viewerId]&&this.pano?.answer){
+   const stappen=panoHintStappen(g.modus,this.pano.answer);
+   const volgende=stappen[mijnLadder?mijnLadder.stap:0];
+   if(volgende&&!(volgende.stap==="cirkel"&&g.hintsOver<=0))
+    g.hintVolgende={label:volgende.label,maxPct:volgende.maxPct,
+     cirkel:volgende.stap==="cirkel"};
+  }
  }
  return m;
 };
@@ -1512,7 +1601,7 @@ function panoClient(){
    const klokTik=()=>{
     const el=$("panoClock");if(!el||!P||P.g.revealed)return;
     const cur=P.g;
-    const rest=Math.ceil((cur.endsAt-Date.now())/1000);
+    const rest=Math.ceil((cur.endsAt-(window.__fhServerNu?window.__fhServerNu():Date.now()))/1000);
     // Ronde AW: geplaatste pin telt altijd. Op T-2s automatisch
     // bevestigen, zodat een goede pin nooit 0 scoort omdat je
     // vergat op Bevestig te tikken.
@@ -1873,9 +1962,10 @@ function panoClient(){
    const klaar=Object.keys(g.guesses||{}).length,totaal=(g.participants||[]).length;
    st.textContent=(locked?"✓ Je pin staat vast. Wachten op de anderen.":(P.pin?"Bevestig je pin, of klik nog eens om hem te verplaatsen.":"Klik op de kaart om je pin te zetten."))
     +` · 📍 ${klaar}/${totaal} pins vast`
-    +(g.beweging==="vast"?" · 🚫 niet bewegen":"");
+    +(g.beweging==="vast"?" · 🚫 niet bewegen":"")
+    +((g.mijnHintTeksten||[]).length?" "+g.mijnHintTeksten.join(" "):"");
    acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig mijn pin</button>`)
-    +(!locked&&!g.hintGebruikt&&(g.hintsOver||0)>0?`<button id="panoHint" class="secondary">💡 Hint (${g.hintsOver} over, halve punten)</button>`:"")
+    +(!locked&&g.hintVolgende?`<button id="panoHint" class="secondary">💡 Hint: ${escapeHtml(g.hintVolgende.label)} (max ${g.hintVolgende.maxPct}% punten${g.hintVolgende.cirkel?", "+(g.hintsOver||0)+" cirkels over":""})</button>`:"")
     +(me?.host?'<button id="panoRevealHost" class="secondary">Onthul nu</button>':"");
    if(P.map&&g.mijnHint&&P.hintSleutel!==g.round+":"+g.mijnHint.lat){
     P.hintSleutel=g.round+":"+g.mijnHint.lat;

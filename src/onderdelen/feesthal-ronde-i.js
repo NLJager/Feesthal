@@ -897,7 +897,7 @@ function rondeIClient(){
    b.onclick=()=>send("mrStem",{doel:b.dataset.stem}));
   const klok=$("riKlok");
   if(klok&&g.endsAt)
-   klok.textContent="Nog "+Math.max(0,Math.ceil((g.endsAt-Date.now())/1000))+" seconden";
+   klok.textContent="Nog "+Math.max(0,Math.ceil((g.endsAt-(window.__fhServerNu?window.__fhServerNu():Date.now()))/1000))+" seconden";
  }
 
  const riBaseGame=renderGame;

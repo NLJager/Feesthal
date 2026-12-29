@@ -23,7 +23,7 @@ function rondeLClient(){
  setInterval(()=>{
   try{
    const g=state?.game;if(!g||!g.endsAt||g.revealed)return;
-   const rest=Math.max(0,Math.ceil((g.endsAt-Date.now())/1000));
+   const rest=Math.max(0,Math.ceil((g.endsAt-(window.__fhServerNu?window.__fhServerNu():Date.now()))/1000));
    const tekst="⏰ Nog "+rest+" seconden";
    const a=$("riKlok");if(a)a.textContent=tekst;
    const b=$("drawClock");if(b)b.textContent=tekst;
