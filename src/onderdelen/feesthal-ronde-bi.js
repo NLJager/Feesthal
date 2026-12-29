@@ -11,8 +11,6 @@
 // 20 Teken anti-lek + letters-melden. Plus avondstand-chip
 // en join-velden (inputmode/autocomplete) als bonus.
 function rondeBiClient(){
- try{speechSynthesis.cancel();
-  speechSynthesis.speak=function(){};}catch(e){}
  const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
  const toast=(t,x)=>{try{window.__fhToast?.(t,x,{duur:4200})}catch(e){}};
