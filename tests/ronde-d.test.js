@@ -339,6 +339,6 @@ test("ronde-d client geserveerd, geldige syntax, versie x, geluidsmix", async ()
   assert.match(js, /speechSynthesis/, "presentator-stem");
   assert.match(js, /rdCanvas/, "teken-canvas hergebruikt stroke-formaat");
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-d\.js\?v=20261229ca/);
+  assert.match(pagina, /\/ronde-d\.js\?v=20261229cb/);
   assert.ok(!/20261228w/.test(pagina), "geen oude versie meer");
 });

@@ -570,3 +570,23 @@ oordeel of het zin heeft (houden/terugdraaien).
 - Restpunten: scripts bundelen tot 1 app.js met hash
   (2-staps migratie), locatiegeheugen-wisknop in
   Instellingen, nabijheids-cooldown (zelfde straat/plein).
+
+## Ronde BF — locatiegeheugen wissen (script cb)
+- 2 parallelle onderzoeken: privacy/wis-mijn-gegevens
+  (aparte sectie onderaan Instellingen, dubbele
+  bevestiging, eerlijke uitleg, geen popup) en
+  sanity-checklist vriendenavond (dode/dubbele knoppen,
+  één label per actie, uitgeschakelde knop legt uit
+  waarom, testroute 2 telefoons).
+- Wisknop in Instellingen ("Op deze telefoon"): toont
+  hoeveel geo-plekken onthouden zijn (ronde BE), wissen
+  met twee tikken ("Zeker weten?"), daarna "Gewist ✓".
+  Alleen lokaal, geen server/DO-verkeer. Knop uit als
+  er niets onthouden is.
+- Tests ronde-bf 1/1, totaal 421/421 groen.
+- Restpunten: scripts bundelen tot 1 app.js met hash
+  (2-staps migratie), nabijheids-cooldown, volledige
+  "wis alles op dit toestel" (naam/thema/statistieken),
+  sanity-testroute op 2 echte telefoons door Frank.
+- Stopconditie bereikt na deze ronde: ochtendsamenvatting
+  en schema uit (volgende run na 09:00).
