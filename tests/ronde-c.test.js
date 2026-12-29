@@ -191,7 +191,7 @@ test("tv: geen spelersplek, alleen-lezen, ook bij vol/op slot", async () => {
   await k.send(tv, { type: "startGame", gameId: "bluf" });
   assert.equal(k.room.data.game, null, "tv kan geen spel starten");
   await k.send(tv, { type: "chat", text: "hoi" });
-  assert.equal((k.room.data.chat || []).length, 0, "tv kan niet chatten");
+  assert.ok(!(k.room.data.chat || []).some(m => m.text === "hoi"), "tv kan niet chatten");
   // Kamer op slot: nieuwe speler geweigerd, tv niet
   k.room.data.kamerOpSlot = true;
   const res = await k.room.fetch(new Request(
@@ -268,6 +268,6 @@ test("ronde-c client geserveerd, geldige syntax, versie w", async () => {
   assert.match(js, /Avondalbum/, "album in client");
   assert.match(js, /rcPanoKeuze/, "modus-keuze in client");
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-c\.js\?v=20261229by/);
+  assert.match(pagina, /\/ronde-c\.js\?v=20261229bz/);
   assert.ok(!/20261228v/.test(pagina), "geen oude versie meer");
 });

@@ -103,9 +103,9 @@ test("mapillary client: bewegen aan, attributie aan, geen cover/labels, foto-fal
  assert.match(pano,/sequence:\{visible:false/,"sequence-balk verborgen, navigatie via pijlen");
  assert.match(pano,/attribution:true,cover:false/);
  assert.match(pano,/zoom:false/,"geen dubbele zoomknoppen");
- assert.match(pano,/Loop door de straat met de pijlen/);
+ assert.doesNotMatch(pano,/Loop door de straat met de pijlen/); // hulptekst weg
  assert.match(pano,/P\.mly\.remove\(\)/,"viewer opruimen");
  assert.match(pano,/initFotoViewer\(k\)/,"fallback bij fout/traag");
  const paginaVersie=lees("feesthal-eindblok.js");
- assert.match(paginaVersie,/20261229by/);
+ assert.match(paginaVersie,/20261229bz/);
 });

@@ -25,36 +25,36 @@ const RZ_STARTERS=[
 ];
 const RZ_FEEST_STARTERS={
  oudennieuw:[
-  "🎆 Henk de Hausmeister, droogjes: oliebollen met of zonder krenten?",
-  "🎆 Henk de Hausmeister, droogjes: wat was jullie hoogtepunt van dit jaar?",
-  "🎆 Henk de Hausmeister, droogjes: welk goede voornemen sneuvelt als eerste?",
+  "🎆 Henk de Hausmeister: oliebollen met of zonder krenten?",
+  "🎆 Henk de Hausmeister: wat was jullie hoogtepunt van dit jaar?",
+  "🎆 Henk de Hausmeister: welk goede voornemen sneuvelt als eerste?",
  ],
  kerst:[
-  "🎄 Henk de Hausmeister, droogjes: kerststol met of zonder spijs?",
-  "🎄 Henk de Hausmeister, droogjes: wie aan tafel kiest de beste cadeaus?",
+  "🎄 Henk de Hausmeister: kerststol met of zonder spijs?",
+  "🎄 Henk de Hausmeister: wie aan tafel kiest de beste cadeaus?",
  ],
  advent:[
-  "🕯️ Henk de Hausmeister, droogjes: wanneer gaat bij jullie de kerstboom staan?",
+  "🕯️ Henk de Hausmeister: wanneer gaat bij jullie de kerstboom staan?",
  ],
  sinterklaas:[
-  "🎁 Henk de Hausmeister, droogjes: pepernoten of kruidnoten — en ja, er is verschil!",
-  "🎁 Henk de Hausmeister, droogjes: mooiste surprise die je ooit kreeg?",
+  "🎁 Henk de Hausmeister: pepernoten of kruidnoten — en ja, er is verschil!",
+  "🎁 Henk de Hausmeister: mooiste surprise die je ooit kreeg?",
  ],
  pasen:[
-  "🐣 Henk de Hausmeister, droogjes: wie vindt de paaseieren het snelst?",
-  "🐣 Henk de Hausmeister, droogjes: wat hoort echt op de paasbrunchtafel?",
+  "🐣 Henk de Hausmeister: wie vindt de paaseieren het snelst?",
+  "🐣 Henk de Hausmeister: wat hoort echt op de paasbrunchtafel?",
  ],
  pinksteren:[
-  "🕊️ Henk de Hausmeister, droogjes: wat doe je het liefst met een lang weekend?",
+  "🕊️ Henk de Hausmeister: wat doe je het liefst met een lang weekend?",
  ],
  hemelvaart:[
-  "☁️ Henk de Hausmeister, droogjes: dauwtrappen of uitslapen?",
+  "☁️ Henk de Hausmeister: dauwtrappen of uitslapen?",
  ],
  driekoningen:[
-  "👑 Henk de Hausmeister, droogjes: wie aan tafel zou de beste koning zijn?",
+  "👑 Henk de Hausmeister: wie aan tafel zou de beste koning zijn?",
  ],
  goedvrijdag:[
-  "🕯️ Henk de Hausmeister, droogjes: waar ben je deze week dankbaar voor?",
+  "🕯️ Henk de Hausmeister: waar ben je deze week dankbaar voor?",
  ],
 };
 
@@ -288,7 +288,7 @@ function rondeZClient(){
   if(!rij){
    rij=document.createElement("div");rij.id="rzBot";
    rij.innerHTML=`<span><b>Henk de Hausmeister</b><br>
-    <span class="hint">Huisbaas-bot die droogjes af en toe een
+    <span class="hint">Huisbaas-bot die af en toe een
     gespreksstarter in de chat zet. Niet tijdens een spel.</span></span>
     <button type="button" id="rzBotKnop" aria-pressed="true">Aan</button>`;
    kaart.appendChild(rij);

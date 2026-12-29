@@ -2196,7 +2196,7 @@ function panoClient(){
  if(!document.getElementById("panoStijl")){
   const pst=document.createElement("style");pst.id="panoStijl";
   pst.textContent=`
-  html body[data-ingame] #gameContent>#panoStage{flex:1 1 0!important;min-height:210px!important;position:relative;margin-top:6px}
+  html body[data-ingame] #gameContent>#panoStage{flex:1 1 0!important;min-height:0!important;position:relative;margin-top:4px}
   .pano-vak{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:16px;overflow:hidden;background:#0c0e15;
    transition:top .38s ease,left .38s ease,width .38s ease,height .38s ease,box-shadow .38s ease}
   #panoView,#panoMap{width:100%!important;height:100%!important;flex:none!important;min-height:0!important}
@@ -2205,7 +2205,7 @@ function panoClient(){
   #panoStage[data-modus="pano"] #panoViewWrap{z-index:1}
   #panoStage[data-modus="kaart"] #panoMapWrap{z-index:1}
   #panoStage[data-modus="pano"] #panoMapWrap,#panoStage[data-modus="kaart"] #panoViewWrap{
-   top:calc(100% - 106px);left:calc(100% - 42% - 8px);width:42%;height:98px;z-index:6;cursor:pointer;
+   top:calc(100% - 132px);left:calc(100% - 46% - 8px);width:46%;height:124px;z-index:6;cursor:pointer;
    border:2px solid #ffffffaa;box-shadow:0 10px 28px #000a}
   .pano-bediening{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:7}
   .pano-bediening button{width:44px;height:44px;min-height:44px;padding:0;font-size:19px;border-radius:12px;
@@ -2217,8 +2217,13 @@ function panoClient(){
   #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-attribution{display:none}
   #panoStage .leaflet-bar a{width:36px;height:36px;line-height:36px}
   .pano-hint{flex:none;margin:6px 0 0;font-size:12px}
-  #panoClock{display:block;flex:none;text-align:center;font-weight:900;
-   font-size:19px;margin:2px 0;min-height:24px;color:#fff}
+  #panoClock{position:absolute;left:8px;top:8px;z-index:7;display:block;
+   font-weight:900;font-size:15px;margin:0;padding:6px 11px;border-radius:999px;
+   background:#10121bd9;color:#fff;border:1px solid #ffffff55;pointer-events:none}
+  #panoStatus{position:absolute;left:8px;bottom:8px;z-index:7;max-width:62%;
+   margin:0;padding:6px 10px;border-radius:12px;background:#10121bd9;color:#fff;
+   font-size:12.5px;line-height:1.3;pointer-events:none}
+  #panoStatus:empty{display:none}
   #panoLaad{position:absolute;inset:0;z-index:8;display:grid;place-items:center;
    background:linear-gradient(160deg,#123,#0c0e15);color:#fff;text-align:center;padding:18px}
   #panoLaad .pano-spin{font-size:44px;animation:panoDraai 1.4s linear infinite}
@@ -2267,6 +2272,8 @@ function panoClient(){
  }
  // Afbeelding vooraf laden met breedte-fallbacks (1280 -> 800 -> 1920).
  function laadAfbeelding(urls){
+  // Elke URL krijgt een tweede kans met cache-bust.
+  urls=urls.flatMap(u=>[u,u+(u.includes("?")?"&":"?")+"r=2"]);
   return new Promise((res,rej)=>{
    let i=0;
    const probeer=()=>{
@@ -2275,7 +2282,7 @@ function panoClient(){
     let beslist=false;
     const volgende=()=>{if(beslist)return;beslist=true;clearTimeout(klok);
      im.onload=im.onerror=null;i++;probeer()};
-    const klok=setTimeout(()=>{try{im.src=""}catch(e){}volgende()},10000);
+    const klok=setTimeout(()=>{try{im.src=""}catch(e){}volgende()},8000);
     im.onload=()=>{if(beslist)return;beslist=true;clearTimeout(klok);res(urls[i])};
     im.onerror=volgende;
     im.src=urls[i];
@@ -2352,11 +2359,10 @@ function panoClient(){
       <div id="panoKaartLaad">🗺️ Kaart laden…</div>
       <button type="button" id="panoNaarFoto" class="pano-wissel">🌍 Foto</button>
      </div>
+     <p id="panoClock" class="pano-klok"></p>
+     <div id="panoStatus" class="hint"></div>
     </div>
-    <p class="hint pano-hint">Kijk eerst rond: taal op borden, verkeerskant, kenteken, planten en bouwstijl verraden het land. Tik op de kaart voor je pin — die wordt dan groot. Moeilijkheid: ${"⭐".repeat(g.current?.niveau||2)}${"☆".repeat(3-(g.current?.niveau||2))}</p>
-    <div id="panoStatus" class="hint" style="margin-top:6px"></div>
     <div id="panoActions" class="actions" style="margin-top:6px"></div>
-    <p id="panoClock" class="pano-klok"></p>
     <div id="panoResults" class="players"></div>
     <div id="panoCredit" class="note"></div>`;
    const k=key;
@@ -2372,7 +2378,7 @@ function panoClient(){
      P.autoPin=true;
      send("panoGuess",{lat:P.pin.lat,lng:P.pin.lng});
     }
-    el.textContent=(!cur.klokGestart&&Date.now()<(cur.laadTot||0)?"⏳ Foto laden… de klok start zodra het beeld er is":(cur.pinTimer?"📍 Pin-timer: nog ":"Nog ")+Math.max(0,rest)+" seconden"+(P.pin&&!cur.guesses?.[playerId]?" · je pin wordt automatisch bevestigd":""));
+    el.textContent=(!cur.klokGestart&&Date.now()<(cur.laadTot||0)?"⏳ Beeld laden…":(cur.pinTimer?"📍 ":"⏱️ ")+Math.max(0,rest)+"s");
    };
    klokTik();P.clock=setInterval(klokTik,500);
    initRound(k);
@@ -2513,7 +2519,7 @@ function panoClient(){
    });
    setTimeout(meld,6000);
    const st=$("panoStatus");
-   if(st&&!g.revealed)st.textContent="Loop door de straat en kijk rond. Tik op de kaart voor je pin.";
+   
    return true;
   }catch(e){return false}
  }
@@ -2565,11 +2571,11 @@ function panoClient(){
    P.mly.on("load",meld);
    P.mly.on("image",meld);
    // Als Mapillary traag/fout is: foto-fallback in plaats van zwart.
+   // Frank 29-12: niet 12s naar een foutmelding kijken; 7s max,
+   // en de foto wordt alvast parallel voorgeladen (initViewer).
    setTimeout(()=>{if(P&&P.key===k&&!klaar){
     try{P.mly&&P.mly.remove()}catch(e){}P.mly=null;initFotoViewer(k);
-   }},12000);
-   const st=$("panoStatus");
-   if(st&&!g.revealed)st.textContent=g.beweging==="vast"?"🚫 Niet bewegen: kijk alleen rond vanaf dit punt. Tik op de kaart voor je pin.":"Loop door de straat met de pijlen en kijk rond. Tik op de kaart voor je pin.";
+   }},7000);
    return true;
   }catch(e){
    try{P&&P.mly&&P.mly.remove()}catch(err){}
@@ -2579,6 +2585,9 @@ function panoClient(){
  }
  async function initViewer(k,opnieuw){
   const g=P.g;
+  // Foto-fallback alvast laden terwijl Mapillary probeert:
+  // valt Mapillary uit, dan staat het beeld er meteen.
+  if(!P.fotoVooruit)P.fotoVooruit=laadAfbeelding(breedtes(g.current.img)).catch(()=>null);
   if(g.current?.mapillaryId){
    const mlyUit=await mapillaryViewer(k,g);
    if(mlyUit===true)return;
@@ -2603,7 +2612,7 @@ function panoClient(){
     setTimeout(meld,4000);
    }
    const st=$("panoStatus");
-   if(st&&!g.revealed)st.textContent="Loop door de straat en kijk rond. Tik op de kaart voor je pin.";
+   
    return;
   }
   return initFotoViewer(k);
@@ -2612,7 +2621,7 @@ function panoClient(){
   const g=P.g;
   laadTekst("360°-foto laden…");
   let img;
-  try{img=await laadAfbeelding(breedtes(g.current.img))}
+  try{img=(P.fotoVooruit?await P.fotoVooruit:null)||await laadAfbeelding(breedtes(g.current.img))}
   catch(e){laadFout("De foto kon niet laden. Controleer je verbinding.");return}
   if(!P||P.key!==k)return;
   laadTekst("Foto klaar, 360°-beeld starten…");
@@ -2668,7 +2677,7 @@ function panoClient(){
   platPasToe();
   laadKlaar();meldGeladen()
   const st=$("panoStatus");
-  if(st&&!P.g.revealed)st.textContent="Sleep om rond te kijken. Tik op de kaart voor je pin.";
+  
  }
  function platPasToe(){
   const el=$("panoPlat");if(!el||!P)return;
@@ -2722,12 +2731,12 @@ function panoClient(){
   }else{
    st.style.display="";
    const klaar=Object.keys(g.guesses||{}).length,totaal=(g.participants||[]).length;
-   st.textContent=(locked?"✓ Je pin staat vast. Wachten op de anderen.":(P.pin?"Bevestig je pin, of klik nog eens om hem te verplaatsen.":"Klik op de kaart om je pin te zetten."))
-    +` · 📍 ${klaar}/${totaal} pins vast`
+   st.textContent=`📍 ${klaar}/${totaal} pins`
+    +(locked?" · ✓ vast":"")
     +(g.beweging==="vast"?" · 🚫 niet bewegen":"")
     +((g.mijnHintTeksten||[]).length?" "+g.mijnHintTeksten.join(" "):"");
-   acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig mijn pin</button>`)
-    +(!locked&&g.hintVolgende?`<button id="panoHint" class="secondary">💡 Hint: ${escapeHtml(g.hintVolgende.label)} (max ${g.hintVolgende.maxPct}% punten${g.hintVolgende.cirkel?", "+(g.hintsOver||0)+" cirkels over":""})</button>`:"")
+   acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig</button>`)
+    +(!locked&&g.hintVolgende?`<button id="panoHint" class="secondary" title="Hint: ${escapeHtml(g.hintVolgende.label)}">💡 Hint (${g.hintVolgende.maxPct}%)</button>`:"")
     +(me?.host?'<button id="panoRevealHost" class="secondary">Onthul nu</button>':"");
    if(P.map&&g.mijnHint&&P.hintSleutel!==g.round+":"+g.mijnHint.lat){
     P.hintSleutel=g.round+":"+g.mijnHint.lat;
@@ -6116,10 +6125,12 @@ function verbeterClient(){
   const el=document.createElement("div");
   el.id="vbCount";document.body.appendChild(el);
   const stappen=["3","2","1","GO! 🎉"];
+  // Frank 29-12: 3-2-1 ging veel te snel (450ms). Rustig
+  // aftellen: bijna een seconde per stap, GO! even laten staan.
   stappen.forEach((s,i)=>setTimeout(()=>{
    el.textContent=s;beep(i===3?1047:660,.12,0,.07,"triangle");
-   if(i===3)setTimeout(()=>el.remove(),450);
-  },i*450));
+   if(i===3)setTimeout(()=>el.remove(),700);
+  },i*950));
  }
  const basisState=renderState;
  renderState=function(d){
@@ -17601,36 +17612,36 @@ const RZ_STARTERS=[
 ];
 const RZ_FEEST_STARTERS={
  oudennieuw:[
-  "🎆 Henk de Hausmeister, droogjes: oliebollen met of zonder krenten?",
-  "🎆 Henk de Hausmeister, droogjes: wat was jullie hoogtepunt van dit jaar?",
-  "🎆 Henk de Hausmeister, droogjes: welk goede voornemen sneuvelt als eerste?",
+  "🎆 Henk de Hausmeister: oliebollen met of zonder krenten?",
+  "🎆 Henk de Hausmeister: wat was jullie hoogtepunt van dit jaar?",
+  "🎆 Henk de Hausmeister: welk goede voornemen sneuvelt als eerste?",
  ],
  kerst:[
-  "🎄 Henk de Hausmeister, droogjes: kerststol met of zonder spijs?",
-  "🎄 Henk de Hausmeister, droogjes: wie aan tafel kiest de beste cadeaus?",
+  "🎄 Henk de Hausmeister: kerststol met of zonder spijs?",
+  "🎄 Henk de Hausmeister: wie aan tafel kiest de beste cadeaus?",
  ],
  advent:[
-  "🕯️ Henk de Hausmeister, droogjes: wanneer gaat bij jullie de kerstboom staan?",
+  "🕯️ Henk de Hausmeister: wanneer gaat bij jullie de kerstboom staan?",
  ],
  sinterklaas:[
-  "🎁 Henk de Hausmeister, droogjes: pepernoten of kruidnoten — en ja, er is verschil!",
-  "🎁 Henk de Hausmeister, droogjes: mooiste surprise die je ooit kreeg?",
+  "🎁 Henk de Hausmeister: pepernoten of kruidnoten — en ja, er is verschil!",
+  "🎁 Henk de Hausmeister: mooiste surprise die je ooit kreeg?",
  ],
  pasen:[
-  "🐣 Henk de Hausmeister, droogjes: wie vindt de paaseieren het snelst?",
-  "🐣 Henk de Hausmeister, droogjes: wat hoort echt op de paasbrunchtafel?",
+  "🐣 Henk de Hausmeister: wie vindt de paaseieren het snelst?",
+  "🐣 Henk de Hausmeister: wat hoort echt op de paasbrunchtafel?",
  ],
  pinksteren:[
-  "🕊️ Henk de Hausmeister, droogjes: wat doe je het liefst met een lang weekend?",
+  "🕊️ Henk de Hausmeister: wat doe je het liefst met een lang weekend?",
  ],
  hemelvaart:[
-  "☁️ Henk de Hausmeister, droogjes: dauwtrappen of uitslapen?",
+  "☁️ Henk de Hausmeister: dauwtrappen of uitslapen?",
  ],
  driekoningen:[
-  "👑 Henk de Hausmeister, droogjes: wie aan tafel zou de beste koning zijn?",
+  "👑 Henk de Hausmeister: wie aan tafel zou de beste koning zijn?",
  ],
  goedvrijdag:[
-  "🕯️ Henk de Hausmeister, droogjes: waar ben je deze week dankbaar voor?",
+  "🕯️ Henk de Hausmeister: waar ben je deze week dankbaar voor?",
  ],
 };
 
@@ -17864,7 +17875,7 @@ function rondeZClient(){
   if(!rij){
    rij=document.createElement("div");rij.id="rzBot";
    rij.innerHTML=`<span><b>Henk de Hausmeister</b><br>
-    <span class="hint">Huisbaas-bot die droogjes af en toe een
+    <span class="hint">Huisbaas-bot die af en toe een
     gespreksstarter in de chat zet. Niet tijdens een spel.</span></span>
     <button type="button" id="rzBotKnop" aria-pressed="true">Aan</button>`;
    kaart.appendChild(rij);
@@ -22811,6 +22822,95 @@ function rondeBcClient(){
 }
 const RONDE_BC_JS="("+rondeBcClient.toString()+")();";
 // ============================================================
+// RONDE BD — Franks screenshot-feedback Waar ben ik? (29-12):
+// foto laadde niet, 3-2-1 te snel, kaart/panorama mag bijna
+// het hele beeld innemen, balken boven de 360-view en
+// hulptekst onderin zijn overbodig. Henk zegt direct iets
+// zodra de 2e speler joint. (Foto-proxy-User-Agent,
+// countdown-tempo en pano-HTML zijn in de brononderdelen
+// zelf gefixt; deze laag doet layout + Henk-join.)
+// Alleen Franks 3 spellen, telefoon-only, geen TV-modus.
+// ============================================================
+
+// ---------- Henk groet direct bij de 2e join ----------
+const bdBaseFetch=FeesthalRoom.prototype.fetch;
+FeesthalRoom.prototype.fetch=async function(req){
+ const u=new URL(req.url);
+ const isWs=u.pathname==="/ws";
+ const voor=isWs&&this.data?this.connectedIds().length:0;
+ const uit=await bdBaseFetch.call(this,req);
+ try{
+  if(isWs&&this.data&&!this.data.henkBegroet
+   &&voor<2&&this.connectedIds().length>=2
+   &&this.data.mrFeesthal!==false
+   &&!(this.data.game&&this.data.game.id!=="podium")){
+   this.data.henkBegroet=true;
+   this.data.mrFeesthalLaatste=Date.now();
+   const id=(u.searchParams.get("id")||"").slice(0,64);
+   const naam=this.data.players?.[id]?.name||"daar";
+   const regels=[
+    "🧹 Henk de Hausmeister: "+naam+" is binnen. Mooi, dan kan het beginnen. Wie pakt de eerste ronde?",
+    "🧹 Henk de Hausmeister: kijk, "+naam+" schuift aan. Tafel compleet genoeg — kies een spel, partyleader.",
+    "🧹 Henk de Hausmeister: "+naam+" erbij. Ik heb de vloer al geveegd, nu jullie nog winnen.",
+   ];
+   const tekst=regels[Math.floor(Math.random()*regels.length)];
+   if(this.mrFeesthalSay)this.mrFeesthalSay(tekst);
+   else if(this.meerSay)this.meerSay(tekst);
+   if(this.commit)await this.commit();
+   else if(this.save)await this.save();
+  }
+ }catch(e){}
+ return uit;
+};
+
+function rondeBdClient(){
+ const $=id=>document.getElementById(id);
+ if(!$("bdStijl")){
+  const st=document.createElement("style");st.id="bdStijl";
+  st.textContent=`
+  /* Waar ben ik?: beeld is de baas. Alles boven de 360-view
+     tot de bovenste balk is overbodig (Frank 29-12): Nu-doen-
+     balk weg, klaar-strip en spelkop tot één dunne regel,
+     hulptekst onderin bestaat niet meer (pano-HTML). */
+  html body[data-ingame] #gameView:has(#panoStage) #apNu{display:none!important}
+  html body[data-ingame] #gameContent:has(#panoStage){padding:6px!important;gap:4px!important}
+  html body[data-ingame] #gameContent:has(#panoStage) #vbStrip{
+   flex:none!important;flex-direction:row!important;flex-wrap:nowrap!important;
+   align-items:center!important;gap:6px!important;margin:0!important}
+  html body[data-ingame] #gameContent:has(#panoStage) #vbStrip .vb-strip{
+   flex:1 1 auto!important;min-width:0!important;white-space:nowrap!important;
+   overflow:hidden!important;text-overflow:ellipsis!important;
+   padding:5px 10px!important;font-size:12.5px!important}
+  html body[data-ingame] #gameContent:has(#panoStage) #vbStrip .vb-bar{display:none!important}
+  html body[data-ingame] #gameContent:has(#panoStage) #vbStrip .vb-host{
+   flex:none!important;display:flex!important;gap:5px!important;margin:0!important}
+  html body[data-ingame] #gameContent:has(#panoStage) #vbStrip .vb-host button{
+   min-height:36px!important;padding:4px 9px!important;font-size:12.5px!important}
+  html body[data-ingame] #gameContent:has(#panoStage) .es-spelkop{
+   flex:none!important;min-height:0!important;margin:0!important;gap:6px!important}
+  html body[data-ingame] #gameContent:has(#panoStage) .es-spelkop .eyebrow{
+   font-size:12px!important;white-space:nowrap!important;overflow:hidden!important;
+   text-overflow:ellipsis!important}
+  html body[data-ingame] #gameContent:has(#panoStage) .live-score{
+   padding:2px 10px!important;font-size:12.5px!important}
+  html body[data-ingame] #gameContent:has(#panoStage) .live-score strong{font-size:15px!important}
+  html body[data-ingame] #gameContent:has(#panoStage) #panoStage{
+   flex:1 1 0!important;min-height:0!important;margin-top:2px!important}
+  html body[data-ingame] #gameContent:has(#panoStage) #panoActions{
+   flex:none!important;margin-top:4px!important}
+  html body[data-ingame] #gameContent:has(#panoStage) #panoActions button{
+   min-height:50px!important;font-size:15.5px!important;padding:8px 6px!important;
+   white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  html body[data-ingame] #gameContent:has(#panoStage) .pano-hint{display:none!important}
+  /* Onthulling: resultaten mogen scrollen, kaart blijft groot */
+  html body[data-ingame] #gameContent:has(#panoResults:not(:empty)) #panoStage{
+   flex:1.4 1 0!important}
+  `;
+  document.head.appendChild(st);
+ }
+}
+const RONDE_BD_JS="("+rondeBdClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -22820,7 +22920,7 @@ const RONDE_BC_JS="("+rondeBcClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261229by";
+const SCRIPT_VERSIE="20261229bz";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -22847,7 +22947,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261229by"></script><script src="/extras.js?v=20261229by"></script><script src="/telefoon.js?v=20261229by"></script><script src="/meer.js?v=20261229by"></script><script src="/alles.js?v=20261229by"></script><script src="/feest.js?v=20261229by"></script><script src="/zaterdag.js?v=20261229by"></script><script src="/ux.js?v=20261229by"></script><script src="/verbeter.js?v=20261229by"></script><script src="/selectie.js?v=20261229by"></script><script src="/features.js?v=20261229by"></script><script src="/eenscherm.js?v=20261229by"></script><script src="/plezier.js?v=20261229by"></script><script src="/liquid.js?v=20261229by"></script><script src="/ronde-a.js?v=20261229by"></script><script src="/ronde-b.js?v=20261229by"></script><script src="/ronde-c.js?v=20261229by"></script><script src="/ronde-d.js?v=20261229by"></script><script src="/ronde-e.js?v=20261229by"></script><script src="/ronde-h.js?v=20261229by"></script><script src="/ronde-i.js?v=20261229by"></script><script src="/ronde-j.js?v=20261229by"></script><script src="/ronde-k.js?v=20261229by"></script><script src="/ronde-l.js?v=20261229by"></script><script src="/ronde-n.js?v=20261229by"></script><script src="/ronde-o.js?v=20261229by"></script><script src="/ronde-p.js?v=20261229by"></script><script src="/ronde-q.js?v=20261229by"></script><script src="/ronde-r.js?v=20261229by"></script><script src="/ronde-s.js?v=20261229by"></script><script src="/ronde-t.js?v=20261229by"></script><script src="/ronde-u.js?v=20261229by"></script><script src="/ronde-v.js?v=20261229by"></script><script src="/ronde-w.js?v=20261229by"></script><script src="/ronde-x.js?v=20261229by"></script><script src="/ronde-y.js?v=20261229by"></script><script src="/ronde-z.js?v=20261229by"></script><script src="/ronde-aa.js?v=20261229by"></script><script src="/ronde-ab.js?v=20261229by"></script><script src="/ronde-ac.js?v=20261229by"></script><script src="/ronde-ad.js?v=20261229by"></script><script src="/ronde-ae.js?v=20261229by"></script><script src="/ronde-af.js?v=20261229by"></script><script src="/ronde-ag.js?v=20261229by"></script><script src="/ronde-ah.js?v=20261229by"></script><script src="/ronde-ai.js?v=20261229by"></script><script src="/ronde-aj.js?v=20261229by"></script><script src="/ronde-ak.js?v=20261229by"></script><script src="/ronde-ap.js?v=20261229by"></script><script src="/ronde-av.js?v=20261229by"></script><script src="/ronde-aq.js?v=20261229by"></script><script src="/ronde-at.js?v=20261229by"></script><script src="/ronde-as.js?v=20261229by"></script><script src="/ronde-ar.js?v=20261229by"></script><script src="/ronde-au.js?v=20261229by"></script><script src="/ronde-al.js?v=20261229by"></script><script src="/ronde-an.js?v=20261229by"></script><script src="/ronde-ax.js?v=20261229by"></script><script src="/ronde-ay.js?v=20261229by"></script><script src="/ronde-az.js?v=20261229by"></script><script src="/ronde-ba.js?v=20261229by"></script><script src="/ronde-bb.js?v=20261229by"></script><script src="/ronde-bc.js?v=20261229by"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261229bz"></script><script src="/extras.js?v=20261229bz"></script><script src="/telefoon.js?v=20261229bz"></script><script src="/meer.js?v=20261229bz"></script><script src="/alles.js?v=20261229bz"></script><script src="/feest.js?v=20261229bz"></script><script src="/zaterdag.js?v=20261229bz"></script><script src="/ux.js?v=20261229bz"></script><script src="/verbeter.js?v=20261229bz"></script><script src="/selectie.js?v=20261229bz"></script><script src="/features.js?v=20261229bz"></script><script src="/eenscherm.js?v=20261229bz"></script><script src="/plezier.js?v=20261229bz"></script><script src="/liquid.js?v=20261229bz"></script><script src="/ronde-a.js?v=20261229bz"></script><script src="/ronde-b.js?v=20261229bz"></script><script src="/ronde-c.js?v=20261229bz"></script><script src="/ronde-d.js?v=20261229bz"></script><script src="/ronde-e.js?v=20261229bz"></script><script src="/ronde-h.js?v=20261229bz"></script><script src="/ronde-i.js?v=20261229bz"></script><script src="/ronde-j.js?v=20261229bz"></script><script src="/ronde-k.js?v=20261229bz"></script><script src="/ronde-l.js?v=20261229bz"></script><script src="/ronde-n.js?v=20261229bz"></script><script src="/ronde-o.js?v=20261229bz"></script><script src="/ronde-p.js?v=20261229bz"></script><script src="/ronde-q.js?v=20261229bz"></script><script src="/ronde-r.js?v=20261229bz"></script><script src="/ronde-s.js?v=20261229bz"></script><script src="/ronde-t.js?v=20261229bz"></script><script src="/ronde-u.js?v=20261229bz"></script><script src="/ronde-v.js?v=20261229bz"></script><script src="/ronde-w.js?v=20261229bz"></script><script src="/ronde-x.js?v=20261229bz"></script><script src="/ronde-y.js?v=20261229bz"></script><script src="/ronde-z.js?v=20261229bz"></script><script src="/ronde-aa.js?v=20261229bz"></script><script src="/ronde-ab.js?v=20261229bz"></script><script src="/ronde-ac.js?v=20261229bz"></script><script src="/ronde-ad.js?v=20261229bz"></script><script src="/ronde-ae.js?v=20261229bz"></script><script src="/ronde-af.js?v=20261229bz"></script><script src="/ronde-ag.js?v=20261229bz"></script><script src="/ronde-ah.js?v=20261229bz"></script><script src="/ronde-ai.js?v=20261229bz"></script><script src="/ronde-aj.js?v=20261229bz"></script><script src="/ronde-ak.js?v=20261229bz"></script><script src="/ronde-ap.js?v=20261229bz"></script><script src="/ronde-av.js?v=20261229bz"></script><script src="/ronde-aq.js?v=20261229bz"></script><script src="/ronde-at.js?v=20261229bz"></script><script src="/ronde-as.js?v=20261229bz"></script><script src="/ronde-ar.js?v=20261229bz"></script><script src="/ronde-au.js?v=20261229bz"></script><script src="/ronde-al.js?v=20261229bz"></script><script src="/ronde-an.js?v=20261229bz"></script><script src="/ronde-ax.js?v=20261229bz"></script><script src="/ronde-ay.js?v=20261229bz"></script><script src="/ronde-az.js?v=20261229bz"></script><script src="/ronde-ba.js?v=20261229bz"></script><script src="/ronde-bb.js?v=20261229bz"></script><script src="/ronde-bc.js?v=20261229bz"></script><script src="/ronde-bd.js?v=20261229bz"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
@@ -22906,6 +23006,7 @@ export default{
   if(u.pathname==="/ronde-ba.js")return jsResponse(RONDE_BA_JS,u);
   if(u.pathname==="/ronde-bb.js")return jsResponse(RONDE_BB_JS,u);
   if(u.pathname==="/ronde-bc.js")return jsResponse(RONDE_BC_JS,u);
+  if(u.pathname==="/ronde-bd.js")return jsResponse(RONDE_BD_JS,u);
   if(u.pathname==="/ronde-aq.js")return jsResponse(RONDE_AQ_JS,u);
   if(u.pathname==="/ronde-au.js")return jsResponse(RONDE_AU_JS,u);
   if(u.pathname==="/ronde-av.js")return jsResponse(RONDE_AV_JS,u);
@@ -22964,7 +23065,9 @@ export default{
     bron.replace("/1280px-","/1920px-"),bron.replace("/1920px-","/1280px-")];
    for(const v of [...new Set(varianten)]){
     try{
-     const foto=await fetch(v);
+     const foto=await fetch(v,{headers:{
+      "user-agent":"Feesthal/1.0 (https://feesthal.franklankhorst123.workers.dev/; party game)",
+      "accept":"image/avif,image/webp,image/jpeg,image/*"}});
      if(foto.ok)return new Response(foto.body,{status:200,headers:{
       "content-type":foto.headers.get("content-type")||"image/jpeg",
       "cache-control":"public, max-age=86400"}});

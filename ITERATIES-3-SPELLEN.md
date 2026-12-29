@@ -548,3 +548,5 @@ oordeel of het zin heeft (houden/terugdraaien).
 - Restpunten: scripts bundelen tot 1 app.js met hash,
   host-localStorage geo-cooldown over kamers heen,
   onthullingsritme-sync op servertijd.
+
+- Ronde BD (bz): Franks screenshot-feedback Waar ben ik? — foto-proxy User-Agent (Wikimedia 403-fix, was 79/89 kapot), foto parallel voorgeladen + retry, Mapillary-fallback 7s, countdown 950ms/stap, geo beeldvullend (Nu-doen weg, balken dun, hulptekst weg, klok/status overlay, korte knoppen, kaart-thumb groter), Henk groet direct bij 2e join, geen droog-tekst meer. 418 tests groen.

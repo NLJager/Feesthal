@@ -38,7 +38,7 @@ test("geo-klok: offline melding mag opnieuw geprobeerd worden", () => {
 test("geo-klok zichtbaar en reveal-tekst blijft staan", () => {
   assert.match(pano, /id="panoClock" class="pano-klok"/,
     "geen eyebrow-klasse (die wordt in-game verborgen)");
-  assert.match(pano, /#panoClock\{display:block/,
+  assert.match(pano, /#panoClock\{position:absolute/,
     "klok expliciet zichtbaar");
   assert.match(pano, /if\(!el\|\|!P\|\|P\.g\.revealed\)return/,
     "interval wist de reveal-puntenregel niet");

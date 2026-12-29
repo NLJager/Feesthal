@@ -71,7 +71,7 @@ test("ronde-z geserveerd, versie au, topbalk zonder code", async () => {
   new Script(js.replace(/^var __name.*$/m, ""));
   assert.match(js, /#codeBar #cbCode\{display:none/);
   const pagina = await (await worker.fetch(new Request("https://feesthal.test/"), {}, {})).text();
-  assert.match(pagina, /\/ronde-z\.js\?v=20261229by/);
+  assert.match(pagina, /\/ronde-z\.js\?v=20261229bz/);
 });
 
 test("startscherm privé: geen onthouden of vooraf ingevulde code", () => {
@@ -91,11 +91,11 @@ test("feestdagbanner zonder vraag/groet-knoppen", () => {
 test("Henk de Hausmeister: starter, cooldown, schakelaar, alleen lobby", async () => {
   const { room, stuur } = await maakKamer();
   room.data.createdAt = Date.now() - 60_000;
-  room.data.chat = [];
+  room.data.chat = []; room.data.mrFeesthalLaatste = 0;
   assert.equal(await room.mrFeesthalCheck(), true);
   const bot = room.data.chat.at(-1);
   assert.equal(bot.name, "Henk de Hausmeister");
-  assert.match(bot.text, /Henk de Hausmeister(, droogjes| hier)/);
+  assert.match(bot.text, /Henk de Hausmeister(:| hier)/);
   // Direct opnieuw: cooldown, geen spam.
   assert.equal(await room.mrFeesthalCheck(), false);
   // Uit zetten kan alleen de host; daarna geen starters meer.

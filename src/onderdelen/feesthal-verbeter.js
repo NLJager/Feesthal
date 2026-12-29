@@ -677,10 +677,12 @@ function verbeterClient(){
   const el=document.createElement("div");
   el.id="vbCount";document.body.appendChild(el);
   const stappen=["3","2","1","GO! 🎉"];
+  // Frank 29-12: 3-2-1 ging veel te snel (450ms). Rustig
+  // aftellen: bijna een seconde per stap, GO! even laten staan.
   stappen.forEach((s,i)=>setTimeout(()=>{
    el.textContent=s;beep(i===3?1047:660,.12,0,.07,"triangle");
-   if(i===3)setTimeout(()=>el.remove(),450);
-  },i*450));
+   if(i===3)setTimeout(()=>el.remove(),700);
+  },i*950));
  }
  const basisState=renderState;
  renderState=function(d){

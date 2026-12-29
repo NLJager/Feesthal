@@ -1434,7 +1434,7 @@ function panoClient(){
  if(!document.getElementById("panoStijl")){
   const pst=document.createElement("style");pst.id="panoStijl";
   pst.textContent=`
-  html body[data-ingame] #gameContent>#panoStage{flex:1 1 0!important;min-height:210px!important;position:relative;margin-top:6px}
+  html body[data-ingame] #gameContent>#panoStage{flex:1 1 0!important;min-height:0!important;position:relative;margin-top:4px}
   .pano-vak{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:16px;overflow:hidden;background:#0c0e15;
    transition:top .38s ease,left .38s ease,width .38s ease,height .38s ease,box-shadow .38s ease}
   #panoView,#panoMap{width:100%!important;height:100%!important;flex:none!important;min-height:0!important}
@@ -1443,7 +1443,7 @@ function panoClient(){
   #panoStage[data-modus="pano"] #panoViewWrap{z-index:1}
   #panoStage[data-modus="kaart"] #panoMapWrap{z-index:1}
   #panoStage[data-modus="pano"] #panoMapWrap,#panoStage[data-modus="kaart"] #panoViewWrap{
-   top:calc(100% - 106px);left:calc(100% - 42% - 8px);width:42%;height:98px;z-index:6;cursor:pointer;
+   top:calc(100% - 132px);left:calc(100% - 46% - 8px);width:46%;height:124px;z-index:6;cursor:pointer;
    border:2px solid #ffffffaa;box-shadow:0 10px 28px #000a}
   .pano-bediening{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:7}
   .pano-bediening button{width:44px;height:44px;min-height:44px;padding:0;font-size:19px;border-radius:12px;
@@ -1455,8 +1455,13 @@ function panoClient(){
   #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-attribution{display:none}
   #panoStage .leaflet-bar a{width:36px;height:36px;line-height:36px}
   .pano-hint{flex:none;margin:6px 0 0;font-size:12px}
-  #panoClock{display:block;flex:none;text-align:center;font-weight:900;
-   font-size:19px;margin:2px 0;min-height:24px;color:#fff}
+  #panoClock{position:absolute;left:8px;top:8px;z-index:7;display:block;
+   font-weight:900;font-size:15px;margin:0;padding:6px 11px;border-radius:999px;
+   background:#10121bd9;color:#fff;border:1px solid #ffffff55;pointer-events:none}
+  #panoStatus{position:absolute;left:8px;bottom:8px;z-index:7;max-width:62%;
+   margin:0;padding:6px 10px;border-radius:12px;background:#10121bd9;color:#fff;
+   font-size:12.5px;line-height:1.3;pointer-events:none}
+  #panoStatus:empty{display:none}
   #panoLaad{position:absolute;inset:0;z-index:8;display:grid;place-items:center;
    background:linear-gradient(160deg,#123,#0c0e15);color:#fff;text-align:center;padding:18px}
   #panoLaad .pano-spin{font-size:44px;animation:panoDraai 1.4s linear infinite}
@@ -1505,6 +1510,8 @@ function panoClient(){
  }
  // Afbeelding vooraf laden met breedte-fallbacks (1280 -> 800 -> 1920).
  function laadAfbeelding(urls){
+  // Elke URL krijgt een tweede kans met cache-bust.
+  urls=urls.flatMap(u=>[u,u+(u.includes("?")?"&":"?")+"r=2"]);
   return new Promise((res,rej)=>{
    let i=0;
    const probeer=()=>{
@@ -1513,7 +1520,7 @@ function panoClient(){
     let beslist=false;
     const volgende=()=>{if(beslist)return;beslist=true;clearTimeout(klok);
      im.onload=im.onerror=null;i++;probeer()};
-    const klok=setTimeout(()=>{try{im.src=""}catch(e){}volgende()},10000);
+    const klok=setTimeout(()=>{try{im.src=""}catch(e){}volgende()},8000);
     im.onload=()=>{if(beslist)return;beslist=true;clearTimeout(klok);res(urls[i])};
     im.onerror=volgende;
     im.src=urls[i];
@@ -1590,11 +1597,10 @@ function panoClient(){
       <div id="panoKaartLaad">🗺️ Kaart laden…</div>
       <button type="button" id="panoNaarFoto" class="pano-wissel">🌍 Foto</button>
      </div>
+     <p id="panoClock" class="pano-klok"></p>
+     <div id="panoStatus" class="hint"></div>
     </div>
-    <p class="hint pano-hint">Kijk eerst rond: taal op borden, verkeerskant, kenteken, planten en bouwstijl verraden het land. Tik op de kaart voor je pin — die wordt dan groot. Moeilijkheid: ${"⭐".repeat(g.current?.niveau||2)}${"☆".repeat(3-(g.current?.niveau||2))}</p>
-    <div id="panoStatus" class="hint" style="margin-top:6px"></div>
     <div id="panoActions" class="actions" style="margin-top:6px"></div>
-    <p id="panoClock" class="pano-klok"></p>
     <div id="panoResults" class="players"></div>
     <div id="panoCredit" class="note"></div>`;
    const k=key;
@@ -1610,7 +1616,7 @@ function panoClient(){
      P.autoPin=true;
      send("panoGuess",{lat:P.pin.lat,lng:P.pin.lng});
     }
-    el.textContent=(!cur.klokGestart&&Date.now()<(cur.laadTot||0)?"⏳ Foto laden… de klok start zodra het beeld er is":(cur.pinTimer?"📍 Pin-timer: nog ":"Nog ")+Math.max(0,rest)+" seconden"+(P.pin&&!cur.guesses?.[playerId]?" · je pin wordt automatisch bevestigd":""));
+    el.textContent=(!cur.klokGestart&&Date.now()<(cur.laadTot||0)?"⏳ Beeld laden…":(cur.pinTimer?"📍 ":"⏱️ ")+Math.max(0,rest)+"s");
    };
    klokTik();P.clock=setInterval(klokTik,500);
    initRound(k);
@@ -1751,7 +1757,7 @@ function panoClient(){
    });
    setTimeout(meld,6000);
    const st=$("panoStatus");
-   if(st&&!g.revealed)st.textContent="Loop door de straat en kijk rond. Tik op de kaart voor je pin.";
+   
    return true;
   }catch(e){return false}
  }
@@ -1803,11 +1809,11 @@ function panoClient(){
    P.mly.on("load",meld);
    P.mly.on("image",meld);
    // Als Mapillary traag/fout is: foto-fallback in plaats van zwart.
+   // Frank 29-12: niet 12s naar een foutmelding kijken; 7s max,
+   // en de foto wordt alvast parallel voorgeladen (initViewer).
    setTimeout(()=>{if(P&&P.key===k&&!klaar){
     try{P.mly&&P.mly.remove()}catch(e){}P.mly=null;initFotoViewer(k);
-   }},12000);
-   const st=$("panoStatus");
-   if(st&&!g.revealed)st.textContent=g.beweging==="vast"?"🚫 Niet bewegen: kijk alleen rond vanaf dit punt. Tik op de kaart voor je pin.":"Loop door de straat met de pijlen en kijk rond. Tik op de kaart voor je pin.";
+   }},7000);
    return true;
   }catch(e){
    try{P&&P.mly&&P.mly.remove()}catch(err){}
@@ -1817,6 +1823,9 @@ function panoClient(){
  }
  async function initViewer(k,opnieuw){
   const g=P.g;
+  // Foto-fallback alvast laden terwijl Mapillary probeert:
+  // valt Mapillary uit, dan staat het beeld er meteen.
+  if(!P.fotoVooruit)P.fotoVooruit=laadAfbeelding(breedtes(g.current.img)).catch(()=>null);
   if(g.current?.mapillaryId){
    const mlyUit=await mapillaryViewer(k,g);
    if(mlyUit===true)return;
@@ -1841,7 +1850,7 @@ function panoClient(){
     setTimeout(meld,4000);
    }
    const st=$("panoStatus");
-   if(st&&!g.revealed)st.textContent="Loop door de straat en kijk rond. Tik op de kaart voor je pin.";
+   
    return;
   }
   return initFotoViewer(k);
@@ -1850,7 +1859,7 @@ function panoClient(){
   const g=P.g;
   laadTekst("360°-foto laden…");
   let img;
-  try{img=await laadAfbeelding(breedtes(g.current.img))}
+  try{img=(P.fotoVooruit?await P.fotoVooruit:null)||await laadAfbeelding(breedtes(g.current.img))}
   catch(e){laadFout("De foto kon niet laden. Controleer je verbinding.");return}
   if(!P||P.key!==k)return;
   laadTekst("Foto klaar, 360°-beeld starten…");
@@ -1906,7 +1915,7 @@ function panoClient(){
   platPasToe();
   laadKlaar();meldGeladen()
   const st=$("panoStatus");
-  if(st&&!P.g.revealed)st.textContent="Sleep om rond te kijken. Tik op de kaart voor je pin.";
+  
  }
  function platPasToe(){
   const el=$("panoPlat");if(!el||!P)return;
@@ -1960,12 +1969,12 @@ function panoClient(){
   }else{
    st.style.display="";
    const klaar=Object.keys(g.guesses||{}).length,totaal=(g.participants||[]).length;
-   st.textContent=(locked?"✓ Je pin staat vast. Wachten op de anderen.":(P.pin?"Bevestig je pin, of klik nog eens om hem te verplaatsen.":"Klik op de kaart om je pin te zetten."))
-    +` · 📍 ${klaar}/${totaal} pins vast`
+   st.textContent=`📍 ${klaar}/${totaal} pins`
+    +(locked?" · ✓ vast":"")
     +(g.beweging==="vast"?" · 🚫 niet bewegen":"")
     +((g.mijnHintTeksten||[]).length?" "+g.mijnHintTeksten.join(" "):"");
-   acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig mijn pin</button>`)
-    +(!locked&&g.hintVolgende?`<button id="panoHint" class="secondary">💡 Hint: ${escapeHtml(g.hintVolgende.label)} (max ${g.hintVolgende.maxPct}% punten${g.hintVolgende.cirkel?", "+(g.hintsOver||0)+" cirkels over":""})</button>`:"")
+   acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig</button>`)
+    +(!locked&&g.hintVolgende?`<button id="panoHint" class="secondary" title="Hint: ${escapeHtml(g.hintVolgende.label)}">💡 Hint (${g.hintVolgende.maxPct}%)</button>`:"")
     +(me?.host?'<button id="panoRevealHost" class="secondary">Onthul nu</button>':"");
    if(P.map&&g.mijnHint&&P.hintSleutel!==g.round+":"+g.mijnHint.lat){
     P.hintSleutel=g.round+":"+g.mijnHint.lat;

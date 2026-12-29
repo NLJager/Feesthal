@@ -64,7 +64,7 @@ test("geo: één bedieningsset, compact kompas", () => {
   assert.match(pano, /id="panoNoord"/, "eigen compact kompas");
   assert.equal((pano.match(/id="panoZoomIn"/g) || []).length, 1, "één zoom-in knop");
   assert.ok(!/Sleep om rond te kijken, knijp of gebruik/.test(pano), "lange instructie weg");
-  assert.match(pano, /Tik op de kaart voor je pin/, "compacte instructie");
+  assert.doesNotMatch(pano, /Tik op de kaart voor je pin/, "hulptekst weg (Frank 29-12)");
 });
 
 test("fullscreen: vragen op start, knop in kamer/spel, keuze onthouden", () => {
@@ -79,7 +79,7 @@ test("fullscreen: vragen op start, knop in kamer/spel, keuze onthouden", () => {
 });
 
 test("scriptversie gebumpt", () => {
-  assert.match(eindblok, /20261229by/);
+  assert.match(eindblok, /20261229bz/);
   assert.ok(!/20261228v/.test(eindblok));
-  assert.match(eindblok, /\/ronde-c\.js\?v=20261229by/);
+  assert.match(eindblok, /\/ronde-c\.js\?v=20261229bz/);
 });
