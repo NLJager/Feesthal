@@ -13,8 +13,8 @@ test("ronde-an is laatste clientlaag en geserveerd", async () => {
   assert.ok(bouw.indexOf("feesthal-ronde-an.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.match(scripts.at(-6), /\/ronde-an\.js\?v=20261229bx/); // ax/ay/az/ba/bb-polish erna
-  const js = await (await worker.fetch(new Request("https://x" + scripts.at(-6)), {})).text();
+  assert.match(scripts.at(-7), /\/ronde-an\.js\?v=20261229by/); // ax/ay/az/ba/bb-polish erna
+  const js = await (await worker.fetch(new Request("https://x" + scripts.at(-7)), {})).text();
   assert.match(js, /an-geen-fs/);
   assert.match(js, /Zet op beginscherm/);
 });

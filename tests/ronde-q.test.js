@@ -64,13 +64,13 @@ test("ronde Q bedraad: bouw, route en scriptversie am", async () => {
   const index = lees("src/index.js");
   assert.ok(bouw.includes('"feesthal-ronde-q.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-q.js"'), "route bestaat");
-  assert.ok(eindblok.includes("20261229bx"), "scriptversie am");
+  assert.ok(eindblok.includes("20261229by"), "scriptversie am");
   assert.ok(!eindblok.includes("20261228al"), "oude versie weg");
   assert.ok(index.includes("RONDE_Q_JS"), "in gebouwde index");
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-q.js?v=20261229bx"), "in pagina");
+  assert.ok(pagina.includes("/ronde-q.js?v=20261229by"), "in pagina");
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-q.js?v=20261229bx"), {})).text();
+    new Request("https://x/ronde-q.js?v=20261229by"), {})).text();
   assert.ok(js.includes("--app-breedte"), "ronde-q.js serveert inhoud");
 });

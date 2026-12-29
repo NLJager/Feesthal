@@ -528,3 +528,23 @@ oordeel of het zin heeft (houden/terugdraaien).
 - Restpunten: scripts bundelen tot 1 app.js met hash,
   host-localStorage geo-cooldown over kamers heen,
   publiek/laatkomer micro-taak, onthullingsritme-sync.
+
+## Ronde BC — oefenmoment + schaduwvoorspelling (script by)
+- 3 parallelle onderzoeken: lobby-oefenen/onboarding
+  (Jackbox/Kahoot/Gartic/skribbl/GeoGuessr), laatkomers/
+  publiek + onthullingsritme (Jackbox/Kahoot/Gartic/
+  Among Us), mobiele performance/toegankelijkheid
+  (tap-feedback, reduced motion, vibratie als bonus).
+- Lobby-oefenmoment: 3 mini-opdrachten (één per spel,
+  Henk-uitleg in 3 stappen), volledig lokaal, geen score,
+  geen serververkeer, wegklikbaar + onthouden, heropenen
+  via kleine knop. Wachten wordt leren.
+- Schaduwvoorspelling voor meekijkers/laatkomers: privé
+  voorspellen wie de ronde wint, feedback bij onthulling,
+  lokale streak, hype-knop alleen op eigen telefoon.
+- Tap-gevoel: touch-action manipulation + directe
+  :active-feedback, uit bij prefers-reduced-motion.
+- Tests ronde-bc 2/2, totaal 414/414 groen.
+- Restpunten: scripts bundelen tot 1 app.js met hash,
+  host-localStorage geo-cooldown over kamers heen,
+  onthullingsritme-sync op servertijd.
