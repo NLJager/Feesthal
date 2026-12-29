@@ -217,12 +217,12 @@ test("ronde I bedraad: bouw, route, scriptversie ad", async () => {
   const eindblok = lees("src/onderdelen/feesthal-eindblok.js");
   assert.ok(bouw.includes('"feesthal-ronde-i.js"'));
   assert.ok(eindblok.includes('"/ronde-i.js"'));
-  assert.ok(eindblok.includes("20261229cg"));
+  assert.ok(eindblok.includes("20261229ch"));
   const env = { ROOMS: { idFromName: () => ({}), get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/ronde-i.js?v=20261229cg"));
+  assert.ok(pagina.includes("/ronde-i.js?v=20261229ch"));
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-i.js?v=20261229cg"), env)).text();
+    new Request("https://x/ronde-i.js?v=20261229ch"), env)).text();
   assert.ok(js.includes("__name"), "helper meegegeven");
   assert.ok(js.includes("Mr White"));
 });
