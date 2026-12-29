@@ -15,7 +15,7 @@ test("ronde-y client geserveerd, versie at", async () => {
   new Script(js.replace(/^var __name.*$/m, ""));
   assert.match(js, /ryStijl/);
   const pagina = await (await worker.fetch(new Request("https://feesthal.test/"), {}, {})).text();
-  assert.match(pagina, /\/ronde-y\.js\?v=20261229ch/);
+  assert.match(pagina, /\/ronde-y\.js\?v=20261229ci/);
 });
 
 test("geo: klok start pas als foto geladen is, kapotte foto overslaan", () => {
