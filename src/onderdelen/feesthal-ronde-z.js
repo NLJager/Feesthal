@@ -317,6 +317,6 @@ function rondeZClient(){
   if(!document.body.hasAttribute("data-inroom"))return;
   if(document.body.hasAttribute("data-ingame"))return;
   if(typeof send==="function")send("mrFeesthalCheck");
- },30000);
+ },90000);
 }
 const RONDE_Z_JS="("+rondeZClient.toString()+")();";

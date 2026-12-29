@@ -141,7 +141,7 @@ function rondeArClient(){
    if(reden==="pageshow"||langWeg||stil){
     // Stille dode socket (iOS): ping, geen antwoord = herverbinden.
     pingDeadline=Date.now()+2000;
-    try{s.send("ping");s.send(JSON.stringify({type:"ping"}))}catch(e){opnieuw();return}
+    try{s.send("ping")}catch(e){opnieuw();return}
     const deadline=pingDeadline;
     setTimeout(()=>{
      if(pingDeadline!==deadline||document.hidden||!inKamer())return;

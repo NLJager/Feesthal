@@ -44,7 +44,7 @@ FeesthalRoom.prototype.syncAlarm=async function(){
   }else if(nu-(this.__bgAt||0)>60000){
    // Spelersactie of waakhond na een minuut: één nieuwe poging.
    this.__bgAt=nu;this.__bgPogingen=(this.__bgPogingen||0)+1;
-   doel=this.__bgPogingen>5?null:nu+250;
+   doel=this.__bgPogingen>5?(toekomst[0]||null):nu+250;
   }else if(toekomst.length){
    doel=toekomst[0];
   }else{
@@ -55,13 +55,24 @@ FeesthalRoom.prototype.syncAlarm=async function(){
   this.__bgSig=null;this.__bgPogingen=0;
   doel=toekomst[0];
  }
+ // Cache seeden met bestaand alarm (read, geen row written),
+ // zodat een verse DO geen overbodige deleteAlarm doet.
+ if(this.__bgAlarm===undefined){
+  try{this.__bgAlarm=await this.ctx.storage.getAlarm()}catch(e){this.__bgAlarm=undefined}
+ }
  if(doel===null){
   if(this.__bgAlarm===null)return;
-  this.__bgAlarm=null;
-  try{await this.ctx.storage.deleteAlarm()}catch(e){}
+  try{await this.ctx.storage.deleteAlarm();this.__bgAlarm=null}catch(e){this.__bgAlarm=undefined}
   return;
  }
  if(this.__bgAlarm===doel)return;
- this.__bgAlarm=doel;
- try{await this.ctx.storage.setAlarm(doel)}catch(e){}
+ try{await this.ctx.storage.setAlarm(doel);this.__bgAlarm=doel}catch(e){this.__bgAlarm=undefined}
+};
+
+// Alarm gevuurd = cache verouderd; anders slaat syncAlarm
+// een legitieme delete/set over of doet hem dubbel.
+const bgBaseAlarm=FeesthalRoom.prototype.onAlarm;
+FeesthalRoom.prototype.onAlarm=async function(){
+ this.__bgAlarm=undefined;
+ return bgBaseAlarm.call(this);
 };

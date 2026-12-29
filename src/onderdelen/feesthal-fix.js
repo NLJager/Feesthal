@@ -59,7 +59,7 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  if(p?.type==="chat"){
   const id=ws.deserializeAttachment()?.id,now=Date.now();
   this.fixLast=this.fixLast||{};
-  if(now-(this.fixLast[id]||0)<350)return;
+  if(now-(this.fixLast[id]||0)<900)return;
   this.fixLast[id]=now;
  }
  return fixBaseHandle.call(this,ws,raw);

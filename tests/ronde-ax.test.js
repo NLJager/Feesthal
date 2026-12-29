@@ -10,9 +10,9 @@ test("ronde-ax geserveerd met versie bt",async()=>{
  const bouw=readFileSync(new URL("../bouw.mjs",import.meta.url),"utf8");
  assert.ok(bouw.includes("feesthal-ronde-ax.js"));
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/ronde-ax\.js\?v=20261229cc/);
+ assert.match(pagina,/\/ronde-ax\.js\?v=20261229cd/);
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-ax.js?v=20261229cc"),{})).text();
+  new Request("https://x/ronde-ax.js?v=20261229cd"),{})).text();
  assert.match(js,/Avondalbum/);
  assert.match(js,/__name/);
 });

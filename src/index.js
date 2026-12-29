@@ -83,7 +83,7 @@ function api(path,data){return fetch(path,{method:"POST",headers:{"content-type"
 async function createRoom(){profile=profileData();if(!profile)return;try{$("create").disabled=true;const d=await api("/api/rooms",{hostId:playerId});room=d.code;enterLobby()}catch(e){$("error").textContent=e.message}finally{$("create").disabled=false}}
 async function joinRoom(){profile=profileData();if(!profile)return;const code=$("roomcode").value.trim().toUpperCase();if(!/^[A-HJ-NP-Z]{4}$/.test(code)){$("error").textContent="Vul een geldige code van vier letters in.";return}try{$("join").disabled=true;await api("/api/join",{code,id:playerId});room=code;enterLobby()}catch(e){$("error").textContent=e.message}finally{$("join").disabled=false}}
 function enterLobby(){$("setup").classList.add("hidden");$("lobby").classList.remove("hidden");$("code").textContent=room;leaving=false;connect()}
-function connect(){clearTimeout(retryTimer);try{socket?.close()}catch(e){}window.__fhConnectAt=Date.now();const u=new URL("/api/ws/"+room,location.href);u.protocol="wss:";for(const [k,v] of Object.entries(profile))u.searchParams.set(k,v);socket=new WebSocket(u);const mijnSocket=socket;socket.onopen=()=>{if(socket!==mijnSocket)return;window.__fhRetry=0;$("dot").classList.add("ok");$("connection").textContent="Verbonden · spelmotor v2"};socket.onmessage=e=>{if(socket!==mijnSocket)return;let d;try{d=JSON.parse(e.data)}catch{return}try{if(d.type==="state")renderState(d);if(d.type==="drawStroke"&&d.stroke?.playerId!==playerId)paintDrawStroke(d.stroke);if(d.type==="drawClear")clearDrawCanvas();if(d.type==="chat")addMessage(d.message);if(d.type==="game")renderGame(d.game);if(d.type==="notice")$("adminnote").textContent=d.text;if(d.type==="ack"&&d.action==="answer"){$("answerStatus")?.replaceChildren(document.createTextNode("✓ "+d.message+" Wachten op de anderen."))}if(d.type==="ack"&&d.action==="drawGuess"&&$("drawStatus"))$("drawStatus").textContent=d.message;if(d.type==="error"){if($("answerStatus"))$("answerStatus").replaceChildren(document.createTextNode(d.message));if($("gameNotice"))$("gameNotice").textContent=d.message}}catch(error){console.error("Feesthal-schermfout",error);try{window.__fhLaatsteRenderfout=String(error?.stack||error?.message||error)}catch(e){}try{if($("gameNotice"))$("gameNotice").textContent="Even een hapering in het scherm; je spel loopt door."}catch(e){}try{window.__fhToast?.("Even hapering","Het scherm herstelt zichzelf; je spel loopt door.",{duur:3500})}catch(e){}}};socket.onclose=()=>{if(socket!==mijnSocket)return;if(!leaving){$("dot").classList.remove("ok");$("connection").textContent="Verbinding herstellen…";window.__fhRetry=Math.min(60000,(window.__fhRetry||1800)*2);retryTimer=setTimeout(connect,window.__fhRetry)}}}
+function connect(){clearTimeout(retryTimer);try{socket?.close()}catch(e){}window.__fhConnectAt=Date.now();const u=new URL("/api/ws/"+room,location.href);u.protocol="wss:";for(const [k,v] of Object.entries(profile))u.searchParams.set(k,v);socket=new WebSocket(u);const mijnSocket=socket;socket.onopen=()=>{if(socket!==mijnSocket)return;setTimeout(()=>{if(socket===mijnSocket&&socket.readyState===1){window.__fhRetry=0;window.__fhPogingen=0}},30000);$("dot").classList.add("ok");$("connection").textContent="Verbonden · spelmotor v2"};socket.onmessage=e=>{if(socket!==mijnSocket)return;let d;try{d=JSON.parse(e.data)}catch{return}try{if(d.type==="state")renderState(d);if(d.type==="drawStroke"&&d.stroke?.playerId!==playerId)paintDrawStroke(d.stroke);if(d.type==="drawClear")clearDrawCanvas();if(d.type==="chat")addMessage(d.message);if(d.type==="game")renderGame(d.game);if(d.type==="notice")$("adminnote").textContent=d.text;if(d.type==="ack"&&d.action==="answer"){$("answerStatus")?.replaceChildren(document.createTextNode("✓ "+d.message+" Wachten op de anderen."))}if(d.type==="ack"&&d.action==="drawGuess"&&$("drawStatus"))$("drawStatus").textContent=d.message;if(d.type==="error"){if($("answerStatus"))$("answerStatus").replaceChildren(document.createTextNode(d.message));if($("gameNotice"))$("gameNotice").textContent=d.message}}catch(error){console.error("Feesthal-schermfout",error);try{window.__fhLaatsteRenderfout=String(error?.stack||error?.message||error)}catch(e){}try{if($("gameNotice"))$("gameNotice").textContent="Even een hapering in het scherm; je spel loopt door."}catch(e){}try{window.__fhToast?.("Even hapering","Het scherm herstelt zichzelf; je spel loopt door.",{duur:3500})}catch(e){}}};socket.onclose=()=>{if(socket!==mijnSocket)return;if(!leaving){$("dot").classList.remove("ok");$("connection").textContent="Verbinding herstellen…";window.__fhPogingen=(window.__fhPogingen||0)+1;window.__fhRetry=Math.min(60000,(window.__fhRetry||1800)*2);const fhWacht=window.__fhPogingen>8?300000:window.__fhRetry;retryTimer=setTimeout(function fhProbeer(){if(document.hidden){retryTimer=setTimeout(fhProbeer,60000);return}connect()},fhWacht)}}}
 function send(type,data={}){if(socket&&socket.readyState===1){socket.send(JSON.stringify({type,...data}));return true}return false}
 function renderState(d){state=d;applyLook(d.settings?.global||{});const ps=d.players||[];const hasStarted=!!(d.gameStarted||d.game);$("roomInvite")?.classList.toggle("hidden",hasStarted);$("roomCodeFooter")?.classList.toggle("hidden",!hasStarted);$("codeFooter")&&($("codeFooter").textContent=room);$("count").textContent=ps.length+"/6";$("players").innerHTML=ps.map(p=>'<div class="player'+(p.connected?"":" player-offline")+'">'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name" style="color:'+p.color+'">'+escapeHtml(p.name)+'</span><span class="player-meta">'+(p.host?"PARTYLEADER":"")+(p.connected?(p.host?"":"ONLINE"):" 💤 EVEN WEG")+'</span><span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("");const sorted=[...ps].sort((a,b)=>(b.score||0)-(a.score||0));$("scores").innerHTML=sorted.map((p,i)=>'<div class="player'+(p.connected?"":" player-offline")+'"><b>'+(["🥇","🥈","🥉"][i]||"🏅")+'</b>'+avatarSvg(AVATARS.find(a=>a.id===p.avatar)||AVATARS[0]).replace('class="portrait"','class="mini-portrait"')+'<span class="player-name">'+escapeHtml(p.name)+'</span>'+(p.connected?"":'<span class="ra-weg">💤 even weg</span>')+'<span class="score">'+(p.score||0)+' '+escapeHtml(pointUnit())+'</span></div>').join("")||'<p class="hint">Nog geen spelers.</p>';const me=ps.find(p=>p.id===playerId);const host=!!(me&&me.host);$("adminTab")?.classList.toggle("hidden",!host);$("startHigher")?.classList.toggle("hidden",!host);if(host&&!$("panel-admin").classList.contains("active"))loadAdmin(d.settings||{});$("startGeo")?.classList.toggle("hidden",!host);$("startDraw")?.classList.toggle("hidden",!host);$("startEstimate")?.classList.toggle("hidden",!host);if(d.game)renderGame(d.game);else if(!$("gameView").classList.contains("hidden"))restoreLobby()}
 function loadAdmin(settings){const g=settings.global||{goal:5000,finishRule:"round"},games=settings.games||{};$("goal").value=g.goal;$("finishRule").value=g.finishRule||"round";$("celebrations").value=g.celebrations||"on";applyLook(g);loadGameSettings()}
@@ -3621,7 +3621,7 @@ function allesClient(){
   }).catch(()=>{});
  }
  refreshLB();
- setInterval(refreshLB,300000) // 5 min: DO-requests zijn beperkt op gratis tier;
+ setInterval(refreshLB,900000) // 15 min: DO-requests zijn beperkt op gratis tier;
  document.addEventListener?.("visibilitychange",()=>{if(!document.hidden)refreshLB()});
 
  // Badges op het podium
@@ -3738,7 +3738,7 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  if(p?.type==="chat"){
   const id=ws.deserializeAttachment()?.id,now=Date.now();
   this.fixLast=this.fixLast||{};
-  if(now-(this.fixLast[id]||0)<350)return;
+  if(now-(this.fixLast[id]||0)<900)return;
   this.fixLast[id]=now;
  }
  return fixBaseHandle.call(this,ws,raw);
@@ -11738,13 +11738,19 @@ function rondeCClient(){
    u.searchParams.set("tv","1");
    tvSocket=new WebSocket(u);
    tv.innerHTML=tvKop(code)+`<div class="rc-tv-main"><h2>Verbinden met kamer ${esc(code)}…</h2></div>`;
+   tvSocket.onopen=()=>{window.__rcTvPogingen=0};
    tvSocket.onmessage=e=>{
     let d;try{d=JSON.parse(e.data)}catch{return}
     if(d.type==="state"){tvState=d;tvState._code=code;tvRender()}
     else if(d.type==="drawStroke"&&d.stroke){tvStrokes.push(d.stroke);tvRender()}
     else if(d.type==="drawClear"){tvStrokes=[];tvRender()}
    };
-   tvSocket.onclose=()=>{setTimeout(()=>tvVerbind(code),2500)};
+   tvSocket.onclose=()=>{
+    window.__rcTvPogingen=(window.__rcTvPogingen||0)+1;
+    const wacht=Math.min(60000,2500*2**Math.min(5,window.__rcTvPogingen));
+    setTimeout(()=>{if(!document.hidden)tvVerbind(code);
+     else setTimeout(()=>tvVerbind(code),60000)},wacht);
+   };
   }
   function tvSpelers(d){
    return `<div class="rc-tv-spelers">${(d.players||[]).map(p=>
@@ -15758,7 +15764,14 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  // alsnog bewaren: anders is de tekening na herstart leeg.
  if(p&&["drawStroke","drawClear","drawUndo","drawFill"].includes(p.type)
   &&this.data?.game?.id==="draw"){
-  try{await this.save()}catch(e){}
+  // Coalesce: lijn/fill hooguit 1x/5s saven (elke volgende
+  // commit merged strokes toch mee); clear/undo direct.
+  const nu=Date.now();
+  const direct=p.type==="drawClear"||p.type==="drawUndo";
+  if(direct||nu-(this.__roLijnSaveAt||0)>=5000){
+   this.__roLijnSaveAt=nu;
+   try{await this.save()}catch(e){}
+  }
  }
  return uitslag;
 };
@@ -17911,7 +17924,7 @@ function rondeZClient(){
   if(!document.body.hasAttribute("data-inroom"))return;
   if(document.body.hasAttribute("data-ingame"))return;
   if(typeof send==="function")send("mrFeesthalCheck");
- },30000);
+ },90000);
 }
 const RONDE_Z_JS="("+rondeZClient.toString()+")();";
 // ============================================================
@@ -17949,8 +17962,7 @@ FeesthalRoom.prototype.aaTimerloos=async function(){
  // Mr White eliminatie/einde zonder host: plan auto-doorgaan.
  if(hostWeg&&g.id==="mrwhite"&&(g.mrFase==="eliminatie"||g.mrFase==="einde")&&!g.aaVerderAt){
   g.aaVerderAt=Date.now()+8000;
-  await this.ctx.storage.setAlarm(g.aaVerderAt);
-  await this.save();this.broadcast();
+  await this.save();await this.syncAlarm();this.broadcast();
   return true;
  }
  return false;
@@ -18025,8 +18037,7 @@ FeesthalRoom.prototype.leave=async function(ws){
     &&!this.data.players[id]?.connected&&!g.drawerGoneAt){
   g.drawerGoneAt=Date.now();
   this.meerSay?.("✎ De tekenaar is even weg. We wachten 25 seconden…");
-  await this.ctx.storage.setAlarm(Math.min(g.endsAt||Infinity,g.drawerGoneAt+25000));
-  await this.save();this.broadcast();
+  await this.save();await this.syncAlarm();this.broadcast();
  }
  await this.aaHostCheck(id);
  await this.aaTimerloos();
@@ -18051,7 +18062,7 @@ FeesthalRoom.prototype.onAlarm=async function(){
    if(g.revealed&&!g.autoNextAt)g.autoNextAt=now+10000;
    await this.commit();return;
   }
-  await this.ctx.storage.setAlarm(g.drawerGoneAt+25000);
+  await this.syncAlarm();
   return;
  }
  if(g?.id==="mrwhite"&&g.aaVerderAt&&now>=g.aaVerderAt-500){
@@ -20490,7 +20501,7 @@ function rondeArClient(){
    if(reden==="pageshow"||langWeg||stil){
     // Stille dode socket (iOS): ping, geen antwoord = herverbinden.
     pingDeadline=Date.now()+2000;
-    try{s.send("ping");s.send(JSON.stringify({type:"ping"}))}catch(e){opnieuw();return}
+    try{s.send("ping")}catch(e){opnieuw();return}
     const deadline=pingDeadline;
     setTimeout(()=>{
      if(pingDeadline!==deadline||document.hidden||!inKamer())return;
@@ -22468,14 +22479,9 @@ FeesthalRoom.prototype.syncAlarm=async function(){
  this.__bbAlarm=eerst;
  try{await this.ctx.storage.setAlarm(eerst)}catch(e){}
 };
-const bbBaseSave=FeesthalRoom.prototype.save;
-FeesthalRoom.prototype.save=async function(){
- let sleutel=null;
- try{sleutel=JSON.stringify(this.data)}catch(e){}
- if(sleutel&&sleutel===this.__bbSaveSleutel)return;
- this.__bbSaveSleutel=sleutel;
- return bbBaseSave.call(this);
-};
+// Save-dedupe doet ronde-ar al (inclusief secret-bronnen).
+// De oude BB-laag hashte alleen data en kon secret-only
+// wijzigingen (tekenlijn/hint) inslikken: verwijderd.
 
 // ---------- Browserkant: /ronde-bb.js ----------
 function rondeBbClient(){
@@ -23173,7 +23179,7 @@ FeesthalRoom.prototype.syncAlarm=async function(){
   }else if(nu-(this.__bgAt||0)>60000){
    // Spelersactie of waakhond na een minuut: één nieuwe poging.
    this.__bgAt=nu;this.__bgPogingen=(this.__bgPogingen||0)+1;
-   doel=this.__bgPogingen>5?null:nu+250;
+   doel=this.__bgPogingen>5?(toekomst[0]||null):nu+250;
   }else if(toekomst.length){
    doel=toekomst[0];
   }else{
@@ -23184,15 +23190,26 @@ FeesthalRoom.prototype.syncAlarm=async function(){
   this.__bgSig=null;this.__bgPogingen=0;
   doel=toekomst[0];
  }
+ // Cache seeden met bestaand alarm (read, geen row written),
+ // zodat een verse DO geen overbodige deleteAlarm doet.
+ if(this.__bgAlarm===undefined){
+  try{this.__bgAlarm=await this.ctx.storage.getAlarm()}catch(e){this.__bgAlarm=undefined}
+ }
  if(doel===null){
   if(this.__bgAlarm===null)return;
-  this.__bgAlarm=null;
-  try{await this.ctx.storage.deleteAlarm()}catch(e){}
+  try{await this.ctx.storage.deleteAlarm();this.__bgAlarm=null}catch(e){this.__bgAlarm=undefined}
   return;
  }
  if(this.__bgAlarm===doel)return;
- this.__bgAlarm=doel;
- try{await this.ctx.storage.setAlarm(doel)}catch(e){}
+ try{await this.ctx.storage.setAlarm(doel);this.__bgAlarm=doel}catch(e){this.__bgAlarm=undefined}
+};
+
+// Alarm gevuurd = cache verouderd; anders slaat syncAlarm
+// een legitieme delete/set over of doet hem dubbel.
+const bgBaseAlarm=FeesthalRoom.prototype.onAlarm;
+FeesthalRoom.prototype.onAlarm=async function(){
+ this.__bgAlarm=undefined;
+ return bgBaseAlarm.call(this);
 };
 // ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
@@ -23204,7 +23221,7 @@ FeesthalRoom.prototype.syncAlarm=async function(){
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261229cc";
+const SCRIPT_VERSIE="20261229cd";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -23231,7 +23248,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261229cc"></script><script src="/extras.js?v=20261229cc"></script><script src="/telefoon.js?v=20261229cc"></script><script src="/meer.js?v=20261229cc"></script><script src="/alles.js?v=20261229cc"></script><script src="/feest.js?v=20261229cc"></script><script src="/zaterdag.js?v=20261229cc"></script><script src="/ux.js?v=20261229cc"></script><script src="/verbeter.js?v=20261229cc"></script><script src="/selectie.js?v=20261229cc"></script><script src="/features.js?v=20261229cc"></script><script src="/eenscherm.js?v=20261229cc"></script><script src="/plezier.js?v=20261229cc"></script><script src="/liquid.js?v=20261229cc"></script><script src="/ronde-a.js?v=20261229cc"></script><script src="/ronde-b.js?v=20261229cc"></script><script src="/ronde-c.js?v=20261229cc"></script><script src="/ronde-d.js?v=20261229cc"></script><script src="/ronde-e.js?v=20261229cc"></script><script src="/ronde-h.js?v=20261229cc"></script><script src="/ronde-i.js?v=20261229cc"></script><script src="/ronde-j.js?v=20261229cc"></script><script src="/ronde-k.js?v=20261229cc"></script><script src="/ronde-l.js?v=20261229cc"></script><script src="/ronde-n.js?v=20261229cc"></script><script src="/ronde-o.js?v=20261229cc"></script><script src="/ronde-p.js?v=20261229cc"></script><script src="/ronde-q.js?v=20261229cc"></script><script src="/ronde-r.js?v=20261229cc"></script><script src="/ronde-s.js?v=20261229cc"></script><script src="/ronde-t.js?v=20261229cc"></script><script src="/ronde-u.js?v=20261229cc"></script><script src="/ronde-v.js?v=20261229cc"></script><script src="/ronde-w.js?v=20261229cc"></script><script src="/ronde-x.js?v=20261229cc"></script><script src="/ronde-y.js?v=20261229cc"></script><script src="/ronde-z.js?v=20261229cc"></script><script src="/ronde-aa.js?v=20261229cc"></script><script src="/ronde-ab.js?v=20261229cc"></script><script src="/ronde-ac.js?v=20261229cc"></script><script src="/ronde-ad.js?v=20261229cc"></script><script src="/ronde-ae.js?v=20261229cc"></script><script src="/ronde-af.js?v=20261229cc"></script><script src="/ronde-ag.js?v=20261229cc"></script><script src="/ronde-ah.js?v=20261229cc"></script><script src="/ronde-ai.js?v=20261229cc"></script><script src="/ronde-aj.js?v=20261229cc"></script><script src="/ronde-ak.js?v=20261229cc"></script><script src="/ronde-ap.js?v=20261229cc"></script><script src="/ronde-av.js?v=20261229cc"></script><script src="/ronde-aq.js?v=20261229cc"></script><script src="/ronde-at.js?v=20261229cc"></script><script src="/ronde-as.js?v=20261229cc"></script><script src="/ronde-ar.js?v=20261229cc"></script><script src="/ronde-au.js?v=20261229cc"></script><script src="/ronde-al.js?v=20261229cc"></script><script src="/ronde-an.js?v=20261229cc"></script><script src="/ronde-ax.js?v=20261229cc"></script><script src="/ronde-ay.js?v=20261229cc"></script><script src="/ronde-az.js?v=20261229cc"></script><script src="/ronde-ba.js?v=20261229cc"></script><script src="/ronde-bb.js?v=20261229cc"></script><script src="/ronde-bc.js?v=20261229cc"></script><script src="/ronde-bd.js?v=20261229cc"></script><script src="/ronde-be.js?v=20261229cc"></script><script src="/ronde-bf.js?v=20261229cc"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261229cd"></script><script src="/extras.js?v=20261229cd"></script><script src="/telefoon.js?v=20261229cd"></script><script src="/meer.js?v=20261229cd"></script><script src="/alles.js?v=20261229cd"></script><script src="/feest.js?v=20261229cd"></script><script src="/zaterdag.js?v=20261229cd"></script><script src="/ux.js?v=20261229cd"></script><script src="/verbeter.js?v=20261229cd"></script><script src="/selectie.js?v=20261229cd"></script><script src="/features.js?v=20261229cd"></script><script src="/eenscherm.js?v=20261229cd"></script><script src="/plezier.js?v=20261229cd"></script><script src="/liquid.js?v=20261229cd"></script><script src="/ronde-a.js?v=20261229cd"></script><script src="/ronde-b.js?v=20261229cd"></script><script src="/ronde-c.js?v=20261229cd"></script><script src="/ronde-d.js?v=20261229cd"></script><script src="/ronde-e.js?v=20261229cd"></script><script src="/ronde-h.js?v=20261229cd"></script><script src="/ronde-i.js?v=20261229cd"></script><script src="/ronde-j.js?v=20261229cd"></script><script src="/ronde-k.js?v=20261229cd"></script><script src="/ronde-l.js?v=20261229cd"></script><script src="/ronde-n.js?v=20261229cd"></script><script src="/ronde-o.js?v=20261229cd"></script><script src="/ronde-p.js?v=20261229cd"></script><script src="/ronde-q.js?v=20261229cd"></script><script src="/ronde-r.js?v=20261229cd"></script><script src="/ronde-s.js?v=20261229cd"></script><script src="/ronde-t.js?v=20261229cd"></script><script src="/ronde-u.js?v=20261229cd"></script><script src="/ronde-v.js?v=20261229cd"></script><script src="/ronde-w.js?v=20261229cd"></script><script src="/ronde-x.js?v=20261229cd"></script><script src="/ronde-y.js?v=20261229cd"></script><script src="/ronde-z.js?v=20261229cd"></script><script src="/ronde-aa.js?v=20261229cd"></script><script src="/ronde-ab.js?v=20261229cd"></script><script src="/ronde-ac.js?v=20261229cd"></script><script src="/ronde-ad.js?v=20261229cd"></script><script src="/ronde-ae.js?v=20261229cd"></script><script src="/ronde-af.js?v=20261229cd"></script><script src="/ronde-ag.js?v=20261229cd"></script><script src="/ronde-ah.js?v=20261229cd"></script><script src="/ronde-ai.js?v=20261229cd"></script><script src="/ronde-aj.js?v=20261229cd"></script><script src="/ronde-ak.js?v=20261229cd"></script><script src="/ronde-ap.js?v=20261229cd"></script><script src="/ronde-av.js?v=20261229cd"></script><script src="/ronde-aq.js?v=20261229cd"></script><script src="/ronde-at.js?v=20261229cd"></script><script src="/ronde-as.js?v=20261229cd"></script><script src="/ronde-ar.js?v=20261229cd"></script><script src="/ronde-au.js?v=20261229cd"></script><script src="/ronde-al.js?v=20261229cd"></script><script src="/ronde-an.js?v=20261229cd"></script><script src="/ronde-ax.js?v=20261229cd"></script><script src="/ronde-ay.js?v=20261229cd"></script><script src="/ronde-az.js?v=20261229cd"></script><script src="/ronde-ba.js?v=20261229cd"></script><script src="/ronde-bb.js?v=20261229cd"></script><script src="/ronde-bc.js?v=20261229cd"></script><script src="/ronde-bd.js?v=20261229cd"></script><script src="/ronde-be.js?v=20261229cd"></script><script src="/ronde-bf.js?v=20261229cd"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);

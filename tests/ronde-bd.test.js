@@ -39,9 +39,9 @@ test("ronde-bd geserveerd met versie bz, geo beeldvullend", async () => {
   const bouw = readFileSync(new URL("../bouw.mjs", import.meta.url), "utf8");
   assert.ok(bouw.includes("feesthal-ronde-bd.js"));
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
-  assert.match(pagina, /\/ronde-bd\.js\?v=20261229cc/);
+  assert.match(pagina, /\/ronde-bd\.js\?v=20261229cd/);
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-bd.js?v=20261229cc"), {})).text();
+    new Request("https://x/ronde-bd.js?v=20261229cd"), {})).text();
   assert.match(js, /#apNu\{display:none/);
   assert.match(js, /#panoStage\{\s*flex:1 1 0/);
   assert.match(js, /vb-strip/);

@@ -152,14 +152,9 @@ FeesthalRoom.prototype.syncAlarm=async function(){
  this.__bbAlarm=eerst;
  try{await this.ctx.storage.setAlarm(eerst)}catch(e){}
 };
-const bbBaseSave=FeesthalRoom.prototype.save;
-FeesthalRoom.prototype.save=async function(){
- let sleutel=null;
- try{sleutel=JSON.stringify(this.data)}catch(e){}
- if(sleutel&&sleutel===this.__bbSaveSleutel)return;
- this.__bbSaveSleutel=sleutel;
- return bbBaseSave.call(this);
-};
+// Save-dedupe doet ronde-ar al (inclusief secret-bronnen).
+// De oude BB-laag hashte alleen data en kon secret-only
+// wijzigingen (tekenlijn/hint) inslikken: verwijderd.
 
 // ---------- Browserkant: /ronde-bb.js ----------
 function rondeBbClient(){

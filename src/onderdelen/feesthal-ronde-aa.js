@@ -33,8 +33,7 @@ FeesthalRoom.prototype.aaTimerloos=async function(){
  // Mr White eliminatie/einde zonder host: plan auto-doorgaan.
  if(hostWeg&&g.id==="mrwhite"&&(g.mrFase==="eliminatie"||g.mrFase==="einde")&&!g.aaVerderAt){
   g.aaVerderAt=Date.now()+8000;
-  await this.ctx.storage.setAlarm(g.aaVerderAt);
-  await this.save();this.broadcast();
+  await this.save();await this.syncAlarm();this.broadcast();
   return true;
  }
  return false;
@@ -109,8 +108,7 @@ FeesthalRoom.prototype.leave=async function(ws){
     &&!this.data.players[id]?.connected&&!g.drawerGoneAt){
   g.drawerGoneAt=Date.now();
   this.meerSay?.("✎ De tekenaar is even weg. We wachten 25 seconden…");
-  await this.ctx.storage.setAlarm(Math.min(g.endsAt||Infinity,g.drawerGoneAt+25000));
-  await this.save();this.broadcast();
+  await this.save();await this.syncAlarm();this.broadcast();
  }
  await this.aaHostCheck(id);
  await this.aaTimerloos();
@@ -135,7 +133,7 @@ FeesthalRoom.prototype.onAlarm=async function(){
    if(g.revealed&&!g.autoNextAt)g.autoNextAt=now+10000;
    await this.commit();return;
   }
-  await this.ctx.storage.setAlarm(g.drawerGoneAt+25000);
+  await this.syncAlarm();
   return;
  }
  if(g?.id==="mrwhite"&&g.aaVerderAt&&now>=g.aaVerderAt-500){

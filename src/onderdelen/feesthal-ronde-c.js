@@ -538,13 +538,19 @@ function rondeCClient(){
    u.searchParams.set("tv","1");
    tvSocket=new WebSocket(u);
    tv.innerHTML=tvKop(code)+`<div class="rc-tv-main"><h2>Verbinden met kamer ${esc(code)}…</h2></div>`;
+   tvSocket.onopen=()=>{window.__rcTvPogingen=0};
    tvSocket.onmessage=e=>{
     let d;try{d=JSON.parse(e.data)}catch{return}
     if(d.type==="state"){tvState=d;tvState._code=code;tvRender()}
     else if(d.type==="drawStroke"&&d.stroke){tvStrokes.push(d.stroke);tvRender()}
     else if(d.type==="drawClear"){tvStrokes=[];tvRender()}
    };
-   tvSocket.onclose=()=>{setTimeout(()=>tvVerbind(code),2500)};
+   tvSocket.onclose=()=>{
+    window.__rcTvPogingen=(window.__rcTvPogingen||0)+1;
+    const wacht=Math.min(60000,2500*2**Math.min(5,window.__rcTvPogingen));
+    setTimeout(()=>{if(!document.hidden)tvVerbind(code);
+     else setTimeout(()=>tvVerbind(code),60000)},wacht);
+   };
   }
   function tvSpelers(d){
    return `<div class="rc-tv-spelers">${(d.players||[]).map(p=>

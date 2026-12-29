@@ -72,7 +72,14 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
  // alsnog bewaren: anders is de tekening na herstart leeg.
  if(p&&["drawStroke","drawClear","drawUndo","drawFill"].includes(p.type)
   &&this.data?.game?.id==="draw"){
-  try{await this.save()}catch(e){}
+  // Coalesce: lijn/fill hooguit 1x/5s saven (elke volgende
+  // commit merged strokes toch mee); clear/undo direct.
+  const nu=Date.now();
+  const direct=p.type==="drawClear"||p.type==="drawUndo";
+  if(direct||nu-(this.__roLijnSaveAt||0)>=5000){
+   this.__roLijnSaveAt=nu;
+   try{await this.save()}catch(e){}
+  }
  }
  return uitslag;
 };

@@ -222,7 +222,7 @@ function allesClient(){
   }).catch(()=>{});
  }
  refreshLB();
- setInterval(refreshLB,300000) // 5 min: DO-requests zijn beperkt op gratis tier;
+ setInterval(refreshLB,900000) // 15 min: DO-requests zijn beperkt op gratis tier;
  document.addEventListener?.("visibilitychange",()=>{if(!document.hidden)refreshLB()});
 
  // Badges op het podium

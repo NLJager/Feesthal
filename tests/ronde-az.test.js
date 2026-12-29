@@ -63,9 +63,9 @@ test("ronde-az geserveerd met versie bv", async () => {
   const bouw = readFileSync(new URL("../bouw.mjs", import.meta.url), "utf8");
   assert.ok(bouw.includes("feesthal-ronde-az.js"));
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
-  assert.match(pagina, /\/ronde-az\.js\?v=20261229cc/);
+  assert.match(pagina, /\/ronde-az\.js\?v=20261229cd/);
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-az.js?v=20261229cc"), {})).text();
+    new Request("https://x/ronde-az.js?v=20261229cd"), {})).text();
   assert.match(js, /__fhServerNu/);
   assert.match(js, /Deel als tekst/);
   assert.match(js, /__name/);
