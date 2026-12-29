@@ -311,8 +311,8 @@ function rondeZClient(){
  // Host-client tikt periodiek; server beslist of Henk de Hausmeister
  // iets zegt (cooldown, alleen lobby/podium, chat stil).
  setInterval(()=>{
-  priveStart();lobbySchoon();botSchakelaar();
   if(document.hidden)return;
+  priveStart();lobbySchoon();botSchakelaar();
   if(!document.body.hasAttribute("data-host"))return;
   if(!document.body.hasAttribute("data-inroom"))return;
   if(document.body.hasAttribute("data-ingame"))return;

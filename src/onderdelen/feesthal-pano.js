@@ -1277,7 +1277,7 @@ Object.assign(FeesthalRoom.prototype,{
    }else{
     ladder.teksten.push(volgende.tekst);
    }
-   ladder.stap+=1;ladder.maxPct=volgende.maxPct;
+   ladder.stap+=1;ladder.maxPct=Math.min(ladder.maxPct,volgende.maxPct); // kap daalt alleen (landfase 85% + hint 90% mag nooit omhoog)
    return true;
   }
   if(p.type==="panoGeladen"){
@@ -1312,6 +1312,12 @@ Object.assign(FeesthalRoom.prototype,{
    if(!kandidaat){fail("Geen vervangende foto gevonden.");return true}
    const [vervanger]=await mapillaryDeck([kandidaat],this.env);
    this.pano.deck[g.round]=vervanger;
+   // Nieuwe foto = nieuwe ronde-inhoud: hints, landfase en
+   // puntenkap van de kapotte foto gelden niet meer.
+   this.pano.hintLadder={};this.pano.landFase={};
+   this.pano.hintCirkel={};
+   if(this.pano.hintRonde)for(const k of Object.keys(this.pano.hintRonde))
+    if(this.pano.hintRonde[k]===g.round)delete this.pano.hintRonde[k];
    this.meerSay?.("📷 Kapotte foto overgeslagen, nieuwe locatie geladen.");
    this.panoSetRound(g.round);
    return true;
@@ -1574,7 +1580,7 @@ function panoClient(){
  function showPano(g){
   const me=state?.players?.find(p=>p.id===playerId);
   $("roomInvite").classList.add("hidden");
-  $("roomCodeFooter").classList.remove("hidden");$("codeFooter").textContent=room;
+  $("roomCodeFooter")?.classList.remove("hidden");if($("codeFooter"))$("codeFooter").textContent=room;
   $("gameView").classList.remove("hidden");
   ["panel-home","panel-games","panel-admin"].forEach(id=>$(id).classList.add("hidden"));
   document.querySelector(".tabs").classList.add("hidden");
@@ -1981,7 +1987,7 @@ function panoClient(){
     +(g.beweging==="vast"?" · 🚫 niet bewegen":"")
     +((g.mijnHintTeksten||[]).length?" "+g.mijnHintTeksten.join(" "):"");
    acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig</button>`)
-    +(!locked&&g.hintVolgende?`<button id="panoHint" class="secondary" title="Hint: ${escapeHtml(g.hintVolgende.label)}">💡 Hint (${g.hintVolgende.maxPct}%)</button>`:"")
+    +(!locked&&g.hintVolgende?`<button id="panoHint" class="secondary">💡 Hint: ${escapeHtml(g.hintVolgende.label)} (max ${g.hintVolgende.maxPct}%)</button>`:"")
     +(me?.host?'<button id="panoRevealHost" class="secondary">Onthul nu</button>':"");
    if(P.map&&g.mijnHint&&P.hintSleutel!==g.round+":"+g.mijnHint.lat){
     P.hintSleutel=g.round+":"+g.mijnHint.lat;

@@ -29,7 +29,7 @@ function rondeBlClient(){
   margin:0!important;padding:7px 10px!important;font-size:13px!important;line-height:1.3}
  html body[data-ingame] #gameContent .bi-balk,html body[data-ingame] #gameContent .bj-balk{padding:3px 2px!important;gap:6px!important}
  html body[data-ingame] #gameContent .bi-chip,html body[data-ingame] #gameContent .bj-chip{min-height:44px!important;padding:6px 12px!important}
- html body[data-ingame] #panoStatus{bottom:60px!important;max-width:calc(54% - 16px)!important;max-height:44px;overflow:hidden}
+ html body[data-ingame] #panoStatus{bottom:60px!important;max-width:calc(72% - 16px)!important;max-height:none;overflow:visible;white-space:normal;overflow-wrap:anywhere}
  html body[data-ingame] #panoClock{max-width:calc(100% - 132px)!important;font-size:14px!important;line-height:1.25}
  html body[data-ingame] #panoActions{display:grid!important;grid-template-columns:1.1fr 1fr .9fr;gap:6px}
  html body[data-ingame] .ri-letters{letter-spacing:clamp(1px,.8vw,3px)!important;overflow-wrap:anywhere;

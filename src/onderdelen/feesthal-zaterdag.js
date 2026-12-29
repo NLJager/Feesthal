@@ -706,17 +706,13 @@ function zaterdagClient(){
  function renderAvond(d){
   const me=(d.players||[]).find(p=>p.id===playerId),host=!!me?.host,av=d.avond;
   if(av){
-   avondKaart.innerHTML=`<div class="eyebrow">🌙 Zaterdagavond bezig</div>
-    <h2>Spel ${av.index+1} van ${av.total}: ${escapeHtml(av.huidige)}</h2>
-    <p class="hint">${av.klaar.length?"Gespeeld: "+av.klaar.map(escapeHtml).join(" ✓ · ")+" ✓":""}</p>
-    <p class="hint">${av.volgende?"Hierna: "+escapeHtml(av.volgende):"Dit is het laatste spel — daarna de finale! 🏆"}</p>`
+   avondKaart.innerHTML=`<h2>🌙 Spel ${av.index+1}/${av.total}: ${escapeHtml(av.huidige)}</h2>
+    <p class="hint">${av.volgende?"Hierna: "+escapeHtml(av.volgende):"Laatste spel — daarna de finale! 🏆"}</p>`
     +(host?'<button id="avondStop" class="secondary" style="width:100%">Avondmodus stoppen</button>':"");
    $("avondStop")?.addEventListener("click",()=>send("avondStop"));
    return;
   }
-  avondKaart.innerHTML=`<div class="eyebrow">🌙 Zaterdagavond</div>
-   <h2>Speel een hele avond achter elkaar</h2>
-   <p class="hint">Een reeks spellen met tussenstanden en een finale-podium met titels. Halverwege aansluiten kan altijd.</p>`
+  avondKaart.innerHTML=`<h2>🌙 Hele avond spelen</h2>`
    +(host?`<div class="actions">
       <button data-avond="3" class="secondary">Kort · 3 spellen</button>
       <button data-avond="5">Klassiek · 5 spellen</button>
@@ -798,7 +794,7 @@ function zaterdagClient(){
 
  function showZ(g){
   $("roomInvite").classList.add("hidden");
-  $("roomCodeFooter").classList.add("hidden");
+  $("roomCodeFooter")?.classList.add("hidden");
   $("gameView").classList.remove("hidden");
   ["panel-home","panel-games","panel-admin","panel-look"].forEach(i=>$(i)?.classList.add("hidden"));
   document.querySelector(".tabs")?.classList.add("hidden");

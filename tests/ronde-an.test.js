@@ -7,14 +7,15 @@ import { readFileSync } from "node:fs";
 import worker from "../src/index.js";
 const lees = f => readFileSync(new URL("../src/onderdelen/" + f, import.meta.url), "utf8");
 
-test("ronde-an is laatste clientlaag en geserveerd", async () => {
+test("ronde-an geserveerd (AL is laatste sinds CL)", async () => {
   const bouw = readFileSync(new URL("../bouw.mjs", import.meta.url), "utf8");
-  assert.ok(bouw.indexOf("feesthal-ronde-an.js") > bouw.indexOf("feesthal-ronde-al.js"));
+  assert.ok(bouw.indexOf("feesthal-ronde-an.js") < bouw.indexOf("feesthal-ronde-al.js"), "al echt laatste sinds CL");
   assert.ok(bouw.indexOf("feesthal-ronde-an.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.match(scripts.at(-16), /\/ronde-an\.js\?v=20261229ck/); // ax/ay/az/ba/bb-polish erna
-  const js = await (await worker.fetch(new Request("https://x" + scripts.at(-16)), {})).text();
+  assert.ok(scripts.some(s=>/\/ronde-an\.js\?v=20261229cl/.test(s)), "an in pagina");
+  assert.match(scripts.at(-1), /\/ronde-al\.js\?v=/, "al laatste");
+  const js = await (await worker.fetch(new Request("https://x/ronde-an.js?v=20261229cl"), {})).text();
   assert.match(js, /an-geen-fs/);
   assert.match(js, /Zet op beginscherm/);
 });

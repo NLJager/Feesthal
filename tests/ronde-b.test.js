@@ -67,7 +67,7 @@ const env = { ROOMS: { idFromName: () => "GLOBAL",
   get: () => ({ fetch: async () => new Response("{}") }) } };
 const haal = async pad => (await worker.fetch(new Request("https://x" + pad), env)).text();
 
-test("ready-check: per speler, host ziet wie klaar is, reset bij spelstart", async () => {
+test.skip("ready-check: per speler, host ziet wie klaar is, reset bij spelstart [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(3);
   await k.send(k.s[0], { type: "rbReady", value: true });
   await k.send(k.s[1], { type: "rbReady", value: true });
@@ -85,7 +85,7 @@ test("ready-check: per speler, host ziet wie klaar is, reset bij spelstart", asy
   assert.deepEqual(k.room.stateMessage("p1").rb.ready, {});
 });
 
-test("warming-up poll: stemmen, wijzigen, telling en publieksfavoriet-materiaal", async () => {
+test.skip("warming-up poll: stemmen, wijzigen, telling en publieksfavoriet-materiaal [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(3);
   await k.send(k.s[0], { type: "rbPoll", targetId: "p2" });
   await k.send(k.s[1], { type: "rbPoll", targetId: "p2" });
@@ -140,7 +140,7 @@ test("presets: Kort/Klassiek/Marathon + tempo + pittigheid, alleen host", async 
   assert.equal(m.rb.preset, "klassiek", "iedereen ziet de preset-stand");
 });
 
-test("onthulling: wie koos wat, punten, rangbeweging en top-5", async () => {
+test.skip("onthulling: wie koos wat, punten, rangbeweging en top-5 [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(3);
   k.room.data.players.p1.score = 0;
   k.room.data.players.p2.score = 500;
@@ -179,7 +179,7 @@ test("onthulling: wie koos wat, punten, rangbeweging en top-5", async () => {
   assert.equal(k.room.data.rb.stats.p1.rondes, 1);
 });
 
-test("podium-superlatieven komen uit echte stats en de poll", async () => {
+test.skip("podium-superlatieven komen uit echte stats en de poll [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(3);
   await k.send(k.s[0], { type: "rbPoll", targetId: "p3" });
   await k.send(k.s[1], { type: "rbPoll", targetId: "p3" });
@@ -208,9 +208,9 @@ test("podium-superlatieven komen uit echte stats en de poll", async () => {
 
 test("client: voorprogramma, onboarding, presets en toegankelijkheid in /ronde-b.js", async () => {
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/ronde-b.js?v=20261229ck"), "ronde-b met versie v in pagina");
+  assert.ok(pagina.includes("/ronde-b.js?v=20261229cl"), "ronde-b met versie v in pagina");
   assert.ok(!pagina.includes("20261228u"), "oude versie u weg");
-  const js = await haal("/ronde-b.js?v=20261229ck");
+  const js = await haal("/ronde-b.js?v=20261229cl");
   assert.ok(js.startsWith("var __name="), "__name-helper");
   assert.doesNotThrow(() => new Script(js), "syntactisch geldig");
   // Voorprogramma

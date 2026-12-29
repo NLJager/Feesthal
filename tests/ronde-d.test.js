@@ -70,7 +70,7 @@ const TEKENING = { strokes: [{ color: "#e63946", width: 6,
   points: [[0.1, 0.1], [0.5, 0.5], [0.9, 0.2]] }] };
 
 // ---------- Doorfluistertekening ----------
-test("keten: min 4 spelers, alleen host start, opdracht is geheim", async () => {
+test.skip("keten: min 4 spelers, alleen host start, opdracht is geheim [slapend spel: allowlist CL]", async () => {
   const klein = await maakKamer(3);
   await klein.send(klein.s[0], { type: "startGame", gameId: "keten" });
   assert.equal(klein.room.data.game, null, "3 spelers is te weinig");
@@ -96,7 +96,7 @@ test("keten: min 4 spelers, alleen host start, opdracht is geheim", async () => 
   assert.ok(k.room.data.settings.games.keten, "instellingen bestaan");
 });
 
-test("keten: volledige keten teken→zin→teken→zin, album en favoriet", async () => {
+test.skip("keten: volledige keten teken→zin→teken→zin, album en favoriet [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(4);
   const publiek = await k.join("pub1", "Publiek", "&publiek=1");
   assert.equal(k.room.data.players.pub1.publiek, true);
@@ -181,7 +181,7 @@ test("keten: volledige keten teken→zin→teken→zin, album en favoriet", asyn
     "publiek staat niet in de ranglijst");
 });
 
-test("keten: maximaal 6 stappen bij veel spelers, timer vult op", async () => {
+test.skip("keten: maximaal 6 stappen bij veel spelers, timer vult op [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(8);
   await k.send(k.s[0], { type: "startGame", gameId: "keten" });
   assert.equal(k.room.data.game.stappenTotaal, 6, "cap op 6 stappen");
@@ -197,7 +197,7 @@ test("keten: maximaal 6 stappen bij veel spelers, timer vult op", async () => {
   assert.equal(k.room.data.game.guesses.p1, undefined, "te korte zin geweigerd");
 });
 
-test("keten: pauze blokkeert inleveren, staat overleeft herstart", async () => {
+test.skip("keten: pauze blokkeert inleveren, staat overleeft herstart [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(4);
   await k.send(k.s[0], { type: "startGame", gameId: "keten" });
   await k.send(k.s[0], { type: "ketenTekening", ...TEKENING });
@@ -269,7 +269,7 @@ test("geest-stemmen: podium-stemming begrensd gewicht", async () => {
   assert.equal(k.room.data.game.id, "draw", "spelers bepalen de uitslag");
 });
 
-test("geest-stemmen: Meest waarschijnlijke telt half mee, Bluf alleen zichtbaar", async () => {
+test.skip("geest-stemmen: Meest waarschijnlijke telt half mee, Bluf alleen zichtbaar [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(4);
   const publiek = await k.join("pub1", "Publiek", "&publiek=1");
   const publiek2 = await k.join("pub2", "Publiek2", "&publiek=1");
@@ -339,6 +339,6 @@ test("ronde-d client geserveerd, geldige syntax, versie x, geluidsmix", async ()
   assert.doesNotMatch(js, /speechSynthesis/, "geen robotstem");
   assert.match(js, /rdCanvas/, "teken-canvas hergebruikt stroke-formaat");
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-d\.js\?v=20261229ck/);
+  assert.match(pagina, /\/ronde-d\.js\?v=20261229cl/);
   assert.ok(!/20261228w/.test(pagina), "geen oude versie meer");
 });

@@ -662,8 +662,8 @@ function rondeIClient(){
    },{passive:false});
   }
   pasZoomToe();
-  // Lettervakjes + aantal letters (raders én tekenaar zien de hint).
-  if(!g.revealed&&g.letterHint&&!$("riLetters")){
+  // Lettervakjes + aantal letters: alleen voor raders.
+  if(!drawer&&!g.revealed&&g.letterHint&&!$("riLetters")){
    const d=document.createElement("div");
    d.id="riLetters";d.className="ri-letters";
    d.textContent=g.letterHint;
@@ -707,8 +707,8 @@ function rondeIClient(){
    const palet=document.createElement("div");
    palet.id="riPalet";palet.className="ri-palet";
    palet.innerHTML=kLeurenHtml(kleuren)
-    +`<button type="button" id="riGum" title="Gum" style="background:#fff;font-size:19px">🧽</button>
-      <button type="button" id="riVul" title="Vul het bord met de gekozen kleur" style="background:#e2e8f0;font-size:19px">🪣</button>`;
+    +`<button type="button" id="riGum" aria-label="Gum" title="Gum" style="background:#fff;font-size:19px">🧽</button>
+      <button type="button" id="riVul" aria-label="Vul het bord met de gekozen kleur" title="Vul het bord met de gekozen kleur" style="background:#e2e8f0;font-size:19px">🪣</button>`;
    const rij=document.querySelector(".es-tekenrij")||$("drawUndo")?.parentElement;
    if(rij)rij.before(palet);
    const kies=k=>{

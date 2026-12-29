@@ -86,7 +86,7 @@ function rondeAnClient(){
   const verberg=()=>document.querySelectorAll(".es-fs-knop,#esFsVraag")
    .forEach(b=>b.remove());
   verberg();
-  setInterval(verberg,1500);
+  setInterval(()=>{if(!document.hidden)verberg()},1500);
   const setup=$("setup");
   if(isIos&&setup&&!$("anFsUitleg")){
    const u=document.createElement("div");u.id="anFsUitleg";

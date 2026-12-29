@@ -10,12 +10,13 @@ test("ronde K geserveerd, versie af, alleen 3 spellen", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL",
     get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/ronde-k.js?v=20261229ck"));
+  assert.ok(pagina.includes("/ronde-k.js?v=20261229cl"));
   const js = await (await worker.fetch(new Request("https://x/ronde-k.js"), env)).text();
   assert.ok(js.includes("__name"));
   for (const stuk of ["rkGeoTip", "Nieuwe tip", "rkCategorie",
-    "Categorie:", "rkFeedTeller", "Raadpogingen"])
+    "Categorie:"])
     assert.ok(js.includes(stuk), stuk);
+  assert.ok(!js.includes("rkFeedTeller"), "feed-teller weg (CL)");
   assert.ok(!lees("src/onderdelen/feesthal-ux.js").includes("18 spellen"));
   assert.ok(lees("src/onderdelen/feesthal-ux.js").includes("3 spellen"));
 });

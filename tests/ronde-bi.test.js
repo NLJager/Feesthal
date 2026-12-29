@@ -15,6 +15,6 @@ test("bi: 20 punten bedraad, versie cf",()=>{
   "Deel uitslag","Niemand eruit","Letters tekenen","Superlatief",
   "Finale-ronde","Laatkomer","Streak","Like dit moment"])
   assert.match(bi,new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));
- assert.match(lees("feesthal-eindblok.js"),/ronde-bi\.js\?v=20261229ck/);
+ assert.match(lees("feesthal-eindblok.js"),/ronde-bi\.js\?v=20261229cl/);
  assert.match(lees("feesthal-eindblok.js"),/RONDE_BI_JS/);
 });

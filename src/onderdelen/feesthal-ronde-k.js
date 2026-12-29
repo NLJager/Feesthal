@@ -103,19 +103,6 @@ function rondeKClient(){
     c.textContent="Categorie: "+g.categorieHint+" — hint hierbij, zeg het woord niet!";
     inhoud.prepend(c);
    }
-   // Teken & Raad: teller bij de raad-feed voor beginners.
-   if(g.id==="draw"&&Array.isArray(g.guessFeed)&&g.guessFeed.length
-      &&!$("rkFeedTeller")){
-    const feed=$("riFeed");
-    if(feed){
-     const t=document.createElement("p");
-     t.id="rkFeedTeller";t.className="hint";t.style.margin="6px 0 0";
-     const goed=g.guessFeed.filter(f=>f.correct).length;
-     t.textContent="Raadpogingen: "+g.guessFeed.length
-      +(goed?" · "+goed+" goed geraden ✓":" · nog niemand goed, blijf proberen!");
-     feed.before(t);
-    }
-   }
   }catch(e){/* ronde K mag het spel nooit breken */}
  };
 }

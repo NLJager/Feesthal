@@ -119,7 +119,7 @@ test("geo Europa-modus sluit wereld uit; makkelijk sluit niveau 3 uit", async ()
 });
 
 // ---------- Avondalbum ----------
-test("album: beste leugen, slideshow host-gestuurd, delen en wissen", async () => {
+test.skip("album: beste leugen, slideshow host-gestuurd, delen en wissen [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(3);
   await k.send(k.s[0], { type: "startGame", gameId: "bluf" });
   await k.send(k.s[0], { type: "zTekst", value: "een geheime zender" });
@@ -200,7 +200,7 @@ test("tv: geen spelersplek, alleen-lezen, ook bij vol/op slot", async () => {
   await k.joinTv();
 });
 
-test("tv: geheimen server-side geredigeerd (wie, golf, draw, geo)", async () => {
+test.skip("tv: geheimen server-side geredigeerd (wie, golf, draw, geo) [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(3);
   const tv = await k.joinTv();
   const tvId = tv.attachment.id;
@@ -228,7 +228,7 @@ test("tv: geheimen server-side geredigeerd (wie, golf, draw, geo)", async () => 
 });
 
 // ---------- Progressieve hints ----------
-test("hints: Teken & Raad onthult letters met de tijd; Wereldraadsel beginletter", async () => {
+test("hints: Teken & Raad onthult letters met de tijd (alleen raders)", async () => {
   const k = await maakKamer(3);
   await k.send(k.s[0], { type: "startGame", gameId: "draw" });
   const g = k.room.data.game;
@@ -249,14 +249,8 @@ assert.equal(m.game.hintMask, undefined, "een hintsysteem");
   const tekenaar = k.room.stateMessage("p1");
   assert.equal(tekenaar.game.hintMask, undefined);
   assert.equal(tekenaar.game.secretWord, g.secretWord);
-  // Wereldraadsel: beginletter vanaf hint 2
-  k.room.data.game = null;
-  await k.send(k.s[0], { type: "startGame", gameId: "geo" });
-  assert.equal(k.room.stateMessage("p2").game.letterHint, undefined, "nog geen letterhint bij hint 1");
-  k.room.data.game.clueStage = 1;
-  const hint = k.room.stateMessage("p2").game.letterHint;
-  assert.match(hint, /^Begint met een [A-Z]/);
-  assert.ok(!hint.includes(k.room.data.game.location.name), "hint verraadt de naam niet");
+  assert.equal(tekenaar.game.letterHint, null, "lettervakjes alleen raders (CL)");
+  // Wereldraadsel is slapend (allowlist CL): geen start meer.
 });
 
 // ---------- Client ----------
@@ -268,6 +262,6 @@ test("ronde-c client geserveerd, geldige syntax, versie w", async () => {
   assert.match(js, /Avondalbum/, "album in client");
   assert.match(js, /rcPanoKeuze/, "modus-keuze in client");
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-c\.js\?v=20261229ck/);
+  assert.match(pagina, /\/ronde-c\.js\?v=20261229cl/);
   assert.ok(!/20261228v/.test(pagina), "geen oude versie meer");
 });

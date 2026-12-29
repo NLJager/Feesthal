@@ -45,8 +45,8 @@ function rondeAdClient(){
   html body[data-ingame] #drawCanvas{max-height:none!important;height:100%!important}
   html body[data-ingame] .rj-banner,html body[data-ingame] .rj-stappen{display:none!important}
   html body[data-ingame] .ri-feed{min-height:0!important}
-  html body[data-ingame] .ri-zoom button{width:36px!important;height:36px!important;
-   min-height:36px!important;font-size:16px;opacity:.92}
+  html body[data-ingame] .ri-zoom button{width:44px!important;height:44px!important;
+   min-height:44px!important;font-size:16px;opacity:.92}
   html body[data-ingame] .ri-feed{max-height:72px!important;flex:none}
   html body[data-ingame] .ri-palet{margin:4px 0;gap:5px}
   html body[data-ingame] .ri-palet button{width:36px;height:36px;min-height:36px}

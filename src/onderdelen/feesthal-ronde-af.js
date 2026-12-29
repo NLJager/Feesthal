@@ -64,7 +64,7 @@ function rondeAfClient(){
   html body[data-af-spel="draw"] .ri-zoom{
    right:6px;bottom:6px;gap:4px}
   html body[data-af-spel="draw"] .ri-zoom button{
-   width:34px!important;height:34px!important;min-height:34px!important;
+   width:44px!important;height:44px!important;min-height:44px!important;
    font-size:15px;opacity:.88;border-radius:10px}
   /* Letters + feed + formulier compact onder het canvas. */
   html body[data-af-spel="draw"] .ri-letters{
@@ -144,7 +144,7 @@ function rondeAfClient(){
    if(wrap&&wrap.dataset&&wrap.dataset.afRo!=="1"){
     wrap.dataset.afRo="1";ro.observe(wrap)}
   };
-  setInterval(()=>{if(document.body?.dataset?.afSpel==="draw")afObserveer()},1500);
+  setInterval(()=>{if(!document.hidden&&document.body?.dataset?.afSpel==="draw")afObserveer()},1500);
  }
 
  const afBaseState=renderState;

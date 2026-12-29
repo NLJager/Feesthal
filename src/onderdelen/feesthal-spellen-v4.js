@@ -206,7 +206,7 @@ function extrasClient(){
  function showX(g){
   const me=state?.players?.find(p=>p.id===playerId);
   $("roomInvite").classList.add("hidden");
-  $("roomCodeFooter").classList.remove("hidden");$("codeFooter").textContent=room;
+  $("roomCodeFooter")?.classList.remove("hidden");if($("codeFooter"))$("codeFooter").textContent=room;
   $("gameView").classList.remove("hidden");
   ["panel-home","panel-games","panel-admin"].forEach(i=>$(i).classList.add("hidden"));
   document.querySelector(".tabs").classList.add("hidden");

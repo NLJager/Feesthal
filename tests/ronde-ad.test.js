@@ -6,7 +6,7 @@ import worker from "../src/index.js";
 const lees=f=>readFileSync(new URL("../src/onderdelen/"+f,import.meta.url),"utf8");
 
 test("ronde-ad geserveerd versie ay: foutgrens, lobby-spelers, teken-layout",async()=>{
- const js=await(await worker.fetch(new Request("https://feesthal.test/ronde-ad.js?v=20261229ck"),{},{})).text();
+ const js=await(await worker.fetch(new Request("https://feesthal.test/ronde-ad.js?v=20261229cl"),{},{})).text();
  new Script(js.replace(/^var __name.*$/m,""));
  assert.match(js,/adHerstel/);
  assert.match(js,/adSpelers/);
@@ -14,13 +14,13 @@ test("ronde-ad geserveerd versie ay: foutgrens, lobby-spelers, teken-layout",asy
  assert.match(js,/lq-stoel/);
  assert.match(js,/data-tab/);
  assert.match(js,/ri-canvaswrap\{flex:1 1 0!important/);
- assert.match(js,/ri-zoom button\{width:36px/);
+ assert.match(js,/ri-zoom button\{width:44px/);
  assert.match(js,/vb-host button\{flex:1;min-height:40px/);
  assert.match(js,/#leave\{display:none/);
  const pagina=await(await worker.fetch(new Request("https://feesthal.test/"),{},{})).text();
- assert.match(pagina,/\/ronde-ad\.js\?v=20261229ck/);
+ assert.match(pagina,/\/ronde-ad\.js\?v=20261229cl/);
  assert.doesNotMatch(pagina,/20261228ax/);
- const cache=await worker.fetch(new Request("https://feesthal.test/ronde-ad.js?v=20261229ck"),{},{});
+ const cache=await worker.fetch(new Request("https://feesthal.test/ronde-ad.js?v=20261229cl"),{},{});
  assert.match(cache.headers.get("cache-control"),/immutable/);
 });
 

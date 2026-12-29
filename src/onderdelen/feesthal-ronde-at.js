@@ -189,13 +189,19 @@ FeesthalRoom.prototype.stateMessage=function(viewerId){
   const letters=[...woord];
   const posities=letters.map((c,i)=>c===" "?null:i).filter(i=>i!==null);
   const maxOpen=Math.max(0,Math.floor((posities.length-1)/3));
+  // Hintmomenten vallen samen met de bestaande alarm-
+  // momenten (ronde-ac: 50% en 75%), zodat de letter echt
+  // verschijnt zonder extra DO-alarmen.
   const aantalOpen=deel>0.85?Math.min(3,maxOpen)
-   :deel>0.65?Math.min(2,maxOpen)
-   :deel>0.4?Math.min(1,maxOpen):0;
+   :deel>0.75?Math.min(2,maxOpen)
+   :deel>0.5?Math.min(1,maxOpen):0;
   const volgorde=[posities[0],posities.at(-1),
    posities[Math.floor(posities.length/2)]];
   const open=new Set(volgorde.slice(0,aantalOpen));
-  g.letterHint=letters.map((c,i)=>c===" "?" ":open.has(i)?c:"_").join(" ");
+  // Lettervakjes alleen voor raders: de tekenaar kent het
+  // woord al, de rij is daar alleen ruis.
+  g.letterHint=viewerId===echt.drawerId?null
+   :letters.map((c,i)=>c===" "?" ":open.has(i)?c:"_").join(" ");
   g.aantalLetters=posities.length;
   g.aantalWoorden=woord.trim().split(/\s+/).length;
   g.moeilijkheid=echt.moeilijkheid||atMoeilijkheid(woord).label;
@@ -210,19 +216,8 @@ function rondeAtClient(){
  st.textContent=`
  .at-rij{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
  .at-rij button{min-height:44px;padding:0 14px;font-weight:800}
- .at-tip{flex:none;text-align:center;font-size:13px;opacity:.85;margin-top:6px}
  `;
  document.head.appendChild(st);
- const TIPS_TEKENAAR=[
-  "✎ Tip: teken eerst de vorm, dan het kenmerk dat het woord verraadt.",
-  "✎ Tip: geen letters of cijfers tekenen — dat is vals spelen.",
-  "✎ Tip: slecht tekenen mag. Sterker: het helpt vaak. 😄",
- ];
- const TIPS_RADER=[
-  "🔎 Tip: kijk naar de lettervakjes én de categorie.",
-  "🔎 Tip: typ wat je ziet, verfijn daarna met de bijna-hint.",
-  "🔎 Tip: snel raden = meer punten. Pittig woord = extra punten.",
- ];
  const verbeter=()=>{
   const g=typeof state!=="undefined"?state?.game:null;
   if(!g||g.id!=="draw")return;
@@ -246,12 +241,7 @@ function rondeAtClient(){
    rij.innerHTML=`<button type="button" id="atLike">👍 Leuke tekening${g.likesAantal?" ("+g.likesAantal+")":""}</button>
     <button type="button" id="atSkip" class="secondary">⏭️ Overslaan stemmen${g.skipStemmenAantal?" ("+g.skipStemmenAantal+")":""}</button>`;
   }
-  const tip=document.createElement("p");
-  tip.className="at-tip";
-  const tips=drawer?TIPS_TEKENAAR:TIPS_RADER;
-  tip.textContent=tips[(g.round||0)%tips.length]
-   +(g.moeilijkheid?" · woord: "+g.moeilijkheid:"");
-  anker.after(rij);rij.after(tip);
+  anker.after(rij);
   document.getElementById("atLike")?.addEventListener("click",e=>{
    send("drawLike");e.currentTarget.disabled=true;
   });
@@ -259,7 +249,7 @@ function rondeAtClient(){
    send("drawSkipVote");e.currentTarget.disabled=true;
   });
  };
- setInterval(verbeter,700);
+ setInterval(()=>{if(!document.hidden)verbeter()},700);
  document.addEventListener("click",()=>setTimeout(verbeter,80));
 }
 const RONDE_AT_JS="("+rondeAtClient.toString()+")();";

@@ -21,6 +21,7 @@ function rondeLClient(){
 
  // Klokken echt laten tikken (Mr White + teken), alleen tekst.
  setInterval(()=>{
+  if(document.hidden)return;
   try{
    const g=state?.game;if(!g||!g.endsAt||g.revealed)return;
    const rest=Math.max(0,Math.ceil((g.endsAt-(window.__fhServerNu?window.__fhServerNu():Date.now()))/1000));

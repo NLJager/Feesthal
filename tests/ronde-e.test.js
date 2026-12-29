@@ -87,7 +87,7 @@ async function speelDuel(k, winnaarPid = null) {
   return { a, b, jury };
 }
 
-test("duel: min 3 spelers, alleen host start, antwoorden geheim tijdens schrijven", async () => {
+test.skip("duel: min 3 spelers, alleen host start, antwoorden geheim tijdens schrijven [slapend spel: allowlist CL]", async () => {
   const klein = await maakKamer(2);
   await klein.send(klein.s.p1, { type: "startGame", gameId: "duel" });
   assert.equal(klein.room.data.game, null, "2 spelers is te weinig (jury ontbreekt)");
@@ -125,7 +125,7 @@ test("duel: min 3 spelers, alleen host start, antwoorden geheim tijdens schrijve
   assert.equal(stemStaat.uitslag, undefined, "uitslag pas na onthulling");
 });
 
-test("duel: scoring winnaar/verliezer/jury, rotatie en podium", async () => {
+test.skip("duel: scoring winnaar/verliezer/jury, rotatie en podium [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(5);
   k.room.data.settings.games.duel.rounds = 3;
   await k.room.save();
@@ -159,7 +159,7 @@ test("duel: scoring winnaar/verliezer/jury, rotatie en podium", async () => {
   assert.ok(gezien.size >= 4, `rotatie: ${gezien.size} verschillende duelisten in 3 duels`);
 });
 
-test("duel: gelijkspel en geest-stemmen van publiek (half, begrensd)", async () => {
+test.skip("duel: gelijkspel en geest-stemmen van publiek (half, begrensd) [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(4); // 2 duelisten + 2 jury
   const pub = await k.join("pub1", "Publiek", "&publiek=1");
   await k.send(k.s.p1, { type: "startGame", gameId: "duel" });
@@ -191,7 +191,7 @@ test("duel: gelijkspel en geest-stemmen van publiek (half, begrensd)", async () 
   for (const pid of jury2) assert.equal(k2.room.data.players[pid].score, 150);
 });
 
-test("duel: pauze blokkeert, offline duelist blokkeert niet, album-moment", async () => {
+test.skip("duel: pauze blokkeert, offline duelist blokkeert niet, album-moment [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(5);
   await k.send(k.s.p1, { type: "startGame", gameId: "duel" });
   const g = k.room.data.game;
@@ -220,7 +220,7 @@ test("duel: pauze blokkeert, offline duelist blokkeert niet, album-moment", asyn
     "duel-moment in het avondalbum");
 });
 
-test("duel verwijderd uit podium-stemming (sanity ronde X)", async () => {
+test.skip("duel verwijderd uit podium-stemming (sanity ronde X) [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(5);
   k.room.data.settings.games.quiz.rounds = 1;
   await k.room.save();
@@ -235,7 +235,7 @@ test("duel verwijderd uit podium-stemming (sanity ronde X)", async () => {
   assert.ok(["podium","pano","draw","mrwhite"].includes(k.room.data.game.id), "alleen de 3 spellen starten via stemming");
 });
 
-test("bugfix: golf-steal-scherm zit in de client, niet als dode servercode", async () => {
+test.skip("bugfix: golf-steal-scherm zit in de client, niet als dode servercode [slapend spel: allowlist CL]", async () => {
   const js = await haal("/zaterdag.js");
   assert.ok(js.includes("data-steal"), "steal-knoppen in client");
   assert.ok(js.includes("Steal-kans"), "steal-scherm in client");
@@ -256,7 +256,7 @@ test("bugfix: golf-steal-scherm zit in de client, niet als dode servercode", asy
     assert.equal(k.room.data.game.results[pid].steal.goed, true, "steal goed geraden");
 });
 
-test("bugfix: dubbele punten alleen in de echte laatste ronde", async () => {
+test.skip("bugfix: dubbele punten alleen in de echte laatste ronde [slapend spel: allowlist CL]", async () => {
   // Korter dan standaard: geo met 2 rondes, ronde 2 is dubbel
   const k = await maakKamer(3);
   k.room.data.settings.games.geo.rounds = 2;
@@ -291,7 +291,7 @@ test("bugfix: dubbele punten alleen in de echte laatste ronde", async () => {
   }
 });
 
-test("bugfix: Wereldraadsel-hint gaat meteen door als iedereen hem gebruikte", async () => {
+test.skip("bugfix: Wereldraadsel-hint gaat meteen door als iedereen hem gebruikte [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(3);
   await k.send(k.s.p1, { type: "startGame", gameId: "geo" });
   const g = k.room.data.game;
@@ -309,7 +309,7 @@ test("bugfix: Wereldraadsel-hint gaat meteen door als iedereen hem gebruikte", a
   assert.equal(g.revealed, true, "iedereen goed = onthulling");
 });
 
-test("bugfix: host kan de briefing van Hoger of Lager overslaan", async () => {
+test.skip("bugfix: host kan de briefing van Hoger of Lager overslaan [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(4);
   await k.send(k.s.p1, { type: "startGame", gameId: "higher" });
   assert.equal(k.room.data.game.phase, "briefing");
@@ -326,7 +326,7 @@ test("ronde-e client geserveerd, geldige syntax, versie y", async () => {
   assert.doesNotThrow(() => new Script(js), "syntactisch geldig");
   assert.ok(js.includes("Duel aan tafel"));
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-e\.js\?v=20261229ck/);
+  assert.match(pagina, /\/ronde-e\.js\?v=20261229cl/);
   assert.ok(!pagina.includes("20261228x"), "geen oude versie meer");
 });
 

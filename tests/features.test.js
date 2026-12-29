@@ -205,7 +205,7 @@ test("eigen vraag invoeren en valideren (zeg/waarschijnlijk/golf)", async () => 
   assert.equal(k.room.data.eigenVragen.waarschijnlijk.length, 30, "kamerlimiet geweigerd");
 });
 
-test("eigen vraag verschijnt met voorrang in Zeg hetzelfde, met auteursbadge", async () => {
+test.skip("eigen vraag verschijnt met voorrang in Zeg hetzelfde, met auteursbadge [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(2);
   await k.send(k.s[1], { type: "eigenToevoegen", spel: "zeg", tekst: "Een snack voor onderweg" });
   await k.send(k.s[0], { type: "startGame", gameId: "zeg" });
@@ -233,7 +233,7 @@ test("eigen vraag verschijnt met voorrang in Zeg hetzelfde, met auteursbadge", a
   assert.ok(gekozen.every(kaart => kaart.soort === "bank"), "gespeelde eigen vraag herhaalt niet direct");
 });
 
-test("eigen stelling en schaal komen in waarschijnlijk/golf met badge", async () => {
+test.skip("eigen stelling en schaal komen in waarschijnlijk/golf met badge [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(2);
   await k.send(k.s[0], { type: "eigenToevoegen", spel: "waarschijnlijk", tekst: "Wie eet de laatste bitterbal?" });
   await k.send(k.s[1], { type: "eigenToevoegen", spel: "golf", links: "Brak", rechts: "Fris als een hoentje" });
@@ -273,7 +273,7 @@ test("eigen stelling en schaal komen in waarschijnlijk/golf met badge", async ()
   assert.ok(gezien, "eigen schaal kwam aan bod");
 });
 
-test("eigen vragen verwijderen: eigen mag, andermans niet, host mag alles; niet tijdens spel", async () => {
+test.skip("eigen vragen verwijderen: eigen mag, andermans niet, host mag alles; niet tijdens spel [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(3);
   await k.send(k.s[1], { type: "eigenToevoegen", spel: "zeg", tekst: "Categorie van speler twee" });
   await k.send(k.s[2], { type: "eigenToevoegen", spel: "zeg", tekst: "Categorie van speler drie" });

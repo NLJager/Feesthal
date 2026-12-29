@@ -107,6 +107,7 @@ function rondeAgClient(){
  // zitten en er geen verse join-link is -> code weg.
  let agWasInRoom=document.body.hasAttribute("data-inroom");
  setInterval(()=>{
+  if(document.hidden)return;
   const inRoom=document.body.hasAttribute("data-inroom");
   const setupZichtbaar=$("setup")&&!$("setup").classList.contains("hidden");
   if(agWasInRoom&&!inRoom&&setupZichtbaar)agPriveStart();

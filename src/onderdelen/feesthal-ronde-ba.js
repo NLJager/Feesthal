@@ -289,12 +289,14 @@ function rondeBaClient(){
    window.__baDedupe=true;
    let vorige=null;
    renderState=function(d){
+    let sig=null;
     try{
-     const sig=JSON.stringify({...d,serverNow:0});
+     sig=JSON.stringify({...d,serverNow:0});
      if(sig===vorige)return;
-     vorige=sig;
-    }catch(e){}
-    return basis(d);
+    }catch(e){sig=null}
+    const uit=basis(d); // gooit de laag, dan niet dedupen:
+    if(sig!==null)vorige=sig; // dezelfde state mag opnieuw
+    return uit;
    };
   }
  }catch(e){}

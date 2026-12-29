@@ -739,6 +739,7 @@ function plezierClient(){
   "Verbonden ✓ · Verliezer haalt de volgende ronde 🍺"];
  let tickerIdx=0;
  setInterval(()=>{
+  if(document.hidden)return;
   const status=$("connection");
   const inLobby=!$("lobby")?.classList?.contains("hidden")
    &&$("gameView")?.classList?.contains("hidden");

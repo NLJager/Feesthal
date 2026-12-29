@@ -113,7 +113,7 @@ test("offline spelers staan grijs met weg-label in ranglijsten", async () => {
   assert.ok(rondeA.includes(".player-offline"), "grijze offline-stijl");
 });
 
-test("score-uitleg: basis + dubbel + combo = totaal in de strip", async () => {
+test.skip("score-uitleg: basis + dubbel + combo = totaal in de strip [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(2);
   await k.send(k.s[0], { type: "startGame", gameId: "quiz" });
   let voorLaatste = 0;
@@ -141,7 +141,7 @@ test("score-uitleg: basis + dubbel + combo = totaal in de strip", async () => {
     "strip legt bonussen uit");
 });
 
-test("score-uitleg kent ook de comeback-bonus", async () => {
+test.skip("score-uitleg kent ook de comeback-bonus [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(2);
   await k.send(k.s[0], { type: "startGame", gameId: "emoji" });
   k.room.data.players.p1.score = 5000;
@@ -159,7 +159,7 @@ test("score-uitleg kent ook de comeback-bonus", async () => {
   assert.equal(u.basis + u.dubbel + u.combo + u.comeback, u.totaal);
 });
 
-test("Golflengte-steal: ruim gemist mag links/rechts gokken voor +200", async () => {
+test.skip("Golflengte-steal: ruim gemist mag links/rechts gokken voor +200 [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(3);
   await k.send(k.s[0], { type: "startGame", gameId: "golf" });
   const zender = k.room.data.game.zenderId;
@@ -187,7 +187,7 @@ test("Golflengte-steal: ruim gemist mag links/rechts gokken voor +200", async ()
   assert.equal(k.score(zender), 250, "zenderbonus over basis (1000+0)/2/2, steal telt niet mee");
 });
 
-test("persoonlijke blufvraag: antwoord geheim, auteur stemt niet en scoort niet op eigen antwoord", async () => {
+test.skip("persoonlijke blufvraag: antwoord geheim, auteur stemt niet en scoort niet op eigen antwoord [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(2);
   // Validatie
   await k.send(k.s[0], { type: "eigenToevoegen", spel: "bluf", tekst: "Geen streepjes hier", antwoord: "x" });
@@ -250,7 +250,7 @@ test("verborgen stand tijdens het laatste avondspel, zichtbaar op het podium", a
   assert.ok(js.includes("stand blijft verborgen"), "finale-banner");
 });
 
-test("verborgen stand: geen leiding-melding in de chat tijdens de finale", async () => {
+test.skip("verborgen stand: geen leiding-melding in de chat tijdens de finale [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(2);
   await k.send(k.s[0], { type: "startGame", gameId: "emoji" });
   k.room.data.players.p1.score = 0;
@@ -265,7 +265,7 @@ test("verborgen stand: geen leiding-melding in de chat tijdens de finale", async
   assert.ok(!k.s[0].chats().some(t => /leiding/i.test(t)), "maar niet verklapt in de chat");
 });
 
-test("niemand hangt op een offline speler: tekenaar alleen, zender weg, iedereen echt", async () => {
+test.skip("niemand hangt op een offline speler: tekenaar alleen, zender weg, iedereen echt [slapend spel: allowlist CL]", async () => {
   // Teken & Raad: enige rader gaat offline -> meteen onthuld
   const k = await maakKamer(2);
   await k.send(k.s[0], { type: "startGame", gameId: "draw" });
@@ -301,7 +301,7 @@ test("niemand hangt op een offline speler: tekenaar alleen, zender weg, iedereen
   assert.equal(k4.room.data.game.revealed, true, "geen leeg groen signaal");
 });
 
-test("pauze + offline + hervatten onthult alsnog", async () => {
+test.skip("pauze + offline + hervatten onthult alsnog [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer(2);
   await k.send(k.s[0], { type: "startGame", gameId: "zeg" });
   await k.send(k.s[0], { type: "pauze" });
@@ -317,9 +317,9 @@ test("pauze + offline + hervatten onthult alsnog", async () => {
 test("versie u, ronde-a-route en gefaseerde bluf-onthulling in de client", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/ronde-a.js?v=20261229ck"), "ronde-a met versie u in pagina");
+  assert.ok(pagina.includes("/ronde-a.js?v=20261229cl"), "ronde-a met versie u in pagina");
   assert.ok(!pagina.includes("20261228t"), "geen oude versie meer");
-  const res = await worker.fetch(new Request("https://x/ronde-a.js?v=20261229ck"), env);
+  const res = await worker.fetch(new Request("https://x/ronde-a.js?v=20261229cl"), env);
   assert.equal(res.status, 200);
   const js = await res.text();
   assert.ok(js.startsWith("var __name="), "__name-helper");

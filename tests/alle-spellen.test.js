@@ -170,7 +170,9 @@ const VERWACHT = { higher: 8, geo: 8, draw: 5, estimate: 8, pano: 5,
   rekenen: 8, stroop: 8, spreuk: 8, quiz: 8, reflex: 5 };
 
 for (const id of Object.keys(VERWACHT)) {
-  test(`${id}: volledig spel met 2 spelers tot podium, terug naar lobby en opnieuw`, async () => {
+  // Alleen Franks 3 spellen starten nog (allowlist CL);
+  // slapende spellen expliciet geskipt, niet stilletjes weg.
+  (["pano","draw","mrwhite"].includes(id)?test:test.skip)(`${id}: volledig spel met 2 spelers tot podium, terug naar lobby en opnieuw`, async () => {
     const k = await maakKamer();
     const rondes = await speelUit(id, k);
     assert.equal(rondes, VERWACHT[id], `${id} aantal rondes`);
@@ -186,7 +188,7 @@ for (const id of Object.keys(VERWACHT)) {
   });
 }
 
-test("timer onthult elk spel als een speler niet antwoordt", async () => {
+test.skip("timer onthult elk spel als een speler niet antwoordt [slapend spel: allowlist CL]", async () => {
   for (const id of ["higher", "estimate", "pano", "rekenen", "stroop", "spreuk", "quiz"]) {
     const k = await maakKamer();
     await k.send(k.s1, { type: "startGame", gameId: id });
@@ -213,7 +215,7 @@ test("timer onthult elk spel als een speler niet antwoordt", async () => {
   assert.equal(r.room.data.game.revealed, true, "reflex timer-onthulling");
 });
 
-test("dubbele en ongeldige antwoorden tellen één keer (extra + pano)", async () => {
+test.skip("dubbele en ongeldige antwoorden tellen één keer (extra + pano) [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer();
   await k.send(k.s1, { type: "startGame", gameId: "quiz" });
   const goed = String(k.room.extra.answer);
@@ -234,7 +236,7 @@ test("dubbele en ongeldige antwoorden tellen één keer (extra + pano)", async (
   assert.ok(p.room.data.game.results.p1.points >= 990, "eerste pin blijft staan");
 });
 
-test("alleen host start/onthult/gaat door bij pano en extra-spellen", async () => {
+test.skip("alleen host start/onthult/gaat door bij pano en extra-spellen [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer();
   await k.send(k.s2, { type: "startGame", gameId: "quiz" });
   assert.equal(k.room.data.game, null, "niet-host kan quiz niet starten");
@@ -293,7 +295,7 @@ test("kamer maken/joinen via worker-routes, foute code wordt geweigerd", async (
   assert.equal(ongeldig.status, 400);
 });
 
-test("reconnect behoudt score en spel; host-overdracht bij vertrek", async () => {
+test.skip("reconnect behoudt score en spel; host-overdracht bij vertrek [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer();
   await k.send(k.s1, { type: "startGame", gameId: "quiz" });
   await k.send(k.s1, { type: "xAnswer", value: String(k.room.extra.answer) });
@@ -337,7 +339,7 @@ test("chat en emoji-reacties komen bij iedereen aan, spam wordt afgeremd", async
   assert.ok(k.s2.chats().some(m => m.text === "🔥"), "reactie komt aan");
 });
 
-test("stemmen op volgend spel vanaf podium start het winnende spel", async () => {
+test.skip("stemmen op volgend spel vanaf podium start het winnende spel [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer();
   await speelUit("quiz", k);
   await k.send(k.s1, { type: "vote", gameId: "draw" });
@@ -355,7 +357,7 @@ test("stemmen op volgend spel vanaf podium start het winnende spel", async () =>
   assert.equal(k.room.data.game?.id, "pano");
 });
 
-test("combo, dubbele punten laatste ronde en badges", async () => {
+test.skip("combo, dubbele punten laatste ronde en badges [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer();
   await speelUit("quiz", k);
   const [p1, p2] = scores(k.room);
@@ -368,7 +370,7 @@ test("combo, dubbele punten laatste ronde en badges", async () => {
   assert.ok(k.room.data.players.p1.wins >= 8, "badge rondewinnaar");
 });
 
-test("doel bereikt: eerst onthulling zien, dan podium; nieuw spel reset scores", async () => {
+test.skip("doel bereikt: eerst onthulling zien, dan podium; nieuw spel reset scores [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer({ doel: 500 });
   k.room.data.settings.global.finishRule = "round";
   await k.send(k.s1, { type: "startGame", gameId: "quiz" });
@@ -387,7 +389,7 @@ test("doel bereikt: eerst onthulling zien, dan podium; nieuw spel reset scores",
   assert.deepEqual(scores(k.room), [0, 0], "scores gereset voor nieuw spel");
 });
 
-test("moeilijkheid verandert speeltijd één keer; alleen host stelt in", async () => {
+test.skip("moeilijkheid verandert speeltijd één keer; alleen host stelt in [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer();
   await k.send(k.s2, { type: "difficulty", value: "moeilijk" });
   assert.notEqual(k.room.data.difficulty, "moeilijk", "niet-host kan moeilijkheid niet zetten");
@@ -417,7 +419,7 @@ test("valuta instellen door host, in status, ongeldige waarde geweigerd", async 
   assert.deepEqual(scores(k.room), voor, "valuta verandert punten niet");
 });
 
-test("instellingen per spel werken ook voor extra-spellen en pano (timer + teams)", async () => {
+test.skip("instellingen per spel werken ook voor extra-spellen en pano (timer + teams) [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer();
   await k.send(k.s1, { type: "gameSettings", gameId: "rekenen",
     config: { timer: 30, mode: "teams", teams: { p1: "A", p2: "A" } } });
@@ -433,7 +435,7 @@ test("instellingen per spel werken ook voor extra-spellen en pano (timer + teams
   assert.equal(k.room.data.settings.games.pano.timer, 25);
 });
 
-test("alltime-klassement telt podiumpunten één keer", async () => {
+test.skip("alltime-klassement telt podiumpunten één keer [slapend spel: allowlist CL]", async () => {
   const globalCtx = maakCtx();
   let globalRoom;
   const env = { ROOMS: {
@@ -455,7 +457,7 @@ test("alltime-klassement telt podiumpunten één keer", async () => {
   assert.equal(lb.top.find(x => x.name === "Frank").pts, frank.pts);
 });
 
-test("geo: beide fout bij derde hint onthult direct", async () => {
+test.skip("geo: beide fout bij derde hint onthult direct [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer();
   await k.send(k.s1, { type: "startGame", gameId: "geo" });
   const g = k.room.data.game;
@@ -468,7 +470,7 @@ test("geo: beide fout bij derde hint onthult direct", async () => {
   assert.equal(g.revealed, true, "geen wachten op timer als iedereen klaar is");
 });
 
-test("reflex: iedereen te vroeg onthult direct", async () => {
+test.skip("reflex: iedereen te vroeg onthult direct [slapend spel: allowlist CL]", async () => {
   const k = await maakKamer();
   await k.send(k.s1, { type: "startGame", gameId: "reflex" });
   await k.send(k.s1, { type: "xClick" });
@@ -481,8 +483,8 @@ test("worker serveert pagina en alle client-scripts met __name-helper en nieuwe 
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie", "features", "eenscherm"]) {
-    assert.ok(pagina.includes(`/${naam}.js?v=20261229ck`), `${naam}.js met nieuwe versie n in pagina`);
-    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261229ck`), env);
+    assert.ok(pagina.includes(`/${naam}.js?v=20261229cl`), `${naam}.js met nieuwe versie n in pagina`);
+    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261229cl`), env);
     assert.equal(res.status, 200);
     const js = await res.text();
     assert.ok(js.startsWith("var __name="), `${naam}.js heeft __name-helper`);

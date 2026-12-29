@@ -130,7 +130,7 @@ async function startGeoFixture({ mode = "individual", teams = { p1: "A", p2: "B"
   return fixtureData;
 }
 
-test("Wereldraadsel start met vier opties, drie verborgen hints en een serveralarm", async () => {
+test.skip("Wereldraadsel start met vier opties, drie verborgen hints en een serveralarm [slapend spel: allowlist CL]", async () => {
   const { room, storage } = await startGeoFixture();
   const g = room.data.game;
   assert.equal(g.id, "geo");
@@ -148,7 +148,7 @@ test("Wereldraadsel start met vier opties, drie verborgen hints en een serverala
   assert.equal(room.stateMessage("p2").game.guesses.p1, undefined);
 });
 
-test("Wereldraadsel geeft meer punten voor een vroeg goed antwoord en onthult na alle juiste antwoorden", async () => {
+test.skip("Wereldraadsel geeft meer punten voor een vroeg goed antwoord en onthult na alle juiste antwoorden [slapend spel: allowlist CL]", async () => {
   const { room, sockets, storage } = await startGeoFixture();
   const target = room.data.game.location.name;
   await room.handleMessage(sockets[0], JSON.stringify({ type: "geoAnswer", answer: target }));
@@ -165,7 +165,7 @@ test("Wereldraadsel geeft meer punten voor een vroeg goed antwoord en onthult na
   assert.equal(room.stateMessage().game.location.name, target);
 });
 
-test("Wereldraadsel laat na een fout antwoord pas bij de volgende hint opnieuw proberen", async () => {
+test.skip("Wereldraadsel laat na een fout antwoord pas bij de volgende hint opnieuw proberen [slapend spel: allowlist CL]", async () => {
   const { room, sockets } = await startGeoFixture();
   const g = room.data.game, target = g.location.name;
   const wrong = g.question.options.find(x => x !== target);
@@ -181,7 +181,7 @@ test("Wereldraadsel laat na een fout antwoord pas bij de volgende hint opnieuw p
   assert.equal(g.guesses.p1[1].correct, true);
 });
 
-test("Wereldraadsel geeft op latere aanwijzingen minder punten", async () => {
+test.skip("Wereldraadsel geeft op latere aanwijzingen minder punten [slapend spel: allowlist CL]", async () => {
   const { room, sockets } = await startGeoFixture();
   const g = room.data.game, target = g.location.name;
   await room.alarm();
@@ -193,7 +193,7 @@ test("Wereldraadsel geeft op latere aanwijzingen minder punten", async () => {
   assert.equal(g.rawPoints.p2, 400);
 });
 
-test("Wereldraadsel timer onthult de locatie en geeft geen punten aan spelers zonder goed antwoord", async () => {
+test.skip("Wereldraadsel timer onthult de locatie en geeft geen punten aan spelers zonder goed antwoord [slapend spel: allowlist CL]", async () => {
   const { room, storage } = await startGeoFixture();
   const g = room.data.game;
   g.endsAt = Date.now() - 1000;
@@ -205,7 +205,7 @@ test("Wereldraadsel timer onthult de locatie en geeft geen punten aan spelers zo
   assert.equal(storage.alarm, room.data.game.autoNextAt, "auto-doorgaan-alarm na onthulling");
 });
 
-test("Wereldraadsel teammodus verdeelt de gemiddelde individuele score", async () => {
+test.skip("Wereldraadsel teammodus verdeelt de gemiddelde individuele score [slapend spel: allowlist CL]", async () => {
   const { room, sockets } = await startGeoFixture({ mode: "teams", teams: { p1: "A", p2: "A" } });
   const g = room.data.game, target = g.location.name;
   await room.handleMessage(sockets[0], JSON.stringify({ type: "geoAnswer", answer: target }));
@@ -216,7 +216,7 @@ test("Wereldraadsel teammodus verdeelt de gemiddelde individuele score", async (
   assert.equal(g.results.p1.teamAverage, true);
 });
 
-test("alleen de partyleader kan Wereldraadsel voortijdig beëindigen of de volgende ronde starten", async () => {
+test.skip("alleen de partyleader kan Wereldraadsel voortijdig beëindigen of de volgende ronde starten [slapend spel: allowlist CL]", async () => {
   const { room, sockets } = await startGeoFixture();
   await room.handleMessage(sockets[1], JSON.stringify({ type: "geoReveal" }));
   assert.equal(room.data.game.revealed, false);
@@ -365,7 +365,7 @@ test("een spel kan niet starten met slechts één verbonden speler", async () =>
 });
 
 
-test("Schat het! verbergt het juiste antwoord en de schattingen van andere spelers", async () => {
+test.skip("Schat het! verbergt het juiste antwoord en de schattingen van andere spelers [slapend spel: allowlist CL]", async () => {
   const { room } = await startEstimateFixture();
   const g = room.data.game;
   assert.equal(g.id, "estimate");
@@ -377,7 +377,7 @@ test("Schat het! verbergt het juiste antwoord en de schattingen van andere spele
   assert.ok(g.answer > 0);
 });
 
-test("Schat het! kent punten toe op basis van de afwijking", async () => {
+test.skip("Schat het! kent punten toe op basis van de afwijking [slapend spel: allowlist CL]", async () => {
   const { room, sockets, storage } = await startEstimateFixture();
   const answer = room.data.game.answer;
   await room.handleMessage(sockets[0], JSON.stringify({ type: "estimateAnswer", value: answer }));
@@ -393,7 +393,7 @@ test("Schat het! kent punten toe op basis van de afwijking", async () => {
   assert.equal(room.stateMessage("p1").game.answer, answer);
 });
 
-test("Schat het! weigert ongeldige en dubbele schattingen", async () => {
+test.skip("Schat het! weigert ongeldige en dubbele schattingen [slapend spel: allowlist CL]", async () => {
   const { room, sockets } = await startEstimateFixture();
   await room.handleMessage(sockets[0], JSON.stringify({ type: "estimateAnswer", value: -1 }));
   assert.equal(room.data.game.guesses.p1, undefined);
@@ -403,7 +403,7 @@ test("Schat het! weigert ongeldige en dubbele schattingen", async () => {
   assert.equal(room.data.game.revealed, false);
 });
 
-test("Schat het! verdeelt in teammodus het gemiddelde als persoonlijke punten", async () => {
+test.skip("Schat het! verdeelt in teammodus het gemiddelde als persoonlijke punten [slapend spel: allowlist CL]", async () => {
   const { room, sockets } = await startEstimateFixture({ mode: "teams", teams: { p1: "A", p2: "A" } });
   const answer = room.data.game.answer;
   await room.handleMessage(sockets[0], JSON.stringify({ type: "estimateAnswer", value: answer }));
@@ -413,7 +413,7 @@ test("Schat het! verdeelt in teammodus het gemiddelde als persoonlijke punten", 
   assert.equal(room.data.game.results.p1.teamAverage, true);
 });
 
-test("Schat het! timer onthult het antwoord als iemand niet instuurt", async () => {
+test.skip("Schat het! timer onthult het antwoord als iemand niet instuurt [slapend spel: allowlist CL]", async () => {
   const { room, sockets, storage } = await startEstimateFixture();
   const answer = room.data.game.answer;
   await room.handleMessage(sockets[0], JSON.stringify({ type: "estimateAnswer", value: answer }));
@@ -479,7 +479,7 @@ test("Teken & Raad geeft de tekenbonus in teammodus alleen aan de tekenaar zelf"
   assert.equal(room.data.players.p2.score, 0);
 });
 
-test("Wikidata-vragenbank vult Hoger of Lager aan en kiest zonder herhaling", async () => {
+test.skip("Wikidata-vragenbank vult Hoger of Lager aan en kiest zonder herhaling [slapend spel: allowlist CL]", async () => {
   const { room, sockets } = await fixture();
   room.data.game = null; // nieuw gedrag: geen nieuw spel tijdens een lopend spel
   room.data.gameStarted = false;
