@@ -336,9 +336,9 @@ test("ronde-d client geserveerd, geldige syntax, versie x, geluidsmix", async ()
   assert.match(js, /rdGeestStem/, "geest-stemmen in client");
   assert.match(js, /feesthal-geluidmix/, "geluidsmix bewaard");
   assert.match(js, /Lobby-muziek/, "lobby-muziek optie");
-  assert.match(js, /speechSynthesis/, "presentator-stem");
+  assert.doesNotMatch(js, /speechSynthesis/, "geen robotstem");
   assert.match(js, /rdCanvas/, "teken-canvas hergebruikt stroke-formaat");
   const pagina = await haal("/");
-  assert.match(pagina, /\/ronde-d\.js\?v=20261229cd/);
+  assert.match(pagina, /\/ronde-d\.js\?v=20261229ce/);
   assert.ok(!/20261228w/.test(pagina), "geen oude versie meer");
 });

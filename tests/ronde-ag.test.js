@@ -5,7 +5,7 @@ import worker from "../src/index.js";
 
 test("ronde-ag geserveerd versie be: start/join privé, geen auto-join bij typen", async () => {
   const js = await (await worker.fetch(
-    new Request("https://feesthal.test/ronde-ag.js?v=20261229cd"), {}, {})).text();
+    new Request("https://feesthal.test/ronde-ag.js?v=20261229ce"), {}, {})).text();
   new Script(js.replace(/^var __name.*$/m, ""));
   // Code privé na verlaten: veld leeg, ?kamer= uit URL, vak dicht.
   assert.match(js, /searchParams\.delete\("kamer"\)/);
@@ -23,7 +23,7 @@ test("ronde-ag geserveerd versie be: start/join privé, geen auto-join bij typen
   assert.match(js, /white-space:normal!important/);
   const pagina = await (await worker.fetch(
     new Request("https://feesthal.test/"), {}, {})).text();
-  assert.match(pagina, /\/ronde-ag\.js\?v=20261229cd/);
+  assert.match(pagina, /\/ronde-ag\.js\?v=20261229ce/);
   assert.doesNotMatch(pagina, /20261228be/);
   // Startscherm: één host- en één join-pad, geen code vooraf.
   assert.equal((pagina.match(/id="create"/g) || []).length, 1);

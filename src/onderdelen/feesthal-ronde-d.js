@@ -779,18 +779,7 @@ function rondeDClient(){
  });
  // Presentator-stem (standaard uit: volume 0).
  let laatsteStem="";
- function spreek(tekst,sleutel){
-  if(!mix.stem||mix.stem<=0||gedempt()||!window.speechSynthesis)return;
-  const dedupe=(sleutel||"")+":"+tekst;
-  if(dedupe===laatsteStem)return;
-  laatsteStem=dedupe;
-  try{
-   speechSynthesis.cancel();
-   const u=new SpeechSynthesisUtterance(tekst);
-   u.lang="nl-NL";u.volume=Math.min(1,mix.stem);u.rate=1.05;
-   speechSynthesis.speak(u);
-  }catch(e){}
- }
+ function spreek(){/* Geen robotstem (Frank: cringe). Henk blijft tekst. */}
  // Mix-paneel in Uiterlijk.
  try{
   const kaart=document.querySelector("#panel-look .card");
@@ -799,15 +788,15 @@ function rondeDClient(){
    sec.className="setting-section";sec.id="rdMix";
    sec.innerHTML=`<h3>🎚️ Geluidsmix</h3>
     <p class="note">Alleen voor dit toestel. De algemene geluidsknop blijft de hoofdschakelaar.</p>
-    ${[["muziek","🎵 Muziek"],["effecten","💥 Effecten"],["stem","🎙️ Stem"]]
+    ${[["muziek","🎵 Muziek"],["effecten","💥 Effecten"]]
      .map(([k,label])=>`<div class="rd-mix-rij"><label for="rdMix-${k}">${label}</label>
       <input type="range" id="rdMix-${k}" min="0" max="100" value="${Math.round(mix[k]*100)}">
       <span id="rdMix-${k}-waarde">${Math.round(mix[k]*100)}%</span></div>`).join("")}
     <button type="button" id="rdLobbyMuziek" class="secondary" aria-pressed="${!!mix.lobbyMuziek}">
      ${mix.lobbyMuziek?"🎵 Lobby-muziek: aan":"🔇 Lobby-muziek: uit"}</button>
-    <p class="note">Stem = de presentator leest spelstart, onthulling en podium voor. Standaard uit.</p>`;
+    <p class="note">Henk blijft tekst met een kort motiefje. Geen robotstem.</p>`;
    kaart.appendChild(sec);
-   ["muziek","effecten","stem"].forEach(k=>{
+   ["muziek","effecten"].forEach(k=>{
     $("rdMix-"+k)?.addEventListener("input",e=>{
      mix[k]=Number(e.target.value)/100;
      const w=$("rdMix-"+k+"-waarde");

@@ -147,8 +147,7 @@ function rondeAsClient(){
    "Henk hier. Telefoons aan tafel, tv blijft uit. Zo hoort het."];
   const zin=zinnen[Math.floor(Math.random()*zinnen.length)];
   window.__fhToast?.("🧹 Henk de Hausmeister",zin,{duur:5000});
-  try{const u=new SpeechSynthesisUtterance(zin);u.lang="nl-NL";
-   speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+  };
  const sluit=()=>paneel.classList.remove("open");
  $("asSluit").onclick=sluit;
  paneel.addEventListener("click",e=>{if(e.target===paneel)sluit()});
