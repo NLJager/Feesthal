@@ -23963,6 +23963,168 @@ function rondeBlClient(){
  meet();window.visualViewport?.addEventListener("resize",meet);
 }
 const RONDE_BL_JS=`(${rondeBlClient.toString()})();`;
+// RONDE BM — pixel-perfect vervolg op demo-audit 29-12:
+// 1 chip-/knoppenrijen liepen rechts uit beeld (430px):
+//   .bi-balk/.bj-balk waren horizontaal scrollende rijen met
+//   flex:0 0 auto-chips; nu wrappen ze, chips groeien gelijk
+//   mee en lange labels breken netjes binnen de kaart.
+// 2 Henk-toast (en rb/sel/meer-toasts) overlapten knoppen:
+//   toasts verhuizen nu in de flow bovenaan het actieve
+//   scherm en duwen inhoud omlaag in plaats van eroverheen
+//   te zweven; verborgen toast laat geen gat achter.
+// 3 Podium rustiger: spel-hulpen uit het vorige spel
+//   (hint-bewijsbord, zekerheidsfiche, teken-/geo-chips)
+//   verdwijnen op het podium — ze kwamen terug doordat
+//   tekst-regexen op stemfiche-labels matchten — en de
+//   podium-balken krijgen compactere, gelijkmatige chips.
+//   Alle functies blijven bestaan; alleen op het podium
+//   staan ze niet meer in de weg.
+function rondeBmClient(){
+ const css=document.createElement("style");css.id="bmCss";
+ css.textContent=`
+ html,body{overflow-x:clip!important;max-width:100%}
+ html body #lobby,html body #gameContent,html body .card,
+ html body .panel,html body #setup{min-width:0;max-width:100%}
+ html body img,html body canvas,html body video{max-width:100%}
+ html body button{max-width:100%}
+ /* 1. Rijen wrappen, nooit meer rechts uit beeld */
+ html body .bi-balk,html body .bj-balk,html body [class$="-balk"]{
+  display:flex;flex-wrap:wrap!important;overflow-x:visible!important;
+  gap:6px!important;padding:6px 0!important;max-width:100%}
+ html body .bi-chip,html body .bj-chip{
+  flex:1 1 132px!important;max-width:100%!important;min-width:0;
+  white-space:normal!important;overflow-wrap:anywhere;text-align:center;
+  line-height:1.25;padding:9px 12px!important;font-size:14.5px}
+ html body .actions{flex-wrap:wrap}
+ html body .actions button{flex:1 1 132px;min-width:0;white-space:normal}
+ /* 2. Toasts in de flow, geen overlap met interactieve inhoud */
+ html body .bm-toast-inflow{position:static!important;transform:none!important;
+  width:auto!important;max-width:none!important;margin:8px 0!important;
+  opacity:1!important;pointer-events:auto}
+ html body #acToast.bm-toast-inflow:not(.zichtbaar),
+ html body #rbToast.bm-toast-inflow:not(.rb-aan),
+ html body #selToast.bm-toast-inflow:not(.sel-toast-zichtbaar){
+  display:none!important}
+ html body #acToast.bm-toast-inflow{border-radius:18px;
+  background:linear-gradient(150deg,rgba(255,176,71,.22),rgba(20,16,12,.94));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 8px 24px rgba(0,0,0,.35)}
+ html body #rbToast,html body #selToast,html body .meer-toast{
+  pointer-events:none;max-width:calc(100vw - 32px)!important}
+ /* 3. Podium rustig en leesbaar */
+ html body.fh-podium #bjWhite,html body.fh-podium #bjTeken,
+ html body.fh-podium #biTeken,html body.fh-podium #biGeo,
+ html body.fh-podium #biWhite,html body.fh-podium #biFinale,
+ html body.fh-podium #bjFinale,html body.fh-podium #bjBank,
+ html body.fh-podium #bjVastloop{display:none!important}
+ html body.fh-podium .bj-regel,html body.fh-podium .bi-banner,
+ html body.fh-podium .bj-banner{margin:6px 0!important;padding:9px 12px!important;
+  font-size:14.5px;line-height:1.35}
+ html body.fh-podium .bi-chip,html body.fh-podium .bj-chip{
+  flex-basis:calc(50% - 6px)!important;min-height:46px!important;font-size:14px}
+ html body.fh-podium #gameContent .game-stage{padding-top:10px!important}
+ @media (prefers-reduced-motion:reduce){
+  html body .bm-toast-inflow{transition:none!important}}`;
+ document.head.appendChild(css);
+ const zichtbaar=el=>!!el&&!el.classList.contains("hidden")
+  &&el.offsetParent!==null;
+ const doel=()=>{
+  const spel=document.getElementById("gameContent");
+  if(document.body.dataset.ingame&&spel)return spel;
+  const actief=document.querySelector(".panel.active");
+  if(actief&&zichtbaar(document.getElementById("lobby")))return actief;
+  const lobby=document.getElementById("lobby");
+  if(zichtbaar(lobby))return lobby;
+  return document.getElementById("setup")||document.body;};
+ const verhuis=el=>{
+  if(!el)return;
+  const d=doel();if(!d)return;
+  el.classList.add("bm-toast-inflow");
+  if(el.parentElement!==d||d.firstElementChild!==el)d.prepend(el);};
+ const tick=()=>{
+  try{
+   const ac=document.getElementById("acToast");
+   if(ac&&ac.classList.contains("zichtbaar"))verhuis(ac);
+   const rb=document.getElementById("rbToast");
+   if(rb&&rb.classList.contains("rb-aan"))verhuis(rb);
+   const sel=document.getElementById("selToast");
+   if(sel&&sel.classList.contains("sel-toast-zichtbaar"))verhuis(sel);
+   document.querySelectorAll(".meer-toast").forEach(verhuis);
+   let podium=false;
+   try{podium=typeof state!=="undefined"&&state?.game?.id==="podium"}catch(e){}
+   if(!podium)podium=!!document.getElementById("bjPodium");
+   document.body.classList.toggle("fh-podium",!!podium);
+  }catch(e){}};
+ tick();
+ if(window.MutationObserver&&document.body)
+  new MutationObserver(tick).observe(document.body,
+   {childList:true,subtree:true,attributes:true,
+    attributeFilter:["class"]});
+ setInterval(()=>{if(!document.hidden)tick()},900);
+}
+const RONDE_BM_JS=`(${rondeBmClient.toString()})();`;
+// RONDE BN — sanity: minder overbodige info in de UI.
+// Frank 29-12: "niet zo veel overbodige info in UI.
+// Verwijder overbodige balken/tekst/chips, rustiger schermen."
+// De kern blijft: naam/karakter, code delen, spelers, spel
+// kiezen, score/timer/fase en de hoofdactie per spel.
+// Weg uit beeld: dubbele instructiebalken, informatieve
+// chips/banners uit latere rondes, herhaalde uitleg en
+// decoratieve labels. Functies in Instellingen/Leader en
+// de echte spelknoppen blijven bereikbaar.
+function rondeBnClient(){
+ const css=document.createElement("style");css.id="bnCss";
+ css.textContent=`
+ /* Start: geen stappenbalk en geen dubbele gekozen-regel;
+    de ring om het karakter zegt al genoeg. */
+ html body #apStappen,html body #selGekozenStart,
+ html body #selGekozenLook,html body #selGekozenThema{
+  display:none!important}
+ /* Eén instructie per scherm is genoeg: de spelkop en de
+    hoofdactie blijven, losse Nu-doen/opdrachtbalken weg. */
+ html body #apNu,html body #bjOpdracht,html body #bjVastloop,
+ html body #bjWacht,html body #bjBank,html body #bjFinale,
+ html body #bjReveal,html body #biFinale,html body #biWhite,
+ html body .rj-banner,html body .rj-stappen,html body #rbOnboard{
+  display:none!important}
+ /* Informatieve chip-/bannerlagen uit BI/BJ: geen tweede
+    lobby, geen uitlegchips boven het echte spel en geen
+    extra podiuminfo naast de uitslag. */
+ html body .bi-balk,html body .bj-balk,html body .bi-banner,
+ html body .bj-banner,html body .bj-regel,html body #biLobby,
+ html body #bjLobby,html body #biGeo,html body #biTeken,
+ html body #biReveal,html body #biPodium,html body #bjTeken,
+ html body #bjWhite,html body #bjBewijs,html body #bjPodium,
+ html body #biPakketten{display:none!important}
+ /* Losse tips herhalen wat het scherm al laat zien. */
+ html body #axGeoTip,html body #rkGeoTip,html body .rk-tip,
+ html body #rpHintHulp,html body .rp-hulp{display:none!important}
+ /* Decoratie-labels en dubbele koppen weg. */
+ html body #gameView .topbar .eyebrow,
+ html body #panel-games .card>.eyebrow,
+ html body #panel-games .card>.hint,
+ html body #panel-look .card>.eyebrow,
+ html body #panel-look .card>.hint{display:none!important}
+ /* Feestdag blijft als korte groet, zonder uitleg eronder. */
+ html body #rnFeest .rn-sub,html body #rnFeest .rn-eenheid{
+  display:none!important}
+ html body #rnFeest{padding:10px 14px!important}
+ /* Instellingen: alleen de onderwerpen, geen ondertitels. */
+ html body .rs-sub,html body .rs-uitleg{display:none!important}
+ html body .rs-menu button{min-height:56px!important}
+ html body #bfTekst{display:none!important}
+ /* Spelkeuze rustiger: korte beschrijving, geen dubbele
+    info-knop naast Zo werkt het. */
+ html body #panel-games .game-tile p{
+  display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+ html body #panel-games .game-tile button.rb-info-knop{
+  display:none!important}
+ /* Meer lucht rond de kern. */
+ html body #gameContent .game-stage{margin-top:0!important}
+ html body .card{scroll-margin-top:12px}`;
+ document.head.appendChild(css);
+}
+const RONDE_BN_JS=`(${rondeBnClient.toString()})();`;
 // ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
@@ -23973,7 +24135,7 @@ const RONDE_BL_JS=`(${rondeBlClient.toString()})();`;
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261229ci";
+const SCRIPT_VERSIE="20261229ck";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -24000,7 +24162,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261229ci"></script><script src="/extras.js?v=20261229ci"></script><script src="/telefoon.js?v=20261229ci"></script><script src="/meer.js?v=20261229ci"></script><script src="/alles.js?v=20261229ci"></script><script src="/feest.js?v=20261229ci"></script><script src="/zaterdag.js?v=20261229ci"></script><script src="/ux.js?v=20261229ci"></script><script src="/verbeter.js?v=20261229ci"></script><script src="/selectie.js?v=20261229ci"></script><script src="/features.js?v=20261229ci"></script><script src="/eenscherm.js?v=20261229ci"></script><script src="/plezier.js?v=20261229ci"></script><script src="/liquid.js?v=20261229ci"></script><script src="/ronde-a.js?v=20261229ci"></script><script src="/ronde-b.js?v=20261229ci"></script><script src="/ronde-c.js?v=20261229ci"></script><script src="/ronde-d.js?v=20261229ci"></script><script src="/ronde-e.js?v=20261229ci"></script><script src="/ronde-h.js?v=20261229ci"></script><script src="/ronde-i.js?v=20261229ci"></script><script src="/ronde-j.js?v=20261229ci"></script><script src="/ronde-k.js?v=20261229ci"></script><script src="/ronde-l.js?v=20261229ci"></script><script src="/ronde-n.js?v=20261229ci"></script><script src="/ronde-o.js?v=20261229ci"></script><script src="/ronde-p.js?v=20261229ci"></script><script src="/ronde-q.js?v=20261229ci"></script><script src="/ronde-r.js?v=20261229ci"></script><script src="/ronde-s.js?v=20261229ci"></script><script src="/ronde-t.js?v=20261229ci"></script><script src="/ronde-u.js?v=20261229ci"></script><script src="/ronde-v.js?v=20261229ci"></script><script src="/ronde-w.js?v=20261229ci"></script><script src="/ronde-x.js?v=20261229ci"></script><script src="/ronde-y.js?v=20261229ci"></script><script src="/ronde-z.js?v=20261229ci"></script><script src="/ronde-aa.js?v=20261229ci"></script><script src="/ronde-ab.js?v=20261229ci"></script><script src="/ronde-ac.js?v=20261229ci"></script><script src="/ronde-ad.js?v=20261229ci"></script><script src="/ronde-ae.js?v=20261229ci"></script><script src="/ronde-af.js?v=20261229ci"></script><script src="/ronde-ag.js?v=20261229ci"></script><script src="/ronde-ah.js?v=20261229ci"></script><script src="/ronde-ai.js?v=20261229ci"></script><script src="/ronde-aj.js?v=20261229ci"></script><script src="/ronde-ak.js?v=20261229ci"></script><script src="/ronde-ap.js?v=20261229ci"></script><script src="/ronde-av.js?v=20261229ci"></script><script src="/ronde-aq.js?v=20261229ci"></script><script src="/ronde-at.js?v=20261229ci"></script><script src="/ronde-as.js?v=20261229ci"></script><script src="/ronde-ar.js?v=20261229ci"></script><script src="/ronde-au.js?v=20261229ci"></script><script src="/ronde-al.js?v=20261229ci"></script><script src="/ronde-an.js?v=20261229ci"></script><script src="/ronde-ax.js?v=20261229ci"></script><script src="/ronde-ay.js?v=20261229ci"></script><script src="/ronde-az.js?v=20261229ci"></script><script src="/ronde-ba.js?v=20261229ci"></script><script src="/ronde-bb.js?v=20261229ci"></script><script src="/ronde-bc.js?v=20261229ci"></script><script src="/ronde-bd.js?v=20261229ci"></script><script src="/ronde-be.js?v=20261229ci"></script><script src="/ronde-bf.js?v=20261229ci"></script><script src="/ronde-bi.js?v=20261229ci"></script><script src="/ronde-bj.js?v=20261229ci"></script><script src="/ronde-bk.js?v=20261229ci"></script><script src="/ronde-bl.js?v=20261229ci"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261229ck"></script><script src="/extras.js?v=20261229ck"></script><script src="/telefoon.js?v=20261229ck"></script><script src="/meer.js?v=20261229ck"></script><script src="/alles.js?v=20261229ck"></script><script src="/feest.js?v=20261229ck"></script><script src="/zaterdag.js?v=20261229ck"></script><script src="/ux.js?v=20261229ck"></script><script src="/verbeter.js?v=20261229ck"></script><script src="/selectie.js?v=20261229ck"></script><script src="/features.js?v=20261229ck"></script><script src="/eenscherm.js?v=20261229ck"></script><script src="/plezier.js?v=20261229ck"></script><script src="/liquid.js?v=20261229ck"></script><script src="/ronde-a.js?v=20261229ck"></script><script src="/ronde-b.js?v=20261229ck"></script><script src="/ronde-c.js?v=20261229ck"></script><script src="/ronde-d.js?v=20261229ck"></script><script src="/ronde-e.js?v=20261229ck"></script><script src="/ronde-h.js?v=20261229ck"></script><script src="/ronde-i.js?v=20261229ck"></script><script src="/ronde-j.js?v=20261229ck"></script><script src="/ronde-k.js?v=20261229ck"></script><script src="/ronde-l.js?v=20261229ck"></script><script src="/ronde-n.js?v=20261229ck"></script><script src="/ronde-o.js?v=20261229ck"></script><script src="/ronde-p.js?v=20261229ck"></script><script src="/ronde-q.js?v=20261229ck"></script><script src="/ronde-r.js?v=20261229ck"></script><script src="/ronde-s.js?v=20261229ck"></script><script src="/ronde-t.js?v=20261229ck"></script><script src="/ronde-u.js?v=20261229ck"></script><script src="/ronde-v.js?v=20261229ck"></script><script src="/ronde-w.js?v=20261229ck"></script><script src="/ronde-x.js?v=20261229ck"></script><script src="/ronde-y.js?v=20261229ck"></script><script src="/ronde-z.js?v=20261229ck"></script><script src="/ronde-aa.js?v=20261229ck"></script><script src="/ronde-ab.js?v=20261229ck"></script><script src="/ronde-ac.js?v=20261229ck"></script><script src="/ronde-ad.js?v=20261229ck"></script><script src="/ronde-ae.js?v=20261229ck"></script><script src="/ronde-af.js?v=20261229ck"></script><script src="/ronde-ag.js?v=20261229ck"></script><script src="/ronde-ah.js?v=20261229ck"></script><script src="/ronde-ai.js?v=20261229ck"></script><script src="/ronde-aj.js?v=20261229ck"></script><script src="/ronde-ak.js?v=20261229ck"></script><script src="/ronde-ap.js?v=20261229ck"></script><script src="/ronde-av.js?v=20261229ck"></script><script src="/ronde-aq.js?v=20261229ck"></script><script src="/ronde-at.js?v=20261229ck"></script><script src="/ronde-as.js?v=20261229ck"></script><script src="/ronde-ar.js?v=20261229ck"></script><script src="/ronde-au.js?v=20261229ck"></script><script src="/ronde-al.js?v=20261229ck"></script><script src="/ronde-an.js?v=20261229ck"></script><script src="/ronde-ax.js?v=20261229ck"></script><script src="/ronde-ay.js?v=20261229ck"></script><script src="/ronde-az.js?v=20261229ck"></script><script src="/ronde-ba.js?v=20261229ck"></script><script src="/ronde-bb.js?v=20261229ck"></script><script src="/ronde-bc.js?v=20261229ck"></script><script src="/ronde-bd.js?v=20261229ck"></script><script src="/ronde-be.js?v=20261229ck"></script><script src="/ronde-bf.js?v=20261229ck"></script><script src="/ronde-bi.js?v=20261229ck"></script><script src="/ronde-bj.js?v=20261229ck"></script><script src="/ronde-bk.js?v=20261229ck"></script><script src="/ronde-bl.js?v=20261229ck"></script><script src="/ronde-bm.js?v=20261229ck"></script><script src="/ronde-bn.js?v=20261229ck"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
@@ -24066,6 +24228,8 @@ export default{
   if(u.pathname==="/ronde-bj.js")return jsResponse(RONDE_BJ_JS,u);
   if(u.pathname==="/ronde-bk.js")return jsResponse(RONDE_BK_JS,u);
   if(u.pathname==="/ronde-bl.js")return jsResponse(RONDE_BL_JS,u);
+  if(u.pathname==="/ronde-bm.js")return jsResponse(RONDE_BM_JS,u);
+  if(u.pathname==="/ronde-bn.js")return jsResponse(RONDE_BN_JS,u);
   if(u.pathname==="/ronde-aq.js")return jsResponse(RONDE_AQ_JS,u);
   if(u.pathname==="/ronde-au.js")return jsResponse(RONDE_AU_JS,u);
   if(u.pathname==="/ronde-av.js")return jsResponse(RONDE_AV_JS,u);
