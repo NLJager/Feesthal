@@ -509,3 +509,22 @@ oordeel of het zin heeft (houden/terugdraaien).
 - Restpunten: scripts bundelen tot 1 app.js met hash,
   geo landfase 4 knoppen + host-localStorage cooldown,
   hint stap-token tegen dubbel kopen, chat save-debounce.
+
+## Ronde BB — landfase + DO-zuinig (script bx)
+- 3 parallelle onderzoeken: geo beginners (WorldGuessr
+  Country Guesser als instap), game feel/lobby (Jackbox/
+  skribbl), Cloudflare DO-limieten (rows written is de
+  bottleneck, elke setAlarm/save telt).
+- Landfase opt-in: 4 grote landknoppen, plausibele
+  afleiders uit zelfde pool/werelddeel, privé, 1 poging,
+  openen kapt punten op 85%, goed land +50 bonus bij
+  onthulling, fout elimineert alleen. Land-streak lokaal.
+- Kijkroutine-balk (rijrichting/taal/kenteken/landschap),
+  wegklikbaar, onthouden op toestel.
+- Hint-stap-token: stale/dubbele klik koopt geen 2e stap.
+- DO-zuinig: syncAlarm slaat identieke setAlarm/
+  deleteAlarm over, save slaat ongewijzigde state over.
+- Tests ronde-bb 5/5, totaal 412/412 groen.
+- Restpunten: scripts bundelen tot 1 app.js met hash,
+  host-localStorage geo-cooldown over kamers heen,
+  publiek/laatkomer micro-taak, onthullingsritme-sync.

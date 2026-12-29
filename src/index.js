@@ -22294,6 +22294,289 @@ function rondeBaClient(){
 }
 const RONDE_BA_JS="("+rondeBaClient.toString()+")();";
 // ============================================================
+// RONDE BB — landfase voor beginners + DO-zuinig (script bx).
+// Onderzoek GeoGuessr/WorldGuessr (Country Guesser als
+// instap, continent->land->pin), Jackbox/skribbl (leren
+// tijdens spelen) en Cloudflare DO-limieten (rows written
+// is de bottleneck: elke setAlarm/save telt, reset 01:00 NL).
+// - Landfase opt-in per speler: 4 grote landknoppen,
+//   plausibele afleiders uit dezelfde pool/werelddeel,
+//   privé, 1 poging per ronde. Openen kapt punten op 85%
+//   (zoals een hint), goed land = +50 bonus bij onthulling.
+//   Fout vertelt alleen dat dat land het niet is.
+// - Hint-stap-token: client stuurt verwachte stap mee,
+//   dubbeltik/stale klik koopt nooit twee stappen.
+// - DO-zuinig: syncAlarm slaat identieke setAlarm/
+//   deleteAlarm over (cache per kamer), save slaat
+//   ongewijzigde state over (hash-guard).
+// Alleen Franks 3 spellen, telefoon-only, geen TV-modus.
+// ============================================================
+const BB_LAND_BONUS=50,BB_LAND_CAP=85;
+function bbLandOpties(room,a){
+ const juist=panoLand(a);
+ if(!juist)return null;
+ const deel=panoWerelddeel(a);
+ const kandidaten=new Set();
+ for(const x of PANO_PLEKKEN){
+  const land=panoLand(x);
+  if(!land||land===juist)continue;
+  if(room.data.game?.modus==="europa"||panoWerelddeel(x)===deel)
+   kandidaten.add(land);
+ }
+ let afleiders=shuffle([...kandidaten]).slice(0,3);
+ if(afleiders.length<3){
+  const extra=["Duitsland","België","Frankrijk","Spanje",
+   "Italië","Polen","Zweden","Portugal"]
+   .filter(l=>l!==juist&&!afleiders.includes(l));
+  afleiders=[...afleiders,...shuffle(extra)].slice(0,3);
+ }
+ return shuffle([juist,...afleiders]);
+}
+function bbLadder(room,id,round){
+ room.pano.hintLadder=room.pano.hintLadder||{};
+ let ladder=room.pano.hintLadder[id];
+ if(!ladder||ladder.round!==round)
+  ladder=room.pano.hintLadder[id]=
+   {round,stap:0,maxPct:100,teksten:[]};
+ return ladder;
+}
+
+const bbBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ await this.ready;
+ let p=null;try{p=JSON.parse(raw)}catch{}
+ const id=ws.deserializeAttachment()?.id,me=this.data?.players?.[id];
+ if(!p||!me)return bbBaseHandle.call(this,ws,raw);
+ const g=this.data?.game;
+ const fail=m=>{try{ws.send(JSON.stringify(
+  {type:"error",message:m}))}catch{}};
+
+ // Hint-token: alleen de stap kopen die de speler zag.
+ if(p.type==="panoHint"&&g?.id==="pano"){
+  const ladder=this.pano?.hintLadder?.[id];
+  const huidige=ladder&&ladder.round===g.round?ladder.stap:0;
+  if(Number.isFinite(p.stap)&&p.stap!==huidige)return;
+  return bbBaseHandle.call(this,ws,raw);
+ }
+
+ if(p.type==="panoLandFase"){
+  if(g?.id!=="pano"||g.phase!=="playing"||g.revealed
+   ||!g.participants.includes(id)||g.guesses[id])return;
+  if(g.modus==="nl"){fail("In Nederland-modus is het land al bekend.");return}
+  const a=this.pano?.answer;if(!a)return;
+  const ladder=bbLadder(this,id,g.round);
+  if(ladder.teksten.some(t=>t.includes("Het land is"))){
+   fail("Je hebt het land al als hint.");return}
+  this.pano.landFase=this.pano.landFase||{};
+  let lf=this.pano.landFase[id];
+  if(!lf||lf.round!==g.round){
+   const opties=bbLandOpties(this,a);
+   if(!opties)return;
+   lf=this.pano.landFase[id]={round:g.round,opties,
+    gekozen:null,juist:null};
+   // Openen is een hint: puntenkap 85%, stap schuift niet.
+   ladder.maxPct=Math.min(ladder.maxPct,BB_LAND_CAP);
+  }
+  if(p.keuze&&!lf.gekozen&&lf.opties.includes(p.keuze)){
+   lf.gekozen=p.keuze;
+   lf.juist=p.keuze===panoLand(a);
+  }
+  return this.commit();
+ }
+ return bbBaseHandle.call(this,ws,raw);
+};
+
+// Landbonus bij onthulling, bovenop de pinpunten.
+const bbBaseRevealPano=FeesthalRoom.prototype.revealPano;
+if(typeof bbBaseRevealPano==="function"){
+ FeesthalRoom.prototype.revealPano=function(){
+  bbBaseRevealPano.call(this);
+  const g=this.data.game;
+  if(!g||g.id!=="pano")return;
+  for(const pid of g.participants||[]){
+   const lf=this.pano?.landFase?.[pid];
+   if(lf&&lf.round===g.round&&lf.gekozen){
+    const r=g.results?.[pid];
+    if(r){r.landGekozen=lf.gekozen;r.landJuist=!!lf.juist;
+     if(lf.juist){r.landBonus=BB_LAND_BONUS;
+      r.points=(r.points||0)+BB_LAND_BONUS;
+      this.addScore(pid,BB_LAND_BONUS);}}
+   }
+  }
+ };
+}
+
+// State: landfase alleen voor de speler zelf; hintVolgende
+// krijgt het stapnummer als token voor de client.
+const bbBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=bbBaseState.call(this,viewerId);
+ const g=m?.game;
+ if(g?.id==="pano"){
+  const ladder=this.pano?.hintLadder?.[viewerId];
+  if(g.hintVolgende)
+   g.hintVolgende.stapNr=
+    ladder&&ladder.round===g.round?ladder.stap:0;
+  const lf=this.pano?.landFase?.[viewerId];
+  g.mijnLandFase=lf&&lf.round===g.round&&!g.revealed
+   ?{opties:[...lf.opties],gekozen:lf.gekozen,
+     juist:lf.juist}:null;
+  g.landFaseMag=!!(g.participants?.includes(viewerId)
+   &&!g.revealed&&!g.guesses?.[viewerId]&&g.modus!=="nl"
+   &&!(g.mijnHintTeksten||[])
+     .some(t=>t.includes("Het land is")));
+ }
+ return m;
+};
+
+// ---------- DO-zuinig: alarm- en save-dedupe ----------
+// Elke setAlarm/deleteAlarm/save = 1 row written op de
+// gratis tier. Identieke herhalingen overslaan scheelt
+// per commit al snel de helft van het verbruik.
+FeesthalRoom.prototype.syncAlarm=async function(){
+ const momenten=typeof acAlarmMomenten==="function"
+  ?acAlarmMomenten(this):[];
+ if(!momenten.length){
+  if(this.__bbAlarm===null)return;
+  this.__bbAlarm=null;
+  try{await this.ctx.storage.deleteAlarm()}catch(e){}
+  return;
+ }
+ const eerst=Math.max(Math.min(...momenten),Date.now()+100);
+ if(this.__bbAlarm===eerst&&eerst>Date.now()+1000)return;
+ this.__bbAlarm=eerst;
+ try{await this.ctx.storage.setAlarm(eerst)}catch(e){}
+};
+const bbBaseSave=FeesthalRoom.prototype.save;
+FeesthalRoom.prototype.save=async function(){
+ let sleutel=null;
+ try{sleutel=JSON.stringify(this.data)}catch(e){}
+ if(sleutel&&sleutel===this.__bbSaveSleutel)return;
+ this.__bbSaveSleutel=sleutel;
+ return bbBaseSave.call(this);
+};
+
+// ---------- Browserkant: /ronde-bb.js ----------
+function rondeBbClient(){
+ const $=id=>document.getElementById(id);
+ const esc=s=>String(s??"").replace(/[&<>"]/g,
+  c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ let laatsteJuistSleutel=null;
+
+ const landFaseHtml=g=>{
+  const lf=g.mijnLandFase;
+  if(!lf){
+   if(!g.landFaseMag)return "";
+   return '<button id="bbLandOpen" class="secondary" '
+    +'style="width:100%;margin-top:8px;min-height:52px;'
+    +'font-size:17px;font-weight:800">🌍 Landfase: welk '
+    +'land is dit? (beginner, max '+85+'% + bonus)</button>';
+  }
+  const knoppen=lf.opties.map(land=>{
+   const gekozen=lf.gekozen===land;
+   const kleur=gekozen?(lf.juist?"#1d7a3a":"#a12622"):"";
+   return '<button data-bb-land="'+esc(land)+'" '
+    +(lf.gekozen?"disabled ":"")
+    +'style="min-height:56px;font-size:18px;font-weight:800;'
+    +'border-radius:14px;'+(kleur
+      ?"background:"+kleur+";color:#fff":"")+'">'
+    +esc(land)+(gekozen?(lf.juist?" ✅":" ❌"):"")
+    +"</button>";
+  }).join("");
+  const kop=lf.gekozen
+   ?(lf.juist?"✅ Land goed! +50 bonus, zet nu je pin."
+     :"❌ Niet "+esc(lf.gekozen)+". Kijk nog eens naar "
+      +"borden en taal, zet dan je pin.")
+   :"🌍 Welk land is dit? Eén poging, goed = +50 bonus.";
+  return '<div id="bbLandFase" style="margin-top:8px">'
+   +'<div style="font-weight:800;text-align:center;'
+   +'margin-bottom:6px">'+kop+'</div>'
+   +'<div style="display:grid;grid-template-columns:1fr 1fr;'
+   +'gap:8px">'+knoppen+"</div></div>";
+ };
+
+ const kijkroutine=()=>{
+  try{
+   if(localStorage.getItem("fhKijkroutineWeg"))return "";
+  }catch(e){}
+  return '<div id="bbKijk" style="margin-top:8px;padding:8px;'
+   +'border-radius:12px;background:rgba(0,0,0,.25);'
+   +'text-align:center;font-weight:700">👀 Kijk eerst: '
+   +'🚗 rijrichting · 🔤 taal op borden · 🏳️ kenteken · '
+   +'🌳 landschap <button id="bbKijkWeg" aria-label="'
+   +'Kijkroutine verbergen" style="margin-left:6px">✕'
+   +"</button></div>";
+ };
+
+ const werkBij=()=>{
+  try{
+   const g=(typeof state!=="undefined")?state?.game:null;
+   const doel=$("gameContent");
+   // Hintknop: token meesturen + direct uitschakelen.
+   const hint=$("panoHint");
+   if(hint&&g?.hintVolgende&&!hint.dataset.bb){
+    hint.dataset.bb="1";
+    hint.onclick=()=>{
+     hint.disabled=true;
+     try{send("panoHint",{stap:g.hintVolgende.stapNr||0})}
+     catch(e){}
+    };
+   }
+   if(!g||g.id!=="pano"||!doel)return;
+   const sleutel=g.round+"-"+(g.mijnLandFase
+     ?(g.mijnLandFase.gekozen||"open"):"dicht")
+    +"-"+(g.landFaseMag?"mag":"magniet")
+    +"-"+(g.guesses?.[typeof playerId!=="undefined"
+      ?playerId:""]?"pin":"geenpin");
+   if($("bbBlok")?.dataset.sleutel===sleutel)return;
+   $("bbBlok")?.remove();
+   if(g.revealed||g.guesses?.[typeof playerId!=="undefined"
+     ?playerId:""])return;
+   const blok=document.createElement("div");
+   blok.id="bbBlok";blok.dataset.sleutel=sleutel;
+   blok.innerHTML=landFaseHtml(g)+kijkroutine();
+   if(!blok.innerHTML)return;
+   doel.appendChild(blok);
+   $("bbLandOpen")?.addEventListener("click",e=>{
+    e.currentTarget.disabled=true;
+    try{send("panoLandFase",{})}catch(err){}
+   });
+   blok.querySelectorAll("[data-bb-land]").forEach(b=>
+    b.addEventListener("click",()=>{
+     blok.querySelectorAll("[data-bb-land]")
+      .forEach(x=>x.disabled=true);
+     try{send("panoLandFase",{keuze:b.dataset.bbLand})}
+     catch(err){}
+    }));
+   $("bbKijkWeg")?.addEventListener("click",()=>{
+    try{localStorage.setItem("fhKijkroutineWeg","1")}
+    catch(e){}
+    $("bbKijk")?.remove();
+   });
+   // Land-streak lokaal bijhouden (geen serververkeer).
+   const lf=g.mijnLandFase;
+   if(lf?.gekozen){
+    const k=g.round+"-"+lf.gekozen;
+    if(laatsteJuistSleutel!==k){
+     laatsteJuistSleutel=k;
+     try{
+      let streak=Number(localStorage
+       .getItem("fhLandStreak")||0);
+      streak=lf.juist?streak+1:0;
+      localStorage.setItem("fhLandStreak",String(streak));
+      if(lf.juist&&streak>=3)
+       window.__fhToast?.("🌍 Land-streak",
+        streak+" landen op rij goed! Henk is onder de indruk.",
+        {duur:4000});
+     }catch(e){}
+    }
+   }
+  }catch(e){}
+ };
+ werkBij();setInterval(()=>{if(!document.hidden)werkBij()},800);
+}
+const RONDE_BB_JS="("+rondeBbClient.toString()+")();";
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -22303,7 +22586,7 @@ const RONDE_BA_JS="("+rondeBaClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261229bw";
+const SCRIPT_VERSIE="20261229bx";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -22330,7 +22613,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261229bw"></script><script src="/extras.js?v=20261229bw"></script><script src="/telefoon.js?v=20261229bw"></script><script src="/meer.js?v=20261229bw"></script><script src="/alles.js?v=20261229bw"></script><script src="/feest.js?v=20261229bw"></script><script src="/zaterdag.js?v=20261229bw"></script><script src="/ux.js?v=20261229bw"></script><script src="/verbeter.js?v=20261229bw"></script><script src="/selectie.js?v=20261229bw"></script><script src="/features.js?v=20261229bw"></script><script src="/eenscherm.js?v=20261229bw"></script><script src="/plezier.js?v=20261229bw"></script><script src="/liquid.js?v=20261229bw"></script><script src="/ronde-a.js?v=20261229bw"></script><script src="/ronde-b.js?v=20261229bw"></script><script src="/ronde-c.js?v=20261229bw"></script><script src="/ronde-d.js?v=20261229bw"></script><script src="/ronde-e.js?v=20261229bw"></script><script src="/ronde-h.js?v=20261229bw"></script><script src="/ronde-i.js?v=20261229bw"></script><script src="/ronde-j.js?v=20261229bw"></script><script src="/ronde-k.js?v=20261229bw"></script><script src="/ronde-l.js?v=20261229bw"></script><script src="/ronde-n.js?v=20261229bw"></script><script src="/ronde-o.js?v=20261229bw"></script><script src="/ronde-p.js?v=20261229bw"></script><script src="/ronde-q.js?v=20261229bw"></script><script src="/ronde-r.js?v=20261229bw"></script><script src="/ronde-s.js?v=20261229bw"></script><script src="/ronde-t.js?v=20261229bw"></script><script src="/ronde-u.js?v=20261229bw"></script><script src="/ronde-v.js?v=20261229bw"></script><script src="/ronde-w.js?v=20261229bw"></script><script src="/ronde-x.js?v=20261229bw"></script><script src="/ronde-y.js?v=20261229bw"></script><script src="/ronde-z.js?v=20261229bw"></script><script src="/ronde-aa.js?v=20261229bw"></script><script src="/ronde-ab.js?v=20261229bw"></script><script src="/ronde-ac.js?v=20261229bw"></script><script src="/ronde-ad.js?v=20261229bw"></script><script src="/ronde-ae.js?v=20261229bw"></script><script src="/ronde-af.js?v=20261229bw"></script><script src="/ronde-ag.js?v=20261229bw"></script><script src="/ronde-ah.js?v=20261229bw"></script><script src="/ronde-ai.js?v=20261229bw"></script><script src="/ronde-aj.js?v=20261229bw"></script><script src="/ronde-ak.js?v=20261229bw"></script><script src="/ronde-ap.js?v=20261229bw"></script><script src="/ronde-av.js?v=20261229bw"></script><script src="/ronde-aq.js?v=20261229bw"></script><script src="/ronde-at.js?v=20261229bw"></script><script src="/ronde-as.js?v=20261229bw"></script><script src="/ronde-ar.js?v=20261229bw"></script><script src="/ronde-au.js?v=20261229bw"></script><script src="/ronde-al.js?v=20261229bw"></script><script src="/ronde-an.js?v=20261229bw"></script><script src="/ronde-ax.js?v=20261229bw"></script><script src="/ronde-ay.js?v=20261229bw"></script><script src="/ronde-az.js?v=20261229bw"></script><script src="/ronde-ba.js?v=20261229bw"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261229bx"></script><script src="/extras.js?v=20261229bx"></script><script src="/telefoon.js?v=20261229bx"></script><script src="/meer.js?v=20261229bx"></script><script src="/alles.js?v=20261229bx"></script><script src="/feest.js?v=20261229bx"></script><script src="/zaterdag.js?v=20261229bx"></script><script src="/ux.js?v=20261229bx"></script><script src="/verbeter.js?v=20261229bx"></script><script src="/selectie.js?v=20261229bx"></script><script src="/features.js?v=20261229bx"></script><script src="/eenscherm.js?v=20261229bx"></script><script src="/plezier.js?v=20261229bx"></script><script src="/liquid.js?v=20261229bx"></script><script src="/ronde-a.js?v=20261229bx"></script><script src="/ronde-b.js?v=20261229bx"></script><script src="/ronde-c.js?v=20261229bx"></script><script src="/ronde-d.js?v=20261229bx"></script><script src="/ronde-e.js?v=20261229bx"></script><script src="/ronde-h.js?v=20261229bx"></script><script src="/ronde-i.js?v=20261229bx"></script><script src="/ronde-j.js?v=20261229bx"></script><script src="/ronde-k.js?v=20261229bx"></script><script src="/ronde-l.js?v=20261229bx"></script><script src="/ronde-n.js?v=20261229bx"></script><script src="/ronde-o.js?v=20261229bx"></script><script src="/ronde-p.js?v=20261229bx"></script><script src="/ronde-q.js?v=20261229bx"></script><script src="/ronde-r.js?v=20261229bx"></script><script src="/ronde-s.js?v=20261229bx"></script><script src="/ronde-t.js?v=20261229bx"></script><script src="/ronde-u.js?v=20261229bx"></script><script src="/ronde-v.js?v=20261229bx"></script><script src="/ronde-w.js?v=20261229bx"></script><script src="/ronde-x.js?v=20261229bx"></script><script src="/ronde-y.js?v=20261229bx"></script><script src="/ronde-z.js?v=20261229bx"></script><script src="/ronde-aa.js?v=20261229bx"></script><script src="/ronde-ab.js?v=20261229bx"></script><script src="/ronde-ac.js?v=20261229bx"></script><script src="/ronde-ad.js?v=20261229bx"></script><script src="/ronde-ae.js?v=20261229bx"></script><script src="/ronde-af.js?v=20261229bx"></script><script src="/ronde-ag.js?v=20261229bx"></script><script src="/ronde-ah.js?v=20261229bx"></script><script src="/ronde-ai.js?v=20261229bx"></script><script src="/ronde-aj.js?v=20261229bx"></script><script src="/ronde-ak.js?v=20261229bx"></script><script src="/ronde-ap.js?v=20261229bx"></script><script src="/ronde-av.js?v=20261229bx"></script><script src="/ronde-aq.js?v=20261229bx"></script><script src="/ronde-at.js?v=20261229bx"></script><script src="/ronde-as.js?v=20261229bx"></script><script src="/ronde-ar.js?v=20261229bx"></script><script src="/ronde-au.js?v=20261229bx"></script><script src="/ronde-al.js?v=20261229bx"></script><script src="/ronde-an.js?v=20261229bx"></script><script src="/ronde-ax.js?v=20261229bx"></script><script src="/ronde-ay.js?v=20261229bx"></script><script src="/ronde-az.js?v=20261229bx"></script><script src="/ronde-ba.js?v=20261229bx"></script><script src="/ronde-bb.js?v=20261229bx"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
@@ -22387,6 +22670,7 @@ export default{
   if(u.pathname==="/ronde-ay.js")return jsResponse(RONDE_AY_JS,u);
   if(u.pathname==="/ronde-az.js")return jsResponse(RONDE_AZ_JS,u);
   if(u.pathname==="/ronde-ba.js")return jsResponse(RONDE_BA_JS,u);
+  if(u.pathname==="/ronde-bb.js")return jsResponse(RONDE_BB_JS,u);
   if(u.pathname==="/ronde-aq.js")return jsResponse(RONDE_AQ_JS,u);
   if(u.pathname==="/ronde-au.js")return jsResponse(RONDE_AU_JS,u);
   if(u.pathname==="/ronde-av.js")return jsResponse(RONDE_AV_JS,u);
