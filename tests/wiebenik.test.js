@@ -107,7 +107,7 @@ test("Wie ben ik?: eigen identiteit geheim, anderen zichtbaar, raden scoort", as
 test("Wie ben ik? is verwijderd uit stemming (alleen aangegeven spellen)", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/zaterdag.js?v=20261229cb"));
+  assert.ok(pagina.includes("/zaterdag.js?v=20261229cc"));
   const zat = await (await worker.fetch(new Request("https://x/zaterdag.js"), env)).text();
   assert.ok(zat.includes("Wie ben ik?"), "tegel in spellenbibliotheek");
   assert.ok(zat.includes("ja/nee-vragen"), "uitleg in het spel");

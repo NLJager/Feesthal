@@ -18262,7 +18262,10 @@ function acAlarmMomenten(room,nu=Date.now()){
   // ook als niemand panoGeladen stuurt.
   if(g.id==="pano"&&!g.klokGestart)voeg(g.laadTot);
   voeg(g.endsAt);
-  voeg(g.nextClueAt);
+  // nextClueAt hoort alleen bij het oude geo-spel; bij pano
+  // bleef het verlopen staan en voedde het een alarm-lus
+  // van 10x/seconde (ronde BG).
+  if(g.id==="geo")voeg(g.nextClueAt);
   if(g.id==="draw"&&Number.isFinite(g.endsAt)&&Number.isFinite(g.startedAt)){
    for(const deel of [0.5,0.75]){
     const moment=g.startedAt+(g.endsAt-g.startedAt)*deel;
@@ -23125,6 +23128,73 @@ function rondeBfClient(){
 }
 const RONDE_BF_JS="("+rondeBfClient.toString()+")();";
 // ============================================================
+// RONDE BG — alarm-lusbreker (serverlimiet 29-12 opnieuw op).
+// Oorzaak met cijfers (Cloudflare-analytics): vanaf 08:20 NL
+// precies ~3.000 DO-verzoeken per 5 minuten = 10/seconde,
+// urenlang, zonder HTTP-verkeer. Een verlopen alarmmoment
+// (bijv. nextClueAt in het verleden bij Waar ben ik?) werd
+// door syncAlarm telkens opnieuw op nu+100ms gezet; het alarm
+// vuurde, de afhandeling ruimde het moment niet op, en de
+// planning zette het weer op +100ms. Elke lus = 1 DO-request
+// + 1 setAlarm-row-written: 36.000/uur, dagbudget 100.000
+// in ~3 uur op, ook zonder spelers.
+//
+// Fix: deze syncAlarm is de laatste laag en wint.
+// - Verlopen momenten worden hooguit één keer direct
+//   afgehandeld (nu+250ms), daarna hooguit 1x per minuut
+//   als waakhond, max 5 waakhond-pogingen, dan alarm weg.
+//   Een spelersactie na 60s mag opnieuw één poging doen.
+// - Toekomstige momenten normaal plannen, met dedupe.
+// - Verlopen rommelvelden opruimen: nextClueAt hoort alleen
+//   bij het oude geo-spel, niet bij pano/draw/mrwhite;
+//   hostGoneAt weg als de host gewoon verbonden is.
+// Alleen Franks 3 spellen, telefoon-only, geen TV-modus.
+// ============================================================
+FeesthalRoom.prototype.syncAlarm=async function(){
+ const nu=Date.now();
+ const d=this.data||{},g=d.game;
+ if(g&&g.id!=="geo"&&g.nextClueAt&&g.nextClueAt<=nu)
+  delete g.nextClueAt;
+ if(d.hostGoneAt){
+  const host=Object.values(d.players||{}).find(p=>p.host);
+  if(host?.connected)d.hostGoneAt=null;
+ }
+ const momenten=(typeof acAlarmMomenten==="function"
+  ?acAlarmMomenten(this,nu):[])
+  .filter(t=>Number.isFinite(t)&&t>0);
+ const toekomst=momenten.filter(t=>t>nu+50).sort((a,b)=>a-b);
+ const vervallen=momenten.filter(t=>t<=nu+50).sort((a,b)=>a-b);
+ let doel=null;
+ if(vervallen.length){
+  const sig=vervallen.join(",");
+  if(this.__bgSig!==sig){
+   this.__bgSig=sig;this.__bgAt=nu;this.__bgPogingen=0;
+   doel=nu+250;
+  }else if(nu-(this.__bgAt||0)>60000){
+   // Spelersactie of waakhond na een minuut: één nieuwe poging.
+   this.__bgAt=nu;this.__bgPogingen=(this.__bgPogingen||0)+1;
+   doel=this.__bgPogingen>5?null:nu+250;
+  }else if(toekomst.length){
+   doel=toekomst[0];
+  }else{
+   // Waakhond over 60s in plaats van 100ms-lus.
+   doel=(this.__bgAt||nu)+60000;
+  }
+ }else if(toekomst.length){
+  this.__bgSig=null;this.__bgPogingen=0;
+  doel=toekomst[0];
+ }
+ if(doel===null){
+  if(this.__bgAlarm===null)return;
+  this.__bgAlarm=null;
+  try{await this.ctx.storage.deleteAlarm()}catch(e){}
+  return;
+ }
+ if(this.__bgAlarm===doel)return;
+ this.__bgAlarm=doel;
+ try{await this.ctx.storage.setAlarm(doel)}catch(e){}
+};
+// ============================================================
 // FEESTHAL eindblok: routes en pagina. Dit is het LAATSTE onderdeel van src/index.js.
 // Geen andere `export default` in het bestand.
 // ============================================================
@@ -23134,7 +23204,7 @@ const RONDE_BF_JS="("+rondeBfClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261229cb";
+const SCRIPT_VERSIE="20261229cc";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -23161,7 +23231,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261229cb"></script><script src="/extras.js?v=20261229cb"></script><script src="/telefoon.js?v=20261229cb"></script><script src="/meer.js?v=20261229cb"></script><script src="/alles.js?v=20261229cb"></script><script src="/feest.js?v=20261229cb"></script><script src="/zaterdag.js?v=20261229cb"></script><script src="/ux.js?v=20261229cb"></script><script src="/verbeter.js?v=20261229cb"></script><script src="/selectie.js?v=20261229cb"></script><script src="/features.js?v=20261229cb"></script><script src="/eenscherm.js?v=20261229cb"></script><script src="/plezier.js?v=20261229cb"></script><script src="/liquid.js?v=20261229cb"></script><script src="/ronde-a.js?v=20261229cb"></script><script src="/ronde-b.js?v=20261229cb"></script><script src="/ronde-c.js?v=20261229cb"></script><script src="/ronde-d.js?v=20261229cb"></script><script src="/ronde-e.js?v=20261229cb"></script><script src="/ronde-h.js?v=20261229cb"></script><script src="/ronde-i.js?v=20261229cb"></script><script src="/ronde-j.js?v=20261229cb"></script><script src="/ronde-k.js?v=20261229cb"></script><script src="/ronde-l.js?v=20261229cb"></script><script src="/ronde-n.js?v=20261229cb"></script><script src="/ronde-o.js?v=20261229cb"></script><script src="/ronde-p.js?v=20261229cb"></script><script src="/ronde-q.js?v=20261229cb"></script><script src="/ronde-r.js?v=20261229cb"></script><script src="/ronde-s.js?v=20261229cb"></script><script src="/ronde-t.js?v=20261229cb"></script><script src="/ronde-u.js?v=20261229cb"></script><script src="/ronde-v.js?v=20261229cb"></script><script src="/ronde-w.js?v=20261229cb"></script><script src="/ronde-x.js?v=20261229cb"></script><script src="/ronde-y.js?v=20261229cb"></script><script src="/ronde-z.js?v=20261229cb"></script><script src="/ronde-aa.js?v=20261229cb"></script><script src="/ronde-ab.js?v=20261229cb"></script><script src="/ronde-ac.js?v=20261229cb"></script><script src="/ronde-ad.js?v=20261229cb"></script><script src="/ronde-ae.js?v=20261229cb"></script><script src="/ronde-af.js?v=20261229cb"></script><script src="/ronde-ag.js?v=20261229cb"></script><script src="/ronde-ah.js?v=20261229cb"></script><script src="/ronde-ai.js?v=20261229cb"></script><script src="/ronde-aj.js?v=20261229cb"></script><script src="/ronde-ak.js?v=20261229cb"></script><script src="/ronde-ap.js?v=20261229cb"></script><script src="/ronde-av.js?v=20261229cb"></script><script src="/ronde-aq.js?v=20261229cb"></script><script src="/ronde-at.js?v=20261229cb"></script><script src="/ronde-as.js?v=20261229cb"></script><script src="/ronde-ar.js?v=20261229cb"></script><script src="/ronde-au.js?v=20261229cb"></script><script src="/ronde-al.js?v=20261229cb"></script><script src="/ronde-an.js?v=20261229cb"></script><script src="/ronde-ax.js?v=20261229cb"></script><script src="/ronde-ay.js?v=20261229cb"></script><script src="/ronde-az.js?v=20261229cb"></script><script src="/ronde-ba.js?v=20261229cb"></script><script src="/ronde-bb.js?v=20261229cb"></script><script src="/ronde-bc.js?v=20261229cb"></script><script src="/ronde-bd.js?v=20261229cb"></script><script src="/ronde-be.js?v=20261229cb"></script><script src="/ronde-bf.js?v=20261229cb"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261229cc"></script><script src="/extras.js?v=20261229cc"></script><script src="/telefoon.js?v=20261229cc"></script><script src="/meer.js?v=20261229cc"></script><script src="/alles.js?v=20261229cc"></script><script src="/feest.js?v=20261229cc"></script><script src="/zaterdag.js?v=20261229cc"></script><script src="/ux.js?v=20261229cc"></script><script src="/verbeter.js?v=20261229cc"></script><script src="/selectie.js?v=20261229cc"></script><script src="/features.js?v=20261229cc"></script><script src="/eenscherm.js?v=20261229cc"></script><script src="/plezier.js?v=20261229cc"></script><script src="/liquid.js?v=20261229cc"></script><script src="/ronde-a.js?v=20261229cc"></script><script src="/ronde-b.js?v=20261229cc"></script><script src="/ronde-c.js?v=20261229cc"></script><script src="/ronde-d.js?v=20261229cc"></script><script src="/ronde-e.js?v=20261229cc"></script><script src="/ronde-h.js?v=20261229cc"></script><script src="/ronde-i.js?v=20261229cc"></script><script src="/ronde-j.js?v=20261229cc"></script><script src="/ronde-k.js?v=20261229cc"></script><script src="/ronde-l.js?v=20261229cc"></script><script src="/ronde-n.js?v=20261229cc"></script><script src="/ronde-o.js?v=20261229cc"></script><script src="/ronde-p.js?v=20261229cc"></script><script src="/ronde-q.js?v=20261229cc"></script><script src="/ronde-r.js?v=20261229cc"></script><script src="/ronde-s.js?v=20261229cc"></script><script src="/ronde-t.js?v=20261229cc"></script><script src="/ronde-u.js?v=20261229cc"></script><script src="/ronde-v.js?v=20261229cc"></script><script src="/ronde-w.js?v=20261229cc"></script><script src="/ronde-x.js?v=20261229cc"></script><script src="/ronde-y.js?v=20261229cc"></script><script src="/ronde-z.js?v=20261229cc"></script><script src="/ronde-aa.js?v=20261229cc"></script><script src="/ronde-ab.js?v=20261229cc"></script><script src="/ronde-ac.js?v=20261229cc"></script><script src="/ronde-ad.js?v=20261229cc"></script><script src="/ronde-ae.js?v=20261229cc"></script><script src="/ronde-af.js?v=20261229cc"></script><script src="/ronde-ag.js?v=20261229cc"></script><script src="/ronde-ah.js?v=20261229cc"></script><script src="/ronde-ai.js?v=20261229cc"></script><script src="/ronde-aj.js?v=20261229cc"></script><script src="/ronde-ak.js?v=20261229cc"></script><script src="/ronde-ap.js?v=20261229cc"></script><script src="/ronde-av.js?v=20261229cc"></script><script src="/ronde-aq.js?v=20261229cc"></script><script src="/ronde-at.js?v=20261229cc"></script><script src="/ronde-as.js?v=20261229cc"></script><script src="/ronde-ar.js?v=20261229cc"></script><script src="/ronde-au.js?v=20261229cc"></script><script src="/ronde-al.js?v=20261229cc"></script><script src="/ronde-an.js?v=20261229cc"></script><script src="/ronde-ax.js?v=20261229cc"></script><script src="/ronde-ay.js?v=20261229cc"></script><script src="/ronde-az.js?v=20261229cc"></script><script src="/ronde-ba.js?v=20261229cc"></script><script src="/ronde-bb.js?v=20261229cc"></script><script src="/ronde-bc.js?v=20261229cc"></script><script src="/ronde-bd.js?v=20261229cc"></script><script src="/ronde-be.js?v=20261229cc"></script><script src="/ronde-bf.js?v=20261229cc"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);

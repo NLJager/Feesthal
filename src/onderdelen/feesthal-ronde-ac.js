@@ -24,7 +24,10 @@ function acAlarmMomenten(room,nu=Date.now()){
   // ook als niemand panoGeladen stuurt.
   if(g.id==="pano"&&!g.klokGestart)voeg(g.laadTot);
   voeg(g.endsAt);
-  voeg(g.nextClueAt);
+  // nextClueAt hoort alleen bij het oude geo-spel; bij pano
+  // bleef het verlopen staan en voedde het een alarm-lus
+  // van 10x/seconde (ronde BG).
+  if(g.id==="geo")voeg(g.nextClueAt);
   if(g.id==="draw"&&Number.isFinite(g.endsAt)&&Number.isFinite(g.startedAt)){
    for(const deel of [0.5,0.75]){
     const moment=g.startedAt+(g.endsAt-g.startedAt)*deel;
