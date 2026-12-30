@@ -13,7 +13,7 @@ test("ronde-x client geserveerd, versie as", async()=>{
  assert.match(js,/rx-verberg/);
  assert.match(js,/Spel beëindigen/);
  const pagina=await haal("/");
- assert.match(pagina,/\/app\.js\?v=20261230cv/);
+ assert.match(pagina,/\/app\.js\?v=20261230cw/);
 });
 test("sanity: null-veilige render, oude spellen weg uit stemming", async()=>{
  const kop=await import("node:fs").then(fs=>fs.readFileSync("src/onderdelen/00-kop.js","utf8"));

@@ -33,16 +33,16 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/liquid.js?v=20261230cv");
+const js = await haal("/liquid.js?v=20261230cw");
 
 test("bouwvolgorde: liquid als allerlaatste client-laag; versie s; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
   assert.ok(bouw.indexOf("feesthal-liquid.js") > bouw.indexOf("feesthal-plezier.js"));
   assert.ok(bouw.indexOf("feesthal-liquid.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/app.js?v=20261230cv"));
+  assert.ok(pagina.includes("/app.js?v=20261230cw"));
   assert.ok(!pagina.includes("20261228q"), "geen oude scriptversie r meer");
-  assert.ok(pagina.includes("/app.js?v=20261230cv"),"bundel in pagina, lagenvolgorde in ronde-cs");
+  assert.ok(pagina.includes("/app.js?v=20261230cw"),"bundel in pagina, lagenvolgorde in ronde-cs");
   assert.ok(js.startsWith("var __name="), "__name-helper aanwezig");
   assert.doesNotThrow(() => new Script(js), "syntactisch geldig");
 });

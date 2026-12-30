@@ -50,9 +50,9 @@ const join=(room,id,naam)=>room.fetch(new Request(
 
 test("cv geserveerd, start oranje, kamer volgt host, code-fout herstelbaar",async()=>{
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230cv/);
+ assert.match(pagina,/\/app\.js\?v=20261230cw/);
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-cv.js?v=20261230cv"),{})).text();
+  new Request("https://x/ronde-cv.js?v=20261230cw"),{})).text();
  assert.match(js,/zetThema\("oranje"\)/);
  assert.match(js,/kamerThema/);
  assert.match(js,/cvCodeFout/);

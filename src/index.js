@@ -24846,6 +24846,142 @@ function rondeCuClient(){
 }
 const RONDE_CU_JS="("+rondeCuClient.toString()+")();";
 // ============================================================
+// RONDE CW — verkeerde code liep NOG vast (Frank, 30-12).
+// Oorzaak: de foutroute vocht met zichzelf. Basis-join zette
+// de fout in #error; daarop scrollden meerdere lagen smooth
+// naar de fout/het veld (selectie + ronde-an), ronde-cv
+// scrollde + focuste + selecteerde opnieuw, toetsenbord en
+// visualViewport-resizes eroverheen op Opera: scherm vast,
+// code niet te wijzigen.
+// Fix: deze laag neemt de hele join-route over (capture,
+// vóór cn/cv/basis). Eigen fetch met timeout, eigen fout
+// in het codevak, #error blijft leeg (geen scroll/toast-
+// observers), GEEN scrollIntoView en GEEN refocus na een
+// fout. Veld blijft bewerkbaar, knop altijd weer aan,
+// opnieuw joinen met gecorrigeerde code werkt direct.
+// ============================================================
+function rondeCwClient(){
+ const $=id=>document.getElementById(id);
+ const css=document.createElement("style");css.id="cwCss";
+ css.textContent=`
+ #cwCodeFout{display:none;font-weight:800;color:#ffb4b4;
+  background:rgba(120,20,20,.45);border:1px solid rgba(255,140,140,.6);
+  border-radius:12px;padding:9px 12px;text-align:center}
+ #cwCodeFout.cw-aan{display:block}`;
+ document.head.appendChild(css);
+ let bezig=false;
+ const foutEl=()=>{
+  let f=$("cwCodeFout");
+  if(!f){
+   f=document.createElement("div");f.id="cwCodeFout";
+   f.setAttribute?.("role","alert");
+   $("joinBox")?.appendChild?.(f);
+  }
+  return f;
+ };
+ const toonFout=tekst=>{
+  const f=foutEl();
+  if(f){f.textContent=tekst;f.classList.add("cw-aan")}
+  // #error leeg houden: geen scroll/toast-observers triggeren.
+  const e=$("error");if(e&&e.textContent)e.textContent="";
+  const veld=$("roomcode");
+  if(veld){veld.disabled=false;veld.readOnly=false}
+  const join=$("join");if(join)join.disabled=false;
+ };
+ const wisFout=()=>$("cwCodeFout")?.classList?.remove("cw-aan");
+ const openVeld=()=>{
+  const box=$("joinBox"),balk=$("selCtaBalk");
+  if(!box)return;
+  document.body.classList.add(
+   "rz-join-open","cm-join-open","cn-join-open");
+  box.classList.remove("hidden");
+  const kop=box.querySelector?.("h2");
+  if(kop)kop.textContent="Vul de kamercode in";
+  if(balk&&box.nextElementSibling!==balk)balk.before?.(box);
+ };
+ async function probeerJoin(){
+  if(bezig||document.body.hasAttribute("data-inroom"))return;
+  const veld=$("roomcode"),join=$("join");
+  if(!veld)return;
+  const code=(veld.value||"").trim().toUpperCase();
+  veld.value=code;
+  openVeld();
+  if(!/^[A-HJ-NP-Z]{4}$/.test(code)){
+   toonFout(code.length<4
+    ?"Vul de code van 4 letters in."
+    :"Deze code klopt niet: 4 letters, geen I of O. Pas hem aan en probeer opnieuw.");
+   return;
+  }
+  if(!($("name")?.value||"").trim()){
+   toonFout("Vul eerst je spelersnaam in.");
+   return;
+  }
+  wisFout();bezig=true;
+  const oudeTekst=join?.textContent;
+  if(join){join.disabled=true;join.textContent="Verbinden…"}
+  try{
+   const ctrl=typeof AbortController!=="undefined"
+    ?new AbortController():null;
+   const timer=ctrl?setTimeout(()=>ctrl.abort(),8000):null;
+   let r;
+   try{
+    r=await fetch("/api/join",{method:"POST",
+     headers:{"content-type":"application/json"},
+     body:JSON.stringify({code,id:playerId}),
+     signal:ctrl?.signal});
+   }finally{if(timer)clearTimeout(timer)}
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(
+    d.error||"Joinen lukte niet. Probeer het opnieuw.");
+   profile=profileData();
+   if(!profile)throw new Error("Vul eerst je spelersnaam in.");
+   room=code;
+   enterLobby();
+  }catch(e){
+   const melding=e?.name==="AbortError"
+    ?"Verbinden duurde te lang."
+    :(e?.message||"Joinen lukte niet.");
+   // Geen scroll, geen refocus: veld staat al in beeld en
+   // blijft direct bewerkbaar. Alleen selectie als het veld
+   // al focus heeft, zodat overtypen meteen kan.
+   toonFout(melding+" Controleer de code en probeer opnieuw.");
+   if(document.activeElement===veld){
+    try{veld.select?.()}catch(err){}
+   }
+  }finally{
+   bezig=false;
+   if(join){
+    join.disabled=false;
+    if(oudeTekst)join.textContent=oudeTekst;
+   }
+  }
+ }
+ document.addEventListener("click",e=>{
+  const knop=e.target?.closest?.("#join");
+  if(!knop||document.body.hasAttribute("data-inroom"))return;
+  e.preventDefault();e.stopPropagation();
+  e.stopImmediatePropagation?.();
+  const code=($("roomcode")?.value||"").trim();
+  const wasOpen=document.body.classList.contains("cn-join-open");
+  if(!code&&!wasOpen){
+   // Eerste tik: alleen het codeveld openen.
+   openVeld();
+   try{$("roomcode")?.focus?.({preventScroll:true})}
+   catch(err){$("roomcode")?.focus?.()}
+   return;
+  }
+  probeerJoin();
+ },true);
+ const veld=$("roomcode");
+ veld?.addEventListener?.("input",()=>{
+  const schoon=(veld.value||"").toUpperCase()
+   .replace(/[^A-Z]/g,"").slice(0,4);
+  if(veld.value!==schoon)veld.value=schoon;
+  wisFout();
+ });
+}
+const RONDE_CW_JS="("+rondeCwClient.toString()+")();";
+// ============================================================
 // RONDE CV — Franks bugs 30-12 (script cv).
 // 1. Verkeerde kamercode: na een mislukte join bleef het
 //    codeveld onbereikbaar (foutmelding scrollde het scherm
@@ -25213,14 +25349,14 @@ const RONDE_AL_JS="("+rondeAlClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261230cv";
+const SCRIPT_VERSIE="20261230cw";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Volgorde identiek aan vroeger;
 // elke laag in eigen try/catch zodat een fout de rest niet stopt,
 // net als bij losse scripts. AL blijft laatste laag; daarna pas
 // wordt het laadscherm weggehaald (fh-klaar), dus geen flits.
-const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CV_JS,RONDE_AL_JS];
+const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_AL_JS];
 const APP_JS=APP_LAGEN.map(function(s){return "try{"+s+"}catch(e){console.error('Feesthal-laag',e)}"}).join("\n;\n")
  +"\n;try{requestAnimationFrame(function(){requestAnimationFrame(function(){try{document.documentElement.classList.add('fh-klaar')}catch(e){}})})}catch(e){try{document.documentElement.classList.add('fh-klaar')}catch(_){}};\n";
 
@@ -25250,7 +25386,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230cv"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230cw"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/app.js")return jsResponse(APP_JS,u);
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
@@ -25310,6 +25446,7 @@ export default{
   if(u.pathname==="/ronde-cr.js")return jsResponse(RONDE_CR_JS,u);
   if(u.pathname==="/ronde-ct.js")return jsResponse(RONDE_CT_JS,u);
   if(u.pathname==="/ronde-cu.js")return jsResponse(RONDE_CU_JS,u);
+  if(u.pathname==="/ronde-cw.js")return jsResponse(RONDE_CW_JS,u);
   if(u.pathname==="/ronde-cv.js")return jsResponse(RONDE_CV_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);

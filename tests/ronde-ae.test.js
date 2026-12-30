@@ -4,7 +4,7 @@ import { Script } from "node:vm";
 import worker from "../src/index.js";
 
 test("ronde-ae lobby-borging versie ba: stoelen, tab-sync, één uitgang",async()=>{
- const js=await(await worker.fetch(new Request("https://feesthal.test/ronde-ae.js?v=20261230cv"),{},{})).text();
+ const js=await(await worker.fetch(new Request("https://feesthal.test/ronde-ae.js?v=20261230cw"),{},{})).text();
  new Script(js.replace(/^var __name.*$/m,""));
  assert.match(js,/aeLobby/);
  assert.match(js,/aeTabSync/);
@@ -13,6 +13,6 @@ test("ronde-ae lobby-borging versie ba: stoelen, tab-sync, één uitgang",async(
  assert.match(js,/lq-stoel/);
  assert.match(js,/adSpelers/);
  const pagina=await(await worker.fetch(new Request("https://feesthal.test/"),{},{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230cv/);
+ assert.match(pagina,/\/app\.js\?v=20261230cw/);
  assert.doesNotMatch(pagina,/20261228az/);
 });

@@ -8,9 +8,9 @@ const lees=f=>readFileSync(new URL("../src/onderdelen/"+f,import.meta.url),"utf8
 
 test("cu: script cu, CU vóór AL in bundel",async()=>{
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230cv/);
+ assert.match(pagina,/\/app\.js\?v=20261230cw/);
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-cu.js?v=20261230cv"),{})).text();
+  new Request("https://x/ronde-cu.js?v=20261230cw"),{})).text();
  assert.match(js,/cuCss/);
  assert.doesNotMatch(js,/speechSynthesis/);
  const eind=lees("feesthal-eindblok.js");

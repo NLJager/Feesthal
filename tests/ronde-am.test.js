@@ -107,5 +107,5 @@ test("mapillary client: bewegen aan, attributie aan, geen cover/labels, foto-fal
  assert.match(pano,/P\.mly\.remove\(\)/,"viewer opruimen");
  assert.match(pano,/initFotoViewer\(k\)/,"fallback bij fout/traag");
  const paginaVersie=lees("feesthal-eindblok.js");
- assert.match(paginaVersie,/20261230cv/);
+ assert.match(paginaVersie,/20261230cw/);
 });

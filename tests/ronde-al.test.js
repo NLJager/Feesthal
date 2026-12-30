@@ -18,8 +18,8 @@ test("ronde-al is de laatste clientlaag en geserveerd", async () => {
     "al vóór eindblok");
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.match(scripts.at(-1),/\/app\.js\?v=20261230cv/,"bundel is enige script, lagenvolgorde in ronde-cs");
-  assert.match(scripts.at(-1),/\/app\.js\?v=20261230cv/,"bundel is enige script, lagenvolgorde in ronde-cs");
+  assert.match(scripts.at(-1),/\/app\.js\?v=20261230cw/,"bundel is enige script, lagenvolgorde in ronde-cs");
+  assert.match(scripts.at(-1),/\/app\.js\?v=20261230cw/,"bundel is enige script, lagenvolgorde in ronde-cs");
   const js = await (await worker.fetch(
     new Request("https://x" + scripts.at(-1)), {})).text();
   assert.match(js, /alHerstelScherm/);
