@@ -25649,7 +25649,7 @@ function gameflowClient(){
  html body #panel-games .fh-flow-actions #fhFlowStart:disabled,
  html body #panel-games .fh-flow-actions #fhFlowRandom:disabled{opacity:.52;filter:saturate(.6);cursor:not-allowed}
  html body[data-inroom] #panel-games.active .card{padding-bottom:224px}
- html body #setup .fh-avatar-choice-hidden{display:none!important}
+ html body #setup button.avatar-choice.fh-avatar-choice-hidden{display:none!important}
  html body #setup .fh-avatar-toggle{width:100%;margin-top:10px;min-height:46px}
  @media(max-width:560px){
   html body #panel-games .fh-flow-bar{grid-template-columns:1fr;gap:8px;padding:10px 11px;border-radius:18px}
