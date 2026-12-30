@@ -14,8 +14,8 @@ test("bj: 20 punten zichtbaar/werkend client-side, versie cf",()=>{
   "Even vastgelopen","Bijna-raak","feesthal-mute","send(\"chat\""])
   assert.ok(bj.includes(s),"bj mist: "+s);
  const eind=lees("feesthal-eindblok.js");
- assert.match(eind,/SCRIPT_VERSIE="20261230cm"/);
- assert.match(eind,/ronde-bj\.js\?v=20261230cm/);
+ assert.match(eind,/SCRIPT_VERSIE="20261230cn"/);
+ assert.match(eind,/ronde-bj\.js\?v=20261230cn/);
  assert.match(eind,/\/ronde-bj\.js.*RONDE_BJ_JS/);
  // BJ is laatste laag na BI in bouwvolgorde
  const bouw=readFileSync(new URL("../bouw.mjs",import.meta.url),"utf8");

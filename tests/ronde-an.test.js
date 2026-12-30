@@ -13,9 +13,9 @@ test("ronde-an geserveerd (AL is laatste sinds CL)", async () => {
   assert.ok(bouw.indexOf("feesthal-ronde-an.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.ok(scripts.some(s=>/\/ronde-an\.js\?v=20261230cm/.test(s)), "an in pagina");
+  assert.ok(scripts.some(s=>/\/ronde-an\.js\?v=20261230cn/.test(s)), "an in pagina");
   assert.match(scripts.at(-1), /\/ronde-al\.js\?v=/, "al laatste");
-  const js = await (await worker.fetch(new Request("https://x/ronde-an.js?v=20261230cm"), {})).text();
+  const js = await (await worker.fetch(new Request("https://x/ronde-an.js?v=20261230cn"), {})).text();
   assert.match(js, /an-geen-fs/);
   assert.match(js, /Zet op beginscherm/);
 });

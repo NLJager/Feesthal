@@ -81,12 +81,12 @@ async function naarStemmen(room, stuur) {
 test("ronde AV bedraad, versie br, geen Undercover-rol", async () => {
   assert.ok(lees("bouw.mjs").includes("feesthal-ronde-av.js"));
   const eind = lees("src/onderdelen/feesthal-eindblok.js");
-  assert.ok(eind.includes("/ronde-av.js?v=20261230cm"));
+  assert.ok(eind.includes("/ronde-av.js?v=20261230cn"));
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-av.js?v=20261230cm"));
+  assert.ok(pagina.includes("/ronde-av.js?v=20261230cn"));
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-av.js?v=20261230cm"), {})).text();
+    new Request("https://x/ronde-av.js?v=20261230cn"), {})).text();
   assert.ok(js.includes("Bewijsbord"));
   assert.ok(!lees("src/onderdelen/feesthal-ronde-av.js")
     .includes('"undercover"'), "geen undercover-rol");
