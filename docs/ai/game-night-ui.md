@@ -11,6 +11,9 @@
 - Het startscherm toont standaard tien karakters; de rest blijft bereikbaar
   met de uitklapknop. Een eerder gekozen karakter buiten die eerste tien opent
   de lijst automatisch.
+- De globale visuele afwerking staat bovenaan `feesthal-ronde-al.js`, de laatste
+  clientlaag. Houd dit blok presentatie-only: geen state, opslag of netwerk;
+  behoud de renderfoutgrens, `prefers-reduced-motion` en Animaties uit.
 - Dit is client-only en voegt geen polling, opslag, externe requests of
   periodiek Durable Object-verkeer toe. Verhoog `APP_REV` in
   `feesthal-eindblok.js` wanneer de gebundelde browsercode wijzigt.

@@ -33,6 +33,7 @@ async function haal(pad) {
   return res.text();
 }
 const js = await haal("/liquid.js?v=20261230dc");
+const polish = readFileSync(join(wortel, "src/onderdelen/feesthal-ronde-al.js"), "utf8");
 
 test("bouwvolgorde: liquid als allerlaatste client-laag; versie s; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
@@ -222,6 +223,17 @@ test("liquid glass: blur, transparantie, glans, reduced-motion", () => {
     "geen vlak dekkende tafel meer");
   assert.match(js, /prefers-reduced-motion:reduce\)\{[^}]*backdrop-filter:none/,
     "reduced-motion zet blur uit");
+});
+
+test("gedeelde visuele polish: consistente glaslagen, bediening en toegankelijkheid", () => {
+  assert.match(polish, /fhPremiumStijl/, "stijl staat in de laatste browserlaag");
+  assert.match(polish, /--fh-radius-kaart:22px/, "gedeelde kaartstraal");
+  assert.match(polish, /--fh-oppervlak-schaduw:0 16px 38px/, "rustige diepte in kaarten");
+  assert.match(polish, /transition:transform \.16s ease,filter \.16s ease/,
+    "soepelere knopinteractie");
+  assert.match(polish, /:focus-visible[\s\S]{0,180}outline:2px solid #fff/,
+    "zichtbare toetsenbordfocus");
+  assert.match(polish, /prefers-reduced-motion:reduce/, "bewegingsvoorkeur blijft leidend");
 });
 
 test("terug naar start: huis-knop in bovenbalk, bevestiging in kamer", () => {
