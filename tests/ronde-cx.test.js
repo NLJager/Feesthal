@@ -13,7 +13,7 @@ test("cx: toast-verhuis idempotent, geen firstChild-eis (join-freeze)",async()=>
  assert.match(bm,/if\(el\.parentElement!==d\)d\.prepend\(el\)/);
  assert.match(bm,/bmBezig/);
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230db/);
+ assert.match(pagina,/\/app\.js\?v=20261230dc/);
 });
 
 test("cx performance: geen body.innerText in observers/ticks",()=>{

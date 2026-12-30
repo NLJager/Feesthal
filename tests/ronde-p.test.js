@@ -24,13 +24,13 @@ test("ronde P bedraad: bouw, route en scriptversie al", async () => {
   const index = lees("src/index.js");
   assert.ok(bouw.includes('"feesthal-ronde-p.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-p.js"'), "route bestaat");
-  assert.ok(eindblok.includes("20261230db"), "scriptversie al");
+  assert.ok(eindblok.includes("20261230dc"), "scriptversie al");
   assert.ok(!eindblok.includes("20261228ak"), "oude versie weg");
   assert.ok(index.includes("RONDE_P_JS"), "in gebouwde index");
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/app.js?v=20261230db"), "in pagina");
+  assert.ok(pagina.includes("/app.js?v=20261230dc"), "in pagina");
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-p.js?v=20261230db"), {})).text();
+    new Request("https://x/ronde-p.js?v=20261230dc"), {})).text();
   assert.ok(!js.includes("rpPinHulp"), "ronde-p.js zonder hulpbalken (CL)");
 });

@@ -39,9 +39,9 @@ test("ronde-bd geserveerd met versie bz, geo beeldvullend", async () => {
   const bouw = readFileSync(new URL("../bouw.mjs", import.meta.url), "utf8");
   assert.ok(bouw.includes("feesthal-ronde-bd.js"));
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
-  assert.match(pagina, /\/app\.js\?v=20261230db/);
+  assert.match(pagina, /\/app\.js\?v=20261230dc/);
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-bd.js?v=20261230db"), {})).text();
+    new Request("https://x/ronde-bd.js?v=20261230dc"), {})).text();
   assert.match(js, /#apNu\{display:none/);
   assert.match(js, /#panoStage\{\s*flex:1 1 0/);
   assert.match(js, /vb-strip/);
@@ -60,7 +60,7 @@ test("foto-proxy stuurt beschrijvende User-Agent (Wikimedia 403-fix)", () => {
   assert.match(pano, />Bevestig<\/button>/);
   assert.match(pano, /#panoClock\{position:absolute/);
   // Mapillary-fallback sneller dan 12s.
-  assert.match(pano, /\},7000\);/);
+  assert.match(pano, /Math\.max\(1000,deadline-Date\.now\(\)\)/);
 });
 
 test("countdown 3-2-1 rustig, Henk zonder droog", () => {

@@ -9,7 +9,7 @@ test("bm: geen overflow, toast in flow, podium rustig, versie ck",()=>{
   assert.ok(bm.includes(s),"bm mist: "+s);
  assert.ok(!bm.includes("overflow-x:auto"),"bm mag geen scroll-rij terugbrengen");
  const eind=lees("feesthal-eindblok.js");
- assert.match(eind,/SCRIPT_VERSIE="20261230db"/);
+ assert.match(eind,/SCRIPT_VERSIE="20261230dc"/);
  assert.match(eind,/RONDE_BM_JS/);
  assert.match(eind,/\/ronde-bm\.js"\)return jsResponse\(RONDE_BM_JS/);
  const bouw=readFileSync(new URL("../bouw.mjs",import.meta.url),"utf8");

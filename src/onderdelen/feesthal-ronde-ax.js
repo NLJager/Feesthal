@@ -147,8 +147,8 @@ function rondeAxClient(){
  tip.onclick=()=>{tipWeg=true;tip.style.display="none"};
  const tekenTip=()=>{
   let g=null;try{g=(typeof state!=="undefined"&&state?.game)||null}catch(e){}
-  const aan=!tipWeg&&g&&(g.id==="pano"||g.id==="geo")&&
-   g.phase==="playing"&&!g.revealed;
+  // DC (Frank): geen Henk-tips tijdens het spelen.
+  const aan=false;
   if(!aan){tip.style.display="none";return}
   tip.textContent=GEO_TIPS[(g.round||0)%GEO_TIPS.length]+" (tik = weg)";
   tip.style.display="block";

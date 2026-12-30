@@ -87,7 +87,8 @@ test("geo: CDN-fallbacks en onafhankelijk laden, geen zwart vlak", () => {
   assert.ok(pano.includes("initViewer(k)"));
   assert.ok(pano.includes("platteViewer"), "platte fallback zonder WebGL");
   assert.ok(pano.includes("panoRetry"), "herstelknop");
-  assert.ok(pano.includes("basemaps.cartocdn.com"), "tegel-fallback");
+  assert.ok(pano.includes("tile.openstreetmap.de"), "tegel-fallback");
+  assert.ok(!pano.includes("cartocdn"), "geen CARTO API-key-tegels");
   assert.ok(!pano.includes("loadAll().then"), "geen alles-of-niets laden meer");
 });
 
@@ -217,12 +218,12 @@ test("ronde I bedraad: bouw, route, scriptversie ad", async () => {
   const eindblok = lees("src/onderdelen/feesthal-eindblok.js");
   assert.ok(bouw.includes('"feesthal-ronde-i.js"'));
   assert.ok(eindblok.includes('"/ronde-i.js"'));
-  assert.ok(eindblok.includes("20261230db"));
+  assert.ok(eindblok.includes("20261230dc"));
   const env = { ROOMS: { idFromName: () => ({}), get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/app.js?v=20261230db"));
+  assert.ok(pagina.includes("/app.js?v=20261230dc"));
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-i.js?v=20261230db"), env)).text();
+    new Request("https://x/ronde-i.js?v=20261230dc"), env)).text();
   assert.ok(js.includes("__name"), "helper meegegeven");
   assert.ok(js.includes("Mr White"));
 });

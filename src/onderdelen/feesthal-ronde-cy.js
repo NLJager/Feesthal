@@ -26,7 +26,7 @@ function rondeCyClient(){
  /* Alleen in Waar ben ik?: balken en extra's weg */
  body.cy-pano #reactBar,body.cy-pano .tabs,
  body.cy-pano #pauzeKnop,body.cy-pano #vbStrip,
- body.cy-pano #bbBlok,body.cy-pano #apNu,
+ body.cy-pano #bbBlok,body.cy-pano #apNu,body.cy-pano #axGeoTip,
  body.cy-pano .ap-nu,body.cy-pano .pano-bediening,
  body.cy-pano #panoStatus:empty{display:none!important}
  body.cy-pano #lobby{padding-bottom:0!important}
@@ -51,10 +51,15 @@ function rondeCyClient(){
  /* Minimale overlay: ronde+score rechtsboven */
  body.cy-pano .es-spelkop{position:absolute!important;
   top:8px;right:8px;z-index:9;pointer-events:none;
+  max-width:calc(100% - 122px);
   background:#10121bd9;color:#fff;border-radius:999px;
   padding:5px 11px;border:1px solid #ffffff55}
  body.cy-pano .es-spelkop .eyebrow{color:#fff!important;
-  font-size:12px!important}
+  font-size:12px!important;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+ @media (max-width:480px){body.cy-pano .es-spelkop .eyebrow{display:none}}
+ body.cy-pano .mapillary-attribution-container{
+  right:calc(23% + 14px)!important;bottom:12px!important}
  body.cy-pano .es-spelkop .live-score{background:none!important;
   color:#fff!important;padding:0!important;font-size:12px!important}
  body.cy-pano .es-spelkop .live-score strong{font-size:14px!important}
@@ -87,7 +92,7 @@ function rondeCyClient(){
    if(stage){
     // Extra lagen echt uit de DOM (landfase/kijkroutine,
     // klaar/host-strip, nu-doen balk)
-    for(const id of ["bbBlok","vbStrip","apNu"])
+    for(const id of ["bbBlok","vbStrip","apNu","axGeoTip"])
      document.getElementById(id)?.remove();
     document.querySelectorAll(".ap-nu").forEach(el=>el.remove());
     if(stage!==laatsteStage){

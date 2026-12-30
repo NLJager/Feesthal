@@ -208,9 +208,9 @@ test.skip("podium-superlatieven komen uit echte stats en de poll [slapend spel: 
 
 test("client: voorprogramma, onboarding, presets en toegankelijkheid in /ronde-b.js", async () => {
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/app.js?v=20261230db"), "ronde-b met versie v in pagina");
+  assert.ok(pagina.includes("/app.js?v=20261230dc"), "ronde-b met versie v in pagina");
   assert.ok(!pagina.includes("20261228u"), "oude versie u weg");
-  const js = await haal("/ronde-b.js?v=20261230db");
+  const js = await haal("/ronde-b.js?v=20261230dc");
   assert.ok(js.startsWith("var __name="), "__name-helper");
   assert.doesNotThrow(() => new Script(js), "syntactisch geldig");
   // Voorprogramma

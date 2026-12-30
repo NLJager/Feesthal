@@ -50,7 +50,8 @@ function rondeBiClient(){
  // CX performance: was body.innerText bij ELKE mutatie (layout +
  // hele pagina serialiseren). Nu alleen toegevoegde nodes.
  new MutationObserver(rs=>{for(const r of rs)for(const n of r.addedNodes)
-   if(n.nodeType===1&&/Henk de Hausmeister/.test(n.textContent||""))
+   if(n.nodeType===1&&/Henk de Hausmeister/.test(n.textContent||"")
+    &&!document.body.hasAttribute("data-ingame"))
     {motief();return}})
   .observe(document.body,{childList:true,subtree:true});
  const chip=(tekst,fn,pressed)=>{const b=document.createElement("button");
@@ -141,7 +142,7 @@ function rondeBiClient(){
    const reveal=/onthul|reveal|uitslag|het was|afstand/i.test(tekst)
     &&g.id!=="podium";
    if(reveal&&revealSleutel!==sleutel){revealSleutel=sleutel;
-    toast("🧹 Henk de Hausmeister","Kijk elkaar even aan. Dáár zit het verhaal.");
+    // DC (Frank): geen Henk-message tijdens het spelen.
     try{navigator.vibrate?.([40,40,40])}catch(e){}}
    if(reveal&&!document.getElementById("biReveal")){
     const balk=document.createElement("div");balk.id="biReveal";

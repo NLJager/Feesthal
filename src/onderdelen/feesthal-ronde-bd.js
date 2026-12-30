@@ -20,7 +20,7 @@ FeesthalRoom.prototype.fetch=async function(req){
   if(isWs&&this.data&&!this.data.henkBegroet
    &&voor<2&&this.connectedIds().length>=2
    &&this.data.mrFeesthal!==false
-   &&!(this.data.game&&this.data.game.id!=="podium")){
+   &&!this.data.game){
    this.data.henkBegroet=true;
    this.data.mrFeesthalLaatste=Date.now();
    const id=(u.searchParams.get("id")||"").slice(0,64);

@@ -102,7 +102,7 @@ FeesthalRoom.prototype.mrFeesthalSay=function(text){
 FeesthalRoom.prototype.mrFeesthalCheck=async function(nu=Date.now()){
  const d=this.data;
  if(!d||d.mrFeesthal===false)return false;
- if(d.game&&d.game.id!=="podium")return false;
+ if(d.game)return false; // DC: Henk alleen in de lobby
  if(this.connectedIds().length<2)return false;
  const laatsteBot=d.mrFeesthalLaatste||0;
  const chat=d.chat||[];

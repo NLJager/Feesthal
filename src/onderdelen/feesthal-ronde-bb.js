@@ -266,7 +266,7 @@ function rondeBbClient(){
       localStorage.setItem("fhLandStreak",String(streak));
       if(lf.juist&&streak>=3)
        window.__fhToast?.("🌍 Land-streak",
-        streak+" landen op rij goed! Henk is onder de indruk.",
+        streak+" landen op rij goed!",
         {duur:4000});
      }catch(e){}
     }

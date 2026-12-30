@@ -317,8 +317,8 @@ test("integratie: /features.js-route en script-tag na verbeter", async t => {
   }
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/app.js?v=20261230db"), "features in bundel op de pagina");
-  assert.ok(pagina.includes("/app.js?v=20261230db"),"bundel in pagina, lagenvolgorde in ronde-cs");
+  assert.ok(pagina.includes("/app.js?v=20261230dc"), "features in bundel op de pagina");
+  assert.ok(pagina.includes("/app.js?v=20261230dc"),"bundel in pagina, lagenvolgorde in ronde-cs");
   const js = await (await worker.fetch(new Request("https://x/features.js"), env)).text();
   assert.ok(js.startsWith("var __name="), "__name-helper behouden");
   assert.match(js, /eigenToevoegen/);

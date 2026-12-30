@@ -8,10 +8,10 @@ const lees=f=>readFileSync(new URL("../src/onderdelen/"+f,import.meta.url),"utf8
 test("cq: script cq, CQ vóór AL, AL echt laatste",async()=>{
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
  const scripts=[...pagina.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
- assert.match(scripts.at(-1),/\/app\.js\?v=20261230db/,"bundel is enige script, lagenvolgorde in ronde-cs");
- assert.match(scripts.at(-1),/\/app\.js\?v=20261230db/,"bundel is enige script, lagenvolgorde in ronde-cs");
+ assert.match(scripts.at(-1),/\/app\.js\?v=20261230dc/,"bundel is enige script, lagenvolgorde in ronde-cs");
+ assert.match(scripts.at(-1),/\/app\.js\?v=20261230dc/,"bundel is enige script, lagenvolgorde in ronde-cs");
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-cq.js?v=20261230db"),{})).text();
+  new Request("https://x/ronde-cq.js?v=20261230dc"),{})).text();
  assert.match(js,/cqCss/);
  assert.doesNotMatch(js,/speechSynthesis/);
 });

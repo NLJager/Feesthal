@@ -89,7 +89,7 @@ test("geo-pro: hint privé, halve punten, voltreffer-oordeel", async () => {
 test("geo-pro: Mapillary-config professioneel", () => {
   assert.match(pano, /combinedPanning:false/);
   assert.match(pano, /imageTiling:true/);
-  assert.match(pano, /distinguishSequence:true,minWidth:180,maxWidth:320/);
+  assert.match(pano, /distinguishSequence:true,minWidth:60,maxWidth:170/);
   assert.match(pano, /sequence:\{visible:false,playing:false\}/);
   assert.match(pano, /fallback:\{image:true/);
   assert.match(pano, /keySpatialNavigation:g\.beweging!=="vast"/);

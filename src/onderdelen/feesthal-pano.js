@@ -1118,7 +1118,14 @@ async function mapillaryBeeld(item,token){
    return beeld;
   }).filter(b=>b&&Number.isFinite(b.lat)&&Number.isFinite(b.lon)&&b.afstandM<=200)
    .sort((a,b)=>a.afstandM-b.afstandM);
-  if(kandidaten.length)return kandidaten[0];
+  if(kandidaten.length){
+   // DC: losse pano-upload heeft geen pijlen/beweging. Kies het
+   // dichtstbijzijnde beeld met een buur-pano binnen 30m
+   // (sequence/spatial-edge waarschijnlijk), anders dichtste.
+   const metBuur=kandidaten.filter(b=>kandidaten.some(
+    o=>o!==b&&distKm(b,o)<=0.03));
+   return metBuur[0]||kandidaten[0];
+  }
  }
  return null;
 }
@@ -1464,8 +1471,8 @@ function panoClient(){
   .pano-wissel{position:absolute;left:8px;bottom:8px;z-index:7;min-height:44px;padding:8px 13px;border-radius:999px;
    background:#10121bd9;color:#fff;border:1px solid #ffffff66;font-weight:800;box-shadow:none}
   #panoStage[data-modus="kaart"] .pano-bediening{display:none}
-  #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-zoom,
-  #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-attribution{display:none}
+  #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-zoom{display:none}
+  #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-attribution{font-size:8px;padding:0 3px}
   #panoStage .leaflet-bar a{width:36px;height:36px;line-height:36px}
   .pano-hint{flex:none;margin:6px 0 0;font-size:12px}
   #panoClock{position:absolute;left:8px;top:8px;z-index:7;display:block;
@@ -1700,23 +1707,30 @@ function panoClient(){
   catch(e){P.map=null;const el=$("panoKaartLaad");
    if(el)el.innerHTML="🗺️ Kaart kon niet laden.<br><button type=\"button\" id=\"panoKaartRetry\" style=\"min-height:48px;margin-top:10px\">Opnieuw proberen</button>";
    $("panoKaartRetry")?.addEventListener("click",()=>initKaart(k));return}
-  const tegels=L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-   {maxZoom:18,attribution:"&copy; OpenStreetMap &copy; CARTO"});
-  let tegelFouten=0;
+  // DC: CARTO gaf HTTP 200 met "API KEY REQUIRED" in de tegel,
+  // dus tileerror vuurde nooit en de kaart bleef wit (Frank).
+  // OSM primair, OSM.de als fallback bij echte tegelfouten.
+  const OSM_ATTR='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-bijdragers';
+  const tegels=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+   {maxZoom:19,attribution:OSM_ATTR});
+  let tegelFouten=0,tegelGeladen=false;
+  tegels.on("tileload",()=>{tegelGeladen=true;
+   const kl=$("panoKaartLaad");if(kl)kl.style.display="none"});
   tegels.on("tileerror",()=>{
    tegelFouten++;
-   if(tegelFouten===3&&P&&P.map&&!P.tegelFallback){
-    P.tegelFallback=true;
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-     {maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"}).addTo(P.map);
+   if(tegelFouten>=3&&!tegelGeladen&&P&&P.map&&!P.tegelFallback){
+    P.tegelFallback=true;P.map.removeLayer(tegels);
+    L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png",
+     {maxZoom:19,attribution:OSM_ATTR}).addTo(P.map);
    }
   });
   tegels.addTo(P.map);
+  setTimeout(()=>{if(P&&P.key===k){const kl=$("panoKaartLaad");
+   if(kl)kl.style.display="none"}},5000);
   P.map.on("click",e=>{
    if(Date.now()-P.kaartTikOnderdruk<900)return;
    if(!P.g.revealed&&!P.g.guesses?.[playerId])setPin(e.latlng);
   });
-  const kl=$("panoKaartLaad");if(kl)kl.style.display="none";
   [60,300,900].forEach(ms=>setTimeout(()=>{if(P&&P.map)P.map.invalidateSize()},ms));
   if(P.g.revealed){zetModus("kaart");drawReveal(P.g)}
  }
@@ -1775,6 +1789,7 @@ function panoClient(){
   // sequence. Config levert alleen het alleen-lezen client-token
   // als de route actief is; geen adreslabels in beeld.
   if(!g.current?.mapillaryId)return false;
+  const deadline=Date.now()+10000;
   laadTekst("Street View laden…");
   try{
    if(!svConfig){
@@ -1785,20 +1800,29 @@ function panoClient(){
    await Promise.all([loadMetFallback("css",LIBS.mapillaryCss),
     loadMetFallback("js",LIBS.mapillaryJs)]);
    if(!P||P.key!==k)return true;
+   if(Date.now()>=deadline)return false;
    const Viewer=window.mapillary?.Viewer;
    if(!Viewer)return false;
    const vak=$("panoView");if(!vak)return false;
    vak.innerHTML="";
    let klaar=false;
-   const meld=()=>{if(klaar)return;klaar=true;laadKlaar();meldGeladen()};
+   const meld=()=>{if(klaar)return;
+    // DC: geen canvas = Mapillary fallback-modus (stilstaand
+    // beeld, geen pan/beweging). Sleepbare foto-viewer neemt over.
+    if(!vak.querySelector("canvas")){
+     klaar=true;
+     try{P.mly&&P.mly.remove()}catch(e){}P.mly=null;
+     initFotoViewer(k);return;
+    }
+    klaar=true;laadKlaar();meldGeladen()};
    P.mly=new Viewer({
     accessToken:svConfig.mapillaryToken,
     container:vak,
     imageId:String(g.current.mapillaryId),
-    trackResize:false,combinedPanning:false,imageTiling:true,
+    trackResize:true,combinedPanning:false,imageTiling:true,
     component:{
      attribution:true,cover:false,
-     direction:g.beweging!=="vast"?{distinguishSequence:true,minWidth:180,maxWidth:320}:false,
+     direction:g.beweging!=="vast"?{distinguishSequence:true,minWidth:60,maxWidth:170}:false,
      sequence:{visible:false,playing:false},
      cache:g.beweging!=="vast"?{depth:{sequence:2,spherical:1,step:1,turn:1}}:false,
      keyboard:{keyPlay:false,keySequenceNavigation:false,
@@ -1806,7 +1830,7 @@ function panoClient(){
      pointer:{dragPan:true,touchZoom:true},
      fallback:{image:true,navigation:g.beweging!=="vast"},
      marker:false,popup:false,slider:false,spatial:false,tag:false,
-     zoom:false,bearing:true
+     zoom:false,bearing:false
     }});
    // Ronde AW: terug-naar-start (GeoGuessr-vlag). Je pin telt
    // vanaf het startpunt, ook als je de straat uit liep.
@@ -1815,14 +1839,13 @@ function panoClient(){
     startKnop.classList.remove("hidden");
     startKnop.onclick=()=>{try{P.mly?.moveTo(String(g.current.mapillaryId))}catch(e){}};
    }
-   P.mly.on("load",meld);
    P.mly.on("image",meld);
    // Als Mapillary traag/fout is: foto-fallback in plaats van zwart.
    // Frank 29-12: niet 12s naar een foutmelding kijken; 7s max,
    // en de foto wordt alvast parallel voorgeladen (initViewer).
    setTimeout(()=>{if(P&&P.key===k&&!klaar){
     try{P.mly&&P.mly.remove()}catch(e){}P.mly=null;initFotoViewer(k);
-   }},7000);
+   }},Math.max(1000,deadline-Date.now()));
    return true;
   }catch(e){
    try{P&&P.mly&&P.mly.remove()}catch(err){}
@@ -1834,7 +1857,9 @@ function panoClient(){
   const g=P.g;
   // Foto-fallback alvast laden terwijl Mapillary probeert:
   // valt Mapillary uit, dan staat het beeld er meteen.
-  if(!P.fotoVooruit)P.fotoVooruit=laadAfbeelding(breedtes(g.current.img)).catch(()=>null);
+  if(!P.fotoVooruit)P.fotoVooruit=laadAfbeelding(
+   g.current?.mapillaryId?[String(g.current.img).replace("/1280px-","/800px-").replace("/1920px-","/800px-")]
+   :breedtes(g.current.img)).catch(()=>null);
   if(g.current?.mapillaryId){
    const mlyUit=await mapillaryViewer(k,g);
    if(mlyUit===true)return;

@@ -10,9 +10,9 @@ test("ronde-ax geserveerd met versie bt",async()=>{
  const bouw=readFileSync(new URL("../bouw.mjs",import.meta.url),"utf8");
  assert.ok(bouw.includes("feesthal-ronde-ax.js"));
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230db/);
+ assert.match(pagina,/\/app\.js\?v=20261230dc/);
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-ax.js?v=20261230db"),{})).text();
+  new Request("https://x/ronde-ax.js?v=20261230dc"),{})).text();
  assert.match(js,/Avondalbum/);
  assert.match(js,/__name/);
 });
@@ -42,10 +42,10 @@ test("album-afbeelding delen met download-fallback",()=>{
  assert.doesNotMatch(ax,/fetch\(/);
 });
 
-test("Henk geo-checklist alleen tijdens geo-ronde",()=>{
+test("Henk geo-checklist uit tijdens spel (DC, Frank)",()=>{
  const ax=lees("feesthal-ronde-ax.js");
  assert.match(ax,/GEO_TIPS/);
  assert.match(ax,/kentekens/);
- assert.match(ax,/g\.id==="pano"\|\|g\.id==="geo"/);
+ assert.match(ax,/const aan=false;/);
  assert.doesNotMatch(ax,/tv=1/);
 });

@@ -36,12 +36,12 @@ test("da: in bundel vóór AL, versie da, cz iPhone-knop mee",async()=>{
  assert.ok(bouw.indexOf("feesthal-ronde-da.js")
   <bouw.indexOf("feesthal-ronde-al.js"),"AL blijft laatste laag");
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230db/);
+ assert.match(pagina,/\/app\.js\?v=20261230dc/);
  const app=await(await worker.fetch(
-  new Request("https://x/app.js?v=20261230db"),{})).text();
+  new Request("https://x/app.js?v=20261230dc"),{})).text();
  assert.match(app,/daCss/);
  assert.match(app,/cz-fs-knop/,"iPhone-knop in dezelfde bundel");
  const los=await worker.fetch(
-  new Request("https://x/ronde-da.js?v=20261230db"),{});
+  new Request("https://x/ronde-da.js?v=20261230dc"),{});
  assert.equal(los.status,200);
 });

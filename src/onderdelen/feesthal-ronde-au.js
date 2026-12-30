@@ -90,6 +90,8 @@ function rondeAuClient(){
  },true);
  let henkTimer=null,laatsteHenk="";
  function henk(sleutel,tekst,ms){
+  // DC (Frank): Henk geen tips/messages tijdens het spelen.
+  if(document.body.hasAttribute("data-ingame"))return;
   if(sleutel===laatsteHenk)return;
   laatsteHenk=sleutel;
   let el=$("auHenk");

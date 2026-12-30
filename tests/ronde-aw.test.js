@@ -81,7 +81,7 @@ test("geo: eerste pin kapt klok op 20s (pin-timer)", async () => {
 test("aw: client-fixes en combo's alle 3 spellen", () => {
   const pano = lees("feesthal-pano.js");
   assert.match(pano, /autoPin/);              // pin auto-bevestigen
-  assert.match(pano, /bearing:true/);         // Mapillary-kompas
+  assert.match(pano, /bearing:false/);        // kompas onder thumbnail weg (DC)
   assert.match(pano, /panoStart/);            // terug naar start
   assert.match(pano, /moveTo\(String\(g\.current\.mapillaryId\)\)/);
   assert.match(pano, /oordeelGeo/);           // oordeel op afstand

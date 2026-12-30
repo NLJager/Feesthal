@@ -1880,7 +1880,14 @@ async function mapillaryBeeld(item,token){
    return beeld;
   }).filter(b=>b&&Number.isFinite(b.lat)&&Number.isFinite(b.lon)&&b.afstandM<=200)
    .sort((a,b)=>a.afstandM-b.afstandM);
-  if(kandidaten.length)return kandidaten[0];
+  if(kandidaten.length){
+   // DC: losse pano-upload heeft geen pijlen/beweging. Kies het
+   // dichtstbijzijnde beeld met een buur-pano binnen 30m
+   // (sequence/spatial-edge waarschijnlijk), anders dichtste.
+   const metBuur=kandidaten.filter(b=>kandidaten.some(
+    o=>o!==b&&distKm(b,o)<=0.03));
+   return metBuur[0]||kandidaten[0];
+  }
  }
  return null;
 }
@@ -2226,8 +2233,8 @@ function panoClient(){
   .pano-wissel{position:absolute;left:8px;bottom:8px;z-index:7;min-height:44px;padding:8px 13px;border-radius:999px;
    background:#10121bd9;color:#fff;border:1px solid #ffffff66;font-weight:800;box-shadow:none}
   #panoStage[data-modus="kaart"] .pano-bediening{display:none}
-  #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-zoom,
-  #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-attribution{display:none}
+  #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-zoom{display:none}
+  #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-attribution{font-size:8px;padding:0 3px}
   #panoStage .leaflet-bar a{width:36px;height:36px;line-height:36px}
   .pano-hint{flex:none;margin:6px 0 0;font-size:12px}
   #panoClock{position:absolute;left:8px;top:8px;z-index:7;display:block;
@@ -2462,23 +2469,30 @@ function panoClient(){
   catch(e){P.map=null;const el=$("panoKaartLaad");
    if(el)el.innerHTML="🗺️ Kaart kon niet laden.<br><button type=\"button\" id=\"panoKaartRetry\" style=\"min-height:48px;margin-top:10px\">Opnieuw proberen</button>";
    $("panoKaartRetry")?.addEventListener("click",()=>initKaart(k));return}
-  const tegels=L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-   {maxZoom:18,attribution:"&copy; OpenStreetMap &copy; CARTO"});
-  let tegelFouten=0;
+  // DC: CARTO gaf HTTP 200 met "API KEY REQUIRED" in de tegel,
+  // dus tileerror vuurde nooit en de kaart bleef wit (Frank).
+  // OSM primair, OSM.de als fallback bij echte tegelfouten.
+  const OSM_ATTR='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-bijdragers';
+  const tegels=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+   {maxZoom:19,attribution:OSM_ATTR});
+  let tegelFouten=0,tegelGeladen=false;
+  tegels.on("tileload",()=>{tegelGeladen=true;
+   const kl=$("panoKaartLaad");if(kl)kl.style.display="none"});
   tegels.on("tileerror",()=>{
    tegelFouten++;
-   if(tegelFouten===3&&P&&P.map&&!P.tegelFallback){
-    P.tegelFallback=true;
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-     {maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"}).addTo(P.map);
+   if(tegelFouten>=3&&!tegelGeladen&&P&&P.map&&!P.tegelFallback){
+    P.tegelFallback=true;P.map.removeLayer(tegels);
+    L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png",
+     {maxZoom:19,attribution:OSM_ATTR}).addTo(P.map);
    }
   });
   tegels.addTo(P.map);
+  setTimeout(()=>{if(P&&P.key===k){const kl=$("panoKaartLaad");
+   if(kl)kl.style.display="none"}},5000);
   P.map.on("click",e=>{
    if(Date.now()-P.kaartTikOnderdruk<900)return;
    if(!P.g.revealed&&!P.g.guesses?.[playerId])setPin(e.latlng);
   });
-  const kl=$("panoKaartLaad");if(kl)kl.style.display="none";
   [60,300,900].forEach(ms=>setTimeout(()=>{if(P&&P.map)P.map.invalidateSize()},ms));
   if(P.g.revealed){zetModus("kaart");drawReveal(P.g)}
  }
@@ -2537,6 +2551,7 @@ function panoClient(){
   // sequence. Config levert alleen het alleen-lezen client-token
   // als de route actief is; geen adreslabels in beeld.
   if(!g.current?.mapillaryId)return false;
+  const deadline=Date.now()+10000;
   laadTekst("Street View laden…");
   try{
    if(!svConfig){
@@ -2547,20 +2562,29 @@ function panoClient(){
    await Promise.all([loadMetFallback("css",LIBS.mapillaryCss),
     loadMetFallback("js",LIBS.mapillaryJs)]);
    if(!P||P.key!==k)return true;
+   if(Date.now()>=deadline)return false;
    const Viewer=window.mapillary?.Viewer;
    if(!Viewer)return false;
    const vak=$("panoView");if(!vak)return false;
    vak.innerHTML="";
    let klaar=false;
-   const meld=()=>{if(klaar)return;klaar=true;laadKlaar();meldGeladen()};
+   const meld=()=>{if(klaar)return;
+    // DC: geen canvas = Mapillary fallback-modus (stilstaand
+    // beeld, geen pan/beweging). Sleepbare foto-viewer neemt over.
+    if(!vak.querySelector("canvas")){
+     klaar=true;
+     try{P.mly&&P.mly.remove()}catch(e){}P.mly=null;
+     initFotoViewer(k);return;
+    }
+    klaar=true;laadKlaar();meldGeladen()};
    P.mly=new Viewer({
     accessToken:svConfig.mapillaryToken,
     container:vak,
     imageId:String(g.current.mapillaryId),
-    trackResize:false,combinedPanning:false,imageTiling:true,
+    trackResize:true,combinedPanning:false,imageTiling:true,
     component:{
      attribution:true,cover:false,
-     direction:g.beweging!=="vast"?{distinguishSequence:true,minWidth:180,maxWidth:320}:false,
+     direction:g.beweging!=="vast"?{distinguishSequence:true,minWidth:60,maxWidth:170}:false,
      sequence:{visible:false,playing:false},
      cache:g.beweging!=="vast"?{depth:{sequence:2,spherical:1,step:1,turn:1}}:false,
      keyboard:{keyPlay:false,keySequenceNavigation:false,
@@ -2568,7 +2592,7 @@ function panoClient(){
      pointer:{dragPan:true,touchZoom:true},
      fallback:{image:true,navigation:g.beweging!=="vast"},
      marker:false,popup:false,slider:false,spatial:false,tag:false,
-     zoom:false,bearing:true
+     zoom:false,bearing:false
     }});
    // Ronde AW: terug-naar-start (GeoGuessr-vlag). Je pin telt
    // vanaf het startpunt, ook als je de straat uit liep.
@@ -2577,14 +2601,13 @@ function panoClient(){
     startKnop.classList.remove("hidden");
     startKnop.onclick=()=>{try{P.mly?.moveTo(String(g.current.mapillaryId))}catch(e){}};
    }
-   P.mly.on("load",meld);
    P.mly.on("image",meld);
    // Als Mapillary traag/fout is: foto-fallback in plaats van zwart.
    // Frank 29-12: niet 12s naar een foutmelding kijken; 7s max,
    // en de foto wordt alvast parallel voorgeladen (initViewer).
    setTimeout(()=>{if(P&&P.key===k&&!klaar){
     try{P.mly&&P.mly.remove()}catch(e){}P.mly=null;initFotoViewer(k);
-   }},7000);
+   }},Math.max(1000,deadline-Date.now()));
    return true;
   }catch(e){
    try{P&&P.mly&&P.mly.remove()}catch(err){}
@@ -2596,7 +2619,9 @@ function panoClient(){
   const g=P.g;
   // Foto-fallback alvast laden terwijl Mapillary probeert:
   // valt Mapillary uit, dan staat het beeld er meteen.
-  if(!P.fotoVooruit)P.fotoVooruit=laadAfbeelding(breedtes(g.current.img)).catch(()=>null);
+  if(!P.fotoVooruit)P.fotoVooruit=laadAfbeelding(
+   g.current?.mapillaryId?[String(g.current.img).replace("/1280px-","/800px-").replace("/1920px-","/800px-")]
+   :breedtes(g.current.img)).catch(()=>null);
   if(g.current?.mapillaryId){
    const mlyUit=await mapillaryViewer(k,g);
    if(mlyUit===true)return;
@@ -17645,7 +17670,7 @@ FeesthalRoom.prototype.mrFeesthalSay=function(text){
 FeesthalRoom.prototype.mrFeesthalCheck=async function(nu=Date.now()){
  const d=this.data;
  if(!d||d.mrFeesthal===false)return false;
- if(d.game&&d.game.id!=="podium")return false;
+ if(d.game)return false; // DC: Henk alleen in de lobby
  if(this.connectedIds().length<2)return false;
  const laatsteBot=d.mrFeesthalLaatste||0;
  const chat=d.chat||[];
@@ -20479,6 +20504,8 @@ function rondeAuClient(){
  },true);
  let henkTimer=null,laatsteHenk="";
  function henk(sleutel,tekst,ms){
+  // DC (Frank): Henk geen tips/messages tijdens het spelen.
+  if(document.body.hasAttribute("data-ingame"))return;
   if(sleutel===laatsteHenk)return;
   laatsteHenk=sleutel;
   let el=$("auHenk");
@@ -21462,8 +21489,8 @@ function rondeAxClient(){
  tip.onclick=()=>{tipWeg=true;tip.style.display="none"};
  const tekenTip=()=>{
   let g=null;try{g=(typeof state!=="undefined"&&state?.game)||null}catch(e){}
-  const aan=!tipWeg&&g&&(g.id==="pano"||g.id==="geo")&&
-   g.phase==="playing"&&!g.revealed;
+  // DC (Frank): geen Henk-tips tijdens het spelen.
+  const aan=false;
   if(!aan){tip.style.display="none";return}
   tip.textContent=GEO_TIPS[(g.round||0)%GEO_TIPS.length]+" (tik = weg)";
   tip.style.display="block";
@@ -22400,7 +22427,7 @@ function rondeBbClient(){
       localStorage.setItem("fhLandStreak",String(streak));
       if(lf.juist&&streak>=3)
        window.__fhToast?.("🌍 Land-streak",
-        streak+" landen op rij goed! Henk is onder de indruk.",
+        streak+" landen op rij goed!",
         {duur:4000});
      }catch(e){}
     }
@@ -22666,7 +22693,7 @@ FeesthalRoom.prototype.fetch=async function(req){
   if(isWs&&this.data&&!this.data.henkBegroet
    &&voor<2&&this.connectedIds().length>=2
    &&this.data.mrFeesthal!==false
-   &&!(this.data.game&&this.data.game.id!=="podium")){
+   &&!this.data.game){
    this.data.henkBegroet=true;
    this.data.mrFeesthalLaatste=Date.now();
    const id=(u.searchParams.get("id")||"").slice(0,64);
@@ -23070,7 +23097,8 @@ function rondeBiClient(){
  // CX performance: was body.innerText bij ELKE mutatie (layout +
  // hele pagina serialiseren). Nu alleen toegevoegde nodes.
  new MutationObserver(rs=>{for(const r of rs)for(const n of r.addedNodes)
-   if(n.nodeType===1&&/Henk de Hausmeister/.test(n.textContent||""))
+   if(n.nodeType===1&&/Henk de Hausmeister/.test(n.textContent||"")
+    &&!document.body.hasAttribute("data-ingame"))
     {motief();return}})
   .observe(document.body,{childList:true,subtree:true});
  const chip=(tekst,fn,pressed)=>{const b=document.createElement("button");
@@ -23161,7 +23189,7 @@ function rondeBiClient(){
    const reveal=/onthul|reveal|uitslag|het was|afstand/i.test(tekst)
     &&g.id!=="podium";
    if(reveal&&revealSleutel!==sleutel){revealSleutel=sleutel;
-    toast("🧹 Henk de Hausmeister","Kijk elkaar even aan. Dáár zit het verhaal.");
+    // DC (Frank): geen Henk-message tijdens het spelen.
     try{navigator.vibrate?.([40,40,40])}catch(e){}}
    if(reveal&&!document.getElementById("biReveal")){
     const balk=document.createElement("div");balk.id="biReveal";
@@ -25254,7 +25282,7 @@ function rondeCyClient(){
  /* Alleen in Waar ben ik?: balken en extra's weg */
  body.cy-pano #reactBar,body.cy-pano .tabs,
  body.cy-pano #pauzeKnop,body.cy-pano #vbStrip,
- body.cy-pano #bbBlok,body.cy-pano #apNu,
+ body.cy-pano #bbBlok,body.cy-pano #apNu,body.cy-pano #axGeoTip,
  body.cy-pano .ap-nu,body.cy-pano .pano-bediening,
  body.cy-pano #panoStatus:empty{display:none!important}
  body.cy-pano #lobby{padding-bottom:0!important}
@@ -25279,10 +25307,15 @@ function rondeCyClient(){
  /* Minimale overlay: ronde+score rechtsboven */
  body.cy-pano .es-spelkop{position:absolute!important;
   top:8px;right:8px;z-index:9;pointer-events:none;
+  max-width:calc(100% - 122px);
   background:#10121bd9;color:#fff;border-radius:999px;
   padding:5px 11px;border:1px solid #ffffff55}
  body.cy-pano .es-spelkop .eyebrow{color:#fff!important;
-  font-size:12px!important}
+  font-size:12px!important;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+ @media (max-width:480px){body.cy-pano .es-spelkop .eyebrow{display:none}}
+ body.cy-pano .mapillary-attribution-container{
+  right:calc(23% + 14px)!important;bottom:12px!important}
  body.cy-pano .es-spelkop .live-score{background:none!important;
   color:#fff!important;padding:0!important;font-size:12px!important}
  body.cy-pano .es-spelkop .live-score strong{font-size:14px!important}
@@ -25315,7 +25348,7 @@ function rondeCyClient(){
    if(stage){
     // Extra lagen echt uit de DOM (landfase/kijkroutine,
     // klaar/host-strip, nu-doen balk)
-    for(const id of ["bbBlok","vbStrip","apNu"])
+    for(const id of ["bbBlok","vbStrip","apNu","axGeoTip"])
      document.getElementById(id)?.remove();
     document.querySelectorAll(".ap-nu").forEach(el=>el.remove());
     if(stage!==laatsteStage){
@@ -25555,6 +25588,44 @@ function rondeDbClient(){
 }
 const RONDE_DB_JS="("+rondeDbClient.toString()+")();";
 // ============================================================
+// RONDE DC — Apple-lobby + Henk stil tijdens spel (Frank,
+// 30-12, screenshots Michelle iPhone + eigen Android):
+// 1) Tafelacties 2e rij half onder emoji-balk op iPhone en
+//    "Partyleader ·" peek onder het menu. Oorzaak: balken
+//    rekenen met safe-area-inset (iPhone 34px), de lobby-
+//    schermen met vaste 12px. Nu rekenen schermen met
+//    dezelfde --cu-onder als de balken; Android blijft
+//    pixel-identiek, iPhone krijgt exact 20px clearance.
+//    clip-path knipt de lobby-scroll boven de balken af,
+//    dus geen peek meer onder het menu. Fullscreen is op
+//    Apple niet nodig/handig; layout past in Safari-hoogte.
+// 2) Henk geen tips/messages tijdens het spelen: bron-fixes
+//    in AU/AX/BI/BB/Z/BD + vangnet hieronder dat oude
+//    Henk-elementen weghaalt zodra een spel loopt.
+// (Kaart/Mapillary-fixes staan in feesthal-pano.js + CY.)
+// ============================================================
+function rondeDcClient(){
+ const css=document.createElement("style");css.id="dcCss";
+ css.textContent=`
+ html body{--lq-balken-hoogte:calc(128px + var(--cu-onder,12px))!important}
+ html body.ru-lobby #cmScherm1,html body.ru-lobby #lqTafelKaart{
+  height:calc(var(--co-scherm) - 10px - var(--cu-onder,12px))!important;
+  min-height:calc(var(--co-scherm) - 10px - var(--cu-onder,12px))!important;
+  max-height:calc(var(--co-scherm) - 10px - var(--cu-onder,12px))!important}
+ html body.ru-lobby #lobby{
+  padding-bottom:calc(148px + var(--cu-onder,12px))!important;
+  scroll-padding-bottom:calc(148px + var(--cu-onder,12px))!important;
+  clip-path:inset(0 0 calc(122px + var(--cu-onder,12px)) 0)}`;
+ document.head.appendChild(css);
+ const schoon=()=>{
+  if(!document.body.hasAttribute("data-ingame"))return;
+  document.getElementById("auHenk")?.classList?.remove("au-aan");
+  document.getElementById("axGeoTip")?.remove();
+ };
+ setInterval(()=>{if(!document.hidden)schoon()},1200);
+}
+const RONDE_DC_JS="("+rondeDcClient.toString()+")();";
+// ============================================================
 // RONDE AL — Finale foutgrens (root cause "spelweergave liep
 // vast", Franks screenshots 28-12):
 //
@@ -25685,14 +25756,14 @@ const RONDE_AL_JS="("+rondeAlClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261230db";
+const SCRIPT_VERSIE="20261230dc";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Volgorde identiek aan vroeger;
 // elke laag in eigen try/catch zodat een fout de rest niet stopt,
 // net als bij losse scripts. AL blijft laatste laag; daarna pas
 // wordt het laadscherm weggehaald (fh-klaar), dus geen flits.
-const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_DB_JS,RONDE_AL_JS];
+const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_DB_JS,RONDE_DC_JS,RONDE_AL_JS];
 const APP_JS=APP_LAGEN.map(function(s){return "try{"+s+"}catch(e){console.error('Feesthal-laag',e)}"}).join("\n;\n")
  +"\n;try{requestAnimationFrame(function(){requestAnimationFrame(function(){try{document.documentElement.classList.add('fh-klaar')}catch(e){}})})}catch(e){try{document.documentElement.classList.add('fh-klaar')}catch(_){}};\n";
 
@@ -25722,7 +25793,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230db"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230dc"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/app.js")return jsResponse(APP_JS,u);
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
@@ -25788,6 +25859,7 @@ export default{
   if(u.pathname==="/ronde-cz.js")return jsResponse(RONDE_CZ_JS,u);
   if(u.pathname==="/ronde-da.js")return jsResponse(RONDE_DA_JS,u);
   if(u.pathname==="/ronde-db.js")return jsResponse(RONDE_DB_JS,u);
+  if(u.pathname==="/ronde-dc.js")return jsResponse(RONDE_DC_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);

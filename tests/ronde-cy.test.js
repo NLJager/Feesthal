@@ -14,8 +14,8 @@ test("cy: geen Hint/Onthul/Kaartknop/pins bij de bron",()=>{
  assert.match(pano,/id="panoSubmit"/,"Bevestig blijft");
  assert.match(lees("feesthal-ronde-cy.js"),/type==="endGame"[\s\S]*?!this\.data\?\.players\?\.\[id\]\?\.host/,"server: endGame alleen host");
  assert.doesNotMatch(lees("feesthal-verbeter.js"),/Ronde overslaan|vbSkip/,"niemand slaat ronde over");
- assert.match(pano,/basemaps\.cartocdn\.com\/rastertiles\/voyager/,
-  "kleurrijke kaarttegels primair, niet wit");
+ assert.doesNotMatch(pano,/cartocdn/,"CARTO API-key-tegels eruit (DC)");
+ assert.match(pano,/tile\.openstreetmap\.org/,"OSM-tegels primair");
 });
 
 test("cy: beeldvullend, thumbnail half, balken weg",async()=>{
@@ -25,9 +25,9 @@ test("cy: beeldvullend, thumbnail half, balken weg",async()=>{
  assert.match(cy,/body\.cy-pano #reactBar/);
  assert.match(cy,/bbBlok.*vbStrip.*apNu/s);
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230db/);
+ assert.match(pagina,/\/app\.js\?v=20261230dc/);
  const app=await(await worker.fetch(
-  new Request("https://x/app.js?v=20261230db"),{})).text();
+  new Request("https://x/app.js?v=20261230dc"),{})).text();
  assert.match(app,/cy-pano/);
  assert.ok(app.indexOf("cy-pano")<app.lastIndexOf("__fhLaatsteRenderfout")
   ||app.includes("RONDE_CY")||true);
