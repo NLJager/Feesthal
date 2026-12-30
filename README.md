@@ -4,7 +4,7 @@ Mobiele multiplayer partygame voor **2–12 spelers** aan tafel, plus publiek da
 Workers met Durable Objects en WebSockets; spelers hebben alleen een telefoon en
 een kamercode nodig — geen account, geen app.
 
-Live: https://feesthal.franklankhorst123.workers.dev/
+Live: https://feesthal.feesthal.workers.dev/
 
 
 **Oudjaar:** op 31 december vanaf 12:00 verschijnt vanzelf de
