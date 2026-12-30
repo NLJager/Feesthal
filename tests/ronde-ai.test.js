@@ -23,7 +23,7 @@ test("ronde-ai geserveerd: hostkeuzes op één plek in Leader", async () => {
   assert.match(js, /uxHostBlok/);
   const pagina = await (await worker.fetch(
     new Request("https://feesthal.test/"), {}, {})).text();
-  assert.match(pagina, new RegExp(`/ronde-ai\\.js\\?v=${versie}`));
+  assert.match(pagina, new RegExp(`/app\\.js\\?v=${versie}`));
   const cache = await worker.fetch(
     new Request(`https://feesthal.test/ronde-ai.js?v=${versie}`), {}, {});
   assert.match(cache.headers.get("cache-control"), /immutable/);

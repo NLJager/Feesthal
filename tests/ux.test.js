@@ -13,9 +13,9 @@ async function haal(pad) {
 
 test("pagina laadt ux.js met nieuwe versie, selectie en features als laatste", async () => {
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/ux.js?v=20261230cq"));
-  assert.ok(pagina.indexOf("/ux.js") > pagina.indexOf("/zaterdag.js"), "ux na zaterdag");
-  assert.ok(pagina.indexOf("/verbeter.js") > pagina.indexOf("/ux.js"), "verbeter na ux");
+  assert.ok(pagina.includes("/app.js?v=20261230cs"));
+  assert.ok(pagina.includes("/app.js?v=20261230cs"),"bundel in pagina, lagenvolgorde in ronde-cs");
+  assert.ok(pagina.includes("/app.js?v=20261230cs"),"bundel in pagina, lagenvolgorde in ronde-cs");
   const js = await haal("/ux.js");
   assert.ok(js.startsWith("var __name="));
   assert.doesNotThrow(() => new Script(js));

@@ -31,8 +31,8 @@ test("ronde-ar bedraad en geserveerd", async () => {
   assert.ok(bouw.indexOf("feesthal-ronde-ar.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.ok(scripts.some(x=>/\/ronde-ar\.js\?v=/.test(x)));
-  const js = await (await worker.fetch(new Request("https://x" + scripts.find(x=>x.includes("ronde-ar"))), {})).text();
+  assert.ok(scripts.some(x=>/\/app\.js\?v=/.test(x)),"bundel in pagina");
+  const js = await (await worker.fetch(new Request("https://x" + "/ronde-ar.js?v=20261230cs"), {})).text();
   assert.match(js, /resumeCheck/);
   assert.match(js, /visibilitychange/);
 });

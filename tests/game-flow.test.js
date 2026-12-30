@@ -349,8 +349,8 @@ test("de volledige browsercode in de HTML-template is syntactisch geldig", async
   const html = source.match(/const HTML = String.raw`([\s\S]*?)`;\s*const GEO_LOCATIONS/);
   assert.ok(html, "HTML-template gevonden");
   const scripts = [...html[1].matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 1, "één inline browserscript gevonden");
-  assert.doesNotThrow(() => new Script(scripts[0][1]));
+  assert.ok(scripts.length >= 1, "inline browserscripts gevonden (boot + hoofd)");
+  for (const [, code] of scripts) assert.doesNotThrow(() => new Script(code));
 });
 
 

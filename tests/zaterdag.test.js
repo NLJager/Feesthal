@@ -351,7 +351,7 @@ test.skip("instellingen bestaan voor de nieuwe spellen (timer + teams) [slapend 
 test("worker serveert /zaterdag.js met __name-helper", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/zaterdag.js?v=20261230cq"));
+  assert.ok(pagina.includes("/app.js?v=20261230cs"));
   const js = await (await worker.fetch(new Request("https://x/zaterdag.js"), env)).text();
   assert.ok(js.startsWith("var __name="));
   assert.match(js, /Blufquiz/);

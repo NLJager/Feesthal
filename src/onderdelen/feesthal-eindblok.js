@@ -8,7 +8,17 @@
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261230cq";
+const SCRIPT_VERSIE="20261230cs";
+// RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
+// script-requests die elk na elkaar de opmaak overschreven (flitsen
+// van oude versies bij eerste laad). Volgorde identiek aan vroeger;
+// elke laag in eigen try/catch zodat een fout de rest niet stopt,
+// net als bij losse scripts. AL blijft laatste laag; daarna pas
+// wordt het laadscherm weggehaald (fh-klaar), dus geen flits.
+const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_AL_JS];
+const APP_JS=APP_LAGEN.map(function(s){return "try{"+s+"}catch(e){console.error('Feesthal-laag',e)}"}).join("\n;\n")
+ +"\n;try{requestAnimationFrame(function(){requestAnimationFrame(function(){try{document.documentElement.classList.add('fh-klaar')}catch(e){}})})}catch(e){try{document.documentElement.classList.add('fh-klaar')}catch(_){}};\n";
+
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -35,8 +45,9 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261230cq"></script><script src="/extras.js?v=20261230cq"></script><script src="/telefoon.js?v=20261230cq"></script><script src="/meer.js?v=20261230cq"></script><script src="/alles.js?v=20261230cq"></script><script src="/feest.js?v=20261230cq"></script><script src="/zaterdag.js?v=20261230cq"></script><script src="/ux.js?v=20261230cq"></script><script src="/verbeter.js?v=20261230cq"></script><script src="/selectie.js?v=20261230cq"></script><script src="/features.js?v=20261230cq"></script><script src="/eenscherm.js?v=20261230cq"></script><script src="/plezier.js?v=20261230cq"></script><script src="/liquid.js?v=20261230cq"></script><script src="/ronde-a.js?v=20261230cq"></script><script src="/ronde-b.js?v=20261230cq"></script><script src="/ronde-c.js?v=20261230cq"></script><script src="/ronde-d.js?v=20261230cq"></script><script src="/ronde-e.js?v=20261230cq"></script><script src="/ronde-h.js?v=20261230cq"></script><script src="/ronde-i.js?v=20261230cq"></script><script src="/ronde-j.js?v=20261230cq"></script><script src="/ronde-k.js?v=20261230cq"></script><script src="/ronde-l.js?v=20261230cq"></script><script src="/ronde-n.js?v=20261230cq"></script><script src="/ronde-o.js?v=20261230cq"></script><script src="/ronde-p.js?v=20261230cq"></script><script src="/ronde-q.js?v=20261230cq"></script><script src="/ronde-r.js?v=20261230cq"></script><script src="/ronde-s.js?v=20261230cq"></script><script src="/ronde-t.js?v=20261230cq"></script><script src="/ronde-u.js?v=20261230cq"></script><script src="/ronde-v.js?v=20261230cq"></script><script src="/ronde-w.js?v=20261230cq"></script><script src="/ronde-x.js?v=20261230cq"></script><script src="/ronde-y.js?v=20261230cq"></script><script src="/ronde-z.js?v=20261230cq"></script><script src="/ronde-aa.js?v=20261230cq"></script><script src="/ronde-ab.js?v=20261230cq"></script><script src="/ronde-ac.js?v=20261230cq"></script><script src="/ronde-ad.js?v=20261230cq"></script><script src="/ronde-ae.js?v=20261230cq"></script><script src="/ronde-af.js?v=20261230cq"></script><script src="/ronde-ag.js?v=20261230cq"></script><script src="/ronde-ah.js?v=20261230cq"></script><script src="/ronde-ai.js?v=20261230cq"></script><script src="/ronde-aj.js?v=20261230cq"></script><script src="/ronde-ak.js?v=20261230cq"></script><script src="/ronde-ap.js?v=20261230cq"></script><script src="/ronde-av.js?v=20261230cq"></script><script src="/ronde-aq.js?v=20261230cq"></script><script src="/ronde-at.js?v=20261230cq"></script><script src="/ronde-as.js?v=20261230cq"></script><script src="/ronde-ar.js?v=20261230cq"></script><script src="/ronde-au.js?v=20261230cq"></script><script src="/ronde-an.js?v=20261230cq"></script><script src="/ronde-ax.js?v=20261230cq"></script><script src="/ronde-ay.js?v=20261230cq"></script><script src="/ronde-az.js?v=20261230cq"></script><script src="/ronde-ba.js?v=20261230cq"></script><script src="/ronde-bb.js?v=20261230cq"></script><script src="/ronde-bc.js?v=20261230cq"></script><script src="/ronde-bd.js?v=20261230cq"></script><script src="/ronde-be.js?v=20261230cq"></script><script src="/ronde-bf.js?v=20261230cq"></script><script src="/ronde-bi.js?v=20261230cq"></script><script src="/ronde-bj.js?v=20261230cq"></script><script src="/ronde-bk.js?v=20261230cq"></script><script src="/ronde-bl.js?v=20261230cq"></script><script src="/ronde-bm.js?v=20261230cq"></script><script src="/ronde-bn.js?v=20261230cq"></script><script src="/ronde-cl.js?v=20261230cq"></script><script src="/ronde-cm.js?v=20261230cq"></script><script src="/ronde-cn.js?v=20261230cq"></script><script src="/ronde-co.js?v=20261230cq"></script><script src="/ronde-cp.js?v=20261230cq"></script><script src="/ronde-cq.js?v=20261230cq"></script><script src="/ronde-al.js?v=20261230cq"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230cs"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
+  if(u.pathname==="/app.js")return jsResponse(APP_JS,u);
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
   if(u.pathname==="/telefoon.js")return jsResponse(TELEFOON_JS,u);
@@ -91,6 +102,7 @@ export default{
   if(u.pathname==="/ronde-co.js")return jsResponse(RONDE_CO_JS,u);
   if(u.pathname==="/ronde-cp.js")return jsResponse(RONDE_CP_JS,u);
   if(u.pathname==="/ronde-cq.js")return jsResponse(RONDE_CQ_JS,u);
+  if(u.pathname==="/ronde-cr.js")return jsResponse(RONDE_CR_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);

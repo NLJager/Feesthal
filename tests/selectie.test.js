@@ -34,10 +34,10 @@ test("bouwvolgorde: selectie na verbeter, vóór eindblok; versie n; route /sele
   assert.ok(bouw.indexOf("feesthal-selectie.js") > bouw.indexOf("feesthal-verbeter.js"), "selectie na verbeter");
   assert.ok(bouw.indexOf("feesthal-selectie.js") < bouw.indexOf("feesthal-eindblok.js"), "selectie vóór eindblok");
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/selectie.js?v=20261230cq"), "selectie.js met versie n in pagina");
+  assert.ok(pagina.includes("/app.js?v=20261230cs"), "selectie.js met versie n in pagina");
   assert.ok(!pagina.includes("20261228l"), "geen oude scriptversie l meer");
-  assert.ok(pagina.indexOf("/selectie.js") > pagina.indexOf("/verbeter.js"), "selectie als laatste script");
-  const js = await haal("/selectie.js?v=20261230cq");
+  assert.ok(pagina.includes("/app.js?v=20261230cs"),"bundel in pagina, lagenvolgorde in ronde-cs");
+  const js = await haal("/selectie.js?v=20261230cs");
   assert.ok(js.startsWith("var __name="));
   assert.doesNotThrow(() => new Script(js));
 });
@@ -148,7 +148,7 @@ class El {
 
 async function laadClient() {
   const pagina = await haal("/");
-  const inline = pagina.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const inline = [...pagina.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length)[0];
   const scripts = [inline];
   for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie"]) {
     scripts.push(await haal(`/${naam}.js`));

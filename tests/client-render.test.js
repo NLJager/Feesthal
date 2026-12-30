@@ -56,7 +56,7 @@ class El {
 async function laadClient(search = "", wsBox = null) {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response('{"top":[]}') }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  const inline = pagina.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const inline = [...pagina.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length)[0];
   const scripts = [inline];
   // ALLE scripts zoals de pagina ze serveert (niet een deelverzameling:
   // zo glipte een crash in latere rondes langs de tests).

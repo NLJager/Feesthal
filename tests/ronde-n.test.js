@@ -72,7 +72,7 @@ test("ronde N bedraad: bouw, route en scriptversie ak", () => {
   assert.ok(bouw.includes('"feesthal-ronde-n.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-n.js"'), "route bestaat");
   assert.ok(eindblok.includes("RONDE_N_JS"), "client-script geserveerd");
-  assert.ok(eindblok.includes("20261230cq"), "scriptversie ak");
+  assert.ok(eindblok.includes("20261230cs"), "scriptversie ak");
   assert.ok(!eindblok.includes("20261228ai"), "oude versie weg");
   assert.ok(index.includes("RONDE_N_JS"), "in gebouwde index");
 });

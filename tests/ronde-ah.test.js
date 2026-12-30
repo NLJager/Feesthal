@@ -5,7 +5,7 @@ import worker from "../src/index.js";
 
 test("ronde-ah geserveerd versie be: reactiebalk in beeld, Henk-toast boven balken", async () => {
   const js = await (await worker.fetch(
-    new Request("https://feesthal.test/ronde-ah.js?v=20261230cq"), {}, {})).text();
+    new Request("https://feesthal.test/ronde-ah.js?v=20261230cs"), {}, {})).text();
   new Script(js.replace(/^var __name.*$/m, ""));
   // Specificiteit die ronde-o's min-width:44px verslaat.
   assert.match(js, /body\[data-inroom\] #reactBar button\{[^}]*min-width:0!important/);
@@ -25,9 +25,9 @@ test("ronde-ah geserveerd versie be: reactiebalk in beeld, Henk-toast boven balk
   assert.match(js, /ahLaatsteReactie<250/);
   const pagina = await (await worker.fetch(
     new Request("https://feesthal.test/"), {}, {})).text();
-  assert.match(pagina, /\/ronde-ah\.js\?v=20261230cq/);
+  assert.match(pagina, /\/app\.js\?v=20261230cs/);
   assert.doesNotMatch(pagina, /20261228bd/);
   const cache = await worker.fetch(
-    new Request("https://feesthal.test/ronde-ah.js?v=20261230cq"), {}, {});
+    new Request("https://feesthal.test/ronde-ah.js?v=20261230cs"), {}, {});
   assert.match(cache.headers.get("cache-control"), /immutable/);
 });
