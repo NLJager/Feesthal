@@ -10,7 +10,7 @@ test("ronde-as geserveerd",async()=>{
  assert.ok(bouw.includes("feesthal-ronde-as.js"));
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
  assert.match(pagina,/\/app\.js\?v=20261230[a-z][a-z]/);
- const js=await(await worker.fetch(new Request("https://x/ronde-as.js?v=20261230ct"),{})).text();
+ const js=await(await worker.fetch(new Request("https://x/ronde-as.js?v=20261230cu"),{})).text();
  assert.match(js,/Extra aan tafel/);
 });
 

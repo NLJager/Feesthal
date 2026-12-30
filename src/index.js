@@ -24787,6 +24787,65 @@ function rondeCtClient(){
 }
 const RONDE_CT_JS="("+rondeCtClient.toString()+")();";
 // ============================================================
+// RONDE CU — Franks screenshots (script cu).
+// "Hoek van m'n telefoonscherm is ook afgerond. Verplaats de
+// onderste balken een klein beetje omhoog om dit niet te
+// laten afkappen. Ze klippen ook een beetje in elkaar.
+// Even oefenen werkt niet meer omdat deze niet meer in
+// beeld kan."
+// 1. Balken omhoog: menubalk 12px boven de onderkant
+//    (afgeronde schermhoeken kappen niks meer af), emoji-balk
+//    8px daarboven. Was: menu vlak op 0, emoji 62px hoog op
+//    -118 => 2px overlap in elkaar. Nu: menu top -70,
+//    emoji top -140, ingame emoji top -74.
+// 2. Schermen 22px korter zodat niks onder de hogere
+//    balken schuift; balkenhoogte-variabele mee (140px).
+// 3. Even oefenen volledig in beeld: oefenpaneel vervangt
+//    de feestvisual + tip op scherm 1 (die ruimte is er
+//    dan), paneel compact en 62px goot rechts zodat pijl/
+//    puntjes de 1/3-teller niet overlappen. Tekst niet
+//    afgekapt: paneel mag intern scrollen als het moet.
+// ============================================================
+function rondeCuClient(){
+ const css=document.createElement("style");css.id="cuCss";
+ css.textContent=`
+ /* --- 1. Balken omhoog, geen clip in elkaar --- */
+ html body{--cu-onder:max(12px,env(safe-area-inset-bottom,0px));
+  --lq-balken-hoogte:140px!important}
+ html body[data-inroom] .tabs{
+  top:calc(var(--app-top,0px) + var(--app-hoogte,100svh)
+   - 58px - var(--cu-onder))!important}
+ html body[data-inroom] #reactBar{
+  top:calc(var(--app-top,0px) + var(--app-hoogte,100svh)
+   - 128px - var(--cu-onder))!important}
+ html body[data-ingame] #reactBar{
+  top:calc(var(--app-top,0px) + var(--app-hoogte,100svh)
+   - 62px - var(--cu-onder))!important}
+ html body[data-ingame] #lobby{padding-bottom:86px!important}
+ /* --- 2. Lobby-schermen korter: niks onder de balken --- */
+ html body.ru-lobby #cmScherm1,html body.ru-lobby #lqTafelKaart{
+  height:calc(var(--co-scherm) - 22px)!important;
+  min-height:calc(var(--co-scherm) - 22px)!important;
+  max-height:calc(var(--co-scherm) - 22px)!important}
+ html body.ru-lobby #lobby{
+  padding-bottom:calc(var(--lq-balken-hoogte) + 14px)!important;
+  scroll-padding-bottom:calc(var(--lq-balken-hoogte) + 14px)!important}
+ /* Pijl mee omhoog met de balken, blijft naast tip/oefenen */
+ .ru-switch{top:calc(var(--app-top,0px) + var(--app-hoogte,100svh)
+  - 284px)!important}
+ /* --- 3. Even oefenen volledig in beeld --- */
+ #cmScherm1:has(#bcOefen) #coFeest,
+ #cmScherm1:has(#bcOefen) #cmTip{display:none!important}
+ html body #bcOefen{margin:0 62px 0 0!important;padding:12px!important;
+  flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;
+  box-sizing:border-box!important}
+ html body #bcOefen button{min-height:46px!important;
+  font-size:15px!important;padding:7px 12px!important}
+ html body #bcOefenFeedback button{width:100%!important}`;
+ document.head.appendChild(css);
+}
+const RONDE_CU_JS="("+rondeCuClient.toString()+")();";
+// ============================================================
 // RONDE AL — Finale foutgrens (root cause "spelweergave liep
 // vast", Franks screenshots 28-12):
 //
@@ -24917,14 +24976,14 @@ const RONDE_AL_JS="("+rondeAlClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261230ct";
+const SCRIPT_VERSIE="20261230cu";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Volgorde identiek aan vroeger;
 // elke laag in eigen try/catch zodat een fout de rest niet stopt,
 // net als bij losse scripts. AL blijft laatste laag; daarna pas
 // wordt het laadscherm weggehaald (fh-klaar), dus geen flits.
-const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_AL_JS];
+const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_AL_JS];
 const APP_JS=APP_LAGEN.map(function(s){return "try{"+s+"}catch(e){console.error('Feesthal-laag',e)}"}).join("\n;\n")
  +"\n;try{requestAnimationFrame(function(){requestAnimationFrame(function(){try{document.documentElement.classList.add('fh-klaar')}catch(e){}})})}catch(e){try{document.documentElement.classList.add('fh-klaar')}catch(_){}};\n";
 
@@ -24954,7 +25013,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230ct"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230cu"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/app.js")return jsResponse(APP_JS,u);
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
@@ -25013,6 +25072,7 @@ export default{
   if(u.pathname==="/ronde-cq.js")return jsResponse(RONDE_CQ_JS,u);
   if(u.pathname==="/ronde-cr.js")return jsResponse(RONDE_CR_JS,u);
   if(u.pathname==="/ronde-ct.js")return jsResponse(RONDE_CT_JS,u);
+  if(u.pathname==="/ronde-cu.js")return jsResponse(RONDE_CU_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);

@@ -9,7 +9,7 @@ test("bk: pixel-perfect Apple-clean feestelijk, versie ch",()=>{
   "avatarGrid","selCtaBalk","prefers-reduced-motion"])
   assert.ok(bk.includes(s),"bk mist: "+s);
  const eind=lees("feesthal-eindblok.js");
- assert.match(eind,/SCRIPT_VERSIE="20261230ct"/);
+ assert.match(eind,/SCRIPT_VERSIE="20261230cu"/);
  assert.match(eind,/RONDE_BK_JS/);
  assert.match(eind,/\/ronde-bk\.js.*RONDE_BK_JS/);
  const bouw=readFileSync(new URL("../bouw.mjs",import.meta.url),"utf8");
