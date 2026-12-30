@@ -6,10 +6,10 @@ const lees=f=>readFileSync(new URL("../src/onderdelen/"+f,import.meta.url),"utf8
 test("cn: Meedoen met lege code opent codeveld, joint niet direct",async()=>{
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
  const scripts=[...pagina.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
- assert.match(scripts.at(-1),/\/ronde-al\.js\?v=20261230co/);
- assert.match(scripts.at(-3),/\/ronde-cn\.js\?v=20261230co/);
+ assert.match(scripts.at(-1),/\/ronde-al\.js\?v=20261230cp/);
+ assert.match(scripts.at(-4),/\/ronde-cn\.js\?v=20261230cp/);
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-cn.js?v=20261230co"),{})).text();
+  new Request("https://x/ronde-cn.js?v=20261230cp"),{})).text();
  assert.match(js,/cn-join-open/);
  assert.doesNotMatch(js,/speechSynthesis/);
  const cn=lees("feesthal-ronde-cn.js");

@@ -10,11 +10,11 @@ const lees=f=>readFileSync(new URL("../src/onderdelen/"+f,import.meta.url),"utf8
 test("cm: script cm, CM vóór AL, AL echt laatste",async()=>{
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
  const scripts=[...pagina.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
- assert.match(scripts.at(-1),/\/ronde-al\.js\?v=20261230co/);
- assert.match(scripts.at(-3),/\/ronde-cn\.js\?v=20261230co/);
- assert.match(scripts.at(-4),/\/ronde-cm\.js\?v=20261230co/);
+ assert.match(scripts.at(-1),/\/ronde-al\.js\?v=20261230cp/);
+ assert.match(scripts.at(-4),/\/ronde-cn\.js\?v=20261230cp/);
+ assert.match(scripts.at(-5),/\/ronde-cm\.js\?v=20261230cp/);
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-cm.js?v=20261230co"),{})).text();
+  new Request("https://x/ronde-cm.js?v=20261230cp"),{})).text();
  assert.match(js,/cmCss/);
  assert.doesNotMatch(js,/speechSynthesis/);
 });
