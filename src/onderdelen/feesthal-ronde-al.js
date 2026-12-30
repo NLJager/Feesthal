@@ -21,6 +21,69 @@
 // ============================================================
 function rondeAlClient(){
  const $=id=>document.getElementById(id);
+ // Gedeelde visuele afwerking komt na alle scherm- en spelstijlen.
+ // Alleen presentatie: geen state, opslag, timers of netwerkverkeer.
+ try{
+  if(!document.getElementById("fhPremiumStijl")){
+   const stijl=document.createElement("style");stijl.id="fhPremiumStijl";
+   stijl.textContent=`
+   html body{
+    --fh-oppervlak-rand:rgba(255,255,255,.2);
+    --fh-oppervlak-schaduw:0 16px 38px rgba(0,0,0,.24);
+    --fh-radius-kaart:22px;--fh-radius-knop:15px;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;
+    text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+   html body .card,html body .brand,html body #codeBar,html body .tabs,
+   html body #reactBar,html body #selCtaBalk{
+    background:linear-gradient(145deg,rgba(255,255,255,.15),var(--lq-kaart) 40%,var(--lq-kaart2) 100%)!important;
+    border:1px solid var(--fh-oppervlak-rand)!important;
+    border-radius:var(--fh-radius-kaart)!important;
+    backdrop-filter:blur(18px) saturate(155%);-webkit-backdrop-filter:blur(18px) saturate(155%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 0 0 1px rgba(255,255,255,.025),
+     var(--fh-oppervlak-schaduw)!important}
+   html body .player,html body .game-stage,html body .question-card,
+   html body .ux-preview,html body .vb-strip{
+    background:linear-gradient(145deg,rgba(255,255,255,.11),var(--lq-kaart2) 72%,rgba(255,255,255,.035))!important;
+    border:1px solid rgba(255,255,255,.17)!important;border-radius:18px!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 22px rgba(0,0,0,.2)!important}
+   html body :is(h1,h2,h3){font-family:inherit!important;letter-spacing:-.018em}
+   html body .eyebrow{font-size:11px;font-weight:850;letter-spacing:.075em}
+   html body .hint,html body .note,html body .muted{line-height:1.48}
+   html body button:not(.avatar-choice):not(.choice):not(.geo-choice):not(.tab):not(.ux-chip):not(.ux-swatch):not(.secondary):not(.ghost):not(.lq-thema){
+    min-height:48px;border-radius:var(--fh-radius-knop)!important;
+    border:1px solid rgba(255,255,255,.3)!important;
+    background:linear-gradient(150deg,var(--lq-glow),var(--lq-a) 48%,var(--lq-b))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 8px 20px rgba(0,0,0,.25)!important;
+    transition:transform .16s ease,filter .16s ease,box-shadow .16s ease,border-color .16s ease}
+   html body button.secondary,html body button.ghost,html body button.tab,
+   html body button.ux-chip,html body .es-segment button,html body #reactBar button{
+    border-radius:var(--fh-radius-knop)!important;
+    border-color:rgba(255,255,255,.17)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 16px rgba(0,0,0,.18)!important;
+    transition:transform .16s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease}
+   html body button:disabled{filter:saturate(.65);box-shadow:none!important;transform:none!important}
+   html body input,html body select,html body textarea{
+    border-radius:14px!important;border-color:rgba(255,255,255,.2)!important;
+    transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease}
+   html body :is(button,input,select,textarea,[role="button"]):focus-visible{
+    outline:2px solid #fff!important;outline-offset:3px;
+    box-shadow:0 0 0 5px color-mix(in srgb,var(--lq-a) 78%,transparent)!important}
+   @media (hover:hover){
+    html body button:not(:disabled):hover{filter:brightness(1.045)}
+    html body button:not(:disabled):not(.tab):not(.lq-thema):hover{transform:translateY(-1px)}
+    html body .game-tile:hover{border-color:rgba(255,255,255,.34)!important}}
+   html body button:not(:disabled):active{transform:translateY(1px) scale(.99)!important}
+   html body[data-effects="off"] button,html body[data-effects="off"] .panel.active,
+   html body[data-effects="off"] .podium-step{transition:none!important;animation:none!important}
+   @media (prefers-reduced-motion:reduce){
+    html body button,html body .panel.active,html body .podium-step{transition:none!important;animation:none!important}
+    html body[data-lq-mode="wissel"],html body[data-lq-mode="party"],html body[data-lq-mode="disco"]{animation:none!important}
+    html body .card,html body .brand,html body #codeBar,html body .tabs,
+    html body #reactBar,html body #selCtaBalk{backdrop-filter:none;-webkit-backdrop-filter:none}}
+   `;
+   document.head.appendChild(stijl);
+  }
+ }catch(e){}
  let alLaatsteState=null,alGoedeHtml="",alFouten=0,alToastTijd=0;
 
  function alMeld(fout,waar){
