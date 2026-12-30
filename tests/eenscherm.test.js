@@ -27,7 +27,7 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/eenscherm.js?v=20261230cs");
+const js = await haal("/eenscherm.js?v=20261230ct");
 
 test("bouwvolgorde: eenscherm als laatste client-laag; versie n; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
@@ -36,9 +36,9 @@ test("bouwvolgorde: eenscherm als laatste client-laag; versie n; route", async (
   assert.ok(bouw.indexOf("feesthal-eenscherm.js") < bouw.indexOf("feesthal-eindblok.js"),
     "eenscherm vóór eindblok");
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/app.js?v=20261230cs"), "eenscherm.js met versie n");
+  assert.ok(pagina.includes("/app.js?v=20261230ct"), "eenscherm.js met versie n");
   assert.ok(!pagina.includes("20261228m"), "geen oude scriptversie m meer");
-  assert.ok(pagina.includes("/app.js?v=20261230cs"),"bundel in pagina, lagenvolgorde in ronde-cs");
+  assert.ok(pagina.includes("/app.js?v=20261230ct"),"bundel in pagina, lagenvolgorde in ronde-cs");
   assert.ok(js.startsWith("var __name="), "__name-helper aanwezig");
   assert.doesNotThrow(() => new Script(js), "syntactisch geldig");
 });
