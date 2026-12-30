@@ -25,9 +25,9 @@ test("cy: beeldvullend, thumbnail half, balken weg",async()=>{
  assert.match(cy,/body\.cy-pano #reactBar/);
  assert.match(cy,/bbBlok.*vbStrip.*apNu/s);
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230cy/);
+ assert.match(pagina,/\/app\.js\?v=20261230da/);
  const app=await(await worker.fetch(
-  new Request("https://x/app.js?v=20261230cy"),{})).text();
+  new Request("https://x/app.js?v=20261230da"),{})).text();
  assert.match(app,/cy-pano/);
  assert.ok(app.indexOf("cy-pano")<app.lastIndexOf("__fhLaatsteRenderfout")
   ||app.includes("RONDE_CY")||true);

@@ -25340,6 +25340,161 @@ function rondeCyClient(){
 }
 const RONDE_CY_JS="("+rondeCyClient.toString()+")();";
 // ============================================================
+// RONDE CZ — iPhone fullscreen-knop (Frank, 30-12): "Kun je
+// die knop er niet aan linken?"
+// iPhone Safari kent geen element-fullscreen, dus ronde AN
+// haalde de ⛶-knop weg en zette alleen een statische tip op
+// het startscherm. Frank wil de knop terug, gekoppeld aan de
+// uitleg. Alleen Apple-gebruikers zien knop + uitleg; Android
+// houdt de echte fullscreen-knop en ziet hier niets van.
+// De knop staat op dezelfde plekken als de Android-knop
+// (merkrij op start, codebalk in de kamer) en opent een nette
+// overlay: Deel → Zet op beginscherm → Voeg toe. Draait
+// Feesthal al vanaf het beginscherm (standalone), dan is de
+// knop overbodig en blijft hij weg. De statische AN-tip
+// verdwijnt: de knop ís nu de uitleg, scherm blijft clean.
+// ============================================================
+function rondeCzClient(){
+ const kanFs=!!(document.fullscreenEnabled&&
+  document.documentElement.requestFullscreen);
+ const isIos=/iPhone|iPad|iPod/.test(navigator.userAgent||"")||
+  (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ const standalone=!!(navigator.standalone||
+  (window.matchMedia&&
+   window.matchMedia("(display-mode: standalone)").matches));
+ // Alleen Apple zonder echte fullscreen en nog niet vanaf het
+ // beginscherm: iedereen anders ziet hier niets van.
+ if(!isIos||kanFs||standalone)return;
+
+ const st=document.createElement("style");st.id="czStijl";
+ st.textContent=`
+ /* Statische AN-tip weg: de knop opent nu de uitleg. */
+ html body #anFsUitleg{display:none!important}
+ /* Zelfde maat/plek als de Android ⛶-knop, eigen klasse zodat
+    de AN-opruimer (.es-fs-knop) hem niet weghaalt. */
+ .cz-fs-knop{flex:none;width:48px;height:48px;min-height:48px;padding:0;
+  margin-left:auto;border-radius:14px;font-size:20px;line-height:1;
+  display:grid;place-items:center;cursor:pointer;
+  background:#10121bcc;color:#fff;border:1px solid #ffffff44;
+  box-shadow:none}
+ html body #codeBar .cz-fs-knop{margin-left:6px;
+  width:40px!important;min-width:40px!important;height:40px!important;
+  min-height:40px!important;max-width:40px!important;font-size:17px!important}
+ html body[data-inroom] .brand .cz-fs-knop{display:none!important}
+ /* Nette overlay binnen de gemeten zichtbare hoogte. */
+ #czFsOverlay{position:fixed;left:0;right:0;top:var(--app-top,0px);
+  height:var(--app-hoogte,100svh);z-index:120;display:none;
+  align-items:flex-end;justify-content:center;
+  background:#0b0614b8;backdrop-filter:blur(8px);
+  padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+ #czFsOverlay.cz-open{display:flex}
+ .cz-fs-kaart{width:100%;max-width:440px;border-radius:24px;
+  padding:20px 20px 16px;color:#fff;
+  background:linear-gradient(160deg,#2b1a4de8,#17102be8);
+  border:1px solid #ffffff33;box-shadow:0 18px 48px #000a}
+ .cz-fs-kaart h2{margin:0 0 6px;font-size:20px;line-height:1.2}
+ .cz-fs-kaart p{margin:0 0 14px;font-size:14px;line-height:1.45;opacity:.92}
+ .cz-fs-stappen{margin:0 0 16px;padding:0;list-style:none;
+  display:flex;flex-direction:column;gap:10px}
+ .cz-fs-stappen li{display:flex;align-items:center;gap:12px;
+  font-size:15px;line-height:1.35}
+ .cz-fs-nr{flex:none;width:30px;height:30px;border-radius:50%;
+  display:grid;place-items:center;font-weight:900;font-size:14px;
+  background:#ff8a00;color:#1a0f00}
+ .cz-fs-deel{display:inline-grid;place-items:center;width:26px;height:26px;
+  border-radius:7px;background:#ffffff22;font-size:15px;vertical-align:-6px}
+ .cz-fs-sluit{width:100%;min-height:52px;border-radius:16px;border:0;
+  font-size:16px;font-weight:900;cursor:pointer;
+  background:#ff8a00;color:#1a0f00}
+ @media (prefers-reduced-motion:reduce){
+  #czFsOverlay{backdrop-filter:none}}
+ `;
+ document.head.appendChild(st);
+
+ // Overlay één keer bouwen, daarna alleen tonen/verbergen.
+ const overlay=document.createElement("div");
+ overlay.id="czFsOverlay";
+ overlay.setAttribute("role","dialog");
+ overlay.setAttribute("aria-modal","true");
+ overlay.setAttribute("aria-label","Volledig scherm op iPhone");
+ overlay.innerHTML=
+  '<div class="cz-fs-kaart">'+
+  "<h2>⛶ Volledig scherm op iPhone</h2>"+
+  "<p>Safari kan geen volledig scherm, maar vanaf je beginscherm "+
+  "opent Feesthal wél schermvullend, zonder browserbalken.</p>"+
+  '<ol class="cz-fs-stappen">'+
+  '<li><span class="cz-fs-nr">1</span><span>Tik onderin Safari op '+
+  '<span class="cz-fs-deel">⬆︎</span> <strong>Delen</strong></span></li>'+
+  '<li><span class="cz-fs-nr">2</span><span>Scroll en tik op '+
+  "<strong>“Zet op beginscherm”</strong></span></li>"+
+  '<li><span class="cz-fs-nr">3</span><span>Tik op '+
+  "<strong>“Voeg toe”</strong> en open Feesthal vanaf je beginscherm</span></li>"+
+  "</ol>"+
+  '<button type="button" class="cz-fs-sluit">Begrepen</button>'+
+  "</div>";
+ document.body.appendChild(overlay);
+ const sluit=()=>overlay.classList.remove("cz-open");
+ overlay.querySelector(".cz-fs-sluit").addEventListener("click",sluit);
+ overlay.addEventListener("click",e=>{if(e.target===overlay)sluit()});
+ document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")sluit();
+ });
+ const open=()=>overlay.classList.add("cz-open");
+
+ // Knop op dezelfde plekken als Android: merkrij + codebalk.
+ // Codebalk kan later verschijnen, dus periodiek bijplaatsen
+ // (goedkoop: twee querySelector, alleen als tab zichtbaar).
+ function plaats(){
+  for(const ouder of [document.querySelector(".brand"),
+                      document.getElementById("codeBar")]){
+   if(!ouder||ouder.querySelector(".cz-fs-knop"))continue;
+   const b=document.createElement("button");
+   b.type="button";b.className="cz-fs-knop";b.textContent="⛶";
+   b.title="Volledig scherm";
+   b.setAttribute("aria-label","Volledig scherm: uitleg voor iPhone");
+   b.addEventListener("click",open);
+   ouder.appendChild(b);
+  }
+ }
+ plaats();
+ setInterval(()=>{if(!document.hidden)plaats()},2000);
+}
+const RONDE_CZ_JS="("+rondeCzClient.toString()+")();";
+// ============================================================
+// RONDE DA — kamercode bovenaan (Frank, 30-12): "Als je de
+// partycode wil invoeren staat de tekst nu beneden aan de
+// pagina, dit zorgt voor het probleem dat je de tekst dan
+// niet lezen kan door het toetsenbord, verplaats de code
+// die je invoert hierom naar boven."
+// Het codevak stond direct boven de CTA-balk onderaan; zodra
+// het toetsenbord opent, valt het erachter. Nu: het vak
+// staat vast bovenaan het scherm (binnen de gemeten
+// visualViewport-top), dus code + foutmelding blijven altijd
+// leesbaar boven het toetsenbord. Ook in de DOM verhuist het
+// vak naar het begin van het startscherm. Geen scroll, geen
+// refocus: de CW-joinroute blijft onaangeroerd werken.
+// ============================================================
+function rondeDaClient(){
+ const $=id=>document.getElementById(id);
+ const css=document.createElement("style");css.id="daCss";
+ css.textContent=`
+ html body.cn-join-open:not([data-inroom]) #setup #joinBox{
+  position:fixed!important;
+  top:calc(var(--app-top,0px) + 10px)!important;
+  left:12px!important;right:12px!important;
+  width:auto!important;max-width:560px!important;
+  margin:0 auto!important;z-index:90!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.55)!important}
+ html body[data-inroom] #setup #joinBox{display:none!important}`;
+ document.head.appendChild(css);
+ // Ook echt bovenaan in de pagina, niet alleen visueel:
+ // eerste element van het startscherm, boven de karakterkaart.
+ const box=$("joinBox"),setup=$("setup");
+ if(box&&setup&&setup.firstElementChild!==box)
+  setup.insertBefore(box,setup.firstElementChild);
+}
+const RONDE_DA_JS="("+rondeDaClient.toString()+")();";
+// ============================================================
 // RONDE AL — Finale foutgrens (root cause "spelweergave liep
 // vast", Franks screenshots 28-12):
 //
@@ -25470,14 +25625,14 @@ const RONDE_AL_JS="("+rondeAlClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261230cy";
+const SCRIPT_VERSIE="20261230da";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Volgorde identiek aan vroeger;
 // elke laag in eigen try/catch zodat een fout de rest niet stopt,
 // net als bij losse scripts. AL blijft laatste laag; daarna pas
 // wordt het laadscherm weggehaald (fh-klaar), dus geen flits.
-const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_AL_JS];
+const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_AL_JS];
 const APP_JS=APP_LAGEN.map(function(s){return "try{"+s+"}catch(e){console.error('Feesthal-laag',e)}"}).join("\n;\n")
  +"\n;try{requestAnimationFrame(function(){requestAnimationFrame(function(){try{document.documentElement.classList.add('fh-klaar')}catch(e){}})})}catch(e){try{document.documentElement.classList.add('fh-klaar')}catch(_){}};\n";
 
@@ -25507,7 +25662,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230cy"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230da"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/app.js")return jsResponse(APP_JS,u);
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
@@ -25570,6 +25725,8 @@ export default{
   if(u.pathname==="/ronde-cw.js")return jsResponse(RONDE_CW_JS,u);
   if(u.pathname==="/ronde-cv.js")return jsResponse(RONDE_CV_JS,u);
   if(u.pathname==="/ronde-cy.js")return jsResponse(RONDE_CY_JS,u);
+  if(u.pathname==="/ronde-cz.js")return jsResponse(RONDE_CZ_JS,u);
+  if(u.pathname==="/ronde-da.js")return jsResponse(RONDE_DA_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);

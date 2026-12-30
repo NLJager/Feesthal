@@ -71,7 +71,7 @@ test("ronde-z geserveerd, versie au, topbalk zonder code", async () => {
   new Script(js.replace(/^var __name.*$/m, ""));
   assert.match(js, /#codeBar #cbCode\{display:none/);
   const pagina = await (await worker.fetch(new Request("https://feesthal.test/"), {}, {})).text();
-  assert.match(pagina, /\/app\.js\?v=20261230cy/);
+  assert.match(pagina, /\/app\.js\?v=20261230da/);
 });
 
 test("startscherm privé: geen onthouden of vooraf ingevulde code", () => {

@@ -9,7 +9,7 @@ test("bn: sanity, overbodige balken/tekst/chips weg, versie ck",()=>{
    ".rs-sub","rb-info-knop","display:none!important"])
   assert.ok(bn.includes(s),"bn mist: "+s);
  const eind=lees("feesthal-eindblok.js");
- assert.match(eind,/SCRIPT_VERSIE="20261230cy"/);
+ assert.match(eind,/SCRIPT_VERSIE="20261230da"/);
  assert.match(eind,/RONDE_BN_JS/);
  assert.match(eind,/\/ronde-bn\.js"\)return jsResponse\(RONDE_BN_JS/);
  const bouw=readFileSync(new URL("../bouw.mjs",import.meta.url),"utf8");
