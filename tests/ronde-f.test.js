@@ -19,6 +19,7 @@ const eindblok = lees("src/onderdelen/feesthal-eindblok.js");
 
 const LANDEN = ["nl", "de", "il", "be", "fr", "it", "es", "eng", "us", "br", "jp", "gr", "se", "ie", "ua"];
 const KLEUREN = ["oranje", "paars", "ijs", "groen", "roze", "goud"];
+const FEESTDAGEN = ["kerst", "sinterklaas", "pasen", "koningsdag", "oudennieuw"];
 
 test("landenthema's: 15 landen naast 6 kleuren, elk met eigen CSS-vars", () => {
   for (const id of [...KLEUREN, ...LANDEN]) {
@@ -27,15 +28,27 @@ test("landenthema's: 15 landen naast 6 kleuren, elk met eigen CSS-vars", () => {
       assert.ok(liquid.includes(`[data-liquid-thema="${id}"]`), "CSS-vars " + id);
   }
   for (const id of LANDEN)
-    assert.match(liquid, new RegExp(`id:"${id}",naam:"[^"]+",a:"#[0-9a-f]{6}",b:"#[0-9a-f]{6}",groep:"land"`),
+    assert.match(liquid, new RegExp(`id:"${id}",naam:"[^"]+",a:"#[0-9a-f]{6}",b:"#[0-9a-f]{6}",groep:"land"`, "i"),
       "land met vlagnaam en kleuren: " + id);
   assert.ok(liquid.includes("🇳🇱 Nederland") && liquid.includes("🇩🇪 Duitsland")
     && liquid.includes("🇮🇱 Israël"), "Franks landen erbij");
   assert.ok(liquid.includes("🎨 Sfeerthema's") && liquid.includes("🌍 Landthema's"),
     "groepskoppen in de kiezer");
-  assert.ok(liquid.includes('t.groep!=="land"') && liquid.includes('t.groep==="land"'),
-    "kiezer groepeert kleuren en landen");
+  assert.ok(liquid.includes('!t.groep') && liquid.includes('t.groep==="land"')
+    && liquid.includes('t.groep==="feestdag"'), "kiezer groepeert kleuren, landen en feestdagen");
   assert.ok(liquid.includes('neon:"paars"'), "oude thema-ids blijven migreren");
+  assert.ok(liquid.includes('class="lq-vlag"'), "echte vlagpreview bij landenthema's");
+  assert.ok(liquid.includes('vlagType:"eng"') && liquid.includes('vlagType:"br"'),
+    "vlaggen met eigen herkenbare symbolen");
+});
+
+test("feestdagthema's: kleurpalet, filter en groep", () => {
+  for (const id of FEESTDAGEN) {
+    assert.ok(liquid.includes(`id:"${id}"`), "feestdag " + id);
+    assert.ok(liquid.includes(`[data-liquid-thema="${id}"]`), "eigen appkleuren " + id);
+  }
+  assert.ok(liquid.includes('data-lq-filter="feestdag"'), "feestdagfilter");
+  assert.ok(liquid.includes('data-lq-groep-kop="feestdag"'), "eigen feestdaggroep");
 });
 
 test("punt-eenheden: 28 opties incl. turf, server-whitelist gelijk aan client", () => {

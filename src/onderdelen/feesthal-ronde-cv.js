@@ -23,7 +23,7 @@
 // ---------- Server: kamerthema alleen door de host ----------
 const CV_THEMAS=["oranje","paars","ijs","groen","roze","goud",
  "nl","de","il","be","fr","it","es","eng","us","br","jp","gr",
- "se","ie","ua"];
+ "se","ie","ua","kerst","sinterklaas","pasen","koningsdag","oudennieuw"];
 const cvBaseHandle=FeesthalRoom.prototype.handle;
 FeesthalRoom.prototype.handle=async function(ws,raw){
  let p=null;try{p=JSON.parse(String(raw))}catch(e){}
@@ -48,14 +48,17 @@ function rondeCvClient(){
  const KLEUR={oranje:["#ff8c1a","#e85d04"],paars:["#a855f7","#6d28d9"],
   ijs:["#38bdf8","#2563eb"],groen:["#34d399","#059669"],
   roze:["#f472b6","#db2777"],goud:["#f5c451","#b8860b"],
-  nl:["#ff8c1a","#21468b"],de:["#ffce00","#dd0000"],
+  nl:["#ae1c28","#21468b"],de:["#ffce00","#dd0000"],
   il:["#4d8dff","#0038b8"],be:["#fdda24","#ef3340"],
   fr:["#4d7cff","#ef4135"],it:["#2fbf71","#cd212a"],
-  es:["#ffc400","#c60b1e"],eng:["#ff6b6b","#ce1124"],
-  us:["#5b8cff","#b22234"],br:["#ffdf00","#009739"],
-  jp:["#ff6b81","#bc002d"],gr:["#4db2ff","#0d5eaf"],
-  se:["#fecc02","#006aa7"],ie:["#169b62","#ff883e"],
-  ua:["#ffd700","#0057b7"]};
+  es:["#c60b1e","#ffc400"],eng:["#ffffff","#ce1124"],
+  us:["#5b8cff","#b22234"],br:["#009739","#ffdf00"],
+  jp:["#ffffff","#bc002d"],gr:["#0d5eaf","#ffffff"],
+  se:["#006aa7","#fecc02"],ie:["#169b62","#ff883e"],
+  ua:["#0057b7","#ffd700"],
+  kerst:["#16804a","#b52335"],sinterklaas:["#bf1e2e","#d9a628"],
+  pasen:["#ad83d4","#e9839c"],koningsdag:["#ff7a00","#21468b"],
+  oudennieuw:["#8b5cf6","#0ea5e9"]};
  const OUD={neon:"paars",tropisch:"groen",middernacht:"ijs"};
  const leesPref=()=>{try{return JSON.parse(
   localStorage.getItem("feesthal-voorkeuren")||"{}")}catch(e){return{}}};
