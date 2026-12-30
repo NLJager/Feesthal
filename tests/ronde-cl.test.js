@@ -9,13 +9,13 @@ const lees = f => readFileSync(new URL("../src/onderdelen/" + f, import.meta.url
 
 test("cl: script cl, AL is echt de laatste clientlaag", async () => {
   const eind = lees("feesthal-eindblok.js");
-  assert.match(eind, /SCRIPT_VERSIE="20261229cl"/);
+  assert.match(eind, /SCRIPT_VERSIE="20261230cm"/);
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.match(scripts.at(-1), /\/ronde-al\.js\?v=20261229cl/, "AL laatste");
-  assert.match(scripts.at(-2), /\/ronde-cl\.js\?v=20261229cl/, "CL vóór AL");
+  assert.match(scripts.at(-1), /\/ronde-al\.js\?v=20261230cm/, "AL laatste");
+  assert.match(scripts.at(-3), /\/ronde-cl\.js\?v=20261230cm/, "CL vóór AL");
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-cl.js?v=20261229cl"), {})).text();
+    new Request("https://x/ronde-cl.js?v=20261230cm"), {})).text();
   assert.match(js, /clCss/);
   assert.match(js, /--gold:var\(--lq-glow\)/, "--gold aan thema gekoppeld");
   assert.match(js, /clip-path:inset\(50%\)/, "apNu visually-hidden");

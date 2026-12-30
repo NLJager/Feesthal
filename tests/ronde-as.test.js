@@ -9,8 +9,8 @@ test("ronde-as geserveerd",async()=>{
  const bouw=readFileSync(new URL("../bouw.mjs",import.meta.url),"utf8");
  assert.ok(bouw.includes("feesthal-ronde-as.js"));
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/ronde-as\.js\?v=20261229[a-z][a-z]/);
- const js=await(await worker.fetch(new Request("https://x/ronde-as.js?v=20261229cl"),{})).text();
+ assert.match(pagina,/\/ronde-as\.js\?v=20261230[a-z][a-z]/);
+ const js=await(await worker.fetch(new Request("https://x/ronde-as.js?v=20261230cm"),{})).text();
  assert.match(js,/Extra aan tafel/);
 });
 
