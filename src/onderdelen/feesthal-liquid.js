@@ -42,12 +42,12 @@
 
 function liquidClient(){
  const THEMAS=[
-  {id:"oranje",naam:"🧡 Oranje feest",a:"#ff8c1a",b:"#e85d04"},
-  {id:"paars",naam:"💜 Paars neon",a:"#a855f7",b:"#6d28d9"},
-  {id:"ijs",naam:"🧊 Blauw ijs",a:"#38bdf8",b:"#2563eb"},
-  {id:"groen",naam:"🌿 Groen",a:"#34d399",b:"#059669"},
-  {id:"roze",naam:"🌸 Roze",a:"#f472b6",b:"#db2777"},
-  {id:"goud",naam:"👑 Donker goud",a:"#f5c451",b:"#b8860b"},
+  {id:"oranje",naam:"🧡 Oranje feest",a:"#ff8c1a",b:"#e85d04",hint:"Warm & energiek"},
+  {id:"paars",naam:"💜 Paars neon",a:"#a855f7",b:"#6d28d9",hint:"Fel & futuristisch"},
+  {id:"ijs",naam:"🧊 Blauw ijs",a:"#38bdf8",b:"#2563eb",hint:"Koel & rustig"},
+  {id:"groen",naam:"🌿 Groen",a:"#34d399",b:"#059669",hint:"Fris & natuurlijk"},
+  {id:"roze",naam:"🌸 Roze",a:"#f472b6",b:"#db2777",hint:"Zacht & vrolijk"},
+  {id:"goud",naam:"👑 Donker goud",a:"#f5c451",b:"#b8860b",hint:"Feestelijk chic"},
   {id:"nl",naam:"🇳🇱 Nederland",a:"#ff8c1a",b:"#21468b",groep:"land"},
   {id:"de",naam:"🇩🇪 Duitsland",a:"#ffce00",b:"#dd0000",groep:"land"},
   {id:"il",naam:"🇮🇱 Israël",a:"#4d8dff",b:"#0038b8",groep:"land"},
@@ -479,21 +479,34 @@ function liquidClient(){
  .lq-stoel.lq-vrij .lq-naam{color:var(--lq-dim);font-weight:700}
 
  /* ---------- Thema-keuze met preview ---------- */
- #uxThemas{display:grid!important;grid-template-columns:1fr 1fr;gap:9px}
- .lq-thema-groep{grid-column:1/-1;font-weight:900;font-size:14px;letter-spacing:.4px;color:var(--lq-glow);margin-top:6px}
+ #uxThemas{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+ #uxThemas .lq-thema-filters{grid-column:1/-1;display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 3px}
+ #uxThemas button.lq-filter{min-height:40px;padding:7px 5px;border-radius:12px!important;
+  font-size:12px;font-weight:850;color:#fff!important;background:rgba(255,255,255,.07)!important;
+  border:1px solid rgba(255,255,255,.15)!important;box-shadow:none!important;text-shadow:none}
+ #uxThemas button.lq-filter[aria-pressed="true"]{background:rgba(255,255,255,.18)!important;
+  border-color:rgba(255,255,255,.68)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.24)!important}
+ #uxThemas button.lq-filter:focus-visible,html body button.lq-thema:focus-visible{
+  outline:3px solid #fff!important;outline-offset:3px}
+ .lq-thema-groep{grid-column:1/-1;font-weight:900;font-size:11px;letter-spacing:.8px;
+  text-transform:uppercase;color:var(--lq-glow);margin:7px 1px 0}
  /* Elke previewkaart draagt haar EIGEN themakleuren in
     --lq-eigen-a/b (inline per kaart gezet): kaart én preview-
     balken blijven dus altijd de eigen kleur tonen, ongeacht
     welk thema actief is. */
- html body button.lq-thema{min-height:92px!important;padding:10px!important;text-align:left;
-  border-radius:20px!important;position:relative;overflow:hidden;
+ html body button.lq-thema{min-height:78px!important;padding:9px!important;text-align:left;
+  border-radius:16px!important;position:relative;overflow:hidden;
   background:linear-gradient(150deg,var(--lq-eigen-a),var(--lq-eigen-b))!important;
   border:2px solid rgba(255,255,255,.35)!important;color:#fff!important;
   text-shadow:0 1px 4px rgba(0,0,0,.55);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 26px rgba(0,0,0,.4)!important}
- html body button.lq-thema .lq-thema-naam{display:block;font-size:15px;font-weight:900}
- html body button.lq-thema .lq-mini{display:flex;gap:5px;margin-top:9px}
- html body button.lq-thema .lq-mini i{display:block;height:16px;flex:1;border-radius:7px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 18px rgba(0,0,0,.32)!important}
+ html body button.lq-thema .lq-thema-naam{display:block;padding-right:24px;
+  font-size:13px;font-weight:900;line-height:1.15}
+ html body button.lq-thema .lq-thema-hint{display:block;margin-top:3px;
+  font-size:10px;font-weight:700;line-height:1.15;opacity:.86}
+ html body button.lq-thema .lq-mini{display:flex;gap:4px;margin-top:6px}
+ html body button.lq-thema .lq-mini i{display:block;height:9px;flex:1;border-radius:6px;
   border:1px solid rgba(255,255,255,.55)}
  html body button.lq-thema .lq-mini i.lq-mini-kaart{
   background:linear-gradient(150deg,rgba(255,255,255,.55),rgba(255,255,255,.18))!important}
@@ -501,7 +514,7 @@ function liquidClient(){
   background:linear-gradient(90deg,var(--lq-eigen-a),var(--lq-eigen-b))!important}
  html body button.lq-thema .lq-mini i.lq-mini-accent{background:var(--lq-eigen-b)!important}
  html body button.lq-thema.gekozen{
-  background:linear-gradient(150deg,var(--lq-eigen-a),var(--lq-eigen-b))!important;border-color:#fff!important;transform:scale(1.03);
+  background:linear-gradient(150deg,var(--lq-eigen-a),var(--lq-eigen-b))!important;border-color:#fff!important;
   box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(0,0,0,.65),0 16px 32px rgba(0,0,0,.5)!important}
  html body button.lq-thema.gekozen::after{content:"✓";position:absolute;top:7px;right:9px;
   width:25px;height:25px;display:grid;place-items:center;border-radius:50%;
@@ -577,16 +590,33 @@ function liquidClient(){
   if(doos){
    const kaart=t=>
     `<button type="button" class="lq-thema" data-lq-thema="${t.id}" `+
+    `data-lq-groep="${t.groep==="land"?"land":"kleur"}" aria-pressed="false" `+
     `style="--lq-eigen-a:${t.a};--lq-eigen-b:${t.b}" `+
     `aria-label="Thema ${t.naam}">`+
     `<span class="lq-thema-naam">${t.naam}</span>`+
+    `<span class="lq-thema-hint">${t.hint||"Vlagkleuren"}</span>`+
     `<span class="lq-mini"><i class="lq-mini-kaart"></i>`+
     `<i class="lq-mini-knop"></i><i class="lq-mini-accent"></i></span></button>`;
+   const sfeerCount=THEMAS.filter(t=>t.groep!=="land").length;
+   const landCount=THEMAS.filter(t=>t.groep==="land").length;
    doos.innerHTML=
-    `<div class="lq-thema-groep">🎨 Kleuren</div>`+
+    `<div class="lq-thema-filters" role="group" aria-label="Filter uiterlijkthema's">`+
+    `<button type="button" class="lq-filter" data-lq-filter="alles" aria-pressed="true">Alles (${THEMAS.length})</button>`+
+    `<button type="button" class="lq-filter" data-lq-filter="kleur" aria-pressed="false">Sfeer (${sfeerCount})</button>`+
+    `<button type="button" class="lq-filter" data-lq-filter="land" aria-pressed="false">Landen (${landCount})</button></div>`+
+    `<div class="lq-thema-groep" data-lq-groep-kop="kleur">🎨 Sfeerthema's</div>`+
     THEMAS.filter(t=>t.groep!=="land").map(kaart).join("")+
-    `<div class="lq-thema-groep">🌍 Landen</div>`+
+    `<div class="lq-thema-groep" data-lq-groep-kop="land">🌍 Landthema's</div>`+
     THEMAS.filter(t=>t.groep==="land").map(kaart).join("");
+   qsa("[data-lq-filter]",doos).forEach(b=>b.onclick=()=>{
+    const filter=b.dataset.lqFilter;
+    qsa("[data-lq-filter]",doos).forEach(x=>
+     x.setAttribute("aria-pressed",x===b?"true":"false"));
+    qsa("[data-lq-thema]",doos).forEach(x=>
+     x.hidden=filter!=="alles"&&x.dataset.lqGroep!==filter);
+    qsa("[data-lq-groep-kop]",doos).forEach(x=>
+     x.hidden=filter!=="alles"&&x.dataset.lqGroepKop!==filter);
+   });
    qsa("[data-lq-thema]",doos).forEach(b=>b.onclick=()=>{
     thema=b.dataset.lqThema;
     const pref=leesPref();pref.thema=thema;

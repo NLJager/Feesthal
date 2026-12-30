@@ -184,6 +184,20 @@ test("thema-preview: eigen kleuren per kaart, los van actief thema", () => {
   }
 });
 
+test("uiterlijk: thema's zijn filterbaar en keuze is toegankelijk", () => {
+  assert.match(js, /aria-label="Filter uiterlijkthema's"/,
+    "filters hebben een herkenbare groepsnaam");
+  assert.match(js, /data-lq-filter="kleur"/, "sfeerthemafilter");
+  assert.match(js, /data-lq-filter="land"/, "landthemafilter");
+  assert.match(js, /data-lq-groep=/,
+    "thema's dragen hun filtergroep");
+  assert.match(js, /aria-pressed="false"/, "themakeuze heeft toegankelijke status");
+  assert.match(js, /x.hidden=filter!=="alles"&&x.dataset.lqGroep!==filter/,
+    "filter verbergt kaarten uit andere groepen");
+  assert.match(js, /hint:"Warm & energiek"/, "sfeerthema's hebben korte omschrijving");
+  assert.match(js, /min-height:78px!important/, "compactere themategels");
+});
+
 test("liquid glass: blur, transparantie, glans, reduced-motion", () => {
   assert.match(js, /backdrop-filter:blur\(18px\) saturate\(180%\)/,
     "sterke glas-blur op kaarten/balken");
