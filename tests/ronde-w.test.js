@@ -1,10 +1,11 @@
+import { fileURLToPath } from "node:url";
 // Ronde W (scriptversie ar): audit-P0's Mr White/geo/lobby.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { FeesthalRoom } from "../src/index.js";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 
 class FakeStorage {

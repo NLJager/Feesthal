@@ -1,22 +1,12 @@
 // ============================================================
-// FEESTHAL feest: vragenbank, herhalingsbewaking, valuta, competitie, oranje thema
-// 1. Zet vragen.json naast je worker-bestand (maak die met maak-vragen.mjs).
-//    Heb je die nog niet? Maak dan een bestand met: {"quiz":[],"estimate":[],"higher":[]}
+// FEESTHAL feest: herhalingsbewaking, valuta, competitie, oranje thema
 // 2. Plak dit blok NA feesthal-fix.js en vóór `export default{`.
-//    De import hieronder mag op topniveau midden in het bestand staan.
 // 3. Injectie: voeg <script src="/feest.js"></script> toe na /alles.js.
 // 4. Route in export default:
 //    if(u.pathname==="/feest.js")return new Response(FEEST_JS,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store"}});
 // ============================================================
 
-import QBANK from "./vragen.json";
-
 const CUR_KEYS=["punten","munten","XP","sterren","tickets","EUR","USD","GBP","JPY","bitter","oliebol","frikandel","kroket","biertje","stroop","pinda","turf","eierbal","haring","tompouce","gehaktbal","friet","pepernoot","drop","kaas","knakworst","beschuit","eurocent","kerstkrans","koningskroon","paasei","pinksterbloem"];
-const FEEST={quiz:QBANK.quiz||[],estimate:QBANK.estimate||[],higher:QBANK.higher||[]};
-QUIZ.push(...FEEST.quiz.map(x=>[x.q,x.a,...x.w]));
-ESTIMATE_QUESTIONS.push(...FEEST.estimate.map(x=>({prompt:x.prompt,answer:x.answer,unit:x.unit,explanation:x.explanation})));
-HIGHER_ITEMS.push(...FEEST.higher.map(x=>[x.la,x.va,x.lb,x.vb,x.exp]));
-
 // ---------- Herhaling: per kamer onthouden welke vragen al gespeeld zijn ----------
 // Per soort maximaal 2000 bijgehouden. Daarna begint de lijst opnieuw, maar pas na 2000 verschillende vragen.
 FeesthalRoom.prototype.markUsed=function(kind,idx){

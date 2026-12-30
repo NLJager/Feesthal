@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 // Ronde F (scriptversie aa): landenthema's naast kleurthema's,
 // meer punt-eenheden, audit-fixes (thema-voorkeur niet meer
 // overschreven, podium count-up bevriest niet, geluid-mute vers,
@@ -6,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 const liquid = lees("src/onderdelen/feesthal-liquid.js");
 const feest = lees("src/onderdelen/feesthal-feest.js");

@@ -68,8 +68,8 @@ function laadAl() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   const src = lees("feesthal-ronde-al.js");
-  const fn = src.match(/function rondeAlClient\(\)\{[\s\S]*\n\}\nconst RONDE_AL_JS/)[0]
-    .replace(/\nconst RONDE_AL_JS$/, "");
+  const fn = src.match(/function rondeAlClient\(\)\{[\s\S]*\r?\n\}\r?\nconst RONDE_AL_JS/)[0]
+    .replace(/\r?\nconst RONDE_AL_JS$/, "");
   vm.runInContext(fn + "\nrondeAlClient();", sandbox);
   return { sandbox, gc, home, registry };
 }

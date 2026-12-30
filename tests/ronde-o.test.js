@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 // Ronde O (scriptversie ak): feestdag-aanloopfases (na Kerst
 // direct oud en nieuw), Mr White-geheim + tekening overleven
 // herstart, klaar-strip Mr White, foutmeldingen zichtbaar,
@@ -7,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { FeesthalRoom } from "../src/index.js";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 
 class FakeStorage {

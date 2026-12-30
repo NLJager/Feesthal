@@ -45,8 +45,8 @@ test("bm: toast verhuist in flow, podiumklasse aan/uit",()=>{
   MutationObserver:class{observe(){}},state:{game:{id:"podium"}}};
  sandbox.window=sandbox;vm.createContext(sandbox);
  const src=lees("feesthal-ronde-bm.js")
-  .match(/function rondeBmClient\(\)\{[\s\S]*\n\}\nconst RONDE_BM_JS/)[0]
-  .replace(/\nconst RONDE_BM_JS$/,"");
+  .match(/function rondeBmClient\(\)\{[\s\S]*\r?\n\}\r?\nconst RONDE_BM_JS/)[0]
+  .replace(/\r?\nconst RONDE_BM_JS$/,"");
  vm.runInContext(src+"\nrondeBmClient();",sandbox);
  assert.equal(els.acToast.parentElement,els.gameContent,
   "Henk-toast staat in de flow van het spelscherm, niet zwevend");

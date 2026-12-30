@@ -7,13 +7,12 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), "feesthal-plezier-"));
 cpSync(join(wortel, "bouw.mjs"), join(tmp, "bouw.mjs"));
 cpSync(join(wortel, "src/onderdelen"), join(tmp, "src/onderdelen"), { recursive: true });
-cpSync(join(wortel, "src/vragen.json"), join(tmp, "src/vragen.json"));
 execFileSync(process.execPath, ["bouw.mjs"], { cwd: tmp, stdio: "pipe" });
 const worker = (await import(pathToFileURL(join(tmp, "src/index.js")))).default;
 const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };

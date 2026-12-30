@@ -165,45 +165,26 @@ die weg is, en tijdens het laatste avondspel blijft de stand verborgen
 
 - Cloudflare Worker serveert pagina en API; Durable Objects + WebSockets
   beheren realtime kamers (verlopen na zes uur). Configuratie in `wrangler.toml`.
-- `src/index.js` wordt gebouwd uit `src/onderdelen/*.js` via `node bouw.mjs`
-  (reproduceerbaar). Wijzigingen altijd in de onderdelen én de gebouwde
-  `src/index.js`; scriptversie in `feesthal-eindblok.js` bumpen bij
-  clientwijzigingen. Client-scripts worden via `functie.toString()` geserveerd;
-  de `__name`-helper in `jsResponse` moet blijven staan.
-- Onderdelen: backend, pano (Waar ligt dit?), spellen-v4 (5 extra spellen),
-  telefoon-layout, meer (stemmen/combo's), alles (moeilijkheid/badges/geluid),
-  fix (persistentie van geheimen, host-overdracht), feest (vragenbank/valuta/
-  oranje thema), **zaterdag** (6 nieuwe spellen + avondmodus + pauze),
-  **ux** (flow, Instellingen, visuele afwerking), **verbeter**
-  (join-link/QR, host-controls, onthullingsritme), **selectie**
-  (keuze-zichtbaarheid), **features** (reactieregen, kamer op slot,
-  eigen vragen), **eenscherm** (één-telefoonscherm-shell), **plezier** (presentator,
-  confetti, complimenten/plagen, tafelkaarten, rad van de tafel, eretitels,
-  finale-drama), **ronde-a** (timer-begrenzing, score-uitleg, offline-ranglijst,
-  verborgen finale-stand, gefaseerde bluf-onthulling, extra content),
-  **liquid** (liquid-glass thema's), **ronde-b** (lobby-voorprogramma,
-  onboarding, onthullingschoreografie, presets, toegankelijkheid),
-  **ronde-c** (geo-modi Nederland/Europa/Wereld + niveau, avondalbum met
-  host-slideshow, tv-modus `?tv=1` alleen-lezen en server-side
-  geredigeerd, progressieve hints bij Teken & Raad/Wereldraadsel),
-  **ronde-d** (Doorfluistertekening, publiek/geest-stemmen met begrensd
-  gewicht, geluidsmix met lobby-muziek en presentator-stem),
-  **ronde-e** (Duel aan tafel: 2 duelisten + anonieme jury, extra
-  content; bugfixes: golf-steal-scherm, dubbele punten alleen in de
-  echte laatste ronde, Wereldraadsel-hint meteen door, briefing
-  overslaan door de host), eindblok (routes).
+- De bronbestanden staan in `src/onderdelen/`; `bouw.mjs` bepaalt hun
+  samenvoegvolgorde en maakt `src/index.js`. Voer `npm run build` uit na
+  bronwijzigingen en commit zowel bron als gebouwde Worker.
 - Geheimen (echte antwoorden, bluf-auteurs, golflengte-doel) staan alleen
   server-side in `data.secret` en gaan nooit mee in de status naar spelers.
-- Vragenbank in `src/vragen.json` (gevuld; niet overschrijven).
+- Alleen Waar ben ik?, Teken & Raad en Mr White zijn huidige spellen.
+  Oudere spelmotoren staan nog in de code, maar zijn geen productaanbod.
+  De ongebruikte Wikidata-vragenbank en maandelijkse updater zijn verwijderd.
+- De builder kapt af boven 8 MiB gegenereerde broncode als projectbudget;
+  Wrangler's uploadcontrole blijft de uiteindelijke check.
 
 ## Tests
 
-`npm test` (Node 22+) — 272 tests: Franks 3 spellen en lobby/UI end-to-end met gesimuleerde
-spelers, avondmodus, pauze, profiel, capaciteit, client-render van elk spel
-tegen een DOM-stub, UX-controles (labels, categorieën, geen badge) en
-layout-contracten voor de één-scherm-UI (geen paginascroll, alleen
-interne lijsten scrollen, tikdoelen ≥44px).
+`npm test` (Node 22+). De tests omvatten room/game-flows, spelgeheimen,
+client-rendering, layout, instellingen en build-reproduceerbaarheid. Testen
+voor uitgeschakelde oudere spellen zijn bewust overgeslagen. Paden worden met
+`fileURLToPath` opgebouwd zodat dezelfde suite op Windows en Linux werkt.
 Nieuwe spellen volgen [het game-engine-contract](docs/GAME_ENGINE.md).
+
+Voor AI-onderhoud: lees eerst [docs/ai/README.md](docs/ai/README.md).
 
 ## Echte Street View (Waar ben ik?)
 

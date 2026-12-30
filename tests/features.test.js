@@ -1,36 +1,16 @@
 // Features (deel B): emoji-reactieregen zonder chat, kamer op slot,
 // eigen vragen voor zeg/waarschijnlijk/golf.
 //
-// Zolang feesthal-features.js nog niet in bouw.mjs/src/index.js is
-// geïntegreerd, voegt deze test het onderdeel zelf in op de beoogde
-// plek (na verbeter, vóór het eindblok) en importeert die bundel.
-// Na integratie wordt src/index.js direct gebruikt en controleert
-// de laatste test ook de /features.js-route en script-tag.
+// Test de echte gebouwde Worker en de bronmodule voor inhoudelijke checks.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { FeesthalRoom, default as worker } from "../src/index.js";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const indexTekst = readFileSync(join(wortel, "src/index.js"), "utf8");
-const geintegreerd = indexTekst.includes("FEATURES_JS");
-let bron = indexTekst;
-if (!geintegreerd) {
-  const onderdeel = readFileSync(join(wortel, "src/onderdelen/feesthal-features.js"), "utf8");
-  const marker = "// ============================================================\n// FEESTHAL eindblok";
-  assert.ok(indexTekst.includes(marker), "eindblok-marker gevonden om features vóór te zetten");
-  bron = indexTekst.replace(marker, onderdeel + "\n" + marker);
-}
-bron = bron.replace(
-  'import QBANK from "./vragen.json" with { type: "json" };',
-  `import QBANK from ${JSON.stringify(pathToFileURL(join(wortel, "src/vragen.json")).href)} with { type: "json" };`
-);
-const tmp = mkdtempSync(join(tmpdir(), "feesthal-features-"));
-writeFileSync(join(tmp, "index.mjs"), bron);
-const { FeesthalRoom, default: worker } = await import(pathToFileURL(join(tmp, "index.mjs")).href);
-rmSync(tmp, { recursive: true, force: true });
 
 class FakeStorage {
   values = new Map(); alarm = null;
@@ -310,11 +290,7 @@ test("client-onderdeel: reactiebalk zonder chat, regen, slot- en eigen-UI", () =
   assert.ok(!js.includes('send("chat"'), "reactiebalk stuurt geen chat meer");
 });
 
-test("integratie: /features.js-route en script-tag na verbeter", async t => {
-  if (!geintegreerd) {
-    t.skip("features nog niet in src/index.js geïntegreerd; route/script-tag pas daarna testbaar");
-    return;
-  }
+test("integratie: /features.js-route en script-tag na verbeter", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   assert.ok(pagina.includes("/app.js?v=20261230dc"), "features in bundel op de pagina");
