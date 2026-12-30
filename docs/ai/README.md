@@ -16,6 +16,9 @@ in de repo betekent dus niet automatisch dat een spel nog aangeboden wordt.
 - De oude JSON-vraagbank is verwijderd. De statische inhoud voor slapende
   legacy-handlers staat nog in bestaande onderdelen; voeg geen databankimport
   terug toe zonder een actief spel en bijbehorende tests.
+- De nieuwe spelkeuze- en startflow staat in
+  [`game-night-ui.md`](game-night-ui.md); de browserlaag staat in
+  `src/onderdelen/feesthal-gameflow.js` en staat vóór de renderfoutgrens.
 
 ## Invarianten die gameplay beschermen
 

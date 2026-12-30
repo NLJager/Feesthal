@@ -99,11 +99,15 @@ const VOLGORDE = [
   "feesthal-ronde-da.js",
   "feesthal-ronde-db.js",
   "feesthal-ronde-dc.js",
-  "feesthal-ronde-al.js", // crash boundary echt laatste clientlaag
+  "feesthal-gameflow.js",
+  "feesthal-ronde-al.js", // renderfoutgrens echt laatste clientlaag
   "feesthal-eindblok.js",
 ];
 
-const lees = f => readFileSync(MAP + f, "utf8");
+// Normaliseer Windows-checkouts voordat onderdelen worden samengevoegd.
+// Zonder dit schreef een lokale build CRLF in src/index.js; GitHub zag dan
+// elke gegenereerde regel als gewijzigd terwijl de broncode gelijk was.
+const lees = f => readFileSync(MAP + f, "utf8").replace(/\r\n/g, "\n");
 
 function haalBlok(tekst, naam) {
   // Alleen een echt blok aan het begin van een regel. Zonder anker matchte
