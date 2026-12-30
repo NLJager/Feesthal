@@ -435,19 +435,13 @@ test("Wereldraadsel heeft een grote locatiebank zonder dubbele namen", async () 
   assert.equal(new Set(names).size, names.length, "alle locatienamen zijn uniek");
 });
 
-test("Schat het! heeft een gevarieerde, gecontroleerde vragenbank", async () => {
+test("legacy Schat het! heeft unieke ingebouwde basisvragen", async () => {
   const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
-  // Nieuw gedrag: 26 handgeschreven ESTIMATE_ITEMS als basis, aangevuld
-  // met de gegenereerde bank uit vragen.json (ESTIMATE_QUESTIONS = basis + aanvulling).
   const block = source.match(/const ESTIMATE_ITEMS=\[([\s\S]*?)\n\];/);
   assert.ok(block, "schattingsvragen gevonden");
   const prompts = [...block[1].matchAll(/\["([^"]+)",/g)].map(x => x[1]);
   assert.equal(prompts.length, 26, "26 basis-schattingsvragen");
   assert.equal(new Set(prompts).size, prompts.length, "geen dubbele vragen");
-  const bank = JSON.parse(await readFile(new URL("../src/vragen.json", import.meta.url), "utf8"));
-  assert.ok(bank.estimate.length >= 1000, "gegenereerde aanvulling geladen");
-  const bankPrompts = bank.estimate.map(x => x.prompt);
-  assert.equal(new Set(bankPrompts).size, bankPrompts.length, "geen dubbele vragen in de aanvulling");
 });
 
 
@@ -477,18 +471,4 @@ test("Teken & Raad geeft de tekenbonus in teammodus alleen aan de tekenaar zelf"
   assert.equal(room.data.players.p3.score, 1000);
   assert.equal(room.data.players.p1.score, 300); // ronde-at: 120 + 180 snelheidsbonus, alleen tekenaar
   assert.equal(room.data.players.p2.score, 0);
-});
-
-test.skip("Wikidata-vragenbank vult Hoger of Lager aan en kiest zonder herhaling [slapend spel: allowlist CL]", async () => {
-  const { room, sockets } = await fixture();
-  room.data.game = null; // nieuw gedrag: geen nieuw spel tijdens een lopend spel
-  room.data.gameStarted = false;
-  await room.handleMessage(sockets[0], JSON.stringify({ type: "startGame", gameId: "higher" }));
-  // Nieuw gedrag: deck van 20 nog-niet-gespeelde vergelijkingen uit de
-  // (met vragen.json aangevulde) pool; gespeelde vragen in data.played.higher.
-  const deck = room.data.game.deck;
-  assert.equal(deck.length, 20, "deck van twintig vergelijkingen");
-  assert.equal(new Set(deck).size, deck.length, "een spelrondevolgorde bevat geen dubbele vraagindex");
-  assert.ok(room.data.played?.higher?.length, "gespeelde vraag bijgehouden");
-  assert.ok(room.data.game.question.a.label);
 });

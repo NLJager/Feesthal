@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 // Ronde H (scriptversie ac): oudjaar-modus (aftelbanner,
 // proost, oudjaar-vragen, middernacht-viering) en scherm
 // wakker houden via Wake Lock met schakelaar in Uiterlijk.
@@ -5,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 const rondeH = lees("src/onderdelen/feesthal-ronde-h.js");
 const eindblok = lees("src/onderdelen/feesthal-eindblok.js");

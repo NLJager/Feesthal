@@ -1,10 +1,11 @@
+import { fileURLToPath } from "node:url";
 // Ronde T (scriptversie ao): audit-P0's + codebalk binnen beeld.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker from "../src/index.js";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 
 test("ronde T: panorama/kaart vullen stage, reveal foto bereikbaar", () => {

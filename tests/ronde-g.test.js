@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 // Ronde G (scriptversie ab): dubbele preset-chips weg (geluid/thema
 // alleen nog in Uiterlijk), Leader-controls echt disabled voor
 // niet-hosts, flaky blufquiz-test onderzocht (stabiel).
@@ -5,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 const rondeB = lees("src/onderdelen/feesthal-ronde-b.js");
 const liquid = lees("src/onderdelen/feesthal-liquid.js");

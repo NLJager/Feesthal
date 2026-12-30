@@ -1,10 +1,11 @@
+import { fileURLToPath } from "node:url";
 // Ronde J: beginnerslaag + discussiefase Mr White + bijna-hint +
 // solo geo. Zie ITERATIES-3-SPELLEN.md (10 iteraties per spel).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker from "../src/index.js";
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 
 test("beginnerslaag: uitleg, stappen, banner, ?-knop per spel", async () => {

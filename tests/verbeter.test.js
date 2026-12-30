@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 // Verbeterlaag: reproduceerbare bouw, join-link/QR, meekijken,
 // klaar-teller, host-controls, auto-doorgaan, content, comeback.
 import test from "node:test";
@@ -68,7 +69,7 @@ async function maakKamer(aantal = 3) {
 }
 
 test("bouw is reproduceerbaar: schoon bouwen levert exact src/index.js (51 geo-locaties)", () => {
-  const wortel = new URL("..", import.meta.url).pathname;
+  const wortel = fileURLToPath(new URL("..", import.meta.url));
   const tmp = mkdtempSync(join(tmpdir(), "feesthal-bouw-"));
   try {
     cpSync(join(wortel, "bouw.mjs"), join(tmp, "bouw.mjs"));

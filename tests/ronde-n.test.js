@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 // Ronde N+O (scriptversie ak): automatische feestdag-aanpassingen
 // (christelijke feestdagen in Nederland + Sinterklaas), met
 // aanloopfases: na Kerst direct aftellen naar Oud en Nieuw.
@@ -5,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 const rondeN = lees("src/onderdelen/feesthal-ronde-n.js");
 const eindblok = lees("src/onderdelen/feesthal-eindblok.js");

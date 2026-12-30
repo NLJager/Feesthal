@@ -1,10 +1,11 @@
+import { fileURLToPath } from "node:url";
 // Ronde V (scriptversie aq): audit-P0's geo/teken/mrwhite.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker from "../src/index.js";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 
 test("ronde V: foto-route stateless uit PANO_PLEKKEN, fallback breedtes", () => {

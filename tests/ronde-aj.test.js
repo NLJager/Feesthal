@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 // Ronde AJ: Mr White stabiliteit — sanity-vangnet, fase-
 // voortgang bij weg-speler/host, laatste redactie-laag.
 import test from "node:test";
@@ -5,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { FeesthalRoom } from "../src/index.js";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 
 class FakeStorage {

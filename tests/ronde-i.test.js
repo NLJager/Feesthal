@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 // Ronde I (scriptversie ad): alleen door Frank aangegeven spellen
 // (Waar ben ik?, Teken & Raad, Mr White), Mr White volledig,
 // Teken & Raad zoom/tools/feed/letters/keuze, geo-laadfix.
@@ -6,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { FeesthalRoom } from "../src/index.js";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 
 class FakeStorage {

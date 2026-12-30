@@ -133,21 +133,19 @@ function backend() {
 }
 
 const delen = [kop().trim(), backend().trim(), ...VOLGORDE.map(f => lees(f).trim())];
-// Fix (Muse, 2026-12-27): de kop én feesthal-feest.js bevatten allebei
-// `import QBANK ...` -> dubbele declaratie = syntaxfout. Verwijder alle
-// QBANK-importregels uit de onderdelen en zet er precies één bovenaan,
-// met JSON-importattribuut (nodig voor Node-tests).
-const zonderQbank = delen.join("\n").replace(/^import QBANK[^\n]*\n?/gm, "");
-// Ronde AO: vragen.json (665 KB) niet meer in de startup-bundle.
-// Alleen slapende oude spellen (quiz/schat/hoger) gebruikten QBANK;
-// Franks 3 spellen niet. De grote JSON-parse bij elke koude
-// Durable Object-start liet live kamer-routes crashen (500/1101,
-// client: "Ongeldig antwoord"). Bestand blijft in de repo staan.
-const tekst = 'const QBANK={quiz:[],estimate:[],higher:[]};\n\n\n' + zonderQbank + "\n";
+const tekst = delen.join("\n") + "\n";
+
+// Keep a generous project budget below Cloudflare's 64 MiB uncompressed
+// Worker upload limit. This checks generated source bytes before Wrangler's
+// bundling step and catches accidental large assets or data imports early.
+const MAX_GENERATED_BYTES = 8 * 1024 * 1024;
+const bytes = Buffer.byteLength(tekst, "utf8");
+if (bytes > MAX_GENERATED_BYTES) {
+  throw new Error(`Generated Worker source is ${bytes} bytes; project budget is ${MAX_GENERATED_BYTES} bytes.`);
+}
 
 const aantal = (tekst.match(/^export default\{/gm) || []).length;
 if (aantal !== 1) throw new Error(`"export default{" komt ${aantal}x voor, verwacht 1`);
 
 writeFileSync(DOEL, tekst);
-if (!existsSync("src/vragen.json")) writeFileSync("src/vragen.json", '{"quiz":[],"estimate":[],"higher":[]}\n');
-console.log(`Klaar: ${DOEL} geschreven (${tekst.split("\n").length} regels).`);
+console.log(`Klaar: ${DOEL} geschreven (${tekst.split("\n").length} regels, ${bytes} bytes).`);

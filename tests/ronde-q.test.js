@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 // Ronde Q (scriptversie am): layoutbugs screenshot Frank.
 // QR-overlay binnen beeld, codekaart compact, banner niet onder
 // reactiebalk, decoratie netjes, feestdag-aanloop kort.
@@ -6,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker from "../src/index.js";
 
-const wortel = new URL("..", import.meta.url).pathname;
+const wortel = fileURLToPath(new URL("..", import.meta.url));
 const lees = p => readFileSync(wortel + p, "utf8");
 
 test("ronde Q overlays begrensd op gemeten scherm", () => {
