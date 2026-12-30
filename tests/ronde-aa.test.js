@@ -39,7 +39,7 @@ test("ronde-aa geserveerd versie av, live segmenten + klokwaarschuwing",async()=
  new Script(js.replace(/^var __name.*$/m,""));
  assert.match(js,/drawSegment/);assert.match(js,/klok loopt door/);
  const pagina=await(await worker.fetch(new Request("https://feesthal.test/"),{},{})).text();
- assert.match(pagina,/\/ronde-aa\.js\?v=20261230cp/);
+ assert.match(pagina,/\/ronde-aa\.js\?v=20261230cq/);
  assert.doesNotMatch(rj,/markeer\(g\.id\);toonUitleg/);
 });
 test("werelddeck gestratificeerd, ook makkelijk heeft wereld",()=>{

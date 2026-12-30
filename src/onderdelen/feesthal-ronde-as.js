@@ -153,7 +153,7 @@ function rondeAsClient(){
  paneel.addEventListener("click",e=>{if(e.target===paneel)sluit()});
  document.addEventListener("keydown",e=>{if(e.key==="Escape")sluit()});
 
- const zetKnop=()=>{
+ const zetKnop=()=>{return; // CQ: Extra-balk weg uit lobby (Frank)
   if($("asKnop"))return;
   const doel=$("panel-home")||$("lobby");if(!doel)return;
   const b=document.createElement("button");b.id="asKnop";

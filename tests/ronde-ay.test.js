@@ -10,9 +10,9 @@ test("ronde-ay geserveerd met versie bu",async()=>{
  const bouw=readFileSync(new URL("../bouw.mjs",import.meta.url),"utf8");
  assert.ok(bouw.includes("feesthal-ronde-ay.js"));
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/ronde-ay\.js\?v=20261230cp/);
+ assert.match(pagina,/\/ronde-ay\.js\?v=20261230cq/);
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-ay.js?v=20261230cp"),{})).text();
+  new Request("https://x/ronde-ay.js?v=20261230cq"),{})).text();
  assert.match(js,/Toch starten/);
  assert.match(js,/__name/);
 });

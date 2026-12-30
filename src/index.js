@@ -20172,7 +20172,7 @@ function rondeAsClient(){
  paneel.addEventListener("click",e=>{if(e.target===paneel)sluit()});
  document.addEventListener("keydown",e=>{if(e.key==="Escape")sluit()});
 
- const zetKnop=()=>{
+ const zetKnop=()=>{return; // CQ: Extra-balk weg uit lobby (Frank)
   if($("asKnop"))return;
   const doel=$("panel-home")||$("lobby");if(!doel)return;
   const b=document.createElement("button");b.id="asKnop";
@@ -24600,6 +24600,70 @@ function rondeCpClient(){
 }
 const RONDE_CP_JS="("+rondeCpClient.toString()+")();";
 // ============================================================
+// RONDE CQ — Franks screenshot tafel (script cq), pixel-perfect.
+// "Extra: stats, album, eigen woorden" stond nog als balk onder
+// de tafel (derde element in de lobby-scroll), pijl overlapt
+// die balk en puntjes ook. Maak netter, geen overlappen.
+// 1. Extra-balk echt weg: knop bij de bron uit (ronde AS zet
+//    hem niet meer) + hier verwijderd/verborgen als vangnet.
+//    Lobby = precies 2 schermen, niks eronder.
+// 2. Pijl+puntjes in eigen goot rechts, gecentreerd, ruim
+//    boven de emoji-balk; tip/oefenknop/tafelacties houden
+//    62px vrij. Niks overlapt op beide schermen.
+// 3. Pixel-audit: kaarten gelijke radius/rand/uitlijning,
+//    actieraster gelijke kolommen/gaten, knoptekst past
+//    (Emoji-regen niet meer afgekapt), randen concentrisch.
+// ============================================================
+function rondeCqClient(){
+ const $=id=>document.getElementById(id);
+ const css=document.createElement("style");css.id="cqCss";
+ css.textContent=`
+ /* --- 1. Extra-balk weg, lobby precies 2 schermen --- */
+ html body #asKnop{display:none!important}
+ /* --- 2. Pijl + puntjes: goot rechts, gecentreerd, vrij --- */
+ .ru-switch{top:calc(var(--app-top,0px) + var(--app-hoogte,100svh) - 222px)!important;
+  right:12px!important;width:44px!important;align-items:center!important;
+  gap:7px!important}
+ .ru-switch button{width:44px!important;height:44px!important;
+  min-height:44px!important;display:grid!important;place-items:center!important;
+  padding:0!important;line-height:1!important}
+ .ru-switch .ru-dots{display:flex!important;flex-direction:column!important;
+  align-items:center!important;gap:5px!important}
+ #cmTip,#cmScherm1>button{margin-right:62px!important}
+ html body.ru-lobby #ruActies{margin-right:62px!important}
+ /* --- 3. Pixel-perfect: kaarten, raster, tekst past --- */
+ html body.ru-lobby #cmScherm1,html body.ru-lobby #lqTafelKaart{
+  border-radius:24px!important;box-sizing:border-box!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),
+   0 18px 40px rgba(0,0,0,.42)!important}
+ html body.ru-lobby #panel-home{gap:14px!important}
+ html body.ru-lobby #ruActies{display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+ html body.ru-lobby #ruActies button{min-width:0!important;
+  min-height:44px!important;height:44px!important;
+  font-size:12px!important;padding:0 2px!important;
+  white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;border-radius:14px!important;
+  display:flex!important;align-items:center!important;
+  justify-content:center!important;gap:4px!important}
+ html body.ru-lobby #lqTafelKaart h2{margin:2px 0 0!important;
+  line-height:1.2!important}
+ html body.ru-lobby .lq-label{border-radius:12px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),
+   0 6px 16px rgba(0,0,0,.35)!important}`;
+ document.head.appendChild(css);
+ const ruimOp=()=>{try{$("asKnop")?.remove()}catch(e){}};
+ ruimOp();
+ let gepland=false;
+ new MutationObserver(()=>{
+  if(gepland||document.hidden)return;
+  gepland=true;setTimeout(()=>{gepland=false;ruimOp()},120);
+ }).observe(document.body,{childList:true,subtree:true});
+ setInterval(()=>{if(!document.hidden)ruimOp()},2500);
+}
+const RONDE_CQ_JS="("+rondeCqClient.toString()+")();";
+// ============================================================
 // RONDE AL — Finale foutgrens (root cause "spelweergave liep
 // vast", Franks screenshots 28-12):
 //
@@ -24730,7 +24794,7 @@ const RONDE_AL_JS="("+rondeAlClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261230cp";
+const SCRIPT_VERSIE="20261230cq";
 // Scripts zijn versie-gestempeld in de URL; alleen de huidige
 // versie mag immutable gecached worden. HTML blijft no-store,
 // dus een versie-bump invalideert alles netjes.
@@ -24757,7 +24821,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261230cp"></script><script src="/extras.js?v=20261230cp"></script><script src="/telefoon.js?v=20261230cp"></script><script src="/meer.js?v=20261230cp"></script><script src="/alles.js?v=20261230cp"></script><script src="/feest.js?v=20261230cp"></script><script src="/zaterdag.js?v=20261230cp"></script><script src="/ux.js?v=20261230cp"></script><script src="/verbeter.js?v=20261230cp"></script><script src="/selectie.js?v=20261230cp"></script><script src="/features.js?v=20261230cp"></script><script src="/eenscherm.js?v=20261230cp"></script><script src="/plezier.js?v=20261230cp"></script><script src="/liquid.js?v=20261230cp"></script><script src="/ronde-a.js?v=20261230cp"></script><script src="/ronde-b.js?v=20261230cp"></script><script src="/ronde-c.js?v=20261230cp"></script><script src="/ronde-d.js?v=20261230cp"></script><script src="/ronde-e.js?v=20261230cp"></script><script src="/ronde-h.js?v=20261230cp"></script><script src="/ronde-i.js?v=20261230cp"></script><script src="/ronde-j.js?v=20261230cp"></script><script src="/ronde-k.js?v=20261230cp"></script><script src="/ronde-l.js?v=20261230cp"></script><script src="/ronde-n.js?v=20261230cp"></script><script src="/ronde-o.js?v=20261230cp"></script><script src="/ronde-p.js?v=20261230cp"></script><script src="/ronde-q.js?v=20261230cp"></script><script src="/ronde-r.js?v=20261230cp"></script><script src="/ronde-s.js?v=20261230cp"></script><script src="/ronde-t.js?v=20261230cp"></script><script src="/ronde-u.js?v=20261230cp"></script><script src="/ronde-v.js?v=20261230cp"></script><script src="/ronde-w.js?v=20261230cp"></script><script src="/ronde-x.js?v=20261230cp"></script><script src="/ronde-y.js?v=20261230cp"></script><script src="/ronde-z.js?v=20261230cp"></script><script src="/ronde-aa.js?v=20261230cp"></script><script src="/ronde-ab.js?v=20261230cp"></script><script src="/ronde-ac.js?v=20261230cp"></script><script src="/ronde-ad.js?v=20261230cp"></script><script src="/ronde-ae.js?v=20261230cp"></script><script src="/ronde-af.js?v=20261230cp"></script><script src="/ronde-ag.js?v=20261230cp"></script><script src="/ronde-ah.js?v=20261230cp"></script><script src="/ronde-ai.js?v=20261230cp"></script><script src="/ronde-aj.js?v=20261230cp"></script><script src="/ronde-ak.js?v=20261230cp"></script><script src="/ronde-ap.js?v=20261230cp"></script><script src="/ronde-av.js?v=20261230cp"></script><script src="/ronde-aq.js?v=20261230cp"></script><script src="/ronde-at.js?v=20261230cp"></script><script src="/ronde-as.js?v=20261230cp"></script><script src="/ronde-ar.js?v=20261230cp"></script><script src="/ronde-au.js?v=20261230cp"></script><script src="/ronde-an.js?v=20261230cp"></script><script src="/ronde-ax.js?v=20261230cp"></script><script src="/ronde-ay.js?v=20261230cp"></script><script src="/ronde-az.js?v=20261230cp"></script><script src="/ronde-ba.js?v=20261230cp"></script><script src="/ronde-bb.js?v=20261230cp"></script><script src="/ronde-bc.js?v=20261230cp"></script><script src="/ronde-bd.js?v=20261230cp"></script><script src="/ronde-be.js?v=20261230cp"></script><script src="/ronde-bf.js?v=20261230cp"></script><script src="/ronde-bi.js?v=20261230cp"></script><script src="/ronde-bj.js?v=20261230cp"></script><script src="/ronde-bk.js?v=20261230cp"></script><script src="/ronde-bl.js?v=20261230cp"></script><script src="/ronde-bm.js?v=20261230cp"></script><script src="/ronde-bn.js?v=20261230cp"></script><script src="/ronde-cl.js?v=20261230cp"></script><script src="/ronde-cm.js?v=20261230cp"></script><script src="/ronde-cn.js?v=20261230cp"></script><script src="/ronde-co.js?v=20261230cp"></script><script src="/ronde-cp.js?v=20261230cp"></script><script src="/ronde-al.js?v=20261230cp"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/pano.js?v=20261230cq"></script><script src="/extras.js?v=20261230cq"></script><script src="/telefoon.js?v=20261230cq"></script><script src="/meer.js?v=20261230cq"></script><script src="/alles.js?v=20261230cq"></script><script src="/feest.js?v=20261230cq"></script><script src="/zaterdag.js?v=20261230cq"></script><script src="/ux.js?v=20261230cq"></script><script src="/verbeter.js?v=20261230cq"></script><script src="/selectie.js?v=20261230cq"></script><script src="/features.js?v=20261230cq"></script><script src="/eenscherm.js?v=20261230cq"></script><script src="/plezier.js?v=20261230cq"></script><script src="/liquid.js?v=20261230cq"></script><script src="/ronde-a.js?v=20261230cq"></script><script src="/ronde-b.js?v=20261230cq"></script><script src="/ronde-c.js?v=20261230cq"></script><script src="/ronde-d.js?v=20261230cq"></script><script src="/ronde-e.js?v=20261230cq"></script><script src="/ronde-h.js?v=20261230cq"></script><script src="/ronde-i.js?v=20261230cq"></script><script src="/ronde-j.js?v=20261230cq"></script><script src="/ronde-k.js?v=20261230cq"></script><script src="/ronde-l.js?v=20261230cq"></script><script src="/ronde-n.js?v=20261230cq"></script><script src="/ronde-o.js?v=20261230cq"></script><script src="/ronde-p.js?v=20261230cq"></script><script src="/ronde-q.js?v=20261230cq"></script><script src="/ronde-r.js?v=20261230cq"></script><script src="/ronde-s.js?v=20261230cq"></script><script src="/ronde-t.js?v=20261230cq"></script><script src="/ronde-u.js?v=20261230cq"></script><script src="/ronde-v.js?v=20261230cq"></script><script src="/ronde-w.js?v=20261230cq"></script><script src="/ronde-x.js?v=20261230cq"></script><script src="/ronde-y.js?v=20261230cq"></script><script src="/ronde-z.js?v=20261230cq"></script><script src="/ronde-aa.js?v=20261230cq"></script><script src="/ronde-ab.js?v=20261230cq"></script><script src="/ronde-ac.js?v=20261230cq"></script><script src="/ronde-ad.js?v=20261230cq"></script><script src="/ronde-ae.js?v=20261230cq"></script><script src="/ronde-af.js?v=20261230cq"></script><script src="/ronde-ag.js?v=20261230cq"></script><script src="/ronde-ah.js?v=20261230cq"></script><script src="/ronde-ai.js?v=20261230cq"></script><script src="/ronde-aj.js?v=20261230cq"></script><script src="/ronde-ak.js?v=20261230cq"></script><script src="/ronde-ap.js?v=20261230cq"></script><script src="/ronde-av.js?v=20261230cq"></script><script src="/ronde-aq.js?v=20261230cq"></script><script src="/ronde-at.js?v=20261230cq"></script><script src="/ronde-as.js?v=20261230cq"></script><script src="/ronde-ar.js?v=20261230cq"></script><script src="/ronde-au.js?v=20261230cq"></script><script src="/ronde-an.js?v=20261230cq"></script><script src="/ronde-ax.js?v=20261230cq"></script><script src="/ronde-ay.js?v=20261230cq"></script><script src="/ronde-az.js?v=20261230cq"></script><script src="/ronde-ba.js?v=20261230cq"></script><script src="/ronde-bb.js?v=20261230cq"></script><script src="/ronde-bc.js?v=20261230cq"></script><script src="/ronde-bd.js?v=20261230cq"></script><script src="/ronde-be.js?v=20261230cq"></script><script src="/ronde-bf.js?v=20261230cq"></script><script src="/ronde-bi.js?v=20261230cq"></script><script src="/ronde-bj.js?v=20261230cq"></script><script src="/ronde-bk.js?v=20261230cq"></script><script src="/ronde-bl.js?v=20261230cq"></script><script src="/ronde-bm.js?v=20261230cq"></script><script src="/ronde-bn.js?v=20261230cq"></script><script src="/ronde-cl.js?v=20261230cq"></script><script src="/ronde-cm.js?v=20261230cq"></script><script src="/ronde-cn.js?v=20261230cq"></script><script src="/ronde-co.js?v=20261230cq"></script><script src="/ronde-cp.js?v=20261230cq"></script><script src="/ronde-cq.js?v=20261230cq"></script><script src="/ronde-al.js?v=20261230cq"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
   if(u.pathname==="/extras.js")return jsResponse(EXTRA_JS,u);
@@ -24812,6 +24876,7 @@ export default{
   if(u.pathname==="/ronde-cn.js")return jsResponse(RONDE_CN_JS,u);
   if(u.pathname==="/ronde-co.js")return jsResponse(RONDE_CO_JS,u);
   if(u.pathname==="/ronde-cp.js")return jsResponse(RONDE_CP_JS,u);
+  if(u.pathname==="/ronde-cq.js")return jsResponse(RONDE_CQ_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);
