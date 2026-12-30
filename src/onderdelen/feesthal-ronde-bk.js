@@ -62,6 +62,7 @@ function rondeBkClient(){
    const t=s.textContent.trim();if(breek[t])s.textContent=breek[t]});
   const c=document.getElementById("create");
   if(c&&/Start een nieuwe spelavond/.test(c.textContent))c.textContent="✦ Nieuwe spelavond";};
- fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
+ fix();const bkGrid=document.getElementById("avatarGrid");
+ if(bkGrid)new MutationObserver(fix).observe(bkGrid,{childList:true,subtree:true});
 }
 const RONDE_BK_JS=`(${rondeBkClient.toString()})();`;

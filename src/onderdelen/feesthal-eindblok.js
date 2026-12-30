@@ -8,7 +8,7 @@
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261230cw";
+const SCRIPT_VERSIE="20261230cx";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Volgorde identiek aan vroeger;
@@ -45,7 +45,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230cw"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230cx"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/app.js")return jsResponse(APP_JS,u);
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);

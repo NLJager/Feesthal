@@ -16115,7 +16115,9 @@ function rondeQClient(){
  };
  verplaatsQr();
  try{
-  const waarnemer=new MutationObserver(()=>verplaatsQr());
+  let qGepland=false;
+  const waarnemer=new MutationObserver(()=>{if(qGepland)return;
+   qGepland=true;setTimeout(()=>{qGepland=false;verplaatsQr()},60)});
   waarnemer.observe(document.body,{childList:true,subtree:true});
  }catch(e){}
  document.addEventListener("click",e=>{
@@ -23076,8 +23078,11 @@ function rondeBiClient(){
    o.connect(g).connect(audio.destination);
    o.start(audio.currentTime+i*.14);o.stop(audio.currentTime+i*.14+.25);});
   }catch(e){}};
- new MutationObserver(()=>{if(/Henk de Hausmeister/.test(
-  document.body.innerText||""))motief()})
+ // CX performance: was body.innerText bij ELKE mutatie (layout +
+ // hele pagina serialiseren). Nu alleen toegevoegde nodes.
+ new MutationObserver(rs=>{for(const r of rs)for(const n of r.addedNodes)
+   if(n.nodeType===1&&/Henk de Hausmeister/.test(n.textContent||""))
+    {motief();return}})
   .observe(document.body,{childList:true,subtree:true});
  const chip=(tekst,fn,pressed)=>{const b=document.createElement("button");
   b.type="button";b.className="bi-chip";b.textContent=tekst;
@@ -23109,7 +23114,7 @@ function rondeBiClient(){
     code.setAttribute("enterkeyhint","go")}
    const naam=document.getElementById("name");
    if(naam)naam.setAttribute("autocomplete","nickname");
-   const s=st(),g=s?.game,tekst=document.body.innerText||"";
+   const s=st(),g=s?.game,tekst=(document.getElementById("gameContent")?.textContent||"");
    // Lobby-balk: avondstand, tafelreeks, tempo, laatkomer, rustig.
    const home=document.getElementById("panel-home");
    if(home&&!g&&!document.getElementById("biLobby")){
@@ -23385,7 +23390,7 @@ function rondeBjClient(){
  let revealSleutel="",finaleSleutel="",podiumSleutel="";
  const tick=()=>{
   try{
-   const s=st(),g=s?.game,tekst=document.body.innerText||"";
+   const s=st(),g=s?.game,tekst=(document.getElementById("gameContent")?.textContent||"");
    const spelers=s?.players||[],me=mij();
    zetWakeLock(!g||g.id==="podium");
    const home=document.getElementById("panel-home");
@@ -23734,7 +23739,8 @@ function rondeBkClient(){
    const t=s.textContent.trim();if(breek[t])s.textContent=breek[t]});
   const c=document.getElementById("create");
   if(c&&/Start een nieuwe spelavond/.test(c.textContent))c.textContent="✦ Nieuwe spelavond";};
- fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
+ fix();const bkGrid=document.getElementById("avatarGrid");
+ if(bkGrid)new MutationObserver(fix).observe(bkGrid,{childList:true,subtree:true});
 }
 const RONDE_BK_JS=`(${rondeBkClient.toString()})();`;
 // RONDE BL — pixel-audit lobby/instellingen/spelschermen:
@@ -23866,9 +23872,18 @@ function rondeBmClient(){
  const verhuis=el=>{
   if(!el)return;
   const d=doel();if(!d)return;
-  el.classList.add("bm-toast-inflow");
-  if(el.parentElement!==d||d.firstElementChild!==el)d.prepend(el);};
+  if(!el.classList.contains("bm-toast-inflow"))
+   el.classList.add("bm-toast-inflow");
+  // CX-fix join-freeze: NIET eisen dat de toast firstChild is.
+  // Meerdere toasts (Henk-toast + meer-toast) vochten om plek 1:
+  // elke prepend maakte de ander niet-eerste, de MutationObserver
+  // vuurde opnieuw, eindeloze microtask-lus zodra iemand joint
+  // (Henk-groet) -> scherm compleet stil. Alleen verhuizen als
+  // de ouder echt anders is: idempotent, geen lus.
+  if(el.parentElement!==d)d.prepend(el);};
+ let bmBezig=false;
  const tick=()=>{
+  if(bmBezig)return;bmBezig=true;
   try{
    const ac=document.getElementById("acToast");
    if(ac&&ac.classList.contains("zichtbaar"))verhuis(ac);
@@ -23880,11 +23895,15 @@ function rondeBmClient(){
    let podium=false;
    try{podium=typeof state!=="undefined"&&state?.game?.id==="podium"}catch(e){}
    if(!podium)podium=!!document.getElementById("bjPodium");
-   document.body.classList.toggle("fh-podium",!!podium);
-  }catch(e){}};
+   if(document.body.classList.contains("fh-podium")!==!!podium)
+    document.body.classList.toggle("fh-podium",!!podium);
+  }catch(e){}finally{bmBezig=false}};
  tick();
+ let bmGepland=false;
+ const bmPlan=()=>{if(bmGepland)return;bmGepland=true;
+  setTimeout(()=>{bmGepland=false;tick()},50)};
  if(window.MutationObserver&&document.body)
-  new MutationObserver(tick).observe(document.body,
+  new MutationObserver(bmPlan).observe(document.body,
    {childList:true,subtree:true,attributes:true,
     attributeFilter:["class"]});
  setInterval(()=>{if(!document.hidden)tick()},900);
@@ -25349,7 +25368,7 @@ const RONDE_AL_JS="("+rondeAlClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261230cw";
+const SCRIPT_VERSIE="20261230cx";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Volgorde identiek aan vroeger;
@@ -25386,7 +25405,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230cw"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230cx"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/app.js")return jsResponse(APP_JS,u);
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);

@@ -71,9 +71,9 @@ function maakWereld(fetchImpl){
 
 test("cw geserveerd vóór cv/al, geen scroll/refocus in foutroute",async()=>{
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230cw/);
+ assert.match(pagina,/\/app\.js\?v=20261230cx/);
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-cw.js?v=20261230cw"),{})).text();
+  new Request("https://x/ronde-cw.js?v=20261230cx"),{})).text();
  assert.match(js,/cwCodeFout/);
  assert.doesNotMatch(js,/scrollIntoView/);
  const bouw=readFileSync(new URL("../bouw.mjs",import.meta.url),"utf8");

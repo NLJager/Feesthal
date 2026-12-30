@@ -22,15 +22,15 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/plezier.js?v=20261230cw");
+const js = await haal("/plezier.js?v=20261230cx");
 
 test("bouwvolgorde: plezier als laatste laag; versie n; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
   assert.ok(bouw.indexOf("feesthal-plezier.js") > bouw.indexOf("feesthal-eenscherm.js"));
   assert.ok(bouw.indexOf("feesthal-plezier.js") < bouw.indexOf("feesthal-eindblok.js"));
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/app.js?v=20261230cw"));
-  assert.ok(pagina.includes("/app.js?v=20261230cw"),"bundel in pagina, lagenvolgorde in ronde-cs");
+  assert.ok(pagina.includes("/app.js?v=20261230cx"));
+  assert.ok(pagina.includes("/app.js?v=20261230cx"),"bundel in pagina, lagenvolgorde in ronde-cs");
   assert.ok(js.startsWith("var __name="));
   assert.doesNotThrow(() => new Script(js));
 });

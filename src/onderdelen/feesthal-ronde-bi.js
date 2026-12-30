@@ -47,8 +47,11 @@ function rondeBiClient(){
    o.connect(g).connect(audio.destination);
    o.start(audio.currentTime+i*.14);o.stop(audio.currentTime+i*.14+.25);});
   }catch(e){}};
- new MutationObserver(()=>{if(/Henk de Hausmeister/.test(
-  document.body.innerText||""))motief()})
+ // CX performance: was body.innerText bij ELKE mutatie (layout +
+ // hele pagina serialiseren). Nu alleen toegevoegde nodes.
+ new MutationObserver(rs=>{for(const r of rs)for(const n of r.addedNodes)
+   if(n.nodeType===1&&/Henk de Hausmeister/.test(n.textContent||""))
+    {motief();return}})
   .observe(document.body,{childList:true,subtree:true});
  const chip=(tekst,fn,pressed)=>{const b=document.createElement("button");
   b.type="button";b.className="bi-chip";b.textContent=tekst;
@@ -80,7 +83,7 @@ function rondeBiClient(){
     code.setAttribute("enterkeyhint","go")}
    const naam=document.getElementById("name");
    if(naam)naam.setAttribute("autocomplete","nickname");
-   const s=st(),g=s?.game,tekst=document.body.innerText||"";
+   const s=st(),g=s?.game,tekst=(document.getElementById("gameContent")?.textContent||"");
    // Lobby-balk: avondstand, tafelreeks, tempo, laatkomer, rustig.
    const home=document.getElementById("panel-home");
    if(home&&!g&&!document.getElementById("biLobby")){

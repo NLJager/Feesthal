@@ -73,9 +73,18 @@ function rondeBmClient(){
  const verhuis=el=>{
   if(!el)return;
   const d=doel();if(!d)return;
-  el.classList.add("bm-toast-inflow");
-  if(el.parentElement!==d||d.firstElementChild!==el)d.prepend(el);};
+  if(!el.classList.contains("bm-toast-inflow"))
+   el.classList.add("bm-toast-inflow");
+  // CX-fix join-freeze: NIET eisen dat de toast firstChild is.
+  // Meerdere toasts (Henk-toast + meer-toast) vochten om plek 1:
+  // elke prepend maakte de ander niet-eerste, de MutationObserver
+  // vuurde opnieuw, eindeloze microtask-lus zodra iemand joint
+  // (Henk-groet) -> scherm compleet stil. Alleen verhuizen als
+  // de ouder echt anders is: idempotent, geen lus.
+  if(el.parentElement!==d)d.prepend(el);};
+ let bmBezig=false;
  const tick=()=>{
+  if(bmBezig)return;bmBezig=true;
   try{
    const ac=document.getElementById("acToast");
    if(ac&&ac.classList.contains("zichtbaar"))verhuis(ac);
@@ -87,11 +96,15 @@ function rondeBmClient(){
    let podium=false;
    try{podium=typeof state!=="undefined"&&state?.game?.id==="podium"}catch(e){}
    if(!podium)podium=!!document.getElementById("bjPodium");
-   document.body.classList.toggle("fh-podium",!!podium);
-  }catch(e){}};
+   if(document.body.classList.contains("fh-podium")!==!!podium)
+    document.body.classList.toggle("fh-podium",!!podium);
+  }catch(e){}finally{bmBezig=false}};
  tick();
+ let bmGepland=false;
+ const bmPlan=()=>{if(bmGepland)return;bmGepland=true;
+  setTimeout(()=>{bmGepland=false;tick()},50)};
  if(window.MutationObserver&&document.body)
-  new MutationObserver(tick).observe(document.body,
+  new MutationObserver(bmPlan).observe(document.body,
    {childList:true,subtree:true,attributes:true,
     attributeFilter:["class"]});
  setInterval(()=>{if(!document.hidden)tick()},900);

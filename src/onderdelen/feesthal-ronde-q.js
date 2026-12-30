@@ -151,7 +151,9 @@ function rondeQClient(){
  };
  verplaatsQr();
  try{
-  const waarnemer=new MutationObserver(()=>verplaatsQr());
+  let qGepland=false;
+  const waarnemer=new MutationObserver(()=>{if(qGepland)return;
+   qGepland=true;setTimeout(()=>{qGepland=false;verplaatsQr()},60)});
   waarnemer.observe(document.body,{childList:true,subtree:true});
  }catch(e){}
  document.addEventListener("click",e=>{

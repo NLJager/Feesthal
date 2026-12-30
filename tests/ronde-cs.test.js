@@ -12,7 +12,7 @@ test("cs: pagina heeft laadscherm en precies één script (de bundel)", async ()
   assert.match(pagina, /id="fhSplash"/);
   assert.match(pagina, /html:not\(\.fh-klaar\) main\{visibility:hidden\}/);
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(scripts, ["/app.js?v=20261230cw"]);
+  assert.deepEqual(scripts, ["/app.js?v=20261230cx"]);
 });
 
 test("cs: bundel bevat alle lagen in volgorde, AL laatste, onthult daarna", async () => {
@@ -23,7 +23,7 @@ test("cs: bundel bevat alle lagen in volgorde, AL laatste, onthult daarna", asyn
   assert.equal(lagen.at(-2), "RONDE_CV_JS", "CV vóór AL");
   assert.equal(lagen.at(-3), "RONDE_CW_JS", "CW vóór CV");
   assert.equal(lagen.at(-4), "RONDE_CU_JS", "CU vóór CW");
-  const res = await worker.fetch(new Request("https://x/app.js?v=20261230cw"), {});
+  const res = await worker.fetch(new Request("https://x/app.js?v=20261230cx"), {});
   assert.equal(res.status, 200);
   assert.match(res.headers.get("cache-control"), /immutable/);
   const js = await res.text();

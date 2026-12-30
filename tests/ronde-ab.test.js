@@ -38,7 +38,7 @@ test("ronde-ab geserveerd versie aw, Henk overal, geen Mr FEESTHAL",async()=>{
  new Script(js.replace(/^var __name.*$/m,""));
  assert.match(js,/strokesOngewijzigd/);
  const pagina=await(await worker.fetch(new Request("https://feesthal.test/"),{},{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230cw/);
+ assert.match(pagina,/\/app\.js\?v=20261230cx/);
  for(const f of ["feesthal-ronde-z.js","feesthal-ronde-n.js","feesthal-ronde-i.js","feesthal-ronde-aa.js"]){
   assert.doesNotMatch(lees(f),/Mr FEESTHAL/,f);
  }

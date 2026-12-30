@@ -133,7 +133,7 @@ function rondeBjClient(){
  let revealSleutel="",finaleSleutel="",podiumSleutel="";
  const tick=()=>{
   try{
-   const s=st(),g=s?.game,tekst=document.body.innerText||"";
+   const s=st(),g=s?.game,tekst=(document.getElementById("gameContent")?.textContent||"");
    const spelers=s?.players||[],me=mij();
    zetWakeLock(!g||g.id==="podium");
    const home=document.getElementById("panel-home");
