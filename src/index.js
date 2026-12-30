@@ -9202,21 +9202,26 @@ function liquidClient(){
   {id:"groen",naam:"🌿 Groen",a:"#34d399",b:"#059669",hint:"Fris & natuurlijk"},
   {id:"roze",naam:"🌸 Roze",a:"#f472b6",b:"#db2777",hint:"Zacht & vrolijk"},
   {id:"goud",naam:"👑 Donker goud",a:"#f5c451",b:"#b8860b",hint:"Feestelijk chic"},
-  {id:"nl",naam:"🇳🇱 Nederland",a:"#ff8c1a",b:"#21468b",groep:"land"},
-  {id:"de",naam:"🇩🇪 Duitsland",a:"#ffce00",b:"#dd0000",groep:"land"},
-  {id:"il",naam:"🇮🇱 Israël",a:"#4d8dff",b:"#0038b8",groep:"land"},
-  {id:"be",naam:"🇧🇪 België",a:"#fdda24",b:"#ef3340",groep:"land"},
-  {id:"fr",naam:"🇫🇷 Frankrijk",a:"#4d7cff",b:"#ef4135",groep:"land"},
-  {id:"it",naam:"🇮🇹 Italië",a:"#2fbf71",b:"#cd212a",groep:"land"},
-  {id:"es",naam:"🇪🇸 Spanje",a:"#ffc400",b:"#c60b1e",groep:"land"},
-  {id:"eng",naam:"🏴󐁧󐁢󐁥󐁮󐁧󐁿 Engeland",a:"#ff6b6b",b:"#ce1124",groep:"land"},
-  {id:"us",naam:"🇺🇸 Amerika",a:"#5b8cff",b:"#b22234",groep:"land"},
-  {id:"br",naam:"🇧🇷 Brazilië",a:"#ffdf00",b:"#009739",groep:"land"},
-  {id:"jp",naam:"🇯🇵 Japan",a:"#ff6b81",b:"#bc002d",groep:"land"},
-  {id:"gr",naam:"🇬🇷 Griekenland",a:"#4db2ff",b:"#0d5eaf",groep:"land"},
-  {id:"se",naam:"🇸🇪 Zweden",a:"#fecc02",b:"#006aa7",groep:"land"},
-  {id:"ie",naam:"🇮🇪 Ierland",a:"#169b62",b:"#ff883e",groep:"land"},
-  {id:"ua",naam:"🇺🇦 Oekraïne",a:"#ffd700",b:"#0057b7",groep:"land"}
+  {id:"nl",naam:"🇳🇱 Nederland",a:"#AE1C28",b:"#21468B",groep:"land",hint:"Rood · wit · blauw",vlag:["#AE1C28","#FFFFFF","#21468B"]},
+  {id:"de",naam:"🇩🇪 Duitsland",a:"#ffce00",b:"#dd0000",groep:"land",hint:"Zwart · rood · goud",vlag:["#000000","#DD0000","#FFCE00"]},
+  {id:"il",naam:"🇮🇱 Israël",a:"#4d8dff",b:"#0038b8",groep:"land",hint:"Wit · blauw · davidster",vlag:["#FFFFFF"],vlagType:"il"},
+  {id:"be",naam:"🇧🇪 België",a:"#fdda24",b:"#ef3340",groep:"land",hint:"Zwart · geel · rood",vlag:["#000000","#FDE100","#EF3340"],vlagRichting:"vert"},
+  {id:"fr",naam:"🇫🇷 Frankrijk",a:"#4d7cff",b:"#ef4135",groep:"land",hint:"Blauw · wit · rood",vlag:["#002395","#FFFFFF","#ED2939"],vlagRichting:"vert"},
+  {id:"it",naam:"🇮🇹 Italië",a:"#2fbf71",b:"#cd212a",groep:"land",hint:"Groen · wit · rood",vlag:["#009246","#FFFFFF","#CE2B37"],vlagRichting:"vert"},
+  {id:"es",naam:"🇪🇸 Spanje",a:"#c60b1e",b:"#ffc400",groep:"land",hint:"Rood · geel · rood",vlag:["#AA151B","#F1BF00","#AA151B"]},
+  {id:"eng",naam:"🏴󐁧󐁢󐁥󐁮󐁧󐁿 Engeland",a:"#FFFFFF",b:"#ce1124",groep:"land",hint:"Witte vlag · rood kruis",vlag:["#FFFFFF"],vlagType:"eng"},
+  {id:"us",naam:"🇺🇸 Amerika",a:"#5b8cff",b:"#b22234",groep:"land",hint:"Sterren · strepen · rood",vlag:["#B22234","#FFFFFF","#B22234","#FFFFFF","#B22234","#FFFFFF","#B22234","#FFFFFF","#B22234","#FFFFFF","#B22234","#FFFFFF","#B22234"],vlagType:"us"},
+  {id:"br",naam:"🇧🇷 Brazilië",a:"#009739",b:"#ffdf00",groep:"land",hint:"Groen · geel · blauw",vlag:["#009739"],vlagType:"br"},
+  {id:"jp",naam:"🇯🇵 Japan",a:"#FFFFFF",b:"#bc002d",groep:"land",hint:"Witte vlag · rode zon",vlag:["#FFFFFF"],vlagType:"jp"},
+  {id:"gr",naam:"🇬🇷 Griekenland",a:"#0d5eaf",b:"#FFFFFF",groep:"land",hint:"Blauw · wit · kruis",vlag:["#0D5EAF","#FFFFFF","#0D5EAF","#FFFFFF","#0D5EAF","#FFFFFF","#0D5EAF","#FFFFFF","#0D5EAF"],vlagType:"gr"},
+  {id:"se",naam:"🇸🇪 Zweden",a:"#006aa7",b:"#fecc02",groep:"land",hint:"Blauw · geel kruis",vlag:["#006AA7"],vlagType:"se"},
+  {id:"ie",naam:"🇮🇪 Ierland",a:"#169b62",b:"#ff883e",groep:"land",hint:"Groen · wit · oranje",vlag:["#169B62","#FFFFFF","#FF883E"],vlagRichting:"vert"},
+  {id:"ua",naam:"🇺🇦 Oekraïne",a:"#0057b7",b:"#ffd700",groep:"land",hint:"Blauw · geel",vlag:["#0057B7","#FFD700"]},
+  {id:"kerst",naam:"🎄 Kerst",a:"#16804a",b:"#b52335",glow:"#ffe08a",groep:"feestdag",hint:"Dennen · rood · goud"},
+  {id:"sinterklaas",naam:"🎁 Sinterklaas",a:"#bf1e2e",b:"#d9a628",glow:"#ffe9a8",groep:"feestdag",hint:"Warm rood · goud"},
+  {id:"pasen",naam:"🐣 Pasen",a:"#ad83d4",b:"#e9839c",glow:"#fff0ad",groep:"feestdag",hint:"Lente · zacht pastel"},
+  {id:"koningsdag",naam:"🧡 Koningsdag",a:"#ff7a00",b:"#21468b",glow:"#ffd166",groep:"feestdag",hint:"Oranje · koningsblauw"},
+  {id:"oudennieuw",naam:"🎆 Oud & nieuw",a:"#8b5cf6",b:"#0ea5e9",glow:"#fde68a",groep:"feestdag",hint:"Middernacht · vuurwerk"}
  ];
  const OUD_NAAR_NIEUW={neon:"paars",tropisch:"groen",middernacht:"ijs",goud:"goud",oranje:"oranje"};
  function leesPref(){
@@ -9269,11 +9274,11 @@ function liquidClient(){
   --lq-kaart2:rgba(184,134,11,.14);--lq-tafel-a:rgba(245,196,81,.72);
   --lq-tafel-b:rgba(184,134,11,.62)}
  /* Landenthema's: hele UI in vlagkleuren */
- html body[data-liquid-thema="nl"]{--lq-a:#ff8c1a;--lq-b:#21468b;--lq-glow:#ffd9ae;
+ html body[data-liquid-thema="nl"]{--lq-a:#ae1c28;--lq-b:#21468b;--lq-glow:#fff1f2;
   --lq-bg1:#12275e;--lq-bg2:#060f2a;--lq-dim:#d7e3ff;--lq-tekst:#fff7ea;
-  --lq-gloed-a:rgba(255,140,26,0.6);--lq-gloed-b:rgba(33,70,139,0.52);
-  --lq-gloed-c:rgba(255,217,174,0.34);--lq-kaart:rgba(255,140,26,0.2);
-  --lq-kaart2:rgba(33,70,139,0.14);--lq-tafel-a:rgba(255,140,26,0.72);
+  --lq-gloed-a:rgba(174,28,40,0.6);--lq-gloed-b:rgba(33,70,139,0.52);
+  --lq-gloed-c:rgba(255,241,242,0.34);--lq-kaart:rgba(174,28,40,0.2);
+  --lq-kaart2:rgba(33,70,139,0.14);--lq-tafel-a:rgba(174,28,40,0.72);
   --lq-tafel-b:rgba(33,70,139,0.62)}
  html body[data-liquid-thema="de"]{--lq-a:#ffce00;--lq-b:#dd0000;--lq-glow:#ffe27a;
   --lq-bg1:#26221a;--lq-bg2:#0a0906;--lq-dim:#f5e6c8;--lq-tekst:#fffbeb;
@@ -9359,6 +9364,36 @@ function liquidClient(){
   --lq-gloed-c:rgba(255,240,163,0.34);--lq-kaart:rgba(255,215,0,0.2);
   --lq-kaart2:rgba(0,87,183,0.14);--lq-tafel-a:rgba(255,215,0,0.72);
   --lq-tafel-b:rgba(0,87,183,0.62)}
+ html body[data-liquid-thema="kerst"]{--lq-a:#16804a;--lq-b:#b52335;--lq-glow:#ffe08a;
+  --lq-bg1:#163627;--lq-bg2:#08150f;--lq-dim:#d9fbe5;--lq-tekst:#fffaf0;
+  --lq-gloed-a:rgba(22,128,74,.58);--lq-gloed-b:rgba(181,35,53,.5);
+  --lq-gloed-c:rgba(255,224,138,.32);--lq-kaart:rgba(22,128,74,.2);
+  --lq-kaart2:rgba(181,35,53,.14);--lq-tafel-a:rgba(22,128,74,.68);
+  --lq-tafel-b:rgba(181,35,53,.58)}
+ html body[data-liquid-thema="sinterklaas"]{--lq-a:#bf1e2e;--lq-b:#d9a628;--lq-glow:#ffe9a8;
+  --lq-bg1:#3b1020;--lq-bg2:#13070d;--lq-dim:#ffe8c7;--lq-tekst:#fff9ef;
+  --lq-gloed-a:rgba(191,30,46,.58);--lq-gloed-b:rgba(217,166,40,.44);
+  --lq-gloed-c:rgba(255,233,168,.32);--lq-kaart:rgba(191,30,46,.2);
+  --lq-kaart2:rgba(217,166,40,.12);--lq-tafel-a:rgba(191,30,46,.7);
+  --lq-tafel-b:rgba(217,166,40,.54)}
+ html body[data-liquid-thema="pasen"]{--lq-a:#ad83d4;--lq-b:#e9839c;--lq-glow:#fff0ad;
+  --lq-bg1:#322143;--lq-bg2:#160d1e;--lq-dim:#f5e6ff;--lq-tekst:#fffaff;
+  --lq-gloed-a:rgba(173,131,212,.52);--lq-gloed-b:rgba(233,131,156,.42);
+  --lq-gloed-c:rgba(255,240,173,.3);--lq-kaart:rgba(173,131,212,.18);
+  --lq-kaart2:rgba(233,131,156,.12);--lq-tafel-a:rgba(173,131,212,.66);
+  --lq-tafel-b:rgba(233,131,156,.54)}
+ html body[data-liquid-thema="koningsdag"]{--lq-a:#ff7a00;--lq-b:#21468b;--lq-glow:#ffd166;
+  --lq-bg1:#1c2b57;--lq-bg2:#0b1330;--lq-dim:#ffe2b3;--lq-tekst:#fffaf2;
+  --lq-gloed-a:rgba(255,122,0,.58);--lq-gloed-b:rgba(33,70,139,.5);
+  --lq-gloed-c:rgba(255,209,102,.32);--lq-kaart:rgba(255,122,0,.2);
+  --lq-kaart2:rgba(33,70,139,.14);--lq-tafel-a:rgba(255,122,0,.7);
+  --lq-tafel-b:rgba(33,70,139,.58)}
+ html body[data-liquid-thema="oudennieuw"]{--lq-a:#8b5cf6;--lq-b:#0ea5e9;--lq-glow:#fde68a;
+  --lq-bg1:#171337;--lq-bg2:#07091b;--lq-dim:#e9ddff;--lq-tekst:#fbfaff;
+  --lq-gloed-a:rgba(139,92,246,.56);--lq-gloed-b:rgba(14,165,233,.48);
+  --lq-gloed-c:rgba(253,230,138,.3);--lq-kaart:rgba(139,92,246,.2);
+  --lq-kaart2:rgba(14,165,233,.13);--lq-tafel-a:rgba(139,92,246,.68);
+  --lq-tafel-b:rgba(14,165,233,.58)}
  html body{background:
   radial-gradient(ellipse 95% 58% at 50% -8%,var(--lq-gloed-a),transparent 66%),
   radial-gradient(ellipse 75% 48% at 112% 106%,var(--lq-gloed-b),transparent 62%),
@@ -9634,10 +9669,22 @@ function liquidClient(){
 
  /* ---------- Thema-keuze met preview ---------- */
  #uxThemas{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+ #uxThemas .lq-mode-kop{grid-column:1/-1;margin:4px 1px 0;color:var(--lq-glow);
+  font-size:11px;font-weight:900;letter-spacing:.8px;text-transform:uppercase}
+ #uxThemas .lq-mode-grid{grid-column:1/-1;display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #uxThemas button.lq-mode{min-height:42px;padding:6px 3px;border-radius:12px!important;
+  font-size:11px;font-weight:850;line-height:1.1;color:#fff!important;
+  background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:none!important;text-shadow:none}
+ #uxThemas button.lq-mode[aria-pressed="true"]{background:linear-gradient(135deg,var(--lq-a),var(--lq-b))!important;
+  border-color:#fff!important;box-shadow:0 0 0 2px rgba(255,255,255,.38)!important}
+ #uxThemas .lq-mode-note{grid-column:1/-1;margin:-2px 2px 3px;
+  color:var(--lq-dim);font-size:10px;line-height:1.3}
  #uxThemas .lq-thema-filters{grid-column:1/-1;display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 3px}
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:2px 0 3px}
  #uxThemas button.lq-filter{min-height:40px;padding:7px 5px;border-radius:12px!important;
-  font-size:12px;font-weight:850;color:#fff!important;background:rgba(255,255,255,.07)!important;
+  font-size:12px;font-weight:850;line-height:1.05;color:#fff!important;background:rgba(255,255,255,.07)!important;
   border:1px solid rgba(255,255,255,.15)!important;box-shadow:none!important;text-shadow:none}
  #uxThemas button.lq-filter[aria-pressed="true"]{background:rgba(255,255,255,.18)!important;
   border-color:rgba(255,255,255,.68)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.24)!important}
@@ -9659,6 +9706,36 @@ function liquidClient(){
   font-size:13px;font-weight:900;line-height:1.15}
  html body button.lq-thema .lq-thema-hint{display:block;margin-top:3px;
   font-size:10px;font-weight:700;line-height:1.15;opacity:.86}
+ html body button.lq-thema .lq-vlag{display:flex;width:56px;height:34px;margin:0 0 6px;
+  border:1px solid rgba(255,255,255,.8);border-radius:4px;overflow:hidden;position:relative;
+  box-shadow:0 2px 8px rgba(0,0,0,.3);background:#fff}
+ html body button.lq-thema .lq-vlag i{display:block;flex:1;min-width:0;min-height:0}
+ html body button.lq-thema .lq-vlag[data-richting="vert"]{flex-direction:row}
+ html body button.lq-thema .lq-vlag:not([data-richting="vert"]){flex-direction:column}
+ html body button.lq-thema .lq-vlag[data-vlag="eng"]::before,
+ html body button.lq-thema .lq-vlag[data-vlag="se"]::before,
+ html body button.lq-thema .lq-vlag[data-vlag="gr"]::before{content:"";position:absolute;z-index:2}
+ html body button.lq-thema .lq-vlag[data-vlag="eng"]::before{left:40%;top:0;width:20%;height:100%;background:#ce1124}
+ html body button.lq-thema .lq-vlag[data-vlag="eng"]::after{content:"";position:absolute;z-index:3;left:0;top:39%;width:100%;height:22%;background:#ce1124}
+ html body button.lq-thema .lq-vlag[data-vlag="se"]::before{left:30%;top:0;width:12%;height:100%;background:#fecc02}
+ html body button.lq-thema .lq-vlag[data-vlag="se"]::after{content:"";position:absolute;z-index:3;left:0;top:42%;width:100%;height:16%;background:#fecc02}
+ html body button.lq-thema .lq-vlag[data-vlag="gr"]::before{left:0;top:0;width:36%;height:56%;
+  background:linear-gradient(transparent 40%,#fff 40% 60%,transparent 60%),linear-gradient(90deg,transparent 40%,#fff 40% 60%,transparent 60%),#0d5eaf}
+ html body button.lq-thema .lq-vlag[data-vlag="il"]::before{content:"✡";position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);
+  color:#0038b8;font-size:13px;font-weight:900;text-shadow:0 0 1px #fff}
+ html body button.lq-thema .lq-vlag[data-vlag="il"] i{background:linear-gradient(to bottom,#fff 0 24%,#0038b8 24% 32%,#fff 32% 68%,#0038b8 68% 76%,#fff 76%)!important}
+ html body button.lq-thema .lq-vlag[data-vlag="jp"]::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:16px;height:16px;border-radius:50%;background:#bc002d}
+ html body button.lq-thema .lq-vlag[data-vlag="br"]::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:27px;height:22px;background:#ffdf00;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+ html body button.lq-thema .lq-vlag[data-vlag="br"]::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:11px;height:11px;border-radius:50%;background:#002776;border:1px solid rgba(255,255,255,.75)}
+ html body button.lq-thema .lq-vlag[data-vlag="us"] i{flex:none;width:100%;height:calc(100% / 6);
+  border-bottom:1px solid rgba(255,255,255,.55)}
+ html body button.lq-thema .lq-vlag[data-vlag="us"]::before{content:"✦ ✦";position:absolute;z-index:3;left:0;top:0;width:42%;height:55%;
+  display:grid;place-items:center;color:#fff;font-size:7px;letter-spacing:-2px;background:#22408b}
+ html body button.lq-thema[data-lq-thema="es"] .lq-vlag i:nth-child(2){flex:2}
+ html body button.lq-thema[data-lq-groep="land"] .lq-mini{display:none}
  html body button.lq-thema .lq-mini{display:flex;gap:4px;margin-top:6px}
  html body button.lq-thema .lq-mini i{display:block;height:9px;flex:1;border-radius:6px;
   border:1px solid rgba(255,255,255,.55)}
@@ -9673,8 +9750,32 @@ function liquidClient(){
  html body button.lq-thema.gekozen::after{content:"✓";position:absolute;top:7px;right:9px;
   width:25px;height:25px;display:grid;place-items:center;border-radius:50%;
   background:#fff;color:#10121b;font-size:15px;font-weight:900}
+ html body[data-lq-mode="wissel"]{background:
+  radial-gradient(ellipse 85% 70% at 15% 15%,rgba(255,190,40,.72),transparent 65%),
+  radial-gradient(ellipse 85% 70% at 85% 80%,rgba(233,55,126,.66),transparent 65%),
+  linear-gradient(135deg,#102b71,#7428a2,#b42462,#ef7a19,#102b71)!important;
+  background-size:100% 100%,100% 100%,360% 360%!important;animation:lqWissel 18s ease-in-out infinite}
+ html body[data-lq-mode="party"]{background:
+  radial-gradient(ellipse at 12% 18%,rgba(255,213,79,.62),transparent 36%),
+  radial-gradient(ellipse at 88% 22%,rgba(255,63,129,.54),transparent 38%),
+  radial-gradient(ellipse at 52% 96%,rgba(35,210,190,.48),transparent 42%),
+  linear-gradient(135deg,#47217e,#183b79,#8c2469,#47217e)!important;
+  background-size:160% 160%,160% 160%,160% 160%,320% 320%!important;
+  animation:lqParty 14s ease-in-out infinite}
+ html body[data-lq-mode="disco"]{background:
+  radial-gradient(ellipse at 18% 24%,rgba(30,239,255,.54),transparent 32%),
+  radial-gradient(ellipse at 82% 28%,rgba(255,33,160,.52),transparent 34%),
+  radial-gradient(ellipse at 55% 92%,rgba(250,218,58,.42),transparent 38%),
+  linear-gradient(130deg,#130d38,#30105e,#101f68,#58105b,#130d38)!important;
+  background-size:180% 180%,180% 180%,180% 180%,340% 340%!important;
+  animation:lqDisco 9s linear infinite}
+ @keyframes lqWissel{0%,100%{background-position:0 0,100% 100%,0% 50%}50%{background-position:100% 100%,0 0,100% 50%}}
+ @keyframes lqParty{0%,100%{background-position:0 0,100% 0,50% 100%,0% 50%}50%{background-position:100% 100%,0 100%,100% 0,100% 50%}}
+ @keyframes lqDisco{0%{background-position:0 0,100% 0,50% 100%,0% 50%}50%{background-position:100% 100%,0 100%,100% 0,100% 50%}100%{background-position:0 0,100% 0,50% 100%,0% 50%}}
+ html body[data-effects="off"][data-lq-mode]{animation:none!important}
  @media (prefers-reduced-motion:reduce){
   html body .card,html body .tabs,html body #reactBar{backdrop-filter:none;-webkit-backdrop-filter:none}
+  html body[data-lq-mode]{animation:none!important}
   html body button.lq-thema.gekozen{
   background:linear-gradient(150deg,var(--lq-eigen-a),var(--lq-eigen-b))!important;transform:none}}
  body[data-effects="off"] .card,body[data-effects="off"] .tabs,
@@ -9742,26 +9843,54 @@ function liquidClient(){
  try{
   const doos=$("uxThemas");
   if(doos){
-   const kaart=t=>
-    `<button type="button" class="lq-thema" data-lq-thema="${t.id}" `+
-    `data-lq-groep="${t.groep==="land"?"land":"kleur"}" aria-pressed="false" `+
-    `style="--lq-eigen-a:${t.a};--lq-eigen-b:${t.b}" `+
-    `aria-label="Thema ${t.naam}">`+
-    `<span class="lq-thema-naam">${t.naam}</span>`+
-    `<span class="lq-thema-hint">${t.hint||"Vlagkleuren"}</span>`+
-    `<span class="lq-mini"><i class="lq-mini-kaart"></i>`+
-    `<i class="lq-mini-knop"></i><i class="lq-mini-accent"></i></span></button>`;
-   const sfeerCount=THEMAS.filter(t=>t.groep!=="land").length;
+   const kaart=t=>{
+    const vlag=t.vlag?`<span class="lq-vlag" data-vlag="${t.vlagType||""}" `+
+     `data-richting="${t.vlagRichting||"horiz"}" aria-hidden="true">`+
+     t.vlag.map(c=>`<i style="background:${c}"></i>`).join("")+`</span>`:"";
+    return `<button type="button" class="lq-thema" data-lq-thema="${t.id}" `+
+     `data-lq-groep="${t.groep||"kleur"}" aria-pressed="false" `+
+     `style="--lq-eigen-a:${t.a};--lq-eigen-b:${t.b}" `+
+     `aria-label="Thema ${t.naam}">${vlag}`+
+     `<span class="lq-thema-naam">${t.naam}</span>`+
+     `<span class="lq-thema-hint">${t.hint||"Feestelijk"}</span>`+
+     `<span class="lq-mini"><i class="lq-mini-kaart"></i>`+
+     `<i class="lq-mini-knop"></i><i class="lq-mini-accent"></i></span></button>`;
+   };
+   const sfeerCount=THEMAS.filter(t=>!t.groep).length;
    const landCount=THEMAS.filter(t=>t.groep==="land").length;
+   const feestCount=THEMAS.filter(t=>t.groep==="feestdag").length;
    doos.innerHTML=
+    `<div class="lq-mode-kop">Kleurmodus</div>`+
+    `<div class="lq-mode-grid" role="group" aria-label="Kleurmodus">`+
+    `<button type="button" class="lq-mode" data-lq-modus="vast" aria-pressed="true">Vast</button>`+
+    `<button type="button" class="lq-mode" data-lq-modus="wissel" aria-pressed="false">🌈 Wissel</button>`+
+    `<button type="button" class="lq-mode" data-lq-modus="party" aria-pressed="false">🎉 Party</button>`+
+    `<button type="button" class="lq-mode" data-lq-modus="disco" aria-pressed="false">🪩 Disco</button></div>`+
+    `<div class="lq-mode-note">Kleurmodus is alleen zichtbaar op jouw scherm.</div>`+
     `<div class="lq-thema-filters" role="group" aria-label="Filter uiterlijkthema's">`+
     `<button type="button" class="lq-filter" data-lq-filter="alles" aria-pressed="true">Alles (${THEMAS.length})</button>`+
     `<button type="button" class="lq-filter" data-lq-filter="kleur" aria-pressed="false">Sfeer (${sfeerCount})</button>`+
-    `<button type="button" class="lq-filter" data-lq-filter="land" aria-pressed="false">Landen (${landCount})</button></div>`+
+    `<button type="button" class="lq-filter" data-lq-filter="land" aria-pressed="false">Landen (${landCount})</button>`+
+    `<button type="button" class="lq-filter" data-lq-filter="feestdag" aria-pressed="false">Feestdagen (${feestCount})</button></div>`+
     `<div class="lq-thema-groep" data-lq-groep-kop="kleur">🎨 Sfeerthema's</div>`+
-    THEMAS.filter(t=>t.groep!=="land").map(kaart).join("")+
+     THEMAS.filter(t=>!t.groep).map(kaart).join("")+
     `<div class="lq-thema-groep" data-lq-groep-kop="land">🌍 Landthema's</div>`+
-    THEMAS.filter(t=>t.groep==="land").map(kaart).join("");
+     THEMAS.filter(t=>t.groep==="land").map(kaart).join("")+
+     `<div class="lq-thema-groep" data-lq-groep-kop="feestdag">🎊 Feestdagen</div>`+
+     THEMAS.filter(t=>t.groep==="feestdag").map(kaart).join("");
+   let kleurmodus="vast";
+   try{kleurmodus=localStorage.getItem("feesthal-uiterlijkmodus")||"vast"}catch(e){}
+   const geldigeModi=["vast","wissel","party","disco"];
+   if(!geldigeModi.includes(kleurmodus))kleurmodus="vast";
+   const zetModus=id=>{
+    kleurmodus=geldigeModi.includes(id)?id:"vast";
+    document.body.dataset.lqMode=kleurmodus;
+    try{localStorage.setItem("feesthal-uiterlijkmodus",kleurmodus)}catch(e){}
+    qsa("[data-lq-modus]",doos).forEach(x=>
+     x.setAttribute("aria-pressed",x.dataset.lqModus===kleurmodus?"true":"false"));
+   };
+   qsa("[data-lq-modus]",doos).forEach(b=>b.onclick=()=>zetModus(b.dataset.lqModus));
+   zetModus(kleurmodus);
    qsa("[data-lq-filter]",doos).forEach(b=>b.onclick=()=>{
     const filter=b.dataset.lqFilter;
     qsa("[data-lq-filter]",doos).forEach(x=>
@@ -25136,7 +25265,7 @@ const RONDE_CW_JS="("+rondeCwClient.toString()+")();";
 // ---------- Server: kamerthema alleen door de host ----------
 const CV_THEMAS=["oranje","paars","ijs","groen","roze","goud",
  "nl","de","il","be","fr","it","es","eng","us","br","jp","gr",
- "se","ie","ua"];
+ "se","ie","ua","kerst","sinterklaas","pasen","koningsdag","oudennieuw"];
 const cvBaseHandle=FeesthalRoom.prototype.handle;
 FeesthalRoom.prototype.handle=async function(ws,raw){
  let p=null;try{p=JSON.parse(String(raw))}catch(e){}
@@ -25161,14 +25290,17 @@ function rondeCvClient(){
  const KLEUR={oranje:["#ff8c1a","#e85d04"],paars:["#a855f7","#6d28d9"],
   ijs:["#38bdf8","#2563eb"],groen:["#34d399","#059669"],
   roze:["#f472b6","#db2777"],goud:["#f5c451","#b8860b"],
-  nl:["#ff8c1a","#21468b"],de:["#ffce00","#dd0000"],
+  nl:["#ae1c28","#21468b"],de:["#ffce00","#dd0000"],
   il:["#4d8dff","#0038b8"],be:["#fdda24","#ef3340"],
   fr:["#4d7cff","#ef4135"],it:["#2fbf71","#cd212a"],
-  es:["#ffc400","#c60b1e"],eng:["#ff6b6b","#ce1124"],
-  us:["#5b8cff","#b22234"],br:["#ffdf00","#009739"],
-  jp:["#ff6b81","#bc002d"],gr:["#4db2ff","#0d5eaf"],
-  se:["#fecc02","#006aa7"],ie:["#169b62","#ff883e"],
-  ua:["#ffd700","#0057b7"]};
+  es:["#c60b1e","#ffc400"],eng:["#ffffff","#ce1124"],
+  us:["#5b8cff","#b22234"],br:["#009739","#ffdf00"],
+  jp:["#ffffff","#bc002d"],gr:["#0d5eaf","#ffffff"],
+  se:["#006aa7","#fecc02"],ie:["#169b62","#ff883e"],
+  ua:["#0057b7","#ffd700"],
+  kerst:["#16804a","#b52335"],sinterklaas:["#bf1e2e","#d9a628"],
+  pasen:["#ad83d4","#e9839c"],koningsdag:["#ff7a00","#21468b"],
+  oudennieuw:["#8b5cf6","#0ea5e9"]};
  const OUD={neon:"paars",tropisch:"groen",middernacht:"ijs"};
  const leesPref=()=>{try{return JSON.parse(
   localStorage.getItem("feesthal-voorkeuren")||"{}")}catch(e){return{}}};
@@ -26018,7 +26150,7 @@ const SCRIPT_VERSIE="20261230dc";
 // App-bundelrevision staat apart van de legacy losse scripts.
 // Zo invalideert een UI-update alleen /app.js en blijven bestaande
 // routes en hun cachecontract ongewijzigd.
-const APP_REV="20261230df";
+const APP_REV="20261230dg";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Elke laag staat in eigen

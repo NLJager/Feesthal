@@ -82,12 +82,14 @@ test("cv: alleen host zet kamerthema, whitelist, joiner ziet het in state",async
  // Host zet landenthema: staat in state voor iedereen.
  await room.handle(host,JSON.stringify({type:"kamerThema",thema:"nl"}));
  assert.equal(room.data.settings.global.kamerThema,"nl");
+ await room.handle(host,JSON.stringify({type:"kamerThema",thema:"kerst"}));
+ assert.equal(room.data.settings.global.kamerThema,"kerst");
  const stateGast=gast.sent.filter(m=>m.type==="state").at(-1);
- assert.equal(stateGast.settings.global.kamerThema,"nl");
+ assert.equal(stateGast.settings.global.kamerThema,"kerst");
  // globalSettings overschrijft het kamerthema niet.
  await room.handle(host,JSON.stringify({type:"globalSettings",
   settings:{goal:5000,finishRule:"game",pointUnit:"bitterballen"}}));
- assert.equal(room.data.settings.global.kamerThema,"nl");
+ assert.equal(room.data.settings.global.kamerThema,"kerst");
 });
 
 test("cv: verkeerde code faalt netjes, juiste code joint daarna",async()=>{

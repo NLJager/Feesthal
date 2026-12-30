@@ -189,6 +189,16 @@ test("uiterlijk: thema's zijn filterbaar en keuze is toegankelijk", () => {
     "filters hebben een herkenbare groepsnaam");
   assert.match(js, /data-lq-filter="kleur"/, "sfeerthemafilter");
   assert.match(js, /data-lq-filter="land"/, "landthemafilter");
+  assert.match(js, /data-lq-filter="feestdag"/, "feestdagfilter");
+  assert.match(js, /lq-vlag/, "landthema's tonen vlagillustraties");
+  assert.match(js, /id:"kerst"[\s\S]{0,80}groep:"feestdag"/, "kerstthema");
+  assert.match(js, /id:"koningsdag"[\s\S]{0,80}groep:"feestdag"/, "Koningsdagthema");
+  for (const mode of ["vast", "wissel", "party", "disco"])
+    assert.match(js, new RegExp(`data-lq-modus="${mode}"`), `kleurmodus ${mode}`);
+  assert.match(js, /localStorage\.setItem\("feesthal-uiterlijkmodus"/, "modus lokaal bewaren");
+  assert.match(js, /data-lq-mode="disco"/, "disco-look beweegt de achtergrond");
+  assert.match(js, /data-effects="off"\]\[data-lq-mode\]\{animation:none!important\}/,
+    "animatie uit respecteert de toegankelijkheidsinstelling");
   assert.match(js, /data-lq-groep=/,
     "thema's dragen hun filtergroep");
   assert.match(js, /aria-pressed="false"/, "themakeuze heeft toegankelijke status");
