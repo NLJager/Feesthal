@@ -25495,6 +25495,66 @@ function rondeDaClient(){
 }
 const RONDE_DA_JS="("+rondeDaClient.toString()+")();";
 // ============================================================
+// RONDE DB — codevak blokkeerde alles eronder (Frank, 30-12):
+// "Het vak is bovenaan, maar ik kan dan niks meer met wat
+// daaronder staat."
+// DA zette het hele codevak (kop + veld) vast bovenaan; dat
+// dekte de merkrij/karakterkaart af en er was geen weg terug
+// behalve joinen. Nu: compacte balk bovenaan (alleen veld +
+// sluitknop, geen kop), foutmelding eronder in dezelfde balk,
+// en een ✕ die het vak sluit, het toetsenbord weghaalt en
+// alles eronder weer bereikbaar maakt. Code blijft staan,
+// dus opnieuw Meedoen opent/joint direct. Boven het
+// toetsenbord blijft de code leesbaar (vast bovenaan).
+// ============================================================
+function rondeDbClient(){
+ const $=id=>document.getElementById(id);
+ const css=document.createElement("style");css.id="dbCss";
+ css.textContent=`
+ html body.cn-join-open:not([data-inroom]) #setup #joinBox{
+  flex-direction:row!important;flex-wrap:wrap!important;
+  align-items:center!important;gap:8px!important;
+  padding:8px!important}
+ html body.cn-join-open:not([data-inroom]) #setup #joinBox h2{
+  display:none!important}
+ html body.cn-join-open:not([data-inroom]) #setup #joinBox #roomcode{
+  flex:1 1 auto!important;width:auto!important;min-width:0!important;
+  min-height:48px!important;font-size:24px!important}
+ html body.cn-join-open:not([data-inroom]) #setup #joinBox #cwCodeFout{
+  flex:1 1 100%!important}
+ #dbSluit{flex:0 0 48px;width:48px;height:48px;min-height:48px;
+  border-radius:14px;font-size:20px;font-weight:900;line-height:1;
+  display:none;align-items:center;justify-content:center;cursor:pointer}
+ html body.cn-join-open:not([data-inroom]) #dbSluit{display:flex}`;
+ document.head.appendChild(css);
+ const box=$("joinBox");
+ if(!box||$("dbSluit"))return;
+ const sluit=document.createElement("button");
+ sluit.id="dbSluit";sluit.type="button";sluit.textContent="✕";
+ sluit.setAttribute?.("aria-label","Codevak sluiten");
+ sluit.title="Sluiten";
+ box.appendChild(sluit);
+ const sluitVak=()=>{
+  document.body.classList.remove(
+   "rz-join-open","cm-join-open","cn-join-open","cv-join-fout");
+  box.classList.add("hidden");
+  $("cwCodeFout")?.classList?.remove("cw-aan");
+  const veld=$("roomcode");
+  if(veld&&document.activeElement===veld)veld.blur?.();
+ };
+ sluit.addEventListener("click",e=>{
+  e.preventDefault();e.stopPropagation();
+  e.stopImmediatePropagation?.();
+  sluitVak();
+ });
+ document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"
+   &&document.body.classList.contains("cn-join-open")
+   &&!document.body.hasAttribute("data-inroom"))sluitVak();
+ });
+}
+const RONDE_DB_JS="("+rondeDbClient.toString()+")();";
+// ============================================================
 // RONDE AL — Finale foutgrens (root cause "spelweergave liep
 // vast", Franks screenshots 28-12):
 //
@@ -25625,14 +25685,14 @@ const RONDE_AL_JS="("+rondeAlClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261230da";
+const SCRIPT_VERSIE="20261230db";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Volgorde identiek aan vroeger;
 // elke laag in eigen try/catch zodat een fout de rest niet stopt,
 // net als bij losse scripts. AL blijft laatste laag; daarna pas
 // wordt het laadscherm weggehaald (fh-klaar), dus geen flits.
-const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_AL_JS];
+const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_DB_JS,RONDE_AL_JS];
 const APP_JS=APP_LAGEN.map(function(s){return "try{"+s+"}catch(e){console.error('Feesthal-laag',e)}"}).join("\n;\n")
  +"\n;try{requestAnimationFrame(function(){requestAnimationFrame(function(){try{document.documentElement.classList.add('fh-klaar')}catch(e){}})})}catch(e){try{document.documentElement.classList.add('fh-klaar')}catch(_){}};\n";
 
@@ -25662,7 +25722,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230da"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230db"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/app.js")return jsResponse(APP_JS,u);
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
@@ -25727,6 +25787,7 @@ export default{
   if(u.pathname==="/ronde-cy.js")return jsResponse(RONDE_CY_JS,u);
   if(u.pathname==="/ronde-cz.js")return jsResponse(RONDE_CZ_JS,u);
   if(u.pathname==="/ronde-da.js")return jsResponse(RONDE_DA_JS,u);
+  if(u.pathname==="/ronde-db.js")return jsResponse(RONDE_DB_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);

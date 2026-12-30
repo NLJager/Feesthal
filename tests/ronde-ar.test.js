@@ -32,7 +32,7 @@ test("ronde-ar bedraad en geserveerd", async () => {
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
   assert.ok(scripts.some(x=>/\/app\.js\?v=/.test(x)),"bundel in pagina");
-  const js = await (await worker.fetch(new Request("https://x" + "/ronde-ar.js?v=20261230da"), {})).text();
+  const js = await (await worker.fetch(new Request("https://x" + "/ronde-ar.js?v=20261230db"), {})).text();
   assert.match(js, /resumeCheck/);
   assert.match(js, /visibilitychange/);
 });

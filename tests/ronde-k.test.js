@@ -10,7 +10,7 @@ test("ronde K geserveerd, versie af, alleen 3 spellen", async () => {
   const env = { ROOMS: { idFromName: () => "GLOBAL",
     get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
-  assert.ok(pagina.includes("/app.js?v=20261230da"));
+  assert.ok(pagina.includes("/app.js?v=20261230db"));
   const js = await (await worker.fetch(new Request("https://x/ronde-k.js"), env)).text();
   assert.ok(js.includes("__name"));
   for (const stuk of ["rkGeoTip", "Nieuwe tip", "rkCategorie",

@@ -91,12 +91,12 @@ test("cz: in bundel vóór AL, versie cz live-route",async()=>{
  assert.ok(bouw.indexOf("feesthal-ronde-cz.js")<
   bouw.indexOf("feesthal-ronde-al.js"),"AL blijft laatste laag");
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230da/);
+ assert.match(pagina,/\/app\.js\?v=20261230db/);
  const app=await(await worker.fetch(
-  new Request("https://x/app.js?v=20261230da"),{})).text();
+  new Request("https://x/app.js?v=20261230db"),{})).text();
  assert.match(app,/cz-fs-knop/);
  assert.match(app,/Zet op beginscherm/);
  const los=await worker.fetch(
-  new Request("https://x/ronde-cz.js?v=20261230da"),{});
+  new Request("https://x/ronde-cz.js?v=20261230db"),{});
  assert.equal(los.status,200);
 });
