@@ -39,7 +39,7 @@ test("ronde T: woord wisselen geblokkeerd, raadspam begrensd", () => {
 
 test("ronde T: worker serveert ronde-t.js versie ao", async () => {
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/app.js?v=20261230cx"));
+  assert.ok(pagina.includes("/app.js?v=20261230cy"));
   const js = await (await worker.fetch(new Request("https://x/ronde-t.js"), {})).text();
   assert.ok(js.includes("panoStage") && js.includes("__name"));
   const nf = await worker.fetch(new Request("https://x/pano-foto/onbekend"), {});

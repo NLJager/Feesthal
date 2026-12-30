@@ -164,13 +164,13 @@ test("ronde O bedraad: bouw, route en scriptversie ak", async () => {
   assert.ok(bouw.includes('"feesthal-ronde-o.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-o.js"'), "route bestaat");
   assert.ok(eindblok.includes("RONDE_O_JS"), "client-script geserveerd");
-  assert.ok(eindblok.includes("20261230cx"), "scriptversie ak");
+  assert.ok(eindblok.includes("20261230cy"), "scriptversie ak");
   assert.ok(!eindblok.includes("20261228ai"), "oude versie weg");
   assert.ok(index.includes("RONDE_O_JS"), "in gebouwde index");
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/app.js?v=20261230cx"), "in pagina");
+  assert.ok(pagina.includes("/app.js?v=20261230cy"), "in pagina");
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-o.js?v=20261230cx"), {})).text();
+    new Request("https://x/ronde-o.js?v=20261230cy"), {})).text();
   assert.ok(js.includes("roFout"), "ronde-o.js serveert nieuwe inhoud");
 });

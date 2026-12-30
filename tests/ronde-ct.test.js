@@ -7,9 +7,9 @@ const lees=f=>readFileSync(new URL("../src/onderdelen/"+f,import.meta.url),"utf8
 
 test("ct: script ct, CT vóór AL in bundel",async()=>{
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
- assert.match(pagina,/\/app\.js\?v=20261230cx/);
+ assert.match(pagina,/\/app\.js\?v=20261230cy/);
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-ct.js?v=20261230cx"),{})).text();
+  new Request("https://x/ronde-ct.js?v=20261230cy"),{})).text();
  assert.match(js,/ctCss/);
  assert.doesNotMatch(js,/speechSynthesis/);
  const eind=lees("feesthal-eindblok.js");

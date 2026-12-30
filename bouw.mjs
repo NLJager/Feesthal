@@ -94,6 +94,7 @@ const VOLGORDE = [
   "feesthal-ronde-cu.js",
   "feesthal-ronde-cw.js",
   "feesthal-ronde-cv.js",
+  "feesthal-ronde-cy.js",
   "feesthal-ronde-al.js", // crash boundary echt laatste clientlaag
   "feesthal-eindblok.js",
 ];

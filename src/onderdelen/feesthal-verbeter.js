@@ -790,7 +790,7 @@ function verbeterClient(){
   if(host&&(g.phase==="playing"||g.phase==="briefing")){
    html+=`<div class="vb-host">
     ${!g.revealed?`<button type="button" class="secondary" id="vbPlus">⏰ +30s</button>
-    <button type="button" class="secondary" id="vbSkip">⏭️ Ronde overslaan</button>`:""}
+`:""}
     ${g.revealed&&g.autoNextAt?`<button type="button" id="vbVersnel">⏩ Nu door</button>
     <button type="button" class="secondary" id="vbBlijf">⏸️ Blijf hier</button>`:""}
    </div>`;
@@ -799,7 +799,6 @@ function verbeterClient(){
   box.querySelector?.("#vbStrip")?.remove();
   box.prepend(strip);
   $("vbPlus")?.addEventListener?.("click",()=>send("plusTijd"));
-  $("vbSkip")?.addEventListener?.("click",()=>send("skipRound"));
   $("vbVersnel")?.addEventListener?.("click",()=>send("skipRound"));
   $("vbBlijf")?.addEventListener?.("click",()=>send("autoNextUit"));
   if(g.revealed&&(g.results?.[playerId]||g.scoreUitleg?.[playerId])){
@@ -809,7 +808,7 @@ function verbeterClient(){
   if(g.meekijken&&!g.revealed){
    // Invoer uit voor laatkomers (host-knoppen en chat blijven werken)
    box.querySelectorAll?.("button,input,select,textarea").forEach(el=>{
-    if(!["vbPlus","vbSkip"].includes(el.id))el.disabled=true;
+    if(el.id!=="vbPlus")el.disabled=true;
    });
   }
   // Timerbalk + laatste-5-seconden-tik + auto-doorgaan-balk

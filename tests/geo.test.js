@@ -51,8 +51,7 @@ test("geo: panorama en kaart om-en-om groot", () => {
   assert.match(pano, /#panoStage\[data-modus="pano"\] #panoMapWrap/, "kaart klein als foto groot is");
   assert.match(pano, /#panoStage\[data-modus="kaart"\] #panoViewWrap/, "foto klein als kaart groot is");
   assert.match(pano, /transition:top \.38s/, "vloeiende animatie");
-  assert.match(pano, /panoNaarKaart/, "handmatige wisselknop naar kaart");
-  assert.match(pano, /panoNaarFoto/, "handmatige wisselknop naar foto");
+  assert.doesNotMatch(pano, /panoNaarKaart|panoNaarFoto/, "geen wisselknoppen, thumbnail tik wisselt (cy)");
   assert.match(pano, /kaartTikOnderdruk/, "eerste tik op kleine kaart zet geen pin");
   assert.match(pano, /zetModus\("kaart"\)/, "onthulling maakt kaart groot");
   assert.ok(!/Kaart groot/.test(pano), "oude Kaart-groot-knop weg");
@@ -79,7 +78,7 @@ test("fullscreen: vragen op start, knop in kamer/spel, keuze onthouden", () => {
 });
 
 test("scriptversie gebumpt", () => {
-  assert.match(eindblok, /20261230cx/);
+  assert.match(eindblok, /20261230cy/);
   assert.ok(!/20261228v/.test(eindblok));
-  assert.match(eindblok, /\/app\.js\?v=20261230cx/);
+  assert.match(eindblok, /\/app\.js\?v=20261230cy/);
 });

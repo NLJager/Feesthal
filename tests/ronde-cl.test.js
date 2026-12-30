@@ -9,13 +9,13 @@ const lees = f => readFileSync(new URL("../src/onderdelen/" + f, import.meta.url
 
 test("cl: script cl, AL is echt de laatste clientlaag", async () => {
   const eind = lees("feesthal-eindblok.js");
-  assert.match(eind, /SCRIPT_VERSIE="20261230cx"/);
+  assert.match(eind, /SCRIPT_VERSIE="20261230cy"/);
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.match(scripts.at(-1),/\/app\.js\?v=20261230cx/,"bundel is enige script, lagenvolgorde in ronde-cs");
-  assert.match(scripts.at(-1),/\/app\.js\?v=20261230cx/,"bundel is enige script, lagenvolgorde in ronde-cs");
+  assert.match(scripts.at(-1),/\/app\.js\?v=20261230cy/,"bundel is enige script, lagenvolgorde in ronde-cs");
+  assert.match(scripts.at(-1),/\/app\.js\?v=20261230cy/,"bundel is enige script, lagenvolgorde in ronde-cs");
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-cl.js?v=20261230cx"), {})).text();
+    new Request("https://x/ronde-cl.js?v=20261230cy"), {})).text();
   assert.match(js, /clCss/);
   assert.match(js, /--gold:var\(--lq-glow\)/, "--gold aan thema gekoppeld");
   assert.match(js, /clip-path:inset\(50%\)/, "apNu visually-hidden");
@@ -73,11 +73,11 @@ test("cl: startGame-allowlist blokkeert oude spellen server-side", async () => {
   assert.equal(room.data.game?.id, "draw", "Teken & Raad start wel");
 });
 
-test("cl: geo kap monotoon, foto-reset, hintlabel zichtbaar", () => {
+test("cl: geo kap monotoon, foto-reset (hintknop weg in cy)", () => {
   const pano = lees("feesthal-pano.js");
   assert.match(pano, /ladder\.maxPct=Math\.min\(ladder\.maxPct,volgende\.maxPct\)/);
   assert.match(pano, /this\.pano\.hintLadder=\{\};this\.pano\.landFase=\{\}/);
-  assert.match(pano, /💡 Hint: \$\{escapeHtml\(g\.hintVolgende\.label\)\}/);
+  assert.doesNotMatch(pano, /id="panoHint"/, "hintknop weg (cy, Frank karig)");
   const bl = lees("feesthal-ronde-bl.js");
   assert.doesNotMatch(bl, /#panoStatus\{[^}]*max-height:44px/,
     "hinttekst niet meer afgekapt");

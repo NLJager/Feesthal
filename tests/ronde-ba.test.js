@@ -62,9 +62,9 @@ test("ronde-ba geserveerd met versie bw, geen chat-lek meer", async () => {
   const bouw = readFileSync(new URL("../bouw.mjs", import.meta.url), "utf8");
   assert.ok(bouw.includes("feesthal-ronde-ba.js"));
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
-  assert.match(pagina, /\/app\.js\?v=20261230cx/);
+  assert.match(pagina, /\/app\.js\?v=20261230cy/);
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-ba.js?v=20261230cx"), {})).text();
+    new Request("https://x/ronde-ba.js?v=20261230cy"), {})).text();
   assert.match(js, /Blind inleveren/);
   assert.match(js, /__baDedupe/);
   assert.match(js, /serverNow:0/, "dedupe-signatuur zonder serverNow");

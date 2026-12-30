@@ -1603,12 +1603,10 @@ function panoClient(){
        <button type="button" id="panoNoord" aria-label="Naar het noorden" title="Naar het noorden">🧭</button>
        <button type="button" id="panoStart" class="hidden" aria-label="Terug naar startpunt" title="Terug naar startpunt">🏁</button>
       </div>
-      <button type="button" id="panoNaarKaart" class="pano-wissel">🗺️ Kaart</button>
      </div>
      <div id="panoMapWrap" class="pano-vak">
       <div id="panoMap"></div>
       <div id="panoKaartLaad">🗺️ Kaart laden…</div>
-      <button type="button" id="panoNaarFoto" class="pano-wissel">🌍 Foto</button>
      </div>
      <p id="panoClock" class="pano-klok"></p>
      <div id="panoStatus" class="hint"></div>
@@ -1672,8 +1670,6 @@ function panoClient(){
    if(P.sv){try{P.sv.setPov({heading:0,pitch:0})}catch(e){}return}
    if(P.plat){P.platX=50;P.platY=50;platPasToe();return}
    try{P.viewer.setYaw(0);P.viewer.setPitch(0)}catch(err){}});
-  $("panoNaarKaart")?.addEventListener("click",e=>{e.stopPropagation();zetModus("kaart")});
-  $("panoNaarFoto")?.addEventListener("click",e=>{e.stopPropagation();zetModus("pano")});
   $("panoViewWrap")?.addEventListener("pointerdown",()=>{if(P.modus!=="pano")zetModus("pano")});
   $("panoMapWrap")?.addEventListener("pointerdown",()=>{
    if(P.modus!=="kaart"){P.kaartTikOnderdruk=Date.now();zetModus("kaart")}
@@ -1704,15 +1700,15 @@ function panoClient(){
   catch(e){P.map=null;const el=$("panoKaartLaad");
    if(el)el.innerHTML="🗺️ Kaart kon niet laden.<br><button type=\"button\" id=\"panoKaartRetry\" style=\"min-height:48px;margin-top:10px\">Opnieuw proberen</button>";
    $("panoKaartRetry")?.addEventListener("click",()=>initKaart(k));return}
-  const tegels=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-   {maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"});
+  const tegels=L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+   {maxZoom:18,attribution:"&copy; OpenStreetMap &copy; CARTO"});
   let tegelFouten=0;
   tegels.on("tileerror",()=>{
    tegelFouten++;
-   if(tegelFouten===6&&P&&P.map&&!P.tegelFallback){
+   if(tegelFouten===3&&P&&P.map&&!P.tegelFallback){
     P.tegelFallback=true;
-    L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-     {maxZoom:18,attribution:"&copy; OpenStreetMap &copy; CARTO"}).addTo(P.map);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+     {maxZoom:18,attribution:"&copy; OpenStreetMap-bijdragers"}).addTo(P.map);
    }
   });
   tegels.addTo(P.map);
@@ -1721,7 +1717,7 @@ function panoClient(){
    if(!P.g.revealed&&!P.g.guesses?.[playerId])setPin(e.latlng);
   });
   const kl=$("panoKaartLaad");if(kl)kl.style.display="none";
-  setTimeout(()=>{if(P&&P.map)P.map.invalidateSize()},60);
+  [60,300,900].forEach(ms=>setTimeout(()=>{if(P&&P.map)P.map.invalidateSize()},ms));
   if(P.g.revealed){zetModus("kaart");drawReveal(P.g)}
  }
  let svConfig=null;
@@ -1981,14 +1977,10 @@ function panoClient(){
    renderReveal(g);
   }else{
    st.style.display="";
-   const klaar=Object.keys(g.guesses||{}).length,totaal=(g.participants||[]).length;
-   st.textContent=`📍 ${klaar}/${totaal} pins`
-    +(locked?" · ✓ vast":"")
-    +(g.beweging==="vast"?" · 🚫 niet bewegen":"")
+   st.textContent=(locked?"✓ vast":"")
     +((g.mijnHintTeksten||[]).length?" "+g.mijnHintTeksten.join(" "):"");
-   acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig</button>`)
-    +(!locked&&g.hintVolgende?`<button id="panoHint" class="secondary">💡 Hint: ${escapeHtml(g.hintVolgende.label)} (max ${g.hintVolgende.maxPct}%)</button>`:"")
-    +(me?.host?'<button id="panoRevealHost" class="secondary">Onthul nu</button>':"");
+   st.style.display=st.textContent?"":"none";
+   acts.innerHTML=(locked?"":`<button id="panoSubmit" ${P.pin?"":"disabled"}>Bevestig</button>`);
    if(P.map&&g.mijnHint&&P.hintSleutel!==g.round+":"+g.mijnHint.lat){
     P.hintSleutel=g.round+":"+g.mijnHint.lat;
     if(P.hintCirkel)P.hintCirkel.remove();
@@ -2000,8 +1992,6 @@ function panoClient(){
    }
   }
   $("panoSubmit")?.addEventListener("click",()=>{if(P.pin)send("panoGuess",{lat:P.pin.lat,lng:P.pin.lng})});
-  $("panoHint")?.addEventListener("click",()=>send("panoHint"));
-  $("panoRevealHost")?.addEventListener("click",()=>send("panoReveal"));
   $("panoNext")?.addEventListener("click",()=>send("nextPano"));
   $("panoEnd")?.addEventListener("click",()=>send("endGame"));
  }

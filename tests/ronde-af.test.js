@@ -5,7 +5,7 @@ import worker from "../src/index.js";
 
 test("ronde-af geserveerd versie bb: teken geen overlap, canvas groot, zoom compact", async () => {
   const js = await (await worker.fetch(
-    new Request("https://feesthal.test/ronde-af.js?v=20261230cx"), {}, {})).text();
+    new Request("https://feesthal.test/ronde-af.js?v=20261230cy"), {}, {})).text();
   new Script(js.replace(/^var __name.*$/m, ""));
   // Alleen op het tekenscherm, canvas is het enige flex-kind.
   assert.match(js, /data-af-spel="draw"/);
@@ -19,16 +19,16 @@ test("ronde-af geserveerd versie bb: teken geen overlap, canvas groot, zoom comp
   assert.match(js, /\.es-spelkop \.live-score\{/);
   const pagina = await (await worker.fetch(
     new Request("https://feesthal.test/"), {}, {})).text();
-  assert.match(pagina, /\/app\.js\?v=20261230cx/);
+  assert.match(pagina, /\/app\.js\?v=20261230cy/);
   assert.doesNotMatch(pagina, /20261228ba/);
   const cache = await worker.fetch(
-    new Request("https://feesthal.test/ronde-af.js?v=20261230cx"), {}, {});
+    new Request("https://feesthal.test/ronde-af.js?v=20261230cy"), {}, {});
   assert.match(cache.headers.get("cache-control"), /immutable/);
 });
 
 test("ronde-af: canvas/formulier/kleur overleven broadcasts, bitmap volgt CSS", async () => {
   const js = await (await worker.fetch(
-    new Request("https://feesthal.test/ronde-af.js?v=20261230cx"), {}, {})).text();
+    new Request("https://feesthal.test/ronde-af.js?v=20261230cy"), {}, {})).text();
   // Bewaarde knopen worden teruggezet na de herbouw.
   assert.match(js, /oudCanvas/);
   assert.match(js, /nieuwCanvas\.replaceWith\(oudCanvas\)/);

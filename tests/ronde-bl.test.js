@@ -7,6 +7,6 @@ test("bl: pixel-audit lobby/spel, versie ci",()=>{
  for(const s of ["1.45fr","lqTafelBlad","panoStatus","ri-hints","fh-kort","place-items:center"])
   assert.ok(bl.includes(s),"bl mist: "+s);
  const eind=lees("feesthal-eindblok.js");
- assert.match(eind,/SCRIPT_VERSIE="20261230cx"/);
+ assert.match(eind,/SCRIPT_VERSIE="20261230cy"/);
  assert.match(eind,/RONDE_BL_JS/);
 });
