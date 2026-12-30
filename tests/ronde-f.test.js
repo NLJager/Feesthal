@@ -31,7 +31,7 @@ test("landenthema's: 15 landen naast 6 kleuren, elk met eigen CSS-vars", () => {
       "land met vlagnaam en kleuren: " + id);
   assert.ok(liquid.includes("🇳🇱 Nederland") && liquid.includes("🇩🇪 Duitsland")
     && liquid.includes("🇮🇱 Israël"), "Franks landen erbij");
-  assert.ok(liquid.includes("🎨 Kleuren") && liquid.includes("🌍 Landen"),
+  assert.ok(liquid.includes("🎨 Sfeerthema's") && liquid.includes("🌍 Landthema's"),
     "groepskoppen in de kiezer");
   assert.ok(liquid.includes('t.groep!=="land"') && liquid.includes('t.groep==="land"'),
     "kiezer groepeert kleuren en landen");
