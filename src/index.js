@@ -765,9 +765,10 @@ export class FeesthalRoom{
 
 function cleanText(s){return String(s||"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim().slice(0,120)}
 
-// Gecureerde locaties: alleen BUITEN op straat/plein/pad (Frank, 28-12:
-// "plekken mogen niet in gebouwen, alleen op wegen"). Elke foto is
-// handmatig gekozen uit Wikimedia Commons spherical panoramas en
+// Gecureerde 360°-beelden. De standaard deck-whitelist hieronder bevat
+// alleen openbare straatbeelden: wegen, straten, bruggen en stedelijke
+// doorgangen. Parken, stranden, tuinen en binnenplaatsen blijven uit het spel.
+// Elke foto is handmatig gekozen uit Wikimedia Commons spherical panoramas en
 // visueel gecontroleerd op een contactvel: grondniveau, buiten,
 // geen interieurs, geen luchtfoto's/drone, geen kerken van binnen.
 // De oude willekeurige zoekopdracht leverde o.a. een kamer met ramen op.
@@ -1753,6 +1754,34 @@ const PANO_PLEKKEN=[
  }
 ];
 
+// Straatbeelden zijn bewust expliciet gewhitelist. Alleen buiten zijn is
+// niet genoeg: de oude pool bevatte ook stranden, parken en kasteeltuinen,
+// waardoor de Street View-ronde zelden als een echte straatronde voelde.
+// Nieuwe plekken komen pas in het spel nadat hun straatcontext is bevestigd.
+const PANO_STRAAT_NAMEN=new Set([
+ "Domplein bij de Domtoren, Utrecht","Neude, Utrecht","Janskerkhof, Utrecht",
+ "Oudegracht bij Ledig Erf, Utrecht","18 Septemberplein, Eindhoven",
+ "Dommelstraat, Eindhoven","Beukenlaan, Strijp-S, Eindhoven",
+ "Rapenburg, Leiden","Zuidsingel, Amersfoort","Mergelweg, Maastricht",
+ "Groeneweg bij Coulonhûs, Leeuwarden","Wilhelminapier, Rotterdam",
+ "Piața Victoriei, Timișoara (Roemenië)","Hauptplatz, Adliswil (Zwitserland)",
+ "Parlementsplein, Tbilisi (Georgië)","Marktplein bij het raadhuis, Opole (Polen)",
+ "Marktplein bij het raadhuis, Bolesławiec (Polen)","Marktplatz, Wurzen (Duitsland)",
+ "Nikolaikirchhof, Leipzig","Balderas, Mexico-Stad",
+ "Marktplatz, Borna (Duitsland)","Nikischplatz, Leipzig",
+ "Bij het historische raadhuis, Andernach (Duitsland)","Markt, Geringswalde (Duitsland)",
+ "Plaza La Conchita, Mexico-Stad","Zwingliplatz, Zürich",
+ "Bundesplatz, Bern","Jahnplatz, Bielefeld (Duitsland)",
+ "Burgplatz, Braunschweig (Duitsland)","Mercatorfontein, Duisburg (Duitsland)",
+ "Stortorget, Malmö (Zweden)","Lilla Torg, Malmö (Zweden)","Riksbron, Stockholm",
+ "Hoofdplein, Bratislava (Slowakije)","Boskruising bij Areh (Slovenië)",
+ "Buikslotermeerplein, Amsterdam-Noord","Museumplein, Amsterdam",
+ "Grachtenbrug, Amsterdam","Oudekerksplein, Amsterdam","Van Hallbrug, Amsterdam",
+ "Buyskade, Amsterdam","Groen van Prinstererstraat, Amsterdam",
+ "Kop van Zuid, Rotterdam","Bij de Erasmusbrug, Rotterdam",
+ "Besneeuwde straat in Limoilou, Québec (Canada)"
+]);
+
 // Modi (ronde C): Nederland / Europa / Wereld + niveau.
 // Nederland heeft nog weinig echte 360°-buitenfoto's op Commons,
 // dus de NL-modus vult aan met de dichtstbijzijnde plekken over de
@@ -1767,7 +1796,8 @@ const PANO_MODI={
 const PANO_NL_CENTRUM={lat:52.15,lon:5.3};
 function panoPool(modus,niveau){
  const niveaus={makkelijk:[1,2],normaal:[1,2,3],moeilijk:[2,3]}[niveau]||[1,2,3];
- let pool=PANO_PLEKKEN.filter(x=>niveaus.includes(x.niveau||2));
+ let pool=PANO_PLEKKEN.filter(x=>PANO_STRAAT_NAMEN.has(x.name)
+  &&niveaus.includes(x.niveau||2));
  if(modus==="nl"){
   const nl=shuffle(pool.filter(x=>x.regio==="nl"));
   const grens=pool.filter(x=>x.regio!=="nl")
@@ -1779,12 +1809,12 @@ function panoPool(modus,niveau){
  if(modus==="europa")return shuffle(pool.filter(x=>x.regio!=="wereld"));
  // Wereld gestratificeerd: echt wereldwijd, niet 88% Europa.
  // Niveau verbreden binnen regio wereld (makkelijk had 0 wereld).
- const wereld=shuffle(PANO_PLEKKEN.filter(x=>x.regio==="wereld"));
+ const wereld=shuffle(pool.filter(x=>x.regio==="wereld"));
  const europa=shuffle(pool.filter(x=>x.regio==="europa"));
  const nl=shuffle(pool.filter(x=>x.regio==="nl"));
  const patroon=[wereld,europa,wereld,nl,europa];
  const uit=[];let i=0;
- while(uit.length<PANO_PLEKKEN.length){
+ while(uit.length<PANO_STRAAT_NAMEN.size){
   const rij=patroon[i%patroon.length];i++;
   if(rij.length)uit.push(rij.shift());
   if(!wereld.length&&!europa.length&&!nl.length)break;
@@ -1797,7 +1827,7 @@ function panoStad(x){
  return delen[delen.length-1].trim().toLowerCase();
 }
 async function fetchPanoDeck(n,modus="wereld",niveau="normaal",vermijd=[]){
- // Alleen gecureerde buitenplekken, nooit twee keer dezelfde.
+ // Alleen expliciet gecureerde straatplekken, nooit twee keer dezelfde.
  // Ronde AY (shuffle-bag-les GeoGuessr/WorldGuessr): plekken
  // uit recente potjes in deze kamer (vermijd) komen pas weer
  // als de verse pool op is, en nooit twee keer dezelfde stad
@@ -1805,6 +1835,7 @@ async function fetchPanoDeck(n,modus="wereld",niveau="normaal",vermijd=[]){
  const doel=Math.max(1,n);
  const gezien=new Set(vermijd||[]);
  const pool=panoPool(modus,niveau);
+ const straatPlekken=PANO_PLEKKEN.filter(x=>PANO_STRAAT_NAMEN.has(x.name));
  const deck=[],steden=new Set();
  const neem=(lijst,skipGezien,skipStad)=>{
   for(const x of lijst){
@@ -1817,9 +1848,9 @@ async function fetchPanoDeck(n,modus="wereld",niveau="normaal",vermijd=[]){
  };
  neem(pool,true,true);
  neem(pool,false,true); // verse pool op: herhaling mag, stad niet
- neem(shuffle(PANO_PLEKKEN),false,true); // niveau te smal: verbreed
+ neem(shuffle(straatPlekken),false,true); // niveau te smal: verbreed, straat blijft verplicht
  neem(pool,false,false);
- neem(shuffle(PANO_PLEKKEN),false,false);
+  neem(shuffle(straatPlekken),false,false);
  return deck.slice(0,doel);
 }
 const panoImgKlein=img=>String(img).replace("/1920px-","/1280px-"); // Wikimedia staat alleen standaard thumb-breedtes toe (2048/1024 geven 400)
@@ -1848,45 +1879,41 @@ function streetviewRoute(env){
 }
 async function mapillaryBeeld(item,token){
  if(!token||!item||!Number.isFinite(item.lat)||!Number.isFinite(item.lon))return null;
- // Twee zoekrondes: eerst strak rond de gecureerde plek, daarna
- // iets ruimer. Alleen panorama's, alleen dichtbij (<=200 m),
- // zodat startplek en antwoord eerlijk bij elkaar blijven.
- for(const deltaLat of [0.0016,0.0032]){
-  const deltaLon=Math.min(0.0045,deltaLat/Math.max(0.25,Math.cos(item.lat*Math.PI/180)));
-  const bbox=[item.lon-deltaLon,item.lat-deltaLat,item.lon+deltaLon,item.lat+deltaLat]
-   .map(n=>n.toFixed(6)).join(",");
-  const url="https://graph.mapillary.com/images?fields="+
-   encodeURIComponent("id,computed_geometry,geometry,is_pano,creator,captured_at")+
-   "&bbox="+encodeURIComponent(bbox)+"&is_pano=true&limit=50";
-  let data=null;
-  try{
-   const ctrl=typeof AbortController!=="undefined"?new AbortController():null;
-   const klok=ctrl?setTimeout(()=>ctrl.abort(),6000):null;
-   const res=await fetch(url,{headers:{Authorization:"OAuth "+token},
-    ...(ctrl?{signal:ctrl.signal}:{})});
-   if(klok)clearTimeout(klok);
-   if(!res.ok)continue;
-   data=await res.json();
-  }catch(e){continue}
-  const kandidaten=(data?.data||[]).map(b=>{
-   const c=b.computed_geometry?.coordinates||b.geometry?.coordinates;
-   if(!b.id||b.is_pano===false||!Array.isArray(c))return null;
-   const beeld={id:String(b.id),lon:Number(c[0]),lat:Number(c[1]),
-    credit:b.creator?.username?b.creator.username+" via Mapillary":"Mapillary"};
-   beeld.afstandM=distKm(item,beeld)*1000;
-   return beeld;
-  }).filter(b=>b&&Number.isFinite(b.lat)&&Number.isFinite(b.lon)&&b.afstandM<=200)
-   .sort((a,b)=>a.afstandM-b.afstandM);
-  if(kandidaten.length){
-   // DC: losse pano-upload heeft geen pijlen/beweging. Kies het
-   // dichtstbijzijnde beeld met een buur-pano binnen 30m
-   // (sequence/spatial-edge waarschijnlijk), anders dichtste.
-   const metBuur=kandidaten.filter(b=>kandidaten.some(
-    o=>o!==b&&distKm(b,o)<=0.03));
-   return metBuur[0]||kandidaten[0];
-  }
- }
- return null;
+  // Eén compacte zoekbox per locatie houdt de Worker-subrequests laag.
+ // Alleen beelden binnen 80 m tellen mee, zodat het antwoord bij dezelfde
+ // straat blijft en geen park/plein in de buurt als startpunt wordt gekozen.
+ const deltaLat=0.0009;
+ const deltaLon=Math.min(0.0026,deltaLat/Math.max(0.25,Math.cos(item.lat*Math.PI/180)));
+ const bbox=[item.lon-deltaLon,item.lat-deltaLat,item.lon+deltaLon,item.lat+deltaLat]
+  .map(n=>n.toFixed(6)).join(",");
+ const url="https://graph.mapillary.com/images?fields="+
+  encodeURIComponent("id,computed_geometry,geometry,is_pano,sequence_id,creator,captured_at")+
+  "&bbox="+encodeURIComponent(bbox)+"&is_pano=true&limit=50";
+ let data=null;
+ try{
+  const ctrl=typeof AbortController!=="undefined"?new AbortController():null;
+  const klok=ctrl?setTimeout(()=>ctrl.abort(),6000):null;
+  const res=await fetch(url,{headers:{Authorization:"OAuth "+token},
+   ...(ctrl?{signal:ctrl.signal}:{})});
+  if(klok)clearTimeout(klok);
+  if(!res.ok)return null;
+  data=await res.json();
+ }catch(e){return null}
+ const kandidaten=(data?.data||[]).map(b=>{
+  const c=b.computed_geometry?.coordinates||b.geometry?.coordinates;
+  if(!b.id||b.is_pano===false||!Array.isArray(c))return null;
+  const beeld={id:String(b.id),sequenceId:typeof b.sequence_id==="string"?b.sequence_id:null,
+   lon:Number(c[0]),lat:Number(c[1]),
+   credit:b.creator?.username?b.creator.username+" via Mapillary":"Mapillary"};
+  beeld.afstandM=distKm(item,beeld)*1000;
+  return beeld;
+ }).filter(b=>b&&Number.isFinite(b.lat)&&Number.isFinite(b.lon)&&b.afstandM<=80)
+  .sort((a,b)=>a.afstandM-b.afstandM);
+ if(!kandidaten.length)return null;
+ // Kies waar mogelijk een naburig pano uit dezelfde capture-reeks.
+ const metBuur=kandidaten.filter(b=>kandidaten.some(
+  o=>o!==b&&b.sequenceId&&o.sequenceId===b.sequenceId&&distKm(b,o)<=0.03));
+ return metBuur[0]||kandidaten[0];
 }
 async function mapillaryDeck(deck,env){
  const token=mapillaryToken(env);
@@ -26216,7 +26243,7 @@ const SCRIPT_VERSIE="20261230dc";
 // App-bundelrevision staat apart van de legacy losse scripts.
 // Zo invalideert een UI-update alleen /app.js en blijven bestaande
 // routes en hun cachecontract ongewijzigd.
-const APP_REV="20261230di";
+const APP_REV="20261230dj";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Elke laag staat in eigen
