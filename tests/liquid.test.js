@@ -33,7 +33,7 @@ async function haal(pad) {
   return res.text();
 }
 const js = await haal("/liquid.js?v=20261230dc");
-const polish = readFileSync(join(wortel, "src/onderdelen/feesthal-ronde-al.js"), "utf8");
+const polish = readFileSync(join(wortel, "src/onderdelen/feesthal-liquid.js"), "utf8");
 
 test("bouwvolgorde: liquid als allerlaatste client-laag; versie s; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
