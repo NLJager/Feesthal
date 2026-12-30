@@ -12,7 +12,7 @@ test("cs: pagina heeft laadscherm en precies één script (de bundel)", async ()
   assert.match(pagina, /id="fhSplash"/);
   assert.match(pagina, /html:not\(\.fh-klaar\) main\{visibility:hidden\}/);
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(scripts, ["/app.js?v=20261230dc&r=20261230dj"]);
+  assert.deepEqual(scripts, ["/app.js?v=20261230dc&r=20261230dk"]);
 });
 
 test("cs: bundel bevat alle lagen in volgorde, AL laatste, onthult daarna", async () => {
