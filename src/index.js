@@ -2243,6 +2243,11 @@ function panoClient(){
   html body[data-ingame] #gameContent>#panoStage{flex:1 1 0!important;min-height:0!important;position:relative;margin-top:4px}
   .pano-vak{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:16px;overflow:hidden;background:#0c0e15;
    transition:top .38s ease,left .38s ease,width .38s ease,height .38s ease,box-shadow .38s ease}
+  .pano-vak{border:1px solid #ffffff24;box-shadow:0 12px 30px #0005}
+  .pano-bediening button{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #ffffff55;box-shadow:0 5px 16px #0005;transition:transform .16s ease,background .16s ease}
+  .pano-bediening button:hover{transform:translateY(-2px);background:#ffffff30}
+  .pano-bediening button:focus-visible{outline:3px solid #ffd166;outline-offset:3px}
+  @media(prefers-reduced-motion:reduce){.pano-vak,.pano-bediening button{transition:none!important}}
   #panoView,#panoMap{width:100%!important;height:100%!important;flex:none!important;min-height:0!important}
   #panoView .mapillary-js{width:100%;height:100%}
   #panoView .mapillary-attribution{font-size:10px;opacity:.85}
@@ -2480,6 +2485,18 @@ function panoClient(){
    $("panoKaartRetry")?.addEventListener("click",()=>initKaart(k));
    return;
   }
+
+  // iOS/Safari kan de pagina uit de back-forward cache hervatten met een
+  // verouderde Mapillary input-handler. Bouw de viewer opnieuw op bij terugkeer.
+  window.addEventListener("pageshow",e=>{
+   if(!e.persisted||!P||!$("panoStage"))return;
+   const k=P.key;
+   try{P.mly?.remove()}catch(err){}P.mly=null;
+   try{P.viewer?.destroy()}catch(err){}P.viewer=null;
+   P.fotoVooruit=null;
+   initViewer(k,true);
+   try{P.map?.invalidateSize()}catch(err){}
+  });
   if(!P||P.key!==k||P.map)return;
   if(typeof L==="undefined"||!L.map){
    const el=$("panoKaartLaad");
@@ -26243,7 +26260,7 @@ const SCRIPT_VERSIE="20261230dc";
 // App-bundelrevision staat apart van de legacy losse scripts.
 // Zo invalideert een UI-update alleen /app.js en blijven bestaande
 // routes en hun cachecontract ongewijzigd.
-const APP_REV="20261230dj";
+const APP_REV="20261230dk";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Elke laag staat in eigen
