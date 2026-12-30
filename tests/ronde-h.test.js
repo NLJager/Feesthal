@@ -47,8 +47,8 @@ test("ronde H bedraad: bouw, route en scriptversie ac", () => {
   assert.ok(bouw.includes('"feesthal-ronde-h.js"'), "in bouwvolgorde");
   assert.ok(eindblok.includes('"/ronde-h.js"'), "route bestaat");
   assert.ok(eindblok.includes("RONDE_H_JS"), "client-script geserveerd");
-  assert.ok(eindblok.includes("20261230cu"), "scriptversie ac");
+  assert.ok(eindblok.includes("20261230cv"), "scriptversie ac");
   assert.ok(!eindblok.includes("20261228ab"), "oude versie weg");
   assert.ok(index.includes("RONDE_H_JS"), "in gebouwde index");
-  assert.ok(index.includes("20261230cu"), "versie ac in index");
+  assert.ok(index.includes("20261230cv"), "versie ac in index");
 });

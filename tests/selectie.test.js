@@ -34,10 +34,10 @@ test("bouwvolgorde: selectie na verbeter, vóór eindblok; versie n; route /sele
   assert.ok(bouw.indexOf("feesthal-selectie.js") > bouw.indexOf("feesthal-verbeter.js"), "selectie na verbeter");
   assert.ok(bouw.indexOf("feesthal-selectie.js") < bouw.indexOf("feesthal-eindblok.js"), "selectie vóór eindblok");
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/app.js?v=20261230cu"), "selectie.js met versie n in pagina");
+  assert.ok(pagina.includes("/app.js?v=20261230cv"), "selectie.js met versie n in pagina");
   assert.ok(!pagina.includes("20261228l"), "geen oude scriptversie l meer");
-  assert.ok(pagina.includes("/app.js?v=20261230cu"),"bundel in pagina, lagenvolgorde in ronde-cs");
-  const js = await haal("/selectie.js?v=20261230cu");
+  assert.ok(pagina.includes("/app.js?v=20261230cv"),"bundel in pagina, lagenvolgorde in ronde-cs");
+  const js = await haal("/selectie.js?v=20261230cv");
   assert.ok(js.startsWith("var __name="));
   assert.doesNotThrow(() => new Script(js));
 });

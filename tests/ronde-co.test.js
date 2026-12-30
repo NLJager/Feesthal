@@ -10,11 +10,11 @@ const lees=f=>readFileSync(new URL("../src/onderdelen/"+f,import.meta.url),"utf8
 test("co: script co, CO vóór AL, AL echt laatste",async()=>{
  const pagina=await(await worker.fetch(new Request("https://x/"),{})).text();
  const scripts=[...pagina.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
- assert.match(scripts.at(-1),/\/app\.js\?v=20261230cu/,"bundel is enige script, lagenvolgorde in ronde-cs");
- assert.match(scripts.at(-1),/\/app\.js\?v=20261230cu/,"bundel is enige script, lagenvolgorde in ronde-cs");
- assert.match(scripts.at(-1),/\/app\.js\?v=20261230cu/,"bundel is enige script, lagenvolgorde in ronde-cs");
+ assert.match(scripts.at(-1),/\/app\.js\?v=20261230cv/,"bundel is enige script, lagenvolgorde in ronde-cs");
+ assert.match(scripts.at(-1),/\/app\.js\?v=20261230cv/,"bundel is enige script, lagenvolgorde in ronde-cs");
+ assert.match(scripts.at(-1),/\/app\.js\?v=20261230cv/,"bundel is enige script, lagenvolgorde in ronde-cs");
  const js=await(await worker.fetch(
-  new Request("https://x/ronde-co.js?v=20261230cu"),{})).text();
+  new Request("https://x/ronde-co.js?v=20261230cv"),{})).text();
  assert.match(js,/coCss/);
  assert.doesNotMatch(js,/speechSynthesis/);
 });

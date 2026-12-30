@@ -62,9 +62,9 @@ test("ronde-bb geserveerd met versie bx, geen tv", async () => {
   const bouw = readFileSync(new URL("../bouw.mjs", import.meta.url), "utf8");
   assert.ok(bouw.includes("feesthal-ronde-bb.js"));
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
-  assert.match(pagina, /\/app\.js\?v=20261230cu/);
+  assert.match(pagina, /\/app\.js\?v=20261230cv/);
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-bb.js?v=20261230cu"), {})).text();
+    new Request("https://x/ronde-bb.js?v=20261230cv"), {})).text();
   assert.match(js, /Landfase/);
   assert.match(js, /Kijk eerst/);
   assert.match(js, /__name/);

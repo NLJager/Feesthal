@@ -55,7 +55,7 @@ test("ronde U: auditfixes niet-host, reactiebalk, preview, Kamer", () => {
 
 test("ronde U: worker serveert ronde-u.js versie ap", async () => {
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/app.js?v=20261230cu"));
+  assert.ok(pagina.includes("/app.js?v=20261230cv"));
   const js = await (await worker.fetch(new Request("https://x/ronde-u.js"), {})).text();
   assert.ok(js.includes("ruSwitch") && js.includes("__name"));
 });

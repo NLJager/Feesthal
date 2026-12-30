@@ -13,7 +13,7 @@ async function haal(pad) {
 }
 
 test("menu heet Instellingen: tab en kop, Uiterlijk is subonderdeel", async () => {
-  const ux = await haal("/ux.js?v=20261230cu");
+  const ux = await haal("/ux.js?v=20261230cv");
   assert.match(ux, /lookTab\.textContent="⚙️ Instellingen"/);
   assert.match(ux, /<h2>⚙️ Instellingen<\/h2>/);
   assert.doesNotMatch(ux, /lookTab\.textContent="🎨 Uiterlijk"/);
@@ -21,17 +21,17 @@ test("menu heet Instellingen: tab en kop, Uiterlijk is subonderdeel", async () =
   assert.doesNotMatch(ux, /Partyleader-instellingen/);
   assert.match(ux, /kop\.textContent="👑 Leader"/);
   assert.match(ux, /<h3>🌈 Uiterlijk<\/h3>/, "thema-sectie heet Uiterlijk");
-  const rondeS = await haal("/ronde-s.js?v=20261230cu");
+  const rondeS = await haal("/ronde-s.js?v=20261230cv");
   assert.match(rondeS, /titel:"Uiterlijk",sub:"Thema, kleuren en landen/);
 });
 
 test("verwijzingen naar het menu zeggen Instellingen", async () => {
   const pagina = await haal("/");
-  assert.match(pagina, /\/app\.js\?v=20261230cu/);
-  const rondeB = await haal("/ronde-b.js?v=20261230cu");
+  assert.match(pagina, /\/app\.js\?v=20261230cv/);
+  const rondeB = await haal("/ronde-b.js?v=20261230cv");
   assert.match(rondeB, /regel je bij ⚙️ Instellingen/);
   assert.doesNotMatch(rondeB, /regel je bij 🎨 Uiterlijk/);
-  const rondeN = await haal("/ronde-n.js?v=20261230cu");
+  const rondeN = await haal("/ronde-n.js?v=20261230cv");
   assert.match(rondeN, /\(in Instellingen\)/);
   assert.doesNotMatch(rondeN, /\(in Uiterlijk\)/);
 });

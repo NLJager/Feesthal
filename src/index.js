@@ -283,7 +283,7 @@ const DRAW_WORDS=[
 function defaultSettings(){
  const games={};
  for(const id of ALL_GAME_IDS)games[id]={timer:DEFAULT_TIMERS[id],rounds:ROUNDS[id]||5,mode:"individual",teams:{}};
- return{global:{goal:100000,finishRule:"game",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games};
+ return{global:{goal:100000,finishRule:"game",pointUnit:"punten",visualTheme:"royal",celebrations:"on",kamerThema:null},games};
 }
 function mergeSettings(s){
  const d=defaultSettings(),o=s||{};
@@ -472,7 +472,7 @@ export class FeesthalRoom{
 
   if(p.type==="globalSettings"){
    const x=p.settings||{},gl=this.data.settings.global;
-   this.data.settings.global={goal:clamp(x.goal,100,100000,gl.goal),finishRule:x.finishRule==="game"?"game":"round",pointUnit:POINT_UNITS.includes(x.pointUnit)?x.pointUnit:"punten",visualTheme:THEMES.includes(x.visualTheme)?x.visualTheme:"royal",celebrations:x.celebrations==="off"?"off":"on"};
+   this.data.settings.global={goal:clamp(x.goal,100,100000,gl.goal),finishRule:x.finishRule==="game"?"game":"round",pointUnit:POINT_UNITS.includes(x.pointUnit)?x.pointUnit:"punten",visualTheme:THEMES.includes(x.visualTheme)?x.visualTheme:"royal",celebrations:x.celebrations==="off"?"off":"on",kamerThema:gl.kamerThema??null};
    return this.commit();
   }
   if(p.type==="gameSettings"){
@@ -24846,6 +24846,243 @@ function rondeCuClient(){
 }
 const RONDE_CU_JS="("+rondeCuClient.toString()+")();";
 // ============================================================
+// RONDE CV — Franks bugs 30-12 (script cv).
+// 1. Verkeerde kamercode: na een mislukte join bleef het
+//    codeveld onbereikbaar (foutmelding scrollde het scherm
+//    naar de karakterkaart, codeveld onder de CTA-balk), dus
+//    de code was niet te wijzigen. Nu: fout bij de code,
+//    veld open + geselecteerd + focus, direct corrigeren.
+// 2. Vastlopen zodra iemand joint: join geeft een burst
+//    (state + chatgeschiedenis + Henk + commit-state) en
+//    elke state rendert door ~79 lagen, ook identieke
+//    states (serverNow maakte elke signatuur anders, dus
+//    de AR-dedupe greep nooit). Nu dedupeert de buitenste
+//    laag op inhoud zonder serverNow; thema alleen
+//    toepassen als het echt verandert.
+// 3. Thema: startscherm altijd standaard oranje. In een
+//    kamer geldt de keuze van de partyleader voor
+//    iedereen (settings.global.kamerThema, server bewaakt
+//    host + whitelist). Host-keuze wordt onthouden als
+//    voorkeur voor de volgende keer dat hij host is.
+// Alleen Waar ben ik? / Teken & Raad / Mr White, telefoon.
+// ============================================================
+
+// ---------- Server: kamerthema alleen door de host ----------
+const CV_THEMAS=["oranje","paars","ijs","groen","roze","goud",
+ "nl","de","il","be","fr","it","es","eng","us","br","jp","gr",
+ "se","ie","ua"];
+const cvBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ let p=null;try{p=JSON.parse(String(raw))}catch(e){}
+ if(p&&p.type==="kamerThema"){
+  await this.ready;
+  const id=ws.deserializeAttachment()?.id;
+  const me=this.data?.players?.[id];
+  if(!me||!me.host)return;
+  if(!CV_THEMAS.includes(p.thema))return;
+  this.data.settings=this.data.settings||{};
+  this.data.settings.global=this.data.settings.global||{};
+  if(this.data.settings.global.kamerThema===p.thema)return;
+  this.data.settings.global.kamerThema=p.thema;
+  return this.commit();
+ }
+ return cvBaseHandle.call(this,ws,raw);
+};
+
+function rondeCvClient(){
+ const $=id=>document.getElementById(id);
+ const qsa=(s,r=document)=>{try{return[...r.querySelectorAll(s)]}catch(e){return[]}};
+ const KLEUR={oranje:["#ff8c1a","#e85d04"],paars:["#a855f7","#6d28d9"],
+  ijs:["#38bdf8","#2563eb"],groen:["#34d399","#059669"],
+  roze:["#f472b6","#db2777"],goud:["#f5c451","#b8860b"],
+  nl:["#ff8c1a","#21468b"],de:["#ffce00","#dd0000"],
+  il:["#4d8dff","#0038b8"],be:["#fdda24","#ef3340"],
+  fr:["#4d7cff","#ef4135"],it:["#2fbf71","#cd212a"],
+  es:["#ffc400","#c60b1e"],eng:["#ff6b6b","#ce1124"],
+  us:["#5b8cff","#b22234"],br:["#ffdf00","#009739"],
+  jp:["#ff6b81","#bc002d"],gr:["#4db2ff","#0d5eaf"],
+  se:["#fecc02","#006aa7"],ie:["#169b62","#ff883e"],
+  ua:["#ffd700","#0057b7"]};
+ const OUD={neon:"paars",tropisch:"groen",middernacht:"ijs"};
+ const leesPref=()=>{try{return JSON.parse(
+  localStorage.getItem("feesthal-voorkeuren")||"{}")}catch(e){return{}}};
+ const prefThema=()=>{
+  const t=OUD[leesPref().thema]||leesPref().thema;
+  return KLEUR[t]?t:"oranje";
+ };
+ const inKamer=()=>document.body.hasAttribute("data-inroom")
+  ||($("lobby")&&!$("lobby").classList.contains("hidden"));
+ let huidigThema=null,hostVerstuurdVoor="";
+ // Thema alleen aanraken als het echt verandert: geen
+ // class/aria-mutaties bij elke state (observer-rust).
+ const zetThema=(id)=>{
+  const thema=KLEUR[id]?id:"oranje";
+  if(thema===huidigThema
+   &&document.body.dataset.liquidThema===thema)return;
+  huidigThema=thema;
+  document.body.dataset.liquidThema=thema;
+  document.body.style.setProperty?.("--ux-b1",KLEUR[thema][0]);
+  document.body.style.setProperty?.("--ux-b2",KLEUR[thema][1]);
+  qsa("[data-lq-thema]").forEach(b=>{
+   const aan=b.dataset.lqThema===thema;
+   b.classList.toggle("gekozen",aan);
+   b.setAttribute?.("aria-pressed",aan?"true":"false");
+  });
+ };
+ const themaNoot=()=>{
+  const acc=$("uxAccenten");
+  const noot=acc?.previousElementSibling;
+  if(noot&&!/partyleader kiest/.test(noot.textContent||""))
+   noot.textContent="De partyleader kiest het thema voor iedereen aan tafel.";
+ };
+ // Startscherm: altijd standaard oranje, ongeacht voorkeur.
+ zetThema("oranje");themaNoot();
+
+ // Thema-kiezer: host kiest voor de kamer, anderen volgen.
+ document.addEventListener("click",e=>{
+  const knop=e.target?.closest?.("[data-lq-thema]");
+  if(!knop||!inKamer())return;
+  const me=(typeof state!=="undefined"?state?.players:[])
+   ?.find?.(p=>p.id===playerId);
+  if(!me?.host){
+   // Niet-host: keuze van de partyleader blijft staan.
+   e.preventDefault();e.stopPropagation();
+   e.stopImmediatePropagation?.();
+   try{window.__fhToast?.("Thema",
+    "De partyleader kiest het thema voor iedereen.",
+    {duur:2600})}catch(err){}
+   return;
+  }
+  const thema=knop.dataset.lqThema;
+  if(!KLEUR[thema])return;
+  // Voorkeur onthouden voor de volgende keer hosten; de
+  // liquid-handler doet dat ook, dit is het vangnet.
+  try{const pref=leesPref();pref.thema=thema;
+   localStorage.setItem("feesthal-voorkeuren",
+    JSON.stringify(pref))}catch(err){}
+  zetThema(thema);
+  if(typeof send==="function")send("kamerThema",{thema});
+ },true);
+
+ // Terug naar start (verlaten/home): weer oranje.
+ document.addEventListener("click",e=>{
+  if(e.target?.closest?.("#leave,#lqStartJa"))
+   setTimeout(()=>{if(!inKamer())zetThema("oranje")},80);
+ },true);
+ if(window.MutationObserver){
+  new MutationObserver(()=>{
+   if(!inKamer())zetThema("oranje");
+  }).observe(document.body,{attributes:true,
+   attributeFilter:["data-inroom"]});
+ }
+
+ // ---------- State: dedupe + kamerthema ----------
+ try{
+  const basis=(typeof renderState==="function")?renderState:null;
+  if(basis&&!window.__cvState){
+   window.__cvState=true;
+   let vorigeSig=null;
+   renderState=function(d){
+    let sig=null;
+    try{
+     const kop={...d};delete kop.serverNow;
+     sig=JSON.stringify(kop);
+    }catch(e){}
+    const me=(d?.players||[]).find(p=>p.id===playerId);
+    const kamerThema=d?.settings?.global?.kamerThema;
+    // Host met nog geen kamerthema: voorkeur wordt de
+    // kamerkeuze (één keer per kamer).
+    if(me?.host&&!kamerThema&&typeof room!=="undefined"&&room
+     &&hostVerstuurdVoor!==room&&typeof send==="function"){
+     hostVerstuurdVoor=room;
+     send("kamerThema",{thema:prefThema()});
+    }
+    if(sig&&sig===vorigeSig){
+     // Identieke state: niet opnieuw door alle lagen.
+     zetThema(kamerThema||(me?.host?prefThema():"oranje"));
+     return;
+    }
+    vorigeSig=sig;
+    const uit=basis(d);
+    // Na alle lagen (liquid zet lokale voorkeur): kamer
+    // wint, buiten kamer oranje.
+    zetThema(kamerThema||(me?.host?prefThema():"oranje"));
+    themaNoot();
+    // Kiezer alleen voor de host bedienbaar in de kamer.
+    qsa("[data-lq-thema]").forEach(b=>{
+     b.disabled=!me?.host;
+     b.title=me?.host?"":"Alleen de partyleader kiest het thema";
+    });
+    return uit;
+   };
+  }
+ }catch(e){}
+
+ // ---------- Verkeerde code: direct kunnen wijzigen ----------
+ const css=document.createElement("style");css.id="cvCss";
+ css.textContent=`
+ #cvCodeFout{display:none;font-weight:800;color:#ffb4b4;
+  background:rgba(120,20,20,.45);border:1px solid rgba(255,140,140,.6);
+  border-radius:12px;padding:9px 12px;text-align:center}
+ #cvCodeFout.cv-aan{display:block}
+ html body.cv-join-fout #setup #joinBox{outline:2px solid rgba(255,140,140,.75)}`;
+ document.head.appendChild(css);
+ const toonCodeFout=(tekst)=>{
+  const box=$("joinBox"),veld=$("roomcode");
+  if(!box||!veld)return;
+  document.body.classList.add(
+   "rz-join-open","cm-join-open","cn-join-open","cv-join-fout");
+  box.classList.remove("hidden");
+  const balk=$("selCtaBalk");
+  if(balk&&box.nextElementSibling!==balk)balk.before?.(box);
+  let fout=$("cvCodeFout");
+  if(!fout){
+   fout=document.createElement("div");fout.id="cvCodeFout";
+   fout.setAttribute?.("role","alert");
+   box.appendChild(fout);
+  }
+  fout.textContent=tekst;
+  fout.classList.add("cv-aan");
+  const join=$("join");if(join)join.disabled=false;
+  veld.disabled=false;veld.readOnly=false;
+  box.scrollIntoView?.({behavior:"auto",block:"center"});
+  setTimeout(()=>{
+   try{veld.focus?.({preventScroll:true})}catch(e){veld.focus?.()}
+   try{veld.select?.()}catch(e){}
+  },60);
+ };
+ const wisCodeFout=()=>{
+  document.body.classList.remove("cv-join-fout");
+  $("cvCodeFout")?.classList?.remove("cv-aan");
+ };
+ $("roomcode")?.addEventListener?.("input",wisCodeFout);
+ // Na een join-poging de uitkomst bewaken: fout of lang
+ // hangen -> codeveld open, geselecteerd, wijzigen kan.
+ document.addEventListener("click",e=>{
+  const knop=e.target?.closest?.("#join");
+  if(!knop||inKamer())return;
+  const code=($("roomcode")?.value||"").trim().toUpperCase();
+  if(!/^[A-HJ-NP-Z]{4}$/.test(code))return;
+  wisCodeFout();
+  const start=Date.now();
+  const controleer=()=>{
+   if(inKamer())return;
+   const fout=($("error")?.textContent||"").trim();
+   if(fout&&/kamer|code|bestaat|vol|serverlimiet/i.test(fout)){
+    toonCodeFout(fout+" Controleer de code en probeer opnieuw.");
+    return;
+   }
+   if(Date.now()-start>7000){
+    toonCodeFout("Verbinden duurt lang. Controleer de code en probeer opnieuw.");
+    return;
+   }
+   setTimeout(controleer,250);
+  };
+  setTimeout(controleer,250);
+ },true);
+}
+const RONDE_CV_JS="("+rondeCvClient.toString()+")();";
+// ============================================================
 // RONDE AL — Finale foutgrens (root cause "spelweergave liep
 // vast", Franks screenshots 28-12):
 //
@@ -24976,14 +25213,14 @@ const RONDE_AL_JS="("+rondeAlClient.toString()+")();";
 // elk client-script direct met "ReferenceError: __name is not defined" en ziet de
 // speler alleen de oude pagina. Daarom de helper voor elk script meegeven.
 const CLIENT_HELPER="var __name=typeof __name==='function'?__name:function(fn){return fn};\n";
-const SCRIPT_VERSIE="20261230cu";
+const SCRIPT_VERSIE="20261230cv";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Volgorde identiek aan vroeger;
 // elke laag in eigen try/catch zodat een fout de rest niet stopt,
 // net als bij losse scripts. AL blijft laatste laag; daarna pas
 // wordt het laadscherm weggehaald (fh-klaar), dus geen flits.
-const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_AL_JS];
+const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CV_JS,RONDE_AL_JS];
 const APP_JS=APP_LAGEN.map(function(s){return "try{"+s+"}catch(e){console.error('Feesthal-laag',e)}"}).join("\n;\n")
  +"\n;try{requestAnimationFrame(function(){requestAnimationFrame(function(){try{document.documentElement.classList.add('fh-klaar')}catch(e){}})})}catch(e){try{document.documentElement.classList.add('fh-klaar')}catch(_){}};\n";
 
@@ -25013,7 +25250,7 @@ export default{
   const u=new URL(request.url);
 
   // Pagina met alle client-scripts, in deze volgorde
-  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230cu"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(u.pathname==="/"||u.pathname==="/index.html")return new Response(HTML.replace('<script src="/feest.js"></script>','').replace("</body>",'<script src="/app.js?v=20261230cv"></script></body>'),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 
   if(u.pathname==="/app.js")return jsResponse(APP_JS,u);
   if(u.pathname==="/pano.js")return jsResponse(PANO_JS,u);
@@ -25073,6 +25310,7 @@ export default{
   if(u.pathname==="/ronde-cr.js")return jsResponse(RONDE_CR_JS,u);
   if(u.pathname==="/ronde-ct.js")return jsResponse(RONDE_CT_JS,u);
   if(u.pathname==="/ronde-cu.js")return jsResponse(RONDE_CU_JS,u);
+  if(u.pathname==="/ronde-cv.js")return jsResponse(RONDE_CV_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);

@@ -262,6 +262,6 @@ test("ronde-c client geserveerd, geldige syntax, versie w", async () => {
   assert.match(js, /Avondalbum/, "album in client");
   assert.match(js, /rcPanoKeuze/, "modus-keuze in client");
   const pagina = await haal("/");
-  assert.match(pagina, /\/app\.js\?v=20261230cu/);
+  assert.match(pagina, /\/app\.js\?v=20261230cv/);
   assert.ok(!/20261228v/.test(pagina), "geen oude versie meer");
 });

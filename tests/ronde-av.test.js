@@ -84,9 +84,9 @@ test("ronde AV bedraad, versie br, geen Undercover-rol", async () => {
   assert.ok(eind.includes("RONDE_AV_JS"),"av-laag in bundel");
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/app.js?v=20261230cu"));
+  assert.ok(pagina.includes("/app.js?v=20261230cv"));
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-av.js?v=20261230cu"), {})).text();
+    new Request("https://x/ronde-av.js?v=20261230cv"), {})).text();
   assert.ok(js.includes("Bewijsbord"));
   assert.ok(!lees("src/onderdelen/feesthal-ronde-av.js")
     .includes('"undercover"'), "geen undercover-rol");

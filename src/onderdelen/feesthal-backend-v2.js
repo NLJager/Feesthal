@@ -73,7 +73,7 @@ const DRAW_WORDS=[
 function defaultSettings(){
  const games={};
  for(const id of ALL_GAME_IDS)games[id]={timer:DEFAULT_TIMERS[id],rounds:ROUNDS[id]||5,mode:"individual",teams:{}};
- return{global:{goal:100000,finishRule:"game",pointUnit:"punten",visualTheme:"royal",celebrations:"on"},games};
+ return{global:{goal:100000,finishRule:"game",pointUnit:"punten",visualTheme:"royal",celebrations:"on",kamerThema:null},games};
 }
 function mergeSettings(s){
  const d=defaultSettings(),o=s||{};
@@ -262,7 +262,7 @@ export class FeesthalRoom{
 
   if(p.type==="globalSettings"){
    const x=p.settings||{},gl=this.data.settings.global;
-   this.data.settings.global={goal:clamp(x.goal,100,100000,gl.goal),finishRule:x.finishRule==="game"?"game":"round",pointUnit:POINT_UNITS.includes(x.pointUnit)?x.pointUnit:"punten",visualTheme:THEMES.includes(x.visualTheme)?x.visualTheme:"royal",celebrations:x.celebrations==="off"?"off":"on"};
+   this.data.settings.global={goal:clamp(x.goal,100,100000,gl.goal),finishRule:x.finishRule==="game"?"game":"round",pointUnit:POINT_UNITS.includes(x.pointUnit)?x.pointUnit:"punten",visualTheme:THEMES.includes(x.visualTheme)?x.visualTheme:"royal",celebrations:x.celebrations==="off"?"off":"on",kamerThema:gl.kamerThema??null};
    return this.commit();
   }
   if(p.type==="gameSettings"){
