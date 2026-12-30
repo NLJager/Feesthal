@@ -13,9 +13,9 @@ test("ronde-ap bedraad vóór al en geserveerd", async () => {
   assert.ok(bouw.indexOf("feesthal-ronde-ap.js") < bouw.indexOf("feesthal-ronde-al.js"),
     "ap vóór al zodat de foutgrens laatste blijft");
   const pagina = await (await worker.fetch(new Request("https://x/"), {})).text();
-  assert.match(pagina, /\/ronde-ap\.js\?v=20261230cn/);
+  assert.match(pagina, /\/ronde-ap\.js\?v=20261230co/);
   const js = await (await worker.fetch(
-    new Request("https://x/ronde-ap.js?v=20261230cn"), {})).text();
+    new Request("https://x/ronde-ap.js?v=20261230co"), {})).text();
   assert.match(js, /Nu doen:/);
   assert.match(js, /apStappen/);
 });

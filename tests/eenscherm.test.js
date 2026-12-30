@@ -27,7 +27,7 @@ async function haal(pad) {
   assert.equal(res.status, 200, pad);
   return res.text();
 }
-const js = await haal("/eenscherm.js?v=20261230cn");
+const js = await haal("/eenscherm.js?v=20261230co");
 
 test("bouwvolgorde: eenscherm als laatste client-laag; versie n; route", async () => {
   const bouw = readFileSync(join(wortel, "bouw.mjs"), "utf8");
@@ -36,7 +36,7 @@ test("bouwvolgorde: eenscherm als laatste client-laag; versie n; route", async (
   assert.ok(bouw.indexOf("feesthal-eenscherm.js") < bouw.indexOf("feesthal-eindblok.js"),
     "eenscherm vóór eindblok");
   const pagina = await haal("/");
-  assert.ok(pagina.includes("/eenscherm.js?v=20261230cn"), "eenscherm.js met versie n");
+  assert.ok(pagina.includes("/eenscherm.js?v=20261230co"), "eenscherm.js met versie n");
   assert.ok(!pagina.includes("20261228m"), "geen oude scriptversie m meer");
   assert.ok(pagina.indexOf("/eenscherm.js") > pagina.indexOf("/features.js"),
     "eenscherm als laatste script");

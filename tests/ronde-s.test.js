@@ -52,7 +52,7 @@ test("ronde S: beginners-uitleg één keer, sluiten is gezien", () => {
 test("ronde S: worker serveert ronde-s.js versie an", async () => {
   const pagina = await (await worker.fetch(
     new Request("https://x/"), {})).text();
-  assert.ok(pagina.includes("/ronde-s.js?v=20261230cn"));
+  assert.ok(pagina.includes("/ronde-s.js?v=20261230co"));
   const js = await (await worker.fetch(
     new Request("https://x/ronde-s.js"), {})).text();
   assert.ok(js.includes("rs-instellingen") && js.includes("__name"));

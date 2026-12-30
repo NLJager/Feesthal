@@ -483,8 +483,8 @@ test("worker serveert pagina en alle client-scripts met __name-helper en nieuwe 
   const env = { ROOMS: { idFromName: () => "GLOBAL", get: () => ({ fetch: async () => new Response("{}") }) } };
   const pagina = await (await worker.fetch(new Request("https://x/"), env)).text();
   for (const naam of ["pano", "extras", "telefoon", "meer", "alles", "feest", "zaterdag", "ux", "verbeter", "selectie", "features", "eenscherm"]) {
-    assert.ok(pagina.includes(`/${naam}.js?v=20261230cn`), `${naam}.js met nieuwe versie n in pagina`);
-    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261230cn`), env);
+    assert.ok(pagina.includes(`/${naam}.js?v=20261230co`), `${naam}.js met nieuwe versie n in pagina`);
+    const res = await worker.fetch(new Request(`https://x/${naam}.js?v=20261230co`), env);
     assert.equal(res.status, 200);
     const js = await res.text();
     assert.ok(js.startsWith("var __name="), `${naam}.js heeft __name-helper`);
