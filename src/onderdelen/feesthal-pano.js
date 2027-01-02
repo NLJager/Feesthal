@@ -1532,7 +1532,12 @@ function panoClient(){
  const panoResize=()=>{clearTimeout(panoResizeKlok);panoResizeKlok=setTimeout(()=>{
   try{P&&P.map&&P.map.invalidateSize()}catch(e){}
   try{P&&P.viewer&&P.viewer.resize()}catch(e){}
-  try{P&&P.mly&&P.mly.resize()}catch(e){}},180)};
+  try{P&&P.mly&&P.mly.resize()}catch(e){}
+  // Onthulling: na een echte maatwijziging (Safari-/Opera-balk,
+  // draaien) opnieuw fitten op de nieuwe stage-maat, tenzij de
+  // speler de kaart zelf al heeft bewogen/gezoomd.
+  try{if(P&&P.g?.revealed&&P.revealDrawn&&!P.revealUserMoved
+   &&P.modus==="kaart")fitReveal()}catch(e){}},180)};
  window.addEventListener?.("resize",panoResize);
  window.visualViewport?.addEventListener("resize",panoResize);
  function zetModus(m){
@@ -1769,6 +1774,14 @@ function panoClient(){
    }
   });
   tegels.addTo(P.map);
+  // Eigen beweging na de onthulling wint van automatisch
+  // opnieuw fitten bij resize. Alleen echte gebruikersinput
+  // telt: fitBounds zelf vuurt ook zoom/movestart.
+  try{
+   const markeer=()=>{if(P&&P.g?.revealed)P.revealUserMoved=true};
+   P.map.getContainer().addEventListener("pointerdown",markeer);
+   P.map.getContainer().addEventListener("wheel",markeer,{passive:true});
+  }catch(e){}
   setTimeout(()=>{if(P&&P.key===k){const kl=$("panoKaartLaad");
    if(kl)kl.style.display="none"}},5000);
   P.map.on("click",e=>{
@@ -2012,6 +2025,54 @@ function panoClient(){
   paint(P.g,state?.players?.find(p=>p.id===playerId));
  }
 
+ // Onthulling fitten op de ECHTE stage-maat. Vroeger deed
+ // drawReveal direct fitBounds terwijl de kaart nog als
+ // thumbnail (23%x62) in de .38s modus-transitie zat:
+ // Leaflet rekende met die gecachete maat (padding 30+30 op
+ // 62px hoogte = ~2px effectief), zoom zakte naar het
+ // minimum en de wereldkaart werd lager dan het scherm:
+ // grijze vlakken boven/onder, pins piepklein, en
+ // invalidateSize daarna herstelde de zoom nooit.
+ // Nu: eerst invalidateSize op de eindmaat, dan fitBounds
+ // met padding die de overlays (pill boven, resultaten-
+ // sheet + acties + thumbnail onder) echt vrijhoudt.
+ function fitReveal(){
+  if(!P||!P.map||!P.revealPts?.length)return;
+  try{P.map.invalidateSize({animate:false})}catch(e){}
+  const stage=$("panoStage");
+  const sr=stage?.getBoundingClientRect?.();
+  let padBoven=64,padOnder=96;
+  if(sr&&sr.height>0){
+   const sheet=$("panoResults");
+   if(sheet&&sheet.childNodes.length){
+    const r=sheet.getBoundingClientRect();
+    if(r.height>0)padOnder=Math.max(padOnder,sr.bottom-r.top+10);
+   }
+   const kop=document.querySelector(".es-spelkop");
+   if(kop){
+    const r=kop.getBoundingClientRect();
+    if(r.height>0)padBoven=Math.max(padBoven,r.bottom-sr.top+10);
+   }
+   // Padding mag nooit de hele stage opeten: dan zakt de
+   // zoom weer naar het minimum (grijze poolvlakken).
+   const maxVert=Math.max(80,sr.height-140);
+   if(padBoven+padOnder>maxVert){
+    const schaal=maxVert/(padBoven+padOnder);
+    padBoven=Math.floor(padBoven*schaal);
+    padOnder=Math.floor(padOnder*schaal);
+   }
+  }
+  const g=P.g;
+  try{P.map.fitBounds(L.latLngBounds(P.revealPts),{
+   paddingTopLeft:[18,padBoven],
+   paddingBottomRight:[18,padOnder],
+   maxZoom:{nl:12,europa:9,wereld:6}[g.modus]||6,
+   animate:false})}
+  catch(e){
+   const a=g.answer;
+   try{if(a)P.map.setView([a.lat,a.lon],5)}catch(err){}
+  }
+ }
  function drawReveal(g){
   const a=g.answer;if(!a||!P||!P.map||P.revealDrawn)return;
   P.revealDrawn=true;
@@ -2025,9 +2086,19 @@ function panoClient(){
    P.layers.push(L.marker([r.lat,r.lon]).addTo(P.map)
     .bindTooltip(`${pl?.name||"Speler"}: ${r.km?.toLocaleString("nl-NL")} km · ${r.geoPoints??r.points} punten`,{permanent:pid===playerId,direction:"top"}));
   }
-  try{P.map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:{nl:12,europa:9,wereld:6}[g.modus]||6})}
-  catch(e){try{P.map.setView([a.lat,a.lon],5)}catch(err){}}
-  setTimeout(()=>{try{P&&P.map&&P.map.invalidateSize()}catch(e){}},120);
+  P.revealPts=pts;
+  // Direct fitten alleen als de kaart al echt beeldvullend
+  // is (speler zat al in kaart-modus); anders wachten tot
+  // de .38s thumbnail->vol-transitie klaar is. De sheet
+  // staat dan ook (renderReveal draait in dezelfde paint),
+  // dus de onder-padding klopt meteen.
+  const wrap=$("panoMapWrap"),stage=$("panoStage");
+  const wr=wrap?.getBoundingClientRect?.(),sr=stage?.getBoundingClientRect?.();
+  if(wr&&sr&&sr.height>0&&wr.height>=sr.height*0.9)fitReveal();
+  setTimeout(()=>{
+   if(P&&P.g?.revealed&&P.modus==="kaart"&&!P.revealUserMoved)
+    fitReveal();
+  },430);
  }
 
  function paint(g,me){
@@ -2042,8 +2113,10 @@ function panoClient(){
     :'<span class="hint">Wachten op de partyleader…</span>';
    if(!P.revealModusGezet){P.revealModusGezet=true;zetModus("kaart")}
    if(g.volgendeImg&&!P.voorgeladen){P.voorgeladen=true;const v=new Image();v.src=g.volgendeImg}
-   if(P.map&&!P.revealDrawn)drawReveal(g);
+   // Sheet eerst: fitReveal meet de sheet-hoogte voor de
+   // onder-padding, dus die moet al staan als er gefit wordt.
    renderReveal(g);
+   if(P.map&&!P.revealDrawn)drawReveal(g);
   }else{
    st.style.display="";
    st.textContent=(locked?"✓ vast":"")
@@ -2057,7 +2130,15 @@ function panoClient(){
      {radius:g.mijnHint.radiusKm*1000,color:"#ffd166",weight:2,fillOpacity:0.12})
      .addTo(P.map).bindTooltip("💡 Hint: zoek in deze cirkel");
     zetModus("kaart");
-    try{P.map.fitBounds(P.hintCirkel.getBounds(),{padding:[24,24]})}catch(e){}
+    // Zelfde val als bij de onthulling: fitBounds tijdens de
+    // thumbnail-transitie rekent met de thumbnail-maat.
+    // Pas fitten als de kaart echt beeldvullend is.
+    const cirkel=P.hintCirkel;
+    setTimeout(()=>{
+     if(!P||!P.map||P.hintCirkel!==cirkel||P.g?.revealed)return;
+     try{P.map.invalidateSize({animate:false})}catch(e){}
+     try{P.map.fitBounds(cirkel.getBounds(),{padding:[24,24],animate:false})}catch(e){}
+    },430);
    }
   }
   $("panoSubmit")?.addEventListener("click",()=>{if(P.pin)send("panoGuess",{lat:P.pin.lat,lng:P.pin.lng})});

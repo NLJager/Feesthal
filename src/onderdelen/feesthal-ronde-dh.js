@@ -234,8 +234,7 @@ function rondeDhClient(){
      {passive:true});
    }
    indicatorBij(box);
-  }catch(e){}
-  bezig=false;
+  }catch(e){}finally{bezig=false;}
  };
  // Direct in de observer (microtask, vóór paint), net als
  // DD. fix() muteert alleen als er echt iets verandert,

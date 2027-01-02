@@ -217,6 +217,13 @@ function rondeDdClient(){
 
  const schoon=()=>{
   if(bezig)return;bezig=true;
+  // DJ-fix (Frank-screenshots onthulling, Android): bezig
+  // MOET in finally resetten. De vroege return bij !aan
+  // (app start in de lobby, nog geen stage) sloeg de reset
+  // over, waardoor DD voorgoed dood was: pill bleef de
+  // originele "Wereld · Ronde…" met ellipsis-afkap en de
+  // attributie bleef op de DD-plek rechts afgekapt. Tests
+  // startten mét stage en misten de lobby->spel-route.
   try{
    const stage=document.getElementById("panoStage");
    const aan=!!stage;
@@ -312,8 +319,7 @@ function rondeDdClient(){
      try{window.dispatchEvent(new Event("resize"))}catch(e){}
     },ms));
    }
-  }catch(e){}
-  bezig=false;
+  }catch(e){}finally{bezig=false}
  };
 
  // Direct in de observer-callback (microtask, vóór paint),

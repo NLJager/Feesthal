@@ -19,13 +19,15 @@ test("dg: laagpatroon, geen fullscreen-eis/gebruikersactie",()=>{
 });
 
 test("dg: ?-bron is #rjHelp en verdwijnt alleen tijdens pano",()=>{
- assert.match(dg,/html body\.cy-pano\.dg-pano #rjHelp,\s*html body\.cy-pano\.dg-pano \.rj-help,\s*html body\.cy-pano\.dg-pano #rjBanner\{display:none!important\}/);
+ // DJ: alleen op cy-pano gesleuteld (CY togglet betrouwbaar),
+ // niet op dg-pano, zodat ? ook weg is als DG-JS hapert.
+ assert.match(dg,/html body\.cy-pano #rjHelp,\s*html body\.cy-pano \.rj-help,\s*html body\.cy-pano #rjBanner\{display:none!important\}/);
  assert.match(dg,/document\.getElementById\("rjHelp"\)\?\.remove\(\)/,
   "echt uit de DOM, niet alleen verborgen");
  // Geen ongescopete #rjHelp-verbergregel: buiten pano blijft
  // de uitlegknop van ronde-j bestaan.
  for(const m of dg.matchAll(/[^\n]*#rjHelp[^\n]*\{[^\n]*/g))
-  assert.match(m[0],/cy-pano\.dg-pano/,m[0]);
+  assert.match(m[0],/cy-pano/,m[0]);
 });
 
 test("dg: stage exact gemeten viewport, voorouders neutraal",()=>{
@@ -83,10 +85,19 @@ test("dg: attributie volledig boven thumbnail / erbinnen",()=>{
 });
 
 test("dg: onthulling-sheet + acties binnen gemeten hoogte",()=>{
- assert.match(dg,/#panoResults:not\(:empty\)\{\s*position:fixed!important;\s*left:calc\(var\(--dg-links,0px\) \+ 8px\)!important;\s*top:calc\(var\(--dg-top,0px\) \+ var\(--dg-hoogte,100svh\)\)!important;[^}]*transform:translateY\(calc\(-100% - 106px/);
- assert.match(dg,/#panoResults:not\(:empty\)\{[^}]*width:calc\(var\(--dg-breedte,100vw\) - 16px\)!important;\s*max-height:calc\(var\(--dg-hoogte,100svh\)\*\.36\)!important;/,
+ // Sheet strak boven thumbnail/acties: 82px = 12+62+8
+ // (was 106px, sheet zweefde met 32px gat, bundel di).
+ assert.match(dg,/#panoResults:not\(:empty\)\{\s*position:fixed!important;\s*left:calc\(var\(--dg-links,0px\) \+ 8px\)!important;\s*top:calc\(var\(--dg-top,0px\) \+ var\(--dg-hoogte,100svh\)\)!important;\s*top:calc\(var\(--dg-top,0px\)\s*\+ min\(var\(--dg-hoogte,100svh\),100dvh\)\)!important;[^}]*transform:translateY\(calc\(-100% - 82px/);
+ assert.doesNotMatch(dg,/translateY\(calc\(-100% - 106px/,
+  "geen zwevende sheet meer");
+ assert.match(dg,/#panoResults:not\(:empty\)\{[^}]*width:calc\(var\(--dg-breedte,100vw\) - 16px\)!important;\s*max-height:calc\(var\(--dg-hoogte,100svh\)\*\.36\)!important;\s*max-height:calc\(min\(var\(--dg-hoogte,100svh\),100dvh\)\*\.36\)!important;/,
   "sheet-hoogte begrensd door gemeten hoogte, niet 100svh");
- assert.match(dg,/#panoActions\{\s*position:fixed!important;[^}]*transform:translateY\(calc\(-100% - 12px/);
+ assert.match(dg,/#panoActions\{\s*position:fixed!important;[^}]*top:calc\(var\(--dg-top,0px\)\s*\+ min\(var\(--dg-hoogte,100svh\),100dvh\)\)!important;[^}]*transform:translateY\(calc\(-100% - 12px/,
+  "acties binnen min(gemeten,100dvh): nooit onder Safari-balk");
+ assert.match(dg,/height:var\(--dg-hoogte,100svh\)!important;\s*height:min\(var\(--dg-hoogte,100svh\),100dvh\)!important;/,
+  "stage vult gemeten hoogte, gekapt op 100dvh");
+ // Attributie bij onthulling linksboven, niet onder sheet
+ assert.match(dg,/body\.cy-pano\.dg-pano\.dg-onthuld #panoStage\[data-modus="kaart"\]\s*\.leaflet-control-container \.leaflet-bottom\.leaflet-right\{[^}]*top:calc\(8px \+ env\(safe-area-inset-top,0px\)\)!important;/);
  assert.match(dg,/body\.cy-pano\.dg-pano\.dg-onthuld #panoClock\{\s*display:none!important\}/);
 });
 
@@ -194,12 +205,14 @@ function maakWereld({onthuld=false}={}){
   listeners:{},
   addEventListener(t,f){(this.listeners[t]??=[]).push(f)}};
  const winListeners={};let resizeEvents=0;
- const timers=[];
+ const timers=[];const intervallen=[];
  let observerCb=null,observerOpts=null;
  const ctx={
   console,
   setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},
   clearTimeout:()=>{},
+  setInterval:(fn,ms)=>{intervallen.push({fn,ms});
+   return intervallen.length},
   Event:class{constructor(type){this.type=type}},
   MutationObserver:class{constructor(cb){observerCb=cb}
    observe(el,opts){observerOpts=opts}},
@@ -214,6 +227,7 @@ function maakWereld({onthuld=false}={}){
      if(i>=0)this.parentElement.children.splice(i,1);
      this.parentElement=null}}}),
    getElementById:id=>zoek(head,id)||zoek(body,id),
+   addEventListener:(t,f)=>{(winListeners["doc:"+t]??=[]).push(f)},
    querySelectorAll:sel=>body.querySelectorAll(sel)},
  };
  ctx.window={visualViewport:vv,innerWidth:390,innerHeight:844,
@@ -226,7 +240,7 @@ function maakWereld({onthuld=false}={}){
  vm.runInContext(ctx.__DG,ctx);
  const flush=()=>{const t=timers.splice(0);t.forEach(x=>x.fn())};
  return {ctx,head,body,html,box,kop,stage,resultaten,credit,
-  vv,winListeners,flush,zoek,
+  vv,winListeners,flush,zoek,intervallen,
   get resizeEvents(){return resizeEvents},
   get observerCb(){return observerCb},
   get observerOpts(){return observerOpts}};
@@ -305,6 +319,9 @@ test("dg: Safari-balk klapt in/uit, orientatie, moduswissel",()=>{
  assert.ok(w.winListeners.resize?.length);
  assert.ok(w.winListeners.pageshow?.length);
  w.vv.width=844;w.vv.height=330;w.vv.offsetTop=0;
+ // inner* draait in het echt mee; de meet-cap (kleinste
+ // van vv/inner/client/dvh-probe) rekent er terecht mee.
+ w.ctx.window.innerWidth=844;w.ctx.window.innerHeight=390;
  w.winListeners.orientationchange.forEach(f=>f());
  w.flush(); // 60/300ms meet-timers + invalidate-timers
  assert.equal(w.html._props["--dg-breedte"],"844px");
@@ -340,4 +357,34 @@ test("dg: onthulling sheet-stand, credit erin, stage weg",()=>{
  w.observerCb([{type:"childList",target:w.box,addedNodes:[help]}]);
  assert.ok(w.zoek(w.body,"rjHelp"),
   "buiten pano wordt ? niet verwijderd");
+});
+
+test("dg: stale visualViewport wordt gekapt door dvh-probe",()=>{
+ // Bundel di, iPhone: Safari-balk schuift over de layout
+ // viewport zonder vv-resize; vv.height blijft 844 terwijl
+ // er maar 660 zichtbaar is. De 100dvh-probe (660) kapt de
+ // gemeten hoogte, zodat stage/acties/thumbnail boven de
+ // balk blijven. Polling + touchend hermeten zonder event.
+ const w=maakWereld();
+ w.flush();
+ assert.equal(w.html._props["--dg-hoogte"],"660px");
+ const probe=w.body.children.find(
+  el=>String(el.style?.cssText||"").includes("100dvh"));
+ assert.ok(probe,"dvh-probe in de DOM");
+ probe.offsetWidth=390;probe.offsetHeight=660;
+ // Balk verschijnt: vv blijft stale groot, geen resize-event
+ w.vv.height=844;w.ctx.window.innerHeight=844;
+ assert.ok(w.winListeners.touchend?.length,"hermeten op touchend");
+ assert.ok(w.winListeners.click?.length,"hermeten op click");
+ assert.ok(w.intervallen.some(i=>i.ms===300),
+  "polling elke 300ms tijdens pano");
+ w.intervallen.forEach(i=>i.fn());
+ assert.equal(w.html._props["--dg-hoogte"],"660px",
+  "probe kapt stale vv: onderkant boven de Safari-balk");
+ // Balk verdwijnt weer: probe groeit mee, stage vult alles
+ probe.offsetHeight=760;w.vv.height=760;
+ w.winListeners.touchend.forEach(f=>f());
+ assert.equal(w.html._props["--dg-hoogte"],"760px",
+  "beeldvullend zodra de balk weg is");
+ w.flush();
 });

@@ -51,6 +51,27 @@
 //    staat de .pano-vak-transitie uit (dg-meet), anders
 //    animeert de container .38s naar de nieuwe hoogte
 //    terwijl Leaflet nog de oude maat heeft: grijze vlakken.
+// 5. Bundel di, screenshots Frank (Android+iPhone): grijze
+//    vlakken boven/onder de onthullingskaart, kaart niet
+//    beeldvullend, iPhone knoppen/thumbnail onder de
+//    Safari-balk, resultaten zweven. Twee oorzaken:
+//    a) fitBounds in pano rekende met de thumbnail-maat
+//       (zie fitReveal in feesthal-pano.js, daar gefixt).
+//    b) visualViewport alleen is op iPhone Safari niet
+//       genoeg: de onderbalk kan over de layout viewport
+//       schuiven zonder betrouwbare vv-resize, dus
+//       --dg-hoogte bleef te groot en stage/acties/
+//       thumbnail eindigden onder de balk, sheet zweefde
+//       106px boven die foute onderkant. Nu wordt de
+//       gemeten hoogte begrensd door een 100dvh-probe
+//       (dvh volgt de Safari-balk wel), innerHeight en
+//       clientHeight, wordt er tijdens pano elke 300ms
+//       en op touchend/click opnieuw gemeten, kapt de
+//       CSS zelf ook op min(--dg-hoogte,100dvh), en
+//       ankert de sheet op 82px (12+62 thumbnail+8 lucht)
+//       in plaats van 106px. Attributie verhuist bij de
+//       onthulling naar linksboven (klok is dan weg),
+//       zodat sheet/attributie/thumbnail elkaar nooit raken.
 // ============================================================
 function rondeDgClient(){
  if(window.__fhDg)return;window.__fhDg=true;
@@ -59,10 +80,13 @@ function rondeDgClient(){
  // (html body.cy-pano) en DE (html body.ru-lobby), ook al
  // staat DG later in de bundel.
  css.textContent=`
- /* 1. ?-knop en beginnersbanner nooit tijdens pano/kaart */
- html body.cy-pano.dg-pano #rjHelp,
- html body.cy-pano.dg-pano .rj-help,
- html body.cy-pano.dg-pano #rjBanner{display:none!important}
+ /* 1. ?-knop en beginnersbanner nooit tijdens pano/kaart.
+    DJ: alleen op cy-pano sleutelen (CY togglet die klasse
+    betrouwbaar zodra de stage bestaat), niet op dg-pano:
+    hapert deze JS ooit weer, dan blijft het ? toch weg. */
+ html body.cy-pano #rjHelp,
+ html body.cy-pano .rj-help,
+ html body.cy-pano #rjBanner{display:none!important}
  /* 4a. Voorouders mogen fixed niet tot absolute maken */
  html body.cy-pano.dg-pano main,html body.cy-pano.dg-pano #lobby,
  html body.cy-pano.dg-pano #gameView,
@@ -79,6 +103,7 @@ function rondeDgClient(){
   top:var(--dg-top,0px)!important;
   width:var(--dg-breedte,100vw)!important;
   height:var(--dg-hoogte,100svh)!important;
+  height:min(var(--dg-hoogte,100svh),100dvh)!important;
   right:auto!important;bottom:auto!important;
   margin:0!important;padding:0!important;
   z-index:30!important;overflow:hidden!important;
@@ -150,6 +175,8 @@ function rondeDgClient(){
   left:calc(var(--dg-links,0px) + 10px
    + env(safe-area-inset-left,0px))!important;
   top:calc(var(--dg-top,0px) + var(--dg-hoogte,100svh))!important;
+  top:calc(var(--dg-top,0px)
+   + min(var(--dg-hoogte,100svh),100dvh))!important;
   right:auto!important;bottom:auto!important;
   transform:translateY(calc(-100% - 12px
    - env(safe-area-inset-bottom,0px)))!important;
@@ -160,20 +187,35 @@ function rondeDgClient(){
   bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
   max-width:min(45%,calc(100% - 190px))!important}
  /* 4c. Onthulling: sheet fixed binnen gemeten hoogte,
-    boven attributie (82px) + thumbnail; clock weg */
+    strak boven thumbnail/acties geankerd: onderkant op
+    82px = 12 (marge) + 62 (thumbnail) + 8 lucht, plus
+    safe-area. Was 106px: sheet zweefde met een gat van
+    32px boven de thumbnail (Frank, bundel di). */
  html body.cy-pano.dg-pano #panoResults:not(:empty){
   position:fixed!important;
   left:calc(var(--dg-links,0px) + 8px)!important;
   top:calc(var(--dg-top,0px) + var(--dg-hoogte,100svh))!important;
+  top:calc(var(--dg-top,0px)
+   + min(var(--dg-hoogte,100svh),100dvh))!important;
   right:auto!important;bottom:auto!important;
-  transform:translateY(calc(-100% - 106px
+  transform:translateY(calc(-100% - 82px
    - env(safe-area-inset-bottom,0px)))!important;
   width:calc(var(--dg-breedte,100vw) - 16px)!important;
   max-height:calc(var(--dg-hoogte,100svh)*.36)!important;
+  max-height:calc(min(var(--dg-hoogte,100svh),100dvh)*.36)!important;
   z-index:32!important;overflow-y:auto!important;
   margin:0!important}
  html body.cy-pano.dg-pano.dg-onthuld #panoClock{
   display:none!important}
+ /* Onthulling: attributie linksboven (klok is weg, pill
+    staat rechts), nooit onder/over de sheet. Specificiteit
+    met .dg-onthuld wint van de kaart-groot-regel hieronder. */
+ html body.cy-pano.dg-pano.dg-onthuld #panoStage[data-modus="kaart"]
+  .leaflet-control-container .leaflet-bottom.leaflet-right{
+  left:calc(10px + env(safe-area-inset-left,0px))!important;
+  right:auto!important;bottom:auto!important;
+  top:calc(8px + env(safe-area-inset-top,0px))!important;
+  justify-content:flex-start!important}
  /* 3a. Kaart groot: Leaflet-hoek volledig boven thumbnail
     (thumbnail-top = 12+62=74px, attributie vanaf 82px),
     rechts uitgelijnd, nooit afgekapt, geen overlap */
@@ -252,14 +294,44 @@ function rondeDgClient(){
  };
 
  // Exact gemeten zichtbare viewport. visualViewport is de
- // enige betrouwbare maat (Safari/Opera-balken, notch,
- // toetsenbord); inner* alleen als fallback. --app-* wordt
- // meegesynct zodat de bestaande shell dezelfde maat heeft.
+ // basis (Safari/Opera-balken, notch, toetsenbord), maar
+ // op iPhone Safari kan de onderbalk over de layout
+ // viewport schuiven zonder vv-resize: vv.height blijft
+ // dan te groot en alles onderin verdwijnt onder de balk
+ // (Frank, bundel di). Daarom begrenzen met een 100dvh-
+ // probe (dvh volgt de Safari-balk wel; in Opera, waar
+ // viewport-units de balk meetellen, is dvh juist groter
+ // en wint de kleinere vv-maat), innerHeight en
+ // clientHeight. Kleinste maat wint altijd: liever een
+ // paar px donkere stage-rand dan knoppen onder de balk.
+ // --app-* wordt meegesynct zodat de shell dezelfde maat heeft.
+ let dvhProbe=null;
+ const probeMaat=()=>{
+  try{
+   if(!dvhProbe){
+    dvhProbe=document.createElement("div");
+    dvhProbe.setAttribute?.("aria-hidden","true");
+    dvhProbe.style.cssText="position:fixed;left:0;top:0;"
+     +"width:100dvw;height:100dvh;visibility:hidden;"
+     +"pointer-events:none;z-index:-1";
+    (document.body||document.documentElement)
+     ?.appendChild?.(dvhProbe);
+   }
+   return {b:dvhProbe.offsetWidth||0,h:dvhProbe.offsetHeight||0};
+  }catch(e){return {b:0,h:0}}
+ };
  const meet=()=>{
   try{
    const vv=window.visualViewport;
-   const breedte=Math.round(vv?vv.width:window.innerWidth);
-   const hoogte=Math.round(vv?vv.height:window.innerHeight);
+   const probe=probeMaat();
+   const capsB=[vv?vv.width:0,window.innerWidth||0,
+    document.documentElement?.clientWidth||0,probe.b]
+    .filter(v=>v>0);
+   const capsH=[vv?vv.height:0,window.innerHeight||0,
+    document.documentElement?.clientHeight||0,probe.h]
+    .filter(v=>v>0);
+   const breedte=Math.round(Math.min(...capsB));
+   const hoogte=Math.round(Math.min(...capsH));
    const links=Math.round(vv?(vv.offsetLeft||0):0);
    const top=Math.round(vv?(vv.offsetTop||0):0);
    if(!(breedte>0&&hoogte>0))return;
@@ -298,10 +370,29 @@ function rondeDgClient(){
    setTimeout(meet,60);setTimeout(meet,300);
   });
   window.addEventListener?.("pageshow",()=>{meet();invalideer()});
+  // Safari-balk verschijnt/verdwijnt vaak na een tik,
+  // zonder vv-resize: hermeten op touchend/click en
+  // periodiek zolang de stage er is. meet() doet niets
+  // als de maat gelijk blijft, dus dit is goedkoop en
+  // veroorzaakt geen resize-storm.
+  window.addEventListener?.("touchend",meet,{passive:true});
+  window.addEventListener?.("click",meet);
+  document.addEventListener?.("visibilitychange",meet);
+  setInterval(()=>{
+   if(document.getElementById("panoStage"))meet();
+  },300);
  }catch(e){}
 
  const schoon=()=>{
   if(bezig)return;bezig=true;
+  // DJ-fix (Frank-screenshots onthulling, Android): bezig
+  // MOET in finally resetten. De vroege return bij !aan
+  // (app start in de lobby, nog geen stage) sloeg de reset
+  // over, waardoor DG voorgoed dood was: dg-pano kwam er
+  // nooit, dus ? bleef zichtbaar, pill kapte af, Leaflet-
+  // attributie rechts afgekapt — exact de screenshots,
+  // ondanks dat deze laag dat allemaal al "fixte". Tests
+  // startten mét stage en misten de lobby->spel-route.
   try{
    const stage=document.getElementById("panoStage");
    const aan=!!stage;
@@ -380,8 +471,7 @@ function rondeDgClient(){
     laatsteStage=stage;laatsteModus=modus;
     invalideer();
    }
-  }catch(e){}
-  bezig=false;
+  }catch(e){}finally{bezig=false}
  };
 
  // Alleen relevante mutaties: stage/modus/kop/resultaten/

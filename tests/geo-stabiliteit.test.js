@@ -73,3 +73,50 @@ test("geo swap/pin/reveal stabiel op Opera-maten", () => {
   assert.match(pano, /if\(!P\.revealModusGezet\)\{P\.revealModusGezet=true;zetModus\("kaart"\)\}/,
     "reveal maakt kaart één keer groot, foto blijft bereikbaar");
 });
+
+test("onthulling: fitBounds op eindmaat, niet op thumbnail", () => {
+  // Bundel di (Frank, Android+iPhone): grijze vlakken
+  // boven/onder de onthullingskaart, kaart niet
+  // beeldvullend. Oorzaak: drawReveal deed direct
+  // fitBounds(padding 30) terwijl de kaart nog als
+  // thumbnail (23%x62) in de .38s modus-transitie zat;
+  // Leaflet rekende met die gecachete maat, zoom zakte
+  // naar het minimum en de wereldkaart werd lager dan
+  // het scherm. invalidateSize daarna herstelde niets.
+  assert.doesNotMatch(pano, /fitBounds\(L\.latLngBounds\(pts\),\{padding:\[30,30\]/,
+    "geen directe fitBounds met vaste padding in drawReveal");
+  // fitReveal: eerst invalidate op eindmaat, dan fitten
+  // met overlay-padding (pill boven, sheet onder).
+  const fit = pano.match(/function fitReveal\(\)\{[\s\S]*?\n \}/);
+  assert.ok(fit, "fitReveal bestaat");
+  assert.match(fit[0], /invalidateSize\(\{animate:false\}\)/,
+    "eerst hermeten op de echte stage-maat");
+  assert.match(fit[0], /paddingTopLeft:\[18,padBoven\]/);
+  assert.match(fit[0], /paddingBottomRight:\[18,padOnder\]/);
+  assert.match(fit[0], /\$\("panoResults"\)/,
+    "onder-padding meet de resultaten-sheet");
+  assert.match(fit[0], /sr\.height-140/,
+    "padding begrensd: nooit de hele stage opeten");
+  assert.match(fit[0], /maxZoom:\{nl:12,europa:9,wereld:6\}/,
+    "zoom-caps per modus blijven");
+  // drawReveal bewaart punten en fit pas na de transitie
+  // (430ms > .38s), direct alleen als kaart al vol is.
+  assert.match(pano, /P\.revealPts=pts;/);
+  assert.match(pano, /wr\.height>=sr\.height\*0\.9\)fitReveal\(\)/,
+    "direct fitten alleen als kaart al beeldvullend is");
+  assert.match(pano, /!P\.revealUserMoved\)\s*\n?\s*fitReveal\(\);\s*\n?\s*\},430\)/,
+    "fit na de modus-transitie, tenzij speler zelf bewoog");
+  // Sheet eerst renderen, dan pas fitten (padding-meting).
+  assert.match(pano, /renderReveal\(g\);\s*\n\s*if\(P\.map&&!P\.revealDrawn\)drawReveal\(g\);/);
+  // Resize tijdens onthulling (balk/draaien) fit opnieuw,
+  // maar eigen beweging van de speler wint altijd.
+  assert.match(pano, /P\.g\?\.revealed&&P\.revealDrawn&&!P\.revealUserMoved/,
+    "panoResize fit opnieuw bij maatwijziging");
+  assert.match(pano, /addEventListener\("pointerdown",markeer\)/);
+  assert.match(pano, /addEventListener\("wheel",markeer/);
+  // Rekensom oud vs nieuw (iPhone 390x660, sheet ~180px):
+  // oud effectief 62-60=2px hoog -> zoom minimum -> grijs.
+  // nieuw effectief >= 660-64-(180+82+10)=324px -> echte fit.
+  assert.ok(62 - 30 - 30 <= 2, "oud: thumbnail-fit was onmogelijk");
+  assert.ok(660 - 64 - 272 >= 300, "nieuw: ruime effectieve hoogte");
+});

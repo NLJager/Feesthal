@@ -2291,7 +2291,12 @@ function panoClient(){
  const panoResize=()=>{clearTimeout(panoResizeKlok);panoResizeKlok=setTimeout(()=>{
   try{P&&P.map&&P.map.invalidateSize()}catch(e){}
   try{P&&P.viewer&&P.viewer.resize()}catch(e){}
-  try{P&&P.mly&&P.mly.resize()}catch(e){}},180)};
+  try{P&&P.mly&&P.mly.resize()}catch(e){}
+  // Onthulling: na een echte maatwijziging (Safari-/Opera-balk,
+  // draaien) opnieuw fitten op de nieuwe stage-maat, tenzij de
+  // speler de kaart zelf al heeft bewogen/gezoomd.
+  try{if(P&&P.g?.revealed&&P.revealDrawn&&!P.revealUserMoved
+   &&P.modus==="kaart")fitReveal()}catch(e){}},180)};
  window.addEventListener?.("resize",panoResize);
  window.visualViewport?.addEventListener("resize",panoResize);
  function zetModus(m){
@@ -2528,6 +2533,14 @@ function panoClient(){
    }
   });
   tegels.addTo(P.map);
+  // Eigen beweging na de onthulling wint van automatisch
+  // opnieuw fitten bij resize. Alleen echte gebruikersinput
+  // telt: fitBounds zelf vuurt ook zoom/movestart.
+  try{
+   const markeer=()=>{if(P&&P.g?.revealed)P.revealUserMoved=true};
+   P.map.getContainer().addEventListener("pointerdown",markeer);
+   P.map.getContainer().addEventListener("wheel",markeer,{passive:true});
+  }catch(e){}
   setTimeout(()=>{if(P&&P.key===k){const kl=$("panoKaartLaad");
    if(kl)kl.style.display="none"}},5000);
   P.map.on("click",e=>{
@@ -2771,6 +2784,54 @@ function panoClient(){
   paint(P.g,state?.players?.find(p=>p.id===playerId));
  }
 
+ // Onthulling fitten op de ECHTE stage-maat. Vroeger deed
+ // drawReveal direct fitBounds terwijl de kaart nog als
+ // thumbnail (23%x62) in de .38s modus-transitie zat:
+ // Leaflet rekende met die gecachete maat (padding 30+30 op
+ // 62px hoogte = ~2px effectief), zoom zakte naar het
+ // minimum en de wereldkaart werd lager dan het scherm:
+ // grijze vlakken boven/onder, pins piepklein, en
+ // invalidateSize daarna herstelde de zoom nooit.
+ // Nu: eerst invalidateSize op de eindmaat, dan fitBounds
+ // met padding die de overlays (pill boven, resultaten-
+ // sheet + acties + thumbnail onder) echt vrijhoudt.
+ function fitReveal(){
+  if(!P||!P.map||!P.revealPts?.length)return;
+  try{P.map.invalidateSize({animate:false})}catch(e){}
+  const stage=$("panoStage");
+  const sr=stage?.getBoundingClientRect?.();
+  let padBoven=64,padOnder=96;
+  if(sr&&sr.height>0){
+   const sheet=$("panoResults");
+   if(sheet&&sheet.childNodes.length){
+    const r=sheet.getBoundingClientRect();
+    if(r.height>0)padOnder=Math.max(padOnder,sr.bottom-r.top+10);
+   }
+   const kop=document.querySelector(".es-spelkop");
+   if(kop){
+    const r=kop.getBoundingClientRect();
+    if(r.height>0)padBoven=Math.max(padBoven,r.bottom-sr.top+10);
+   }
+   // Padding mag nooit de hele stage opeten: dan zakt de
+   // zoom weer naar het minimum (grijze poolvlakken).
+   const maxVert=Math.max(80,sr.height-140);
+   if(padBoven+padOnder>maxVert){
+    const schaal=maxVert/(padBoven+padOnder);
+    padBoven=Math.floor(padBoven*schaal);
+    padOnder=Math.floor(padOnder*schaal);
+   }
+  }
+  const g=P.g;
+  try{P.map.fitBounds(L.latLngBounds(P.revealPts),{
+   paddingTopLeft:[18,padBoven],
+   paddingBottomRight:[18,padOnder],
+   maxZoom:{nl:12,europa:9,wereld:6}[g.modus]||6,
+   animate:false})}
+  catch(e){
+   const a=g.answer;
+   try{if(a)P.map.setView([a.lat,a.lon],5)}catch(err){}
+  }
+ }
  function drawReveal(g){
   const a=g.answer;if(!a||!P||!P.map||P.revealDrawn)return;
   P.revealDrawn=true;
@@ -2784,9 +2845,19 @@ function panoClient(){
    P.layers.push(L.marker([r.lat,r.lon]).addTo(P.map)
     .bindTooltip(`${pl?.name||"Speler"}: ${r.km?.toLocaleString("nl-NL")} km · ${r.geoPoints??r.points} punten`,{permanent:pid===playerId,direction:"top"}));
   }
-  try{P.map.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:{nl:12,europa:9,wereld:6}[g.modus]||6})}
-  catch(e){try{P.map.setView([a.lat,a.lon],5)}catch(err){}}
-  setTimeout(()=>{try{P&&P.map&&P.map.invalidateSize()}catch(e){}},120);
+  P.revealPts=pts;
+  // Direct fitten alleen als de kaart al echt beeldvullend
+  // is (speler zat al in kaart-modus); anders wachten tot
+  // de .38s thumbnail->vol-transitie klaar is. De sheet
+  // staat dan ook (renderReveal draait in dezelfde paint),
+  // dus de onder-padding klopt meteen.
+  const wrap=$("panoMapWrap"),stage=$("panoStage");
+  const wr=wrap?.getBoundingClientRect?.(),sr=stage?.getBoundingClientRect?.();
+  if(wr&&sr&&sr.height>0&&wr.height>=sr.height*0.9)fitReveal();
+  setTimeout(()=>{
+   if(P&&P.g?.revealed&&P.modus==="kaart"&&!P.revealUserMoved)
+    fitReveal();
+  },430);
  }
 
  function paint(g,me){
@@ -2801,8 +2872,10 @@ function panoClient(){
     :'<span class="hint">Wachten op de partyleader…</span>';
    if(!P.revealModusGezet){P.revealModusGezet=true;zetModus("kaart")}
    if(g.volgendeImg&&!P.voorgeladen){P.voorgeladen=true;const v=new Image();v.src=g.volgendeImg}
-   if(P.map&&!P.revealDrawn)drawReveal(g);
+   // Sheet eerst: fitReveal meet de sheet-hoogte voor de
+   // onder-padding, dus die moet al staan als er gefit wordt.
    renderReveal(g);
+   if(P.map&&!P.revealDrawn)drawReveal(g);
   }else{
    st.style.display="";
    st.textContent=(locked?"✓ vast":"")
@@ -2816,7 +2889,15 @@ function panoClient(){
      {radius:g.mijnHint.radiusKm*1000,color:"#ffd166",weight:2,fillOpacity:0.12})
      .addTo(P.map).bindTooltip("💡 Hint: zoek in deze cirkel");
     zetModus("kaart");
-    try{P.map.fitBounds(P.hintCirkel.getBounds(),{padding:[24,24]})}catch(e){}
+    // Zelfde val als bij de onthulling: fitBounds tijdens de
+    // thumbnail-transitie rekent met de thumbnail-maat.
+    // Pas fitten als de kaart echt beeldvullend is.
+    const cirkel=P.hintCirkel;
+    setTimeout(()=>{
+     if(!P||!P.map||P.hintCirkel!==cirkel||P.g?.revealed)return;
+     try{P.map.invalidateSize({animate:false})}catch(e){}
+     try{P.map.fitBounds(cirkel.getBounds(),{padding:[24,24],animate:false})}catch(e){}
+    },430);
    }
   }
   $("panoSubmit")?.addEventListener("click",()=>{if(P.pin)send("panoGuess",{lat:P.pin.lat,lng:P.pin.lng})});
@@ -26180,6 +26261,13 @@ function rondeDdClient(){
 
  const schoon=()=>{
   if(bezig)return;bezig=true;
+  // DJ-fix (Frank-screenshots onthulling, Android): bezig
+  // MOET in finally resetten. De vroege return bij !aan
+  // (app start in de lobby, nog geen stage) sloeg de reset
+  // over, waardoor DD voorgoed dood was: pill bleef de
+  // originele "Wereld · Ronde…" met ellipsis-afkap en de
+  // attributie bleef op de DD-plek rechts afgekapt. Tests
+  // startten mét stage en misten de lobby->spel-route.
   try{
    const stage=document.getElementById("panoStage");
    const aan=!!stage;
@@ -26275,8 +26363,7 @@ function rondeDdClient(){
      try{window.dispatchEvent(new Event("resize"))}catch(e){}
     },ms));
    }
-  }catch(e){}
-  bezig=false;
+  }catch(e){}finally{bezig=false}
  };
 
  // Direct in de observer-callback (microtask, vóór paint),
@@ -26837,6 +26924,27 @@ const RONDE_DF_JS="";
 //    staat de .pano-vak-transitie uit (dg-meet), anders
 //    animeert de container .38s naar de nieuwe hoogte
 //    terwijl Leaflet nog de oude maat heeft: grijze vlakken.
+// 5. Bundel di, screenshots Frank (Android+iPhone): grijze
+//    vlakken boven/onder de onthullingskaart, kaart niet
+//    beeldvullend, iPhone knoppen/thumbnail onder de
+//    Safari-balk, resultaten zweven. Twee oorzaken:
+//    a) fitBounds in pano rekende met de thumbnail-maat
+//       (zie fitReveal in feesthal-pano.js, daar gefixt).
+//    b) visualViewport alleen is op iPhone Safari niet
+//       genoeg: de onderbalk kan over de layout viewport
+//       schuiven zonder betrouwbare vv-resize, dus
+//       --dg-hoogte bleef te groot en stage/acties/
+//       thumbnail eindigden onder de balk, sheet zweefde
+//       106px boven die foute onderkant. Nu wordt de
+//       gemeten hoogte begrensd door een 100dvh-probe
+//       (dvh volgt de Safari-balk wel), innerHeight en
+//       clientHeight, wordt er tijdens pano elke 300ms
+//       en op touchend/click opnieuw gemeten, kapt de
+//       CSS zelf ook op min(--dg-hoogte,100dvh), en
+//       ankert de sheet op 82px (12+62 thumbnail+8 lucht)
+//       in plaats van 106px. Attributie verhuist bij de
+//       onthulling naar linksboven (klok is dan weg),
+//       zodat sheet/attributie/thumbnail elkaar nooit raken.
 // ============================================================
 function rondeDgClient(){
  if(window.__fhDg)return;window.__fhDg=true;
@@ -26845,10 +26953,13 @@ function rondeDgClient(){
  // (html body.cy-pano) en DE (html body.ru-lobby), ook al
  // staat DG later in de bundel.
  css.textContent=`
- /* 1. ?-knop en beginnersbanner nooit tijdens pano/kaart */
- html body.cy-pano.dg-pano #rjHelp,
- html body.cy-pano.dg-pano .rj-help,
- html body.cy-pano.dg-pano #rjBanner{display:none!important}
+ /* 1. ?-knop en beginnersbanner nooit tijdens pano/kaart.
+    DJ: alleen op cy-pano sleutelen (CY togglet die klasse
+    betrouwbaar zodra de stage bestaat), niet op dg-pano:
+    hapert deze JS ooit weer, dan blijft het ? toch weg. */
+ html body.cy-pano #rjHelp,
+ html body.cy-pano .rj-help,
+ html body.cy-pano #rjBanner{display:none!important}
  /* 4a. Voorouders mogen fixed niet tot absolute maken */
  html body.cy-pano.dg-pano main,html body.cy-pano.dg-pano #lobby,
  html body.cy-pano.dg-pano #gameView,
@@ -26865,6 +26976,7 @@ function rondeDgClient(){
   top:var(--dg-top,0px)!important;
   width:var(--dg-breedte,100vw)!important;
   height:var(--dg-hoogte,100svh)!important;
+  height:min(var(--dg-hoogte,100svh),100dvh)!important;
   right:auto!important;bottom:auto!important;
   margin:0!important;padding:0!important;
   z-index:30!important;overflow:hidden!important;
@@ -26936,6 +27048,8 @@ function rondeDgClient(){
   left:calc(var(--dg-links,0px) + 10px
    + env(safe-area-inset-left,0px))!important;
   top:calc(var(--dg-top,0px) + var(--dg-hoogte,100svh))!important;
+  top:calc(var(--dg-top,0px)
+   + min(var(--dg-hoogte,100svh),100dvh))!important;
   right:auto!important;bottom:auto!important;
   transform:translateY(calc(-100% - 12px
    - env(safe-area-inset-bottom,0px)))!important;
@@ -26946,20 +27060,35 @@ function rondeDgClient(){
   bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
   max-width:min(45%,calc(100% - 190px))!important}
  /* 4c. Onthulling: sheet fixed binnen gemeten hoogte,
-    boven attributie (82px) + thumbnail; clock weg */
+    strak boven thumbnail/acties geankerd: onderkant op
+    82px = 12 (marge) + 62 (thumbnail) + 8 lucht, plus
+    safe-area. Was 106px: sheet zweefde met een gat van
+    32px boven de thumbnail (Frank, bundel di). */
  html body.cy-pano.dg-pano #panoResults:not(:empty){
   position:fixed!important;
   left:calc(var(--dg-links,0px) + 8px)!important;
   top:calc(var(--dg-top,0px) + var(--dg-hoogte,100svh))!important;
+  top:calc(var(--dg-top,0px)
+   + min(var(--dg-hoogte,100svh),100dvh))!important;
   right:auto!important;bottom:auto!important;
-  transform:translateY(calc(-100% - 106px
+  transform:translateY(calc(-100% - 82px
    - env(safe-area-inset-bottom,0px)))!important;
   width:calc(var(--dg-breedte,100vw) - 16px)!important;
   max-height:calc(var(--dg-hoogte,100svh)*.36)!important;
+  max-height:calc(min(var(--dg-hoogte,100svh),100dvh)*.36)!important;
   z-index:32!important;overflow-y:auto!important;
   margin:0!important}
  html body.cy-pano.dg-pano.dg-onthuld #panoClock{
   display:none!important}
+ /* Onthulling: attributie linksboven (klok is weg, pill
+    staat rechts), nooit onder/over de sheet. Specificiteit
+    met .dg-onthuld wint van de kaart-groot-regel hieronder. */
+ html body.cy-pano.dg-pano.dg-onthuld #panoStage[data-modus="kaart"]
+  .leaflet-control-container .leaflet-bottom.leaflet-right{
+  left:calc(10px + env(safe-area-inset-left,0px))!important;
+  right:auto!important;bottom:auto!important;
+  top:calc(8px + env(safe-area-inset-top,0px))!important;
+  justify-content:flex-start!important}
  /* 3a. Kaart groot: Leaflet-hoek volledig boven thumbnail
     (thumbnail-top = 12+62=74px, attributie vanaf 82px),
     rechts uitgelijnd, nooit afgekapt, geen overlap */
@@ -27038,14 +27167,44 @@ function rondeDgClient(){
  };
 
  // Exact gemeten zichtbare viewport. visualViewport is de
- // enige betrouwbare maat (Safari/Opera-balken, notch,
- // toetsenbord); inner* alleen als fallback. --app-* wordt
- // meegesynct zodat de bestaande shell dezelfde maat heeft.
+ // basis (Safari/Opera-balken, notch, toetsenbord), maar
+ // op iPhone Safari kan de onderbalk over de layout
+ // viewport schuiven zonder vv-resize: vv.height blijft
+ // dan te groot en alles onderin verdwijnt onder de balk
+ // (Frank, bundel di). Daarom begrenzen met een 100dvh-
+ // probe (dvh volgt de Safari-balk wel; in Opera, waar
+ // viewport-units de balk meetellen, is dvh juist groter
+ // en wint de kleinere vv-maat), innerHeight en
+ // clientHeight. Kleinste maat wint altijd: liever een
+ // paar px donkere stage-rand dan knoppen onder de balk.
+ // --app-* wordt meegesynct zodat de shell dezelfde maat heeft.
+ let dvhProbe=null;
+ const probeMaat=()=>{
+  try{
+   if(!dvhProbe){
+    dvhProbe=document.createElement("div");
+    dvhProbe.setAttribute?.("aria-hidden","true");
+    dvhProbe.style.cssText="position:fixed;left:0;top:0;"
+     +"width:100dvw;height:100dvh;visibility:hidden;"
+     +"pointer-events:none;z-index:-1";
+    (document.body||document.documentElement)
+     ?.appendChild?.(dvhProbe);
+   }
+   return {b:dvhProbe.offsetWidth||0,h:dvhProbe.offsetHeight||0};
+  }catch(e){return {b:0,h:0}}
+ };
  const meet=()=>{
   try{
    const vv=window.visualViewport;
-   const breedte=Math.round(vv?vv.width:window.innerWidth);
-   const hoogte=Math.round(vv?vv.height:window.innerHeight);
+   const probe=probeMaat();
+   const capsB=[vv?vv.width:0,window.innerWidth||0,
+    document.documentElement?.clientWidth||0,probe.b]
+    .filter(v=>v>0);
+   const capsH=[vv?vv.height:0,window.innerHeight||0,
+    document.documentElement?.clientHeight||0,probe.h]
+    .filter(v=>v>0);
+   const breedte=Math.round(Math.min(...capsB));
+   const hoogte=Math.round(Math.min(...capsH));
    const links=Math.round(vv?(vv.offsetLeft||0):0);
    const top=Math.round(vv?(vv.offsetTop||0):0);
    if(!(breedte>0&&hoogte>0))return;
@@ -27084,10 +27243,29 @@ function rondeDgClient(){
    setTimeout(meet,60);setTimeout(meet,300);
   });
   window.addEventListener?.("pageshow",()=>{meet();invalideer()});
+  // Safari-balk verschijnt/verdwijnt vaak na een tik,
+  // zonder vv-resize: hermeten op touchend/click en
+  // periodiek zolang de stage er is. meet() doet niets
+  // als de maat gelijk blijft, dus dit is goedkoop en
+  // veroorzaakt geen resize-storm.
+  window.addEventListener?.("touchend",meet,{passive:true});
+  window.addEventListener?.("click",meet);
+  document.addEventListener?.("visibilitychange",meet);
+  setInterval(()=>{
+   if(document.getElementById("panoStage"))meet();
+  },300);
  }catch(e){}
 
  const schoon=()=>{
   if(bezig)return;bezig=true;
+  // DJ-fix (Frank-screenshots onthulling, Android): bezig
+  // MOET in finally resetten. De vroege return bij !aan
+  // (app start in de lobby, nog geen stage) sloeg de reset
+  // over, waardoor DG voorgoed dood was: dg-pano kwam er
+  // nooit, dus ? bleef zichtbaar, pill kapte af, Leaflet-
+  // attributie rechts afgekapt — exact de screenshots,
+  // ondanks dat deze laag dat allemaal al "fixte". Tests
+  // startten mét stage en misten de lobby->spel-route.
   try{
    const stage=document.getElementById("panoStage");
    const aan=!!stage;
@@ -27166,8 +27344,7 @@ function rondeDgClient(){
     laatsteStage=stage;laatsteModus=modus;
     invalideer();
    }
-  }catch(e){}
-  bezig=false;
+  }catch(e){}finally{bezig=false}
  };
 
  // Alleen relevante mutaties: stage/modus/kop/resultaten/
@@ -27442,8 +27619,7 @@ function rondeDhClient(){
      {passive:true});
    }
    indicatorBij(box);
-  }catch(e){}
-  bezig=false;
+  }catch(e){}finally{bezig=false;}
  };
  // Direct in de observer (microtask, vóór paint), net als
  // DD. fix() muteert alleen als er echt iets verandert,
@@ -27644,6 +27820,165 @@ function rondeDiClient(){
  versier();
 }
 const RONDE_DI_JS="("+rondeDiClient.toString()+")();";
+// ============================================================
+// RONDE DJ — Waar ben ik? onthulling pixel-fixes uit Franks
+// Android-screenshots (na DG): ? rechtsboven nog zichtbaar,
+// pill "Wereld · …" afgekapt zonder ronde, Leaflet-
+// attributie rechts afgekapt, pin-tooltip rechts afgekapt.
+//
+// Root cause van de eerste drie: NIET de CSS van DD/DG, maar
+// hun JS draaide nooit. Beide schoon()-functies zetten
+// bezig=true, deden bij "nog geen stage" een vroege return
+// bínnen de try en sloegen zo bezig=false over. De app
+// start altijd in de lobby (geen #panoStage), dus DD en DG
+// waren vanaf de eerste aanroep voorgoed dood: dg-pano
+// kwam er nooit (alle DG-CSS inactief, ? nooit uit de DOM,
+// pill nooit herschreven), DD herschreef de pill nooit
+// (originele "🌍 Wereld · Ronde x / y" bleef staan en werd
+// door DD-CSS max-width 66%-28px + ellipsis afgekapt) en
+// de attributie bleef op de DD-plek staan (absolute binnen
+// Leaflets hoek-container = rechts afgekapt). Alleen CY
+// (geen vroege return) en de kale CSS van DD/CY werkten.
+// De tests misten dit omdat hun fake DOM mét stage startte;
+// de echte lobby->spel-route werd nooit gesimuleerd.
+// Fix aan de bron: bezig-reset in finally in DD en DG,
+// ?/banner-CSS in DG alleen op cy-pano gesleuteld, en
+// regressietests (ronde-dj.test.js) die zonder stage
+// starten. LET OP coordinator: DH (podium) heeft exact
+// hetzelfde bezig-patroon met vroege return — niet in
+// deze laag aangeraakt, wel dezelfde one-line fix nodig.
+//
+// Vierde symptoom (pin-tooltip rechts afgekapt) was nog
+// nergens gefixt: drawReveal (pano) bindt de eigen pin
+// permanent met direction:"top", Leaflet centreert de
+// tooltip op de pin, fitBounds-padding is maar 30px en
+// .pano-vak/#gameContent clippen met overflow:hidden.
+// Pin bij de rechterrand = halve tooltip buiten beeld.
+// Deze laag klemt elke Leaflet-tooltip binnen de stage
+// (10px marge links/rechts, onder de pill/clock bovenin)
+// via marginLeft/marginTop — Leaflets eigen transform
+// blijft ongemoeid — en schuift het pijltje mee terug
+// boven de pin (--dj-shift). Klemmen gebeurt in de
+// observer-microtask (vóór paint) bij verschijnen en bij
+// elke style-mutatie van de tooltip zelf (pan/zoom zet
+// Leaflets transform opnieuw), plus resize/orientatie.
+// Alleen clientlaag, ná DG/DH/DI, vóór GAMEFLOW/AL.
+// Geen Henk/chat tijdens spel, alleen de 3 spellen.
+// ============================================================
+function rondeDjClient(){
+ if(window.__fhDj)return;window.__fhDj=true;
+ const css=document.createElement("style");css.id="djCss";
+ css.textContent=`
+ /* Pin-tooltip: zelfde donkere pill als timer/score,
+    nooit breder dan de stage min 24px, lange naam/km
+    wrapt i.p.v. afkappen */
+ html body.cy-pano #panoStage .leaflet-tooltip{
+  box-sizing:border-box!important;
+  max-width:calc(var(--dg-breedte,100vw) - 24px)!important;
+  white-space:normal!important;text-align:center!important;
+  overflow-wrap:break-word!important;
+  padding:5px 9px!important;border-radius:999px!important;
+  background:#10121bf2!important;color:#fff!important;
+  border:1px solid #ffffff55!important;
+  box-shadow:0 6px 18px #000a!important;
+  font-size:12px!important;font-weight:700!important;
+  line-height:1.3!important;pointer-events:none!important}
+ /* Pijltje blijft boven de pin als de tooltip geklemd is:
+    --dj-shift = toegepaste marginLeft, dus pijl schuift
+    exact evenveel terug. Kleur = pill-achtergrond. */
+ html body.cy-pano #panoStage .leaflet-tooltip-top:before{
+  left:calc(50% - var(--dj-shift,0px))!important;
+  border-top-color:#10121bf2!important}
+ html body.cy-pano #panoStage .leaflet-tooltip-bottom:before{
+  left:calc(50% - var(--dj-shift,0px))!important;
+  border-bottom-color:#10121bf2!important}
+ html body.cy-pano #panoStage .leaflet-tooltip-left:before{
+  border-left-color:#10121bf2!important}
+ html body.cy-pano #panoStage .leaflet-tooltip-right:before{
+  border-right-color:#10121bf2!important}`;
+ document.head.appendChild(css);
+
+ // Eén tooltip binnen de stage klemmen. Rect bevat de
+ // huidige inline margin al; reken daarom vanuit de
+ // ongeklemde positie (rect min margin) en zet alleen
+ // een nieuwe margin als die echt verandert (anders
+ // triggert onze eigen style-mutatie een observer-lus).
+ const klem=el=>{
+  try{
+   const stage=document.getElementById("panoStage");
+   if(!stage||!el?.getBoundingClientRect)return;
+   const s=stage.getBoundingClientRect();
+   const r=el.getBoundingClientRect();
+   if(!(s.width>0&&r.width>0))return;
+   const nuX=parseFloat(el.style.marginLeft)||0;
+   const nuY=parseFloat(el.style.marginTop)||0;
+   // Horizontaal: 10px lucht tot beide stage-randen.
+   // Past hij niet (breder dan stage-20, CSS-cap voorkomt
+   // dat normaal), dan links uitlijnen op +10.
+   let dx=0;
+   const links=r.left-nuX,rechts=r.right-nuX;
+   if(rechts+dx>s.right-10)dx=(s.right-10)-rechts;
+   if(links+dx<s.left+10)dx=(s.left+10)-links;
+   dx=Math.round(dx);
+   // Verticaal: onder pill/clock (8+~36px) blijven en
+   // boven de stage-onderrand; pin zelf blijft zichtbaar
+   // omdat alleen de tooltip schuift.
+   let dy=0;
+   const boven=r.top-nuY,onder=r.bottom-nuY;
+   if(boven+dy<s.top+52)dy=(s.top+52)-boven;
+   if(onder+dy>s.bottom-10)dy=(s.bottom-10)-onder;
+   dy=Math.round(dy);
+   if(dx!==nuX){
+    el.style.marginLeft=dx+"px";
+    el.style.setProperty?.("--dj-shift",dx+"px");
+   }
+   if(dy!==nuY)el.style.marginTop=dy+"px";
+  }catch(e){}
+ };
+ const klemAlle=()=>{
+  document.querySelectorAll?.("#panoStage .leaflet-tooltip")
+   .forEach(klem);
+ };
+
+ // Alleen tooltip-mutaties: verschijnen (onthulling/tik)
+ // en style-wijzigingen van de tooltip zelf (Leaflet
+ // herpositioneert bij pan/zoom/fitBounds-animatie).
+ // Kaarttegels muteren ook style, die filteren we weg
+ // op class-check vóór er iets gebeurt.
+ const relevant=muts=>{
+  const uit=[];
+  for(const m of muts){
+   const doel=m.target;
+   if(doel?.nodeType===1
+    &&doel.classList?.contains("leaflet-tooltip"))
+    uit.push(doel);
+   for(const n of m.addedNodes||[]){
+    if(!n||n.nodeType!==1)continue;
+    if(n.classList?.contains("leaflet-tooltip"))uit.push(n);
+    n.querySelectorAll?.(".leaflet-tooltip")
+     .forEach(el=>uit.push(el));
+   }
+  }
+  return uit;
+ };
+ try{
+  new MutationObserver(muts=>{
+   // Dubbele meldingen per tooltip in één batch: één keer
+   // klemmen is genoeg, rect is dan al de eindstand.
+   [...new Set(relevant(muts))].forEach(klem);
+  }).observe(document.body,{childList:true,subtree:true,
+   attributes:true,attributeFilter:["style","class"]});
+ }catch(e){}
+ try{
+  window.addEventListener?.("resize",klemAlle);
+  window.visualViewport?.addEventListener?.("resize",klemAlle);
+  window.addEventListener?.("orientationchange",()=>{
+   setTimeout(klemAlle,60);setTimeout(klemAlle,300);
+  });
+ }catch(e){}
+ klemAlle();
+}
+const RONDE_DJ_JS="("+rondeDjClient.toString()+")();";
 // ============================================================
 // FEESTHAL GAMEFLOW — duidelijke startflow voor de spelavond.
 // Browserlaag bovenop de bestaande spellen: selecteren, zien
@@ -27943,14 +28278,14 @@ const SCRIPT_VERSIE="20261230dc";
 // App-bundelrevision staat apart van de legacy losse scripts.
 // Zo invalideert een UI-update alleen /app.js en blijven bestaande
 // routes en hun cachecontract ongewijzigd.
-const APP_REV="20270102di";
+const APP_REV="20270102dj";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Elke laag staat in eigen
 // try/catch zodat een fout de rest niet stopt, net als bij losse
 // scripts. GAMEFLOW staat na de renderfoutgrens en vangt eigen
 // state-renderfouten op; daarna wordt het laadscherm weggehaald.
-const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_DB_JS,RONDE_DC_JS,RONDE_DD_JS,RONDE_DE_JS,RONDE_DF_JS,RONDE_DG_JS,RONDE_DH_JS,RONDE_DI_JS,GAMEFLOW_JS,RONDE_AL_JS];
+const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_DB_JS,RONDE_DC_JS,RONDE_DD_JS,RONDE_DE_JS,RONDE_DF_JS,RONDE_DG_JS,RONDE_DH_JS,RONDE_DI_JS,RONDE_DJ_JS,GAMEFLOW_JS,RONDE_AL_JS];
 const APP_JS=APP_LAGEN.map(function(s){return "try{"+s+"}catch(e){console.error('Feesthal-laag',e)}"}).join("\n;\n")
  +"\n;try{requestAnimationFrame(function(){requestAnimationFrame(function(){try{document.documentElement.classList.add('fh-klaar')}catch(e){}})})}catch(e){try{document.documentElement.classList.add('fh-klaar')}catch(_){}};\n";
 
@@ -28053,6 +28388,7 @@ export default{
   if(u.pathname==="/ronde-dg.js")return jsResponse(RONDE_DG_JS,u);
   if(u.pathname==="/ronde-dh.js")return jsResponse(RONDE_DH_JS,u);
   if(u.pathname==="/ronde-di.js")return jsResponse(RONDE_DI_JS,u);
+  if(u.pathname==="/ronde-dj.js")return jsResponse(RONDE_DJ_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);
