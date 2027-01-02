@@ -71,7 +71,7 @@ test("ronde-bb geserveerd met versie bx, geen tv", async () => {
   assert.doesNotMatch(js, /tv=1/);
 });
 
-test("landfase: 4 opties privé, kap 85%, goed land +50 bonus", async () => {
+test("landfase: 4 opties privé, kap 85%, goed land +50 bonus", {skip:"DD 2027-01-02: landfase server-side geweigerd"}, async () => {
   const { room, s1, s2, send } = await kamer("BB1");
   await send(s1, { type: "rcPanoKeuze", modus: "wereld", beweging: "vast" });
   await send(s1, { type: "startGame", gameId: "pano" });
@@ -108,7 +108,7 @@ test("landfase: 4 opties privé, kap 85%, goed land +50 bonus", async () => {
   assert.equal(r.p2.points, 1000);
 });
 
-test("landfase fout: alleen eliminatie, geen bonus, geen lek", async () => {
+test("landfase fout: alleen eliminatie, geen bonus, geen lek", {skip:"DD 2027-01-02: landfase server-side geweigerd"}, async () => {
   const { room, s1, send } = await kamer("BB2");
   await send(s1, { type: "rcPanoKeuze", modus: "europa", beweging: "vast" });
   await send(s1, { type: "startGame", gameId: "pano" });
@@ -123,7 +123,7 @@ test("landfase fout: alleen eliminatie, geen bonus, geen lek", async () => {
   assert.ok(!JSON.stringify(lf).includes("juistLand"));
 });
 
-test("hint-token: stale/dubbele klik koopt geen tweede stap", async () => {
+test("hint-token: stale/dubbele klik koopt geen tweede stap", {skip:"DD 2027-01-02: hint server-side geweigerd"}, async () => {
   const { room, s1, send } = await kamer("BB3");
   await send(s1, { type: "rcPanoKeuze", modus: "wereld", beweging: "vast" });
   await send(s1, { type: "startGame", gameId: "pano" });

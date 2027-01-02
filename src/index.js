@@ -25962,6 +25962,829 @@ function rondeDcClient(){
 }
 const RONDE_DC_JS="("+rondeDcClient.toString()+")();";
 // ============================================================
+// RONDE DD — Waar ben ik? echt beeldvullend (audit 02-01).
+// CY liet nog ~184px liggen: codeBar (~52px) bleef staan,
+// main/card/gameContent-paddings en de 86px lobby-strip
+// (CU) snoepten de stage in, ronde was onzichtbaar onder
+// 480px (eyebrow display:none), score-pill was stale/dubbel
+// (kop + codeBar-pin-teller + vbStrip), en vbStrip/bbBlok/
+// apNu/axGeoTip/pano-bediening waren alleen verborgen en
+// werden steeds herschapen. Status/credit/Leaflet-zoom/
+// attribution/toasts overlapten elkaar en de timer-pill
+// werd overlapt door de ronde/score-balk.
+// Spec (Frank): 360 haast hele scherm, alleen timer
+// linksboven, ronde+score één verversende pill rechtsboven,
+// thumbnail 23%x62 rechtsonder (tik = wissel, bestaande
+// pointerdown in pano), Bevestig linksonder. Geen tips/
+// hint/onthul/kaartknop/pins/balken/Henk/toasts tijdens pano.
+// ============================================================
+
+// ---------- Server: hint/landfase/onthul/skip bestaan niet ----------
+// Exacte types in de code: panoHint (pano + BB-token),
+// panoLandFase (BB), panoReveal (pano, was host-only),
+// skipRound (verbeter, host-control voor álle spellen —
+// alleen in pano weigeren, Mr White/Teken houden hun fase-
+// overslaan). Voor iedereen, ook de host/partyleader;
+// alleen endGame blijft de host-uitweg (CY bewaakt dat).
+// DD wordt ná DC geïntegreerd, dus deze wrapper zit buitenop
+// en weigert vóór BB/verbeter/pano iets kunnen doen.
+const ddBaseHandle=FeesthalRoom.prototype.handle;
+const DD_VERBODEN=new Set(["panoHint","panoLandFase","panoReveal"]);
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ let p=null;try{p=JSON.parse(String(raw))}catch(e){}
+ if(p&&DD_VERBODEN.has(p.type))return;
+ if(p?.type==="skipRound"){
+  await this.ready;
+  if(this.data?.game?.id==="pano")return;
+ }
+ return ddBaseHandle.call(this,ws,raw);
+};
+
+// ---------- Browserkant: /ronde-dd.js ----------
+function rondeDdClient(){
+ const css=document.createElement("style");css.id="ddCss";
+ // Specificiteit moet winnen van alle eerdere lagen:
+ // overal html body.cy-pano + !important. cy-pano staat
+ // alleen aan zolang #panoStage bestaat (observer hieronder),
+ // dus codeBar/balken verdwijnen alleen tijdens pano.
+ css.textContent=`
+ /* Balken en lobby-rommel weg, alleen tijdens pano.
+    codeBar weg = ook de pin-teller (cbTop "x/y klaar") weg. */
+ html body.cy-pano #codeBar,html body.cy-pano #reactBar,
+ html body.cy-pano .tabs,html body.cy-pano header.brand,
+ html body.cy-pano #setup,html body.cy-pano #lobby>.card.hero,
+ html body.cy-pano .panel,html body.cy-pano #roomCodeFooter,
+ html body.cy-pano .ru-switch,html body.cy-pano #pauzeKnop,
+ html body.cy-pano #gameView .topbar{display:none!important}
+ /* Paddings/marges/gaps in de hele keten op 0: geen
+    main/card/gameContent-insnoering, geen 86px dode strip
+    (CU padding-bottom op #lobby), geen DC-clip-path. */
+ html body.cy-pano main{padding:0!important;margin:0!important;
+  gap:0!important;max-width:none!important;width:100%!important;
+  height:100%!important}
+ html body.cy-pano #lobby{padding:0!important;margin:0!important;
+  gap:0!important;clip-path:none!important;flex:1 1 auto!important;
+  min-height:0!important;height:auto!important;overflow:hidden!important}
+ html body.cy-pano #gameView{padding:0!important;margin:0!important;
+  gap:0!important;flex:1 1 auto!important;min-height:0!important}
+ html body.cy-pano #gameView>.card{padding:0!important;margin:0!important;
+  gap:0!important;border:none!important;border-radius:0!important;
+  background:none!important;box-shadow:none!important;
+  flex:1 1 auto!important;min-height:0!important;display:flex!important;
+  flex-direction:column!important;overflow:hidden!important}
+ html body.cy-pano #gameContent{position:relative!important;
+  flex:1 1 auto!important;min-height:0!important;padding:0!important;
+  margin:0!important;gap:0!important;overflow:hidden!important}
+ /* Stage = hele scherm, overlays zweven eroverheen */
+ html body.cy-pano #gameContent>#panoStage{position:absolute!important;
+  inset:0!important;margin:0!important;padding:0!important;
+  width:auto!important;height:auto!important;flex:none!important;
+  z-index:1!important}
+ html body.cy-pano .pano-vak{border:none!important;
+  border-radius:0!important;margin:0!important}
+ html body.cy-pano #panoStage[data-modus="pano"] #panoViewWrap,
+ html body.cy-pano #panoStage[data-modus="kaart"] #panoMapWrap{
+  top:0!important;left:0!important;width:100%!important;
+  height:100%!important;z-index:1!important}
+ /* Thumbnail 23%x62 rechtsonder, tik wisselt (pano-pointerdown) */
+ html body.cy-pano #panoStage[data-modus="pano"] #panoMapWrap,
+ html body.cy-pano #panoStage[data-modus="kaart"] #panoViewWrap{
+  top:calc(100% - 74px - env(safe-area-inset-bottom,0px))!important;
+  left:calc(100% - 23% - 10px)!important;
+  width:23%!important;height:62px!important;z-index:6!important;
+  border:2px solid #ffffffaa!important;border-radius:12px!important;
+  cursor:pointer!important}
+ /* Timer vast linksboven; pill rechtsboven. Breedtebudget
+    garandeert geen overlap: timer <=34% vanaf links 10px,
+    pill <=66%-28px vanaf rechts 10px => altijd >=8px gat. */
+ html body.cy-pano #panoClock{position:absolute!important;
+  top:calc(8px + env(safe-area-inset-top,0px))!important;
+  left:10px!important;right:auto!important;z-index:20!important;
+  margin:0!important;padding:6px 11px!important;max-width:34%!important;
+  white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;font-weight:900!important;
+  font-size:15px!important;line-height:1.25!important;
+  background:#10121bd9!important;color:#fff!important;
+  border:1px solid #ffffff55!important;border-radius:999px!important;
+  pointer-events:none!important}
+ html body.cy-pano .es-spelkop{position:absolute!important;
+  top:calc(8px + env(safe-area-inset-top,0px))!important;
+  right:10px!important;left:auto!important;z-index:20!important;
+  display:flex!important;align-items:center!important;gap:7px!important;
+  max-width:calc(66% - 28px)!important;margin:0!important;
+  padding:5px 11px!important;background:#10121bd9!important;
+  color:#fff!important;border:1px solid #ffffff55!important;
+  border-radius:999px!important;pointer-events:none!important}
+ /* Ronde blijft zichtbaar, ook onder 480px (CY verborg hem) */
+ html body.cy-pano .es-spelkop .eyebrow{display:block!important;
+  flex:1 1 auto!important;min-width:0!important;margin:0!important;
+  color:#fff!important;font-size:12px!important;font-weight:800!important;
+  letter-spacing:.2px!important;text-transform:none!important;
+  white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis!important}
+ html body.cy-pano .es-spelkop .live-score{flex:none!important;
+  margin:0!important;padding:0!important;background:none!important;
+  color:#fff!important;font-size:12px!important;
+  white-space:nowrap!important}
+ html body.cy-pano .es-spelkop .live-score strong{font-size:14px!important}
+ @media (max-width:480px){
+  html body.cy-pano .es-spelkop .eyebrow{display:block!important;
+   font-size:11.5px!important}
+  html body.cy-pano #panoClock{font-size:13px!important;
+   padding:5px 9px!important}}
+ /* Bevestig linksonder; max-breedte houdt thumbnail vrij
+    (thumbnail begint op 77%-10px, acties eindigen <=77%-18px) */
+ html body.cy-pano #panoActions{position:absolute!important;
+  left:10px!important;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;
+  z-index:20!important;margin:0!important;padding:0!important;
+  display:flex!important;gap:6px!important;
+  max-width:calc(77% - 28px)!important}
+ html body.cy-pano #panoActions:empty{display:none!important}
+ html body.cy-pano #panoActions button{min-height:52px!important;
+  padding:10px 18px!important;border-radius:999px!important;
+  font-weight:900!important;flex:1 1 auto!important;min-width:0!important;
+  white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;box-shadow:0 10px 28px #000a!important}
+ html body.cy-pano #panoActions .hint{margin:0!important;
+  padding:8px 12px!important;background:#10121bd9!important;
+  color:#fff!important;border-radius:999px!important;
+  white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis!important}
+ /* Status ("vast") boven Bevestig, smal genoeg om de
+    attribution rechts niet te raken */
+ html body.cy-pano #panoStatus{position:absolute!important;
+  left:10px!important;
+  bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
+  z-index:19!important;margin:0!important;
+  max-width:min(45%,calc(77% - 28px))!important;
+  padding:6px 10px!important;background:#10121bd9!important;
+  color:#fff!important;border-radius:12px!important;
+  font-size:12.5px!important;line-height:1.3!important;
+  pointer-events:none!important}
+ html body.cy-pano #panoStatus:empty{display:none!important}
+ /* Onthulling: resultaten-sheet boven attribution+thumbnail,
+    credit verhuist erin (JS), timer-sentence weg */
+ html body.cy-pano #panoResults:not(:empty){position:absolute!important;
+  left:8px!important;right:8px!important;
+  bottom:calc(106px + env(safe-area-inset-bottom,0px))!important;
+  z-index:18!important;max-height:32%!important;overflow-y:auto!important;
+  margin:0!important;padding:8px!important;background:#10121bd9!important;
+  border-radius:16px!important;color:#fff!important}
+ html body.cy-pano #gameContent>#panoCredit{display:none!important}
+ html body.cy-pano #panoResults #panoCredit{position:static!important;
+  display:block!important;margin:6px 2px 2px!important;color:#fff!important;
+  font-size:11px!important;text-align:center!important}
+ html body.cy-pano #gameContent:has(>#panoResults:not(:empty)) #panoClock{
+  display:none!important}
+ /* Dubbele controls en toasts/Henk: CSS-vangnet, de observer
+    haalt ze echt uit de DOM zodra ze (her)verschijnen */
+ html body.cy-pano #vbStrip,html body.cy-pano #bbBlok,
+ html body.cy-pano #apNu,html body.cy-pano #axGeoTip,
+ html body.cy-pano .ap-nu,html body.cy-pano .pano-bediening,
+ html body.cy-pano .pano-wissel,html body.cy-pano .pano-hint,
+ html body.cy-pano #panoHint,html body.cy-pano .bi-banner,
+ html body.cy-pano .bj-banner,html body.cy-pano .bi-balk,
+ html body.cy-pano .bj-balk,html body.cy-pano #acToast,
+ html body.cy-pano #rbToast,html body.cy-pano #selToast,
+ html body.cy-pano .meer-toast,html body.cy-pano #auHenk,
+ html body.cy-pano #auScorePop{display:none!important}
+ /* Zoomknoppen zijn dubbel met pinch; attribution blijft
+    (OSM/Mapillary), maar boven de thumbnail i.p.v. eronder */
+ html body.cy-pano #panoStage .leaflet-control-zoom,
+ html body.cy-pano #panoStage .pnlm-controls{display:none!important}
+ html body.cy-pano #panoStage[data-modus="kaart"] #panoMapWrap .leaflet-control-attribution{
+  position:absolute!important;right:10px!important;
+  bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
+  left:auto!important;top:auto!important;margin:0!important;
+  max-width:60%!important;font-size:9px!important;
+  pointer-events:none!important}
+ html body.cy-pano #panoStage[data-modus="pano"] #panoMapWrap .leaflet-control-attribution{
+  margin:0 2px 2px 0!important;font-size:7px!important;
+  pointer-events:none!important}
+ html body.cy-pano #panoStage[data-modus="pano"] #panoViewWrap .mapillary-attribution-container{
+  right:10px!important;
+  bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
+  left:auto!important;top:auto!important;max-width:52%!important;
+  pointer-events:none!important}
+ html body.cy-pano #panoStage[data-modus="kaart"] #panoViewWrap .mapillary-attribution-container{
+  right:2px!important;bottom:2px!important;left:auto!important;
+  top:auto!important;font-size:8px!important;pointer-events:none!important}`;
+ document.head.appendChild(css);
+
+ const WEG_IDS=["vbStrip","bbBlok","apNu","axGeoTip","panoHint"];
+ const WEG_SEL="#vbStrip,#apNu,#axGeoTip,.ap-nu,.pano-bediening,"
+  +".pano-wissel,.pano-hint,#panoHint,.bi-banner,.bj-banner,"
+  +".bi-balk,.bj-balk,.meer-toast";
+ let bezig=false,laatsteStage=null;
+
+ const schoon=()=>{
+  if(bezig)return;bezig=true;
+  try{
+   const stage=document.getElementById("panoStage");
+   const aan=!!stage;
+   if(document.body.classList.contains("cy-pano")!==aan)
+    document.body.classList.toggle("cy-pano",aan);
+   if(!aan){laatsteStage=null;return}
+   const box=document.getElementById("gameContent");
+   // Echt uit de DOM, niet alleen verborgen. apNu/axGeoTip
+   // worden één keer gemaakt (closure wijst daarna naar een
+   // losgekoppelde node), vbStrip komt per render terug en
+   // wordt per render direct weer verwijderd.
+   for(const id of ["vbStrip","apNu","axGeoTip"])
+    document.getElementById(id)?.remove();
+   // bbBlok: inhoud (landfase/kijkroutine) eruit, lege
+   // tombstone met dataset.sleutel laten staan. BB checkt
+   // die sleutel en herschept anders elke 800ms een nieuw
+   // blok; zo blijft het weg tot de sleutel echt wijzigt,
+   // en dan leegt de observer het nieuwe blok direct weer.
+   const bb=document.getElementById("bbBlok");
+   if(bb&&bb.childNodes.length){
+    bb.textContent="";bb.setAttribute("aria-hidden","true");
+    bb.style.display="none";
+   }
+   box?.querySelectorAll(WEG_SEL).forEach(el=>el.remove());
+   document.querySelectorAll(".meer-toast").forEach(el=>el.remove());
+   // Toasts/Henk uit (CSS verbergt ze al tijdens pano)
+   document.getElementById("acToast")?.classList?.remove("zichtbaar");
+   document.getElementById("rbToast")?.classList?.remove("rb-aan");
+   document.getElementById("selToast")?.classList
+    ?.remove("sel-toast-zichtbaar");
+   document.getElementById("auHenk")?.classList?.remove("au-aan");
+   document.getElementById("auScorePop")?.classList?.remove("au-aan");
+   if(box){
+    // Eén kop, één score: extra koppen/scores zijn dubbel
+    const koppen=[...box.querySelectorAll(".es-spelkop")];
+    koppen.slice(1).forEach(el=>el.remove());
+    const kop=koppen[0];
+    if(kop){
+     box.querySelectorAll(".live-score").forEach(el=>{
+      if(!kop.contains(el))el.remove();
+     });
+     // Pill verversen uit de echte state: kop wordt maar
+     // één keer per ronde gebouwd, score was dus stale na
+     // onthulling. Signatuur voorkomt observer-lussen.
+     let g=null,me=null;
+     try{
+      g=(typeof state!=="undefined")?state?.game:null;
+      me=(typeof state!=="undefined")
+       ?(state?.players||[]).find(p=>p.id===playerId):null;
+     }catch(e){}
+     if(g?.id==="pano"){
+      const vlag={nl:"🇳🇱",europa:"🇪🇺",wereld:"🌍"}[g.modus]||"🌍";
+      let eenheid="punten";
+      try{
+       if(typeof pointUnit==="function")eenheid=pointUnit();
+      }catch(e){}
+      const sig=vlag+"|"+(g.round+1)+"/"+(g.total||5)
+       +"|"+(me?.score||0)+"|"+eenheid;
+      if(kop.dataset.ddPill!==sig){
+       kop.dataset.ddPill=sig;
+       let eb=kop.querySelector(".eyebrow");
+       if(!eb){
+        eb=document.createElement("div");eb.className="eyebrow";
+        kop.prepend(eb);
+       }
+       eb.textContent=vlag+" Ronde "+(g.round+1)+" / "+(g.total||5);
+       let ls=kop.querySelector(".live-score");
+       if(!ls){
+        ls=document.createElement("div");ls.className="live-score";
+        kop.appendChild(ls);
+       }
+       ls.textContent="Score ";
+       const sterk=document.createElement("strong");
+       sterk.textContent=String(me?.score||0);
+       ls.appendChild(sterk);
+       ls.appendChild(document.createTextNode(" "+eenheid));
+      }
+     }
+    }
+    // Credit in de resultaten-sheet: geen overlap met
+    // thumbnail/acties/attribution onderin.
+    const resultaten=document.getElementById("panoResults");
+    const credit=document.getElementById("panoCredit");
+    if(resultaten&&credit&&resultaten.childNodes.length
+     &&credit.textContent.trim()
+     &&credit.parentElement!==resultaten)
+     resultaten.appendChild(credit);
+   }
+   if(stage!==laatsteStage){
+    laatsteStage=stage;
+    // Kaart/panorama opnieuw meten op de volle stage
+    [80,350,900].forEach(ms=>setTimeout(()=>{
+     try{window.dispatchEvent(new Event("resize"))}catch(e){}
+    },ms));
+   }
+  }catch(e){}
+  bezig=false;
+ };
+
+ // Direct in de observer-callback (microtask, vóór paint),
+ // geen 40ms-debounce zoals CY: herschapen controls zijn
+ // weg voordat ze een frame kunnen flitsen. Alleen relevante
+ // mutaties (stagewissel, weg-controls, kop, resultaten)
+ // triggeren; kaarttegels/kloktekst niet.
+ const relevant=muts=>{
+  if(document.getElementById("panoStage")!==laatsteStage)return true;
+  for(const m of muts){
+   const doel=m.target?.id;
+   if(doel==="gameContent"||doel==="panoResults"
+    ||doel==="panoActions")return true;
+   for(const n of m.addedNodes||[]){
+    if(!n||n.nodeType!==1)continue;
+    if(n.id&&WEG_IDS.includes(n.id))return true;
+    if(n.matches?.(WEG_SEL+",.es-spelkop,.live-score,#panoCredit"))
+     return true;
+    if(n.querySelector?.(WEG_SEL+",.es-spelkop"))return true;
+   }
+  }
+  return false;
+ };
+ try{
+  new MutationObserver(muts=>{if(relevant(muts))schoon()})
+   .observe(document.body,{childList:true,subtree:true});
+ }catch(e){}
+ schoon();
+}
+const RONDE_DD_JS="("+rondeDdClient.toString()+")();";
+// ============================================================
+// RONDE DE — UI/lobby-audit 02-01 (alleen clientlaag).
+// 1. CV-watchdog neutraliseren: CW is de enige joinroute.
+//    Verschijnt cv-join-fout/#cvCodeFout alsnog (7s na een
+//    verkeerde code), dan haalt deze laag dat direct weg:
+//    geen heropenen na de ✕, geen scroll, geen refocus,
+//    geen selectie over een gecorrigeerde code heen.
+//    Het codevak staat vast bovenaan (DA/DB), dus
+//    scrollIntoView erop is altijd zinloos en scrollde het
+//    startscherm weg bij de eerste Meedoen-tik: uit.
+//    Programmatische focus altijd met preventScroll.
+//    Naam leeg + geldige code: fout stond in het codevak,
+//    naamveld erachter/buiten beeld. Nu gaat de focus naar
+//    het naamveld zelf zodra CW de fout heeft gezet.
+// 2. Tafelkaart peek (~6px) boven de emoji-balk op scherm 1:
+//    lobby-clip 12px dieper dan DC (122 -> 134px).
+// 3. Tabwissel hield de lobby-scroll vast: Spellen/
+//    Instellingen openden halverwege. Nu reset elke tabtik
+//    lobby + panelen naar boven en synct pijl/puntjes naar
+//    scherm 1. Niet tijdens een spel.
+// 4. Codevak rekende niet met safe-area-top (notch):
+//    top = app-top + safe-area-inset-top + 10px.
+// 5. Pixel: geen vinkje op gekozen karakter/thema/chip in
+//    Instellingen (alleen #panel-look; selectie blijft ring
+//    + schaal), CTA-knoppen radius 17 (concentrisch in de
+//    balk van 24), dode Extra-DOM (#asKnop + onbereikbaar
+//    #asPaneel) echt verwijderd, theme-color oranje als
+//    het startscherm/splash.
+// Ongemoeid: join/verkeerde-code-route (CW), 2 lobby-
+// schermen, host-thema (CV), Apple-only fullscreen.
+// ============================================================
+function rondeDeClient(){
+ if(window.__fhDe)return;window.__fhDe=true;
+ const $=id=>document.getElementById(id);
+ const qsa=(s,r=document)=>{try{return[...r.querySelectorAll(s)]}
+  catch(e){return[]}};
+ const css=document.createElement("style");css.id="deCss";
+ css.textContent=`
+ /* 2. Clip 12px dieper: geen tafelpeek boven emoji-balk */
+ html body.ru-lobby #lobby{
+  clip-path:inset(0 0 calc(134px + var(--cu-onder,12px)) 0)!important}
+ /* 4. Codevak onder de notch, boven het toetsenbord */
+ html body.cn-join-open:not([data-inroom]) #setup #joinBox{
+  top:calc(var(--app-top,0px) + env(safe-area-inset-top,0px)
+   + 10px)!important}
+ /* 1. CV-foutlaag nooit zichtbaar; CW-fout is de enige */
+ html body #cvCodeFout{display:none!important}
+ html body.cv-join-fout #setup #joinBox{outline:none!important}
+ /* 5a. Geen vinkje in Instellingen, selectie = ring/schaal */
+ html body #panel-look button.avatar-choice.selected::after,
+ html body #panel-look button.lq-thema.gekozen::after,
+ html body #panel-look button.ux-chip.gekozen::after,
+ html body #panel-look button.ux-swatch.gekozen::after,
+ html body #panel-look button.selected::after,
+ html body #panel-look button.gekozen::after{
+  content:none!important;display:none!important}
+ /* 5b. CTA-knoppen concentrisch: balk 24, knop 17 */
+ html body #selCtaBalk button{border-radius:17px!important}
+ /* 5c. Extra-balk nooit in beeld (DOM gaat er ook uit) */
+ html body #asKnop{display:none!important}`;
+ document.head.appendChild(css);
+
+ // 5d. Theme-color oranje, als splash/startscherm.
+ try{
+  let meta=document.querySelector?.('meta[name="theme-color"]');
+  if(!meta){
+   meta=document.createElement("meta");
+   meta.setAttribute?.("name","theme-color");
+   document.head.appendChild(meta);
+  }
+  meta.setAttribute?.("content","#ff8c1a");
+  if("content"in meta)meta.content="#ff8c1a";
+ }catch(e){}
+
+ // 5c. Dode Extra-DOM eruit. AS bouwt het paneel nog, maar
+ // de knop is sinds CQ dood, dus het paneel is onbereikbaar;
+ // verwijzingen elders zijn allemaal optioneel (?. / guard).
+ try{$("asKnop")?.remove()}catch(e){}
+ try{$("asPaneel")?.remove()}catch(e){}
+
+ // ---------- 1. CV-watchdog neutraliseren ----------
+ const box=$("joinBox"),veld=$("roomcode");
+ let gesloten=false;      // gebruiker sloot het vak met ✕/Esc
+ let foutGezien=false;    // CW-fout sinds laatste join-tik
+ let getyptNaFout=false;  // code gecorrigeerd na de fout
+ const cwFoutAan=()=>!!$("cwCodeFout")?.classList?.contains("cw-aan");
+ const cvAan=()=>document.body.classList.contains("cv-join-fout")
+  ||!!$("cvCodeFout")?.classList?.contains("cv-aan");
+ const neutraal=()=>{
+  if(cwFoutAan())foutGezien=true;
+  if(!cvAan())return;
+  document.body.classList.remove("cv-join-fout");
+  $("cvCodeFout")?.classList?.remove("cv-aan");
+  if(gesloten&&box){
+   // ✕ blijft gerespecteerd: vak dicht, toetsenbord weg.
+   document.body.classList.remove(
+    "rz-join-open","cm-join-open","cn-join-open");
+   box.classList.add("hidden");
+   if(veld&&document.activeElement===veld)veld.blur?.();
+  }
+ };
+ if(box){
+  // Vak staat vast bovenaan: scrollen ernaartoe scrollt
+  // alleen het startscherm weg (CN/UX/CM/CV deden dat).
+  try{box.scrollIntoView=()=>{}}catch(e){}
+ }
+ if(veld){
+  const echteFocus=veld.focus?.bind(veld);
+  const echteSelect=veld.select?.bind(veld);
+  try{
+   veld.focus=()=>{
+    // Geen refocus na sluiten of na een CW-fout (watchdog);
+    // handmatig tikken in het veld blijft gewoon werken.
+    if(gesloten||foutGezien||cwFoutAan()||cvAan())return;
+    try{echteFocus?.({preventScroll:true})}
+    catch(e){echteFocus?.()}
+   };
+   veld.select=()=>{
+    // CW selecteert direct na de fout (overtypen kan);
+    // daarna nooit meer over een correctie heen.
+    if(gesloten||getyptNaFout)return;
+    echteSelect?.();
+   };
+  }catch(e){}
+  veld.addEventListener?.("input",()=>{getyptNaFout=true});
+ }
+ // Window-capture: vóór CW (document-capture, stopt de rest)
+ // en vóór de ✕-knop zelf, zonder iets tegen te houden.
+ window.addEventListener("click",e=>{
+  if(e.target?.closest?.("#dbSluit")){gesloten=true;return}
+  const joinKnop=e.target?.closest?.("#join,#showJoin");
+  if(!joinKnop)return;
+  gesloten=false;foutGezien=false;getyptNaFout=false;
+  // Naam leeg + geldige code: CW zet de fout in het codevak,
+  // maar het naamveld lag erachter. Focus erheen zodra CW
+  // klaar is; code blijft staan, daarna direct Meedoen.
+  if(joinKnop.id==="join"
+   &&!document.body.hasAttribute("data-inroom")
+   &&/^[A-HJ-NP-Z]{4}$/.test((veld?.value||"").trim().toUpperCase())
+   &&!($("name")?.value||"").trim()){
+   setTimeout(()=>{
+    const naam=$("name");
+    if(!naam||(naam.value||"").trim())return;
+    try{naam.scrollIntoView?.({behavior:"auto",block:"center"})}
+    catch(err){}
+    try{naam.focus?.({preventScroll:true})}
+    catch(err){naam.focus?.()}
+   },60);
+  }
+ },true);
+ window.addEventListener("keydown",e=>{
+  if(e.key==="Escape"
+   &&document.body.classList.contains("cn-join-open")
+   &&!document.body.hasAttribute("data-inroom"))gesloten=true;
+ },true);
+ if(typeof MutationObserver!=="undefined"){
+  const obs=new MutationObserver(neutraal);
+  obs.observe(document.body,{attributes:true,attributeFilter:["class"]});
+  if(box)obs.observe(box,{attributes:true,attributeFilter:["class"],
+   childList:true,subtree:true});
+ }
+ neutraal();
+
+ // ---------- 3. Tabwissel: scroll reset + pijl-sync ----------
+ const resetLobbyScroll=()=>{
+  const lobby=$("lobby");
+  if(lobby)lobby.scrollTop=0;
+  qsa(".panel").forEach(p=>{p.scrollTop=0});
+  const pijl=$("ruSwitchKnop");
+  if(pijl)pijl.textContent="↓";
+  qsa(".ru-puntjes i").forEach((p,i)=>
+   p.classList.toggle("ru-aan",i===0));
+ };
+ window.addEventListener("click",e=>{
+  if(!e.target?.closest?.("[data-tab]"))return;
+  if(document.body.hasAttribute("data-ingame"))return;
+  // Na de tabwissel zelf (gaNaarTab + AE-sync), en nog een
+  // keer kort daarna tegen smooth-scrolls van andere lagen.
+  setTimeout(resetLobbyScroll,0);
+  setTimeout(resetLobbyScroll,80);
+ },true);
+}
+const RONDE_DE_JS="("+rondeDeClient.toString()+")();";
+// ============================================================
+// RONDE DF — server-auditfixes Teken & Raad / Mr White /
+// avondmodus (2-1-2027). Alleen server-wrapperlaag: geen
+// client-JS nodig (RONDE_DF_JS=""), geen nieuwe spellen.
+//
+// Gefixt in deze laag:
+// 1. Mr White-wincheck telde losgekoppelde burgers mee, dus
+//    het spel eindigde niet als er nog maar 1 verbonden
+//    burger over was. Nu tellen verbonden burgers (+45s
+//    respijt voor een wifi-dip, via leave-tijdstempel).
+// 2. Teken & Raad: nextDraw/startDraw volgende ronde met
+//    <2 verbonden spelers (1 speler, geen raders) kan niet
+//    meer; in plaats daarvan podium/eerlijke melding.
+// 3. Verborgen teams-instelling: gameSettings met
+//    mode:"teams" (crafted bericht, UI toont het niet)
+//    beïnvloedde puntentelling (award/startDraw). Nu wordt
+//    teams overal geweigerd/gesaneerd: payload herschreven,
+//    bestaande settings gesaneerd, award forceert individueel.
+// 4. Pauze/hervat verschoof alleen startedAt/endsAt/
+//    nextClueAt/goAt. Nu ook keuzeTot, autoNextAt,
+//    aaVerderAt, drawerGoneAt, eersteRaadAt en laadTot.
+// 5. Mr White-timers waren hardcoded en negeerden rustig/
+//    moeilijkheid; +30s (plusTijd) was onbegrensd herhaalbaar.
+//    Nu schalen Mr White-fases met timer("wie")/90 (Mr White
+//    heeft geen eigen settings-slot; "wie" staat op 90s en
+//    timer() verwerkt rustig/moeilijkheid; begrensd 0,5–2×)
+//    en plusTijd mag max 3× per ronde/fase.
+// 6. Chat omzeilde beurtregels: tekenaar kon het woord
+//    chatten, Mr White-spelers buiten hun beurt hintten via
+//    chat en uitgeschakelde spelers verklapten. Nu geblokkeerd
+//    (incl. geheim woord in chat tijdens draw/mrwhite).
+// 7. Stemhistorie (wie stemde op wie) + lopende stemmen
+//    stonden publiek in state tijdens Mr White. Nu alleen
+//    eigen stem zichtbaar; historie pas bij "einde".
+//    (Vervangt bewust het publieke bewijsbord uit ronde AV.)
+// 8. Afgebroken avondspel (endGame tijdens spelen) telde als
+//    gespeeld in klaar/spelWins; avondStop herstelde een
+//    verouderd puntendoel over een tijdens de avond gewijzigd
+//    doel heen. Beide hersteld in deze laag.
+// 9. Host verbonden maar idle in timerloze fases (Mr White
+//    eliminatie/einde, laatste ronde onthuld zonder
+//    autoNextAt) hing eeuwig. Nu auto-doorgaan na 120s/90s
+//    via bestaande aaVerderAt/autoNextAt-alarmroute.
+//    autoNextUit ("blijf") wordt gerespecteerd.
+//
+// Niet veilig fixbaar in alleen deze wrapperlaag (leftover):
+// - Avond-podium (tussenstand) en Higher-briefing hebben
+//   geen bestaande alarmroute voor auto-doorgaan; dat vraagt
+//   een centrale alarmplanning-uitbreiding (ronde AC), geen
+//   losse setAlarm hier (die zou AC-planning overschrijven).
+// - Mr White-faseduur is geschaald, niet per fase instelbaar;
+//   daarvoor moet mrwhite een echt settings-slot krijgen
+//   (ALL_GAME_IDS/defaultSettings in de backend).
+// - Een burger die >45s weg is telt niet meer mee in de
+//   wincheck; komt hij daarna terug, dan is de partij al
+//   beslist. Langere respijt vraagt een hercheck-alarm.
+// ============================================================
+
+if(!FeesthalRoom.prototype.__dfToegepast){
+FeesthalRoom.prototype.__dfToegepast=true;
+
+const DF_PLUS_MAX=3;          // max +30s per ronde/fase
+const DF_WEG_RESPijt=45000;   // wifi-dip respijt in wincheck
+const DF_MR_IDLE=120000;      // eliminatie/einde auto-doorgaan
+const DF_LAATSTE_IDLE=90000;  // laatste ronde onthuld -> podium
+
+function dfNorm(v){
+ return String(v||"").trim().normalize("NFD")
+  .replace(/[\u0300-\u036f]/g,"").toLowerCase()
+  .replace(/[^a-z0-9]/g,"");
+}
+function dfSaneerTeams(room){
+ const games=room.data?.settings?.games;
+ if(!games)return;
+ for(const cfg of Object.values(games)){
+  if(cfg&&typeof cfg==="object"){
+   if(cfg.mode==="teams")cfg.mode="individual";
+   if(cfg.teams&&Object.keys(cfg.teams).length)cfg.teams={};
+  }
+ }
+}
+function dfFout(ws,tekst){
+ try{ws.send(JSON.stringify({type:"error",message:tekst}))}catch(e){}
+}
+
+// ---- 3. Teams nooit in de puntentelling ----
+if(typeof FeesthalRoom.prototype.award==="function"){
+ const dfBaseAward=FeesthalRoom.prototype.award;
+ FeesthalRoom.prototype.award=function(g,personal,cfg){
+  return dfBaseAward.call(this,g,personal,
+   {...(cfg||{}),mode:"individual",teams:{}});
+ };
+}
+
+// ---- 1. Wincheck: alleen verbonden (of net weg) burgers ----
+if(typeof FeesthalRoom.prototype.mrWinCheck==="function"){
+ const dfBaseWin=FeesthalRoom.prototype.mrWinCheck;
+ FeesthalRoom.prototype.mrWinCheck=function(g){
+  const basis=dfBaseWin.call(this,g);
+  if(basis)return basis;
+  if(!g||!this.mr?.rollen||typeof this.mrLevenden!=="function")
+   return null;
+  const levend=this.mrLevenden(g);
+  const whites=levend.filter(id=>this.mr.rollen[id]==="mrwhite");
+  const burgers=levend.filter(id=>this.mr.rollen[id]==="burger");
+  if(!whites.length)return "burgers";
+  const nu=Date.now(),weg=this._dfWegSinds||{};
+  const aan=id=>!!this.data?.players?.[id]?.connected
+   ||(weg[id]&&nu-weg[id]<DF_WEG_RESPijt);
+  // Stemmingenplafond uit ronde AV behouden.
+  if((g.stemmingen||0)>=(g.maxStemmingen||2))
+   return "mrwhite-overleefd";
+  if(whites.some(aan)&&burgers.filter(aan).length<=1)
+   return "mrwhite-overleefd";
+  return null;
+ };
+}
+const dfBaseLeave=FeesthalRoom.prototype.leave;
+FeesthalRoom.prototype.leave=async function(ws){
+ const id=ws?.deserializeAttachment?.()?.id;
+ const uit=await dfBaseLeave.call(this,ws);
+ if(id&&!this.data?.players?.[id]?.connected){
+  this._dfWegSinds=this._dfWegSinds||{};
+  this._dfWegSinds[id]=Date.now();
+ }
+ return uit;
+};
+
+// ---- 2. Teken volgende ronde: minimaal 2 verbonden ----
+if(typeof FeesthalRoom.prototype.startDraw==="function"){
+ const dfBaseStartDraw=FeesthalRoom.prototype.startDraw;
+ FeesthalRoom.prototype.startDraw=function(round,prev){
+  dfSaneerTeams(this);
+  if(prev&&this.connectedIds().length<2){
+   // Geen ronde met 1 speler / zonder raders: netjes podium.
+   this.makePodium();
+   return;
+  }
+  return dfBaseStartDraw.call(this,round,prev);
+ };
+}
+
+// ---- 8b. avondStop: geen verouderd doel terugzetten ----
+if(typeof FeesthalRoom.prototype.avondStop==="function"){
+ const dfBaseAvondStop=FeesthalRoom.prototype.avondStop;
+ FeesthalRoom.prototype.avondStop=async function(finaal){
+  const gl=this.data?.settings?.global;
+  const av=this.data?.avond;
+  // Tijdens de avond forceert avondStart goal=100000/finishRule
+  // "game". Staat er iets anders, dan heeft de host het doel
+  // tijdens de avond bewust gewijzigd: dat wint van vorigDoel.
+  const gewijzigd=!!(av?.active&&gl
+   &&(gl.goal!==100000||gl.finishRule!=="game"));
+  const doel=gl?.goal,eind=gl?.finishRule;
+  const uit=await dfBaseAvondStop.call(this,finaal);
+  if(gewijzigd&&this.data?.settings?.global){
+   this.data.settings.global.goal=doel;
+   this.data.settings.global.finishRule=eind;
+   await this.save();this.broadcast();
+  }
+  return uit;
+ };
+}
+
+// ---- 7. Stemmen/historie niet publiek tijdens Mr White ----
+const dfBaseState=FeesthalRoom.prototype.stateMessage;
+FeesthalRoom.prototype.stateMessage=function(viewerId){
+ const m=dfBaseState.call(this,viewerId);
+ const g=m?.game;
+ if(g?.id==="mrwhite"&&g.mrFase!=="einde"){
+  delete g.stemHistorie;
+  const eigen=g.stemmen?.[viewerId];
+  g.stemmen=eigen?{[viewerId]:eigen}:{};
+ }
+ return m;
+};
+
+// ---- Handle: teams, +30-cap, chatregels, nextDraw,
+//      pauze-klokken, avond-abort, timerloos plannen ----
+const dfBaseHandle=FeesthalRoom.prototype.handle;
+FeesthalRoom.prototype.handle=async function(ws,raw){
+ await this.ready;
+ let p=null;try{p=JSON.parse(String(raw))}catch(e){}
+ const id=ws?.deserializeAttachment?.()?.id;
+ const me=id?this.data?.players?.[id]:null;
+ const g=this.data?.game;
+ if(id&&me?.connected&&this._dfWegSinds)
+  delete this._dfWegSinds[id];
+ dfSaneerTeams(this);
+ let doorRaw=raw;
+
+ if(p&&me){
+  // 3. Crafted teams-instelling weigeren (rest mag door).
+  if(p.type==="gameSettings"&&p.config
+   &&(p.config.mode==="teams"
+    ||(p.config.teams&&Object.keys(p.config.teams).length))){
+   p={...p,config:{...p.config,mode:"individual",teams:{}}};
+   doorRaw=JSON.stringify(p);
+  }
+  // 5b. +30s begrenzen per ronde/fase.
+  if(p.type==="plusTijd"&&me.host&&g&&g.phase==="playing"
+   &&!g.revealed&&g.endsAt){
+   const sleutel=[g.id,g.round||0,g.mrFase||g.fase||"",
+    g.hintRonde||0,g.beurt||0].join("|");
+   if(g.dfPlusSleutel!==sleutel){
+    g.dfPlusSleutel=sleutel;g.dfPlusAantal=0;
+   }
+   if((g.dfPlusAantal||0)>=DF_PLUS_MAX){
+    dfFout(ws,"⏰ Maximaal 3× +30 seconden in deze ronde.");
+    return;
+   }
+   g.dfPlusAantal=(g.dfPlusAantal||0)+1;
+  }
+  // 6. Chat omzeilt geen beurt-/geheimregels.
+  if(p.type==="chat"&&g&&g.phase==="playing"&&!g.revealed){
+   const tekst=dfNorm(p.text);
+   const deelnemer=(g.participants||[]).includes(id);
+   let blok=null;
+   if(g.id==="draw"){
+    const geheim=dfNorm(g.secretWord);
+    if(id===g.drawerId)
+     blok="✎ Tekenaars chatten niet tijdens het tekenen; het geheim blijft geheim.";
+    else if(geheim.length>=3&&tekst.includes(geheim))
+     blok="✎ Raad via het raadveld, niet via de chat; het geheim blijft geheim.";
+   }else if(g.id==="mrwhite"&&g.mrFase!=="einde"&&deelnemer){
+    const geheim=dfNorm(this.mr?.woord);
+    if(g.levend&&!g.levend[id])
+     blok="👻 Uitgeschakeld: kijk mee, maar verklap niks in de chat.";
+    else if(g.mrFase==="hints"
+     &&g.volgorde?.[g.beurt]!==id)
+     blok="🕵️ Alleen wie aan de beurt is geeft nu een hint.";
+    else if(geheim.length>=3&&tekst.includes(geheim))
+     blok="🕵️ Dat woord hoort niet in de chat.";
+   }
+   if(blok){dfFout(ws,blok);
+    // Huishouding in de keten (weggevallen beurt/tekenaar
+    // respijt) moet wel draaien: als ping doorlaten.
+    doorRaw=JSON.stringify({type:"dfHuishouding"});}
+  }
+  // 2. Volgende tekenronde zonder raders weigeren.
+  if(p.type==="nextDraw"&&me.host&&g?.id==="draw"&&g.revealed
+   &&this.connectedIds().length<2){
+   dfFout(ws,"✎ Teken & Raad heeft minimaal 2 verbonden spelers nodig.");
+   this.makePodium();
+   return this.commit();
+  }
+  // 9. "Blijf" respecteren: geen auto-doorgaan plannen.
+  if(p.type==="autoNextUit"&&me.host&&g)g.dfBlijf=true;
+ }
+
+ // 4 + 8a. Momentopnames vóór de keten.
+ const pauzeStart=(p?.type==="hervat"&&me?.host&&g?.pausedAt)
+  ?g.pausedAt:null;
+ const pauzeSpel=pauzeStart?g:null;
+ const avond=this.data?.avond?.active?this.data.avond:null;
+ const abort=(p?.type==="endGame"&&me?.host&&avond&&g
+  &&g.id!=="podium"&&!g.revealed&&g.mrFase!=="einde")
+  ?{klaarLen:(avond.klaar||[]).length,
+    spelWins:{...(avond.spelWins||{})},
+    podiumVoor:avond.podiumVoor}
+  :null;
+
+ const uit=await dfBaseHandle.call(this,ws,doorRaw);
+
+ if(pauzeSpel&&!pauzeSpel.pausedAt
+  &&this.data?.game===pauzeSpel){
+  const delta=Date.now()-pauzeStart;
+  let geraakt=false;
+  for(const k of ["keuzeTot","autoNextAt","aaVerderAt",
+   "drawerGoneAt","eersteRaadAt","laadTot"]){
+   if(Number.isFinite(pauzeSpel[k])){
+    pauzeSpel[k]+=delta;geraakt=true;
+   }
+  }
+  if(geraakt){await this.save();await this.syncAlarm();
+   this.broadcast()}
+ }
+ if(abort&&this.data?.game?.id==="podium"&&avond.active){
+  // Afgebroken spel telt niet als gespeeld. podiumVoor blijft
+  // staan zodat een tweede podium het niet alsnog telt.
+  avond.klaar=(avond.klaar||[]).slice(0,abort.klaarLen);
+  avond.spelWins=abort.spelWins;
+  if(this.data.game.avond){
+   this.data.game.avond.klaar=avond.klaar.map(
+    x=>typeof ALLE_NAMEN!=="undefined"
+     ?(ALLE_NAMEN[x]||x):x);
+   this.data.game.avond.afgebroken=true;
+  }
+  await this.save();this.broadcast();
+ }
+ return uit;
+};
+}
+const RONDE_DF_JS="";
+// ============================================================
 // FEESTHAL GAMEFLOW — duidelijke startflow voor de spelavond.
 // Browserlaag bovenop de bestaande spellen: selecteren, zien
 // wie mee kan doen en daarna bewust starten of laten verrassen.
@@ -26260,14 +27083,14 @@ const SCRIPT_VERSIE="20261230dc";
 // App-bundelrevision staat apart van de legacy losse scripts.
 // Zo invalideert een UI-update alleen /app.js en blijven bestaande
 // routes en hun cachecontract ongewijzigd.
-const APP_REV="20261230dk";
+const APP_REV="20270102df";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Elke laag staat in eigen
 // try/catch zodat een fout de rest niet stopt, net als bij losse
 // scripts. GAMEFLOW staat na de renderfoutgrens en vangt eigen
 // state-renderfouten op; daarna wordt het laadscherm weggehaald.
-const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_DB_JS,RONDE_DC_JS,GAMEFLOW_JS,RONDE_AL_JS];
+const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_DB_JS,RONDE_DC_JS,RONDE_DD_JS,RONDE_DE_JS,RONDE_DF_JS,GAMEFLOW_JS,RONDE_AL_JS];
 const APP_JS=APP_LAGEN.map(function(s){return "try{"+s+"}catch(e){console.error('Feesthal-laag',e)}"}).join("\n;\n")
  +"\n;try{requestAnimationFrame(function(){requestAnimationFrame(function(){try{document.documentElement.classList.add('fh-klaar')}catch(e){}})})}catch(e){try{document.documentElement.classList.add('fh-klaar')}catch(_){}};\n";
 
@@ -26364,6 +27187,9 @@ export default{
   if(u.pathname==="/ronde-da.js")return jsResponse(RONDE_DA_JS,u);
   if(u.pathname==="/ronde-db.js")return jsResponse(RONDE_DB_JS,u);
   if(u.pathname==="/ronde-dc.js")return jsResponse(RONDE_DC_JS,u);
+  if(u.pathname==="/ronde-dd.js")return jsResponse(RONDE_DD_JS,u);
+  if(u.pathname==="/ronde-de.js")return jsResponse(RONDE_DE_JS,u);
+  if(u.pathname==="/ronde-df.js")return jsResponse(RONDE_DF_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);

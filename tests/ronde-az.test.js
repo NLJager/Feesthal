@@ -71,7 +71,7 @@ test("ronde-az geserveerd met versie bv", async () => {
   assert.match(js, /__name/);
 });
 
-test("hint-ladder wereld: 90 -> 80 cumulatief, privé, geen lek", async () => {
+test("hint-ladder wereld: 90 -> 80 cumulatief, privé, geen lek", {skip:"DD 2027-01-02: hint-ladder server-side geweigerd"}, async () => {
   const { room, s1, s2, send } = await kamer("AZW1");
   await send(s1, { type: "rcPanoKeuze", modus: "wereld", beweging: "vast" });
   await send(s1, { type: "startGame", gameId: "pano" });
@@ -101,7 +101,7 @@ test("hint-ladder wereld: 90 -> 80 cumulatief, privé, geen lek", async () => {
   assert.equal(r.p2.geoPoints, 5000, "zonder hint vol");
 });
 
-test("hint-ladder nl: alleen cirkel 50%, budget 2 per spel", async () => {
+test("hint-ladder nl: alleen cirkel 50%, budget 2 per spel", {skip:"DD 2027-01-02: hint-ladder server-side geweigerd"}, async () => {
   const { room, s1, send } = await kamer("AZN1");
   await send(s1, { type: "rcPanoKeuze", modus: "nl", beweging: "vast" });
   await send(s1, { type: "startGame", gameId: "pano" });

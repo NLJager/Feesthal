@@ -12,7 +12,7 @@ test("cs: pagina heeft laadscherm en precies één script (de bundel)", async ()
   assert.match(pagina, /id="fhSplash"/);
   assert.match(pagina, /html:not\(\.fh-klaar\) main\{visibility:hidden\}/);
   const scripts = [...pagina.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(scripts, ["/app.js?v=20261230dc&r=20261230dk"]);
+  assert.deepEqual(scripts, ["/app.js?v=20261230dc&r=20270102df"]);
 });
 
 test("cs: bundel bevat alle lagen in volgorde, AL laatste, onthult daarna", async () => {
@@ -21,10 +21,10 @@ test("cs: bundel bevat alle lagen in volgorde, AL laatste, onthult daarna", asyn
   assert.ok(lagen.length >= 70, "alle lagen in bundel: " + lagen.length);
   assert.equal(lagen.at(-1), "RONDE_AL_JS", "AL echt laatste laag");
   assert.equal(lagen.at(-2), "GAMEFLOW_JS", "gameflow onder de renderfoutgrens");
-  assert.equal(lagen.at(-3), "RONDE_DC_JS", "DC vóór gameflow");
-  assert.equal(lagen.at(-4), "RONDE_DB_JS", "DB vóór DC");
-  assert.equal(lagen.at(-5), "RONDE_DA_JS", "DA vóór DB");
-  assert.equal(lagen.at(-6), "RONDE_CZ_JS", "CZ vóór DA");
+  assert.equal(lagen.at(-3), "RONDE_DF_JS", "DF vóór gameflow");
+  assert.equal(lagen.at(-4), "RONDE_DE_JS", "DE vóór DF");
+  assert.equal(lagen.at(-5), "RONDE_DD_JS", "DD vóór DE");
+  assert.equal(lagen.at(-6), "RONDE_DC_JS", "DC vóór DD");
   const res = await worker.fetch(new Request("https://x/app.js?v=20261230dc"), {});
   assert.equal(res.status, 200);
   assert.match(res.headers.get("cache-control"), /immutable/);

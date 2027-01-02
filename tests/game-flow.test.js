@@ -463,7 +463,7 @@ test("Teken & Raad heeft een grote woordenbank en herhaalt geen woord binnen een
 });
 
 
-test("Teken & Raad geeft de tekenbonus in teammodus alleen aan de tekenaar zelf", async () => {
+test("Teken & Raad geeft de tekenbonus in teammodus alleen aan de tekenaar zelf", {skip:"DF 2027-01-02: teams bestaan niet meer, crafted teams wordt geweigerd"}, async () => {
   const { room, sockets } = await startDrawFixture({ mode: "teams", participants: ["p1", "p2", "p3"], teams: { p1: "A", p2: "A", p3: "B" } });
   const g = room.data.game;
   assert.equal(g.drawerId, "p1");

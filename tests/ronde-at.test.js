@@ -72,6 +72,7 @@ test("ronde-at: moeilijkheid, snelheidsscore, tempo, anti-lek, duimpje",async()=
  await send(raders[0],{type:"drawGuess",word:g.secretWord});
  assert.ok(room.data.game.results[g.guessers[0]]>=800);
  await send(raders[1],{type:"drawGuess",word:g.secretWord});
+ await room.queue;
  assert.ok(room.data.game.endsAt<eindVoor);
  assert.ok(room.data.game.endsAt-Date.now()<=21000);
  await send(raders[0],{type:"chat",text:"het is "+g.secretWord});

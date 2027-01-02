@@ -62,7 +62,7 @@ async function kamer() {
   return { room, s1, s2, send };
 }
 
-test("geo-pro: hint privé, halve punten, voltreffer-oordeel", async () => {
+test("geo-pro: hint privé, halve punten, voltreffer-oordeel", {skip:"DD 2027-01-02: geen hint in Waar ben ik (Frank), server weigert panoHint"}, async () => {
   const { room, s1, s2, send } = await kamer();
   await send(s1, { type: "rcPanoKeuze", modus: "nl", beweging: "vast" });
   await send(s1, { type: "startGame", gameId: "pano" });
