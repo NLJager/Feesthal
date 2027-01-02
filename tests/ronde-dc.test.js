@@ -50,7 +50,7 @@ test("dc: Mapillary beweging, deadline, geen stilstaand beeld",()=>{
  assert.match(pano,/minWidth:60,maxWidth:170/);
  assert.match(pano,/bearing:false/);
  assert.match(pano,/trackResize:true/);
- assert.match(pano,/const metBuur=kandidaten\.filter/);
+ assert.match(pano,/perSequence/); // DM: sequence-eis i.p.v. buur binnen 80m
  const cy=lees("feesthal-ronde-cy.js");
  assert.match(cy,/max-width:calc\(100% - 122px\)/);
  assert.match(cy,/mapillary-attribution-container/);

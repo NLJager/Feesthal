@@ -58,10 +58,12 @@ test("mapillary: server zoekt pano bij gecureerde plek, alleen beeld-id naar spe
   verzoeken.push({url:String(url),opties});
   const bbox=new URL(String(url)).searchParams.get("bbox").split(",").map(Number);
   const lon=(bbox[0]+bbox[2])/2+0.0004,lat=(bbox[1]+bbox[3])/2+0.0004;
-  return new Response(JSON.stringify({data:[{
-   id:"987654321",is_pano:true,
-   computed_geometry:{coordinates:[lon,lat]},
-   creator:{username:"tester"}}]}),
+  // DM: echte weg-sequence (>=10, spreiding, buren beide kanten)
+  const data=Array.from({length:20},(_,i)=>({
+   id:i===10?"987654321":"weg"+i,is_pano:true,sequence_id:"weg1",captured_at:1000+i,
+   computed_geometry:{coordinates:[lon+(i-10)*0.0002,lat+(i-10)*0.00005]},
+   creator:{username:"tester"}}));
+  return new Response(JSON.stringify({data}),
    {status:200,headers:{"content-type":"application/json"}});
  };
  try{

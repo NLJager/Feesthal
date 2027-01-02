@@ -1000,26 +1000,16 @@ const PANO_PLEKKEN=[
 // waardoor de Street View-ronde zelden als een echte straatronde voelde.
 // Nieuwe plekken komen pas in het spel nadat hun straatcontext is bevestigd.
 const PANO_STRAAT_NAMEN=new Set([
- "Domplein bij de Domtoren, Utrecht","Neude, Utrecht","Janskerkhof, Utrecht",
- "Oudegracht bij Ledig Erf, Utrecht","18 Septemberplein, Eindhoven",
+ // DM (Frank): fallback alleen echte wegen/straten. Pleinen,
+ // marktpleinen en centrale locaties eruit: geen Domplein/Neude/
+ // Museumplein/Marktplatz meer als startpunt.
  "Dommelstraat, Eindhoven","Beukenlaan, Strijp-S, Eindhoven",
  "Rapenburg, Leiden","Zuidsingel, Amersfoort","Mergelweg, Maastricht",
  "Groeneweg bij Coulonhûs, Leeuwarden","Wilhelminapier, Rotterdam",
- "Piața Victoriei, Timișoara (Roemenië)","Hauptplatz, Adliswil (Zwitserland)",
- "Parlementsplein, Tbilisi (Georgië)","Marktplein bij het raadhuis, Opole (Polen)",
- "Marktplein bij het raadhuis, Bolesławiec (Polen)","Marktplatz, Wurzen (Duitsland)",
- "Nikolaikirchhof, Leipzig","Balderas, Mexico-Stad",
- "Marktplatz, Borna (Duitsland)","Nikischplatz, Leipzig",
- "Bij het historische raadhuis, Andernach (Duitsland)","Markt, Geringswalde (Duitsland)",
- "Plaza La Conchita, Mexico-Stad","Zwingliplatz, Zürich",
- "Bundesplatz, Bern","Jahnplatz, Bielefeld (Duitsland)",
- "Burgplatz, Braunschweig (Duitsland)","Mercatorfontein, Duisburg (Duitsland)",
- "Stortorget, Malmö (Zweden)","Lilla Torg, Malmö (Zweden)","Riksbron, Stockholm",
- "Hoofdplein, Bratislava (Slowakije)","Boskruising bij Areh (Slovenië)",
- "Buikslotermeerplein, Amsterdam-Noord","Museumplein, Amsterdam",
- "Grachtenbrug, Amsterdam","Oudekerksplein, Amsterdam","Van Hallbrug, Amsterdam",
- "Buyskade, Amsterdam","Groen van Prinstererstraat, Amsterdam",
- "Kop van Zuid, Rotterdam","Bij de Erasmusbrug, Rotterdam",
+ "Balderas, Mexico-Stad","Grachtenbrug, Amsterdam",
+ "Van Hallbrug, Amsterdam","Buyskade, Amsterdam",
+ "Groen van Prinstererstraat, Amsterdam","Kop van Zuid, Rotterdam",
+ "Bij de Erasmusbrug, Rotterdam","Boskruising bij Areh (Slovenië)",
  "Besneeuwde straat in Limoilou, Québec (Canada)"
 ]);
 
@@ -1118,18 +1108,74 @@ function streetviewRoute(env){
  if(env?.GOOGLE_MAPS_API_KEY)return "embed";
  return "foto";
 }
-async function mapillaryBeeld(item,token){
- if(!token||!item||!Number.isFinite(item.lat)||!Number.isFinite(item.lon))return null;
-  // Eén compacte zoekbox per locatie houdt de Worker-subrequests laag.
- // Alleen beelden binnen 80 m tellen mee, zodat het antwoord bij dezelfde
- // straat blijft en geen park/plein in de buurt als startpunt wordt gekozen.
- const deltaLat=0.0009;
- const deltaLon=Math.min(0.0026,deltaLat/Math.max(0.25,Math.cos(item.lat*Math.PI/180)));
- const bbox=[item.lon-deltaLon,item.lat-deltaLat,item.lon+deltaLon,item.lat+deltaLat]
+// DM (Frank): geen centrale pleinen meer en echt kunnen lopen.
+// Oude route zocht binnen 80 m van een gecureerd plein: startpunt
+// bleef het plein en vaak was er geen sequence-buur, dus geen
+// pijlen/lopen. Nu: willekeurig anker (stad + 0,8-3,5 km offset,
+// of willekeurige plaats uit de modus-lijst), zoekbox ~900 m,
+// alleen pano-sequences met >=10 beelden, >=120 m spreiding en
+// buren aan beide kanten van het startbeeld (middelpunt van de
+// reeks). Een voertuig/fiets-sequence langs een weg voldoet;
+// een losse 360 op een plein niet.
+const PANO_ANKERS={
+ nl:[["Zwolle",52.516,6.083],["Groningen",53.219,6.567],["Leeuwarden",53.201,5.799],
+  ["Assen",52.992,6.565],["Emmen",52.785,6.897],["Deventer",52.255,6.160],
+  ["Apeldoorn",52.211,5.969],["Arnhem",51.985,5.898],["Nijmegen",51.842,5.852],
+  ["'s-Hertogenbosch",51.697,5.303],["Tilburg",51.555,5.091],["Breda",51.571,4.768],
+  ["Middelburg",51.498,3.610],["Alkmaar",52.632,4.753],["Haarlem",52.387,4.646],
+  ["Hilversum",52.230,5.166],["Gouda",52.011,4.710],["Delft",52.011,4.357],
+  ["Dordrecht",51.813,4.690],["Venlo",51.370,6.172],["Heerlen",50.888,5.979],
+  ["Roermond",51.194,5.987],["Lelystad",52.518,5.475],["Sneek",53.033,5.660],
+  ["Hoogeveen",52.722,6.476],["Coevorden",52.660,6.741],["Klazienaveen",52.725,6.988]],
+ europa:[["Kassel",51.312,9.479],["Hannover",52.375,9.732],["Bremen",53.079,8.801],
+  ["Dortmund",51.514,7.468],["Essen",51.456,7.012],["Bonn",50.737,7.098],
+  ["Mainz",49.992,8.247],["Freiburg",47.999,7.842],["Augsburg",48.370,10.897],
+  ["Regensburg",49.020,12.097],["Linz",48.306,14.286],["Graz",47.071,15.439],
+  ["Brno",49.195,16.608],["Ostrava",49.820,18.262],["Poznań",52.406,16.925],
+  ["Wrocław",51.108,17.039],["Gdańsk",54.352,18.646],["Lille",50.629,3.057],
+  ["Reims",49.258,4.031],["Dijon",47.322,5.041],["Lyon",45.764,4.836],
+  ["Nantes",47.218,-1.554],["Bordeaux",44.837,-0.579],["Zaragoza",41.648,-0.889],
+  ["Valencia",39.470,-0.376],["Porto",41.158,-8.629],["Coimbra",40.203,-8.410],
+  ["Bologna",44.494,11.343],["Verona",45.438,10.992],["Turijn",45.070,7.687],
+  ["Gent",51.054,3.717],["Antwerpen",51.219,4.402],["Luik",50.633,5.567],
+  ["Luxemburg",49.612,6.130],["Basel",47.560,7.588]],
+ wereld:[["Toronto",43.653,-79.383],["Montréal",45.502,-73.567],["Chicago",41.878,-87.630],
+  ["Denver",39.739,-104.990],["Phoenix",33.448,-112.074],["Dallas",32.777,-96.797],
+  ["Atlanta",33.749,-84.388],["Nashville",36.163,-86.781],["Columbus",39.961,-82.999],
+  ["Kansas City",39.100,-94.579],["Salt Lake City",40.761,-111.891],["Portland",45.515,-122.679],
+  ["Sacramento",38.582,-121.494],["Mexico-Stad",19.432,-99.133],["Guadalajara",20.660,-103.350],
+  ["São Paulo",-23.551,-46.633],["Buenos Aires",-34.604,-58.382],["Santiago",-33.449,-70.669],
+  ["Kaapstad",-33.925,18.424],["Johannesburg",-26.204,28.047],["Tokio",35.677,139.770],
+  ["Osaka",34.694,135.502],["Seoul",37.567,126.978],["Taipei",25.033,121.565],
+  ["Bangkok",13.756,100.502],["Jakarta",-6.208,106.846],["Sydney",-33.869,151.209],
+  ["Melbourne",-37.814,144.963],["Perth",-31.952,115.857],["Auckland",-36.849,174.763],
+  ["Istanboel",41.008,28.978],["Ankara",39.933,32.860]]
+};
+function panoAnker(modus,item){
+ const lijst=PANO_ANKERS[modus]||PANO_ANKERS.wereld;
+ if(Math.random()<0.75||!item||!Number.isFinite(item.lat)){
+  const a=lijst[Math.floor(Math.random()*lijst.length)];
+  return {naam:a[0],lat:a[1],lon:a[2]};
+ }
+ const delen=String(item.name||"").split(",");
+ return {naam:delen[delen.length-1].trim()||"een stad",lat:item.lat,lon:item.lon};
+}
+function panoOffset(punt,minM,maxM){
+ const hoek=Math.random()*Math.PI*2;
+ const afstand=minM+Math.random()*(maxM-minM);
+ const dLat=afstand*Math.cos(hoek)/111320;
+ const dLon=afstand*Math.sin(hoek)/(111320*Math.max(0.25,Math.cos(punt.lat*Math.PI/180)));
+ return {lat:punt.lat+dLat,lon:punt.lon+dLon};
+}
+async function mapillaryWegBeeld(anker,token){
+ const centrum=panoOffset(anker,800,3500);
+ const deltaLat=0.0042;
+ const deltaLon=Math.min(0.009,deltaLat/Math.max(0.25,Math.cos(centrum.lat*Math.PI/180)));
+ const bbox=[centrum.lon-deltaLon,centrum.lat-deltaLat,centrum.lon+deltaLon,centrum.lat+deltaLat]
   .map(n=>n.toFixed(6)).join(",");
  const url="https://graph.mapillary.com/images?fields="+
   encodeURIComponent("id,computed_geometry,geometry,is_pano,sequence_id,creator,captured_at")+
-  "&bbox="+encodeURIComponent(bbox)+"&is_pano=true&limit=50";
+  "&bbox="+encodeURIComponent(bbox)+"&is_pano=true&limit=500";
  let data=null;
  try{
   const ctrl=typeof AbortController!=="undefined"?new AbortController():null;
@@ -1140,33 +1186,52 @@ async function mapillaryBeeld(item,token){
   if(!res.ok)return null;
   data=await res.json();
  }catch(e){return null}
- const kandidaten=(data?.data||[]).map(b=>{
+ const perSequence=new Map();
+ for(const b of (data?.data||[])){
   const c=b.computed_geometry?.coordinates||b.geometry?.coordinates;
-  if(!b.id||b.is_pano===false||!Array.isArray(c))return null;
-  const beeld={id:String(b.id),sequenceId:typeof b.sequence_id==="string"?b.sequence_id:null,
-   lon:Number(c[0]),lat:Number(c[1]),
+  if(!b.id||b.is_pano===false||!b.sequence_id||!Array.isArray(c))continue;
+  const beeld={id:String(b.id),sequenceId:String(b.sequence_id),
+   lon:Number(c[0]),lat:Number(c[1]),t:Number(b.captured_at)||0,
    credit:b.creator?.username?b.creator.username+" via Mapillary":"Mapillary"};
-  beeld.afstandM=distKm(item,beeld)*1000;
-  return beeld;
- }).filter(b=>b&&Number.isFinite(b.lat)&&Number.isFinite(b.lon)&&b.afstandM<=80)
-  .sort((a,b)=>a.afstandM-b.afstandM);
+  if(!Number.isFinite(beeld.lat)||!Number.isFinite(beeld.lon))continue;
+  if(!perSequence.has(beeld.sequenceId))perSequence.set(beeld.sequenceId,[]);
+  perSequence.get(beeld.sequenceId).push(beeld);
+ }
+ const kandidaten=[];
+ for(const reeks of perSequence.values()){
+  if(reeks.length<10)continue;
+  reeks.sort((a,b)=>a.t-b.t);
+  const lats=reeks.map(b=>b.lat),lons=reeks.map(b=>b.lon);
+  const diagonaalM=distKm({lat:Math.min(...lats),lon:Math.min(...lons)},
+   {lat:Math.max(...lats),lon:Math.max(...lons)})*1000;
+  if(diagonaalM<120)continue;
+  const midden=reeks[Math.floor(reeks.length/2)];
+  const i=reeks.indexOf(midden);
+  const vorig=reeks[i-1],volgend=reeks[i+1];
+  if(!vorig||!volgend)continue;
+  if(distKm(midden,vorig)>0.06||distKm(midden,volgend)>0.06)continue;
+  kandidaten.push({beeld:midden,score:reeks.length+diagonaalM/50});
+ }
  if(!kandidaten.length)return null;
- // Kies waar mogelijk een naburig pano uit dezelfde capture-reeks.
- const metBuur=kandidaten.filter(b=>kandidaten.some(
-  o=>o!==b&&b.sequenceId&&o.sequenceId===b.sequenceId&&distKm(b,o)<=0.03));
- return metBuur[0]||kandidaten[0];
+ kandidaten.sort((a,b)=>b.score-a.score);
+ const top=kandidaten.slice(0,Math.min(5,kandidaten.length));
+ return top[Math.floor(Math.random()*top.length)].beeld;
 }
-async function mapillaryDeck(deck,env){
+async function mapillaryDeck(deck,env,modus="wereld"){
  const token=mapillaryToken(env);
  const uit=(deck||[]).map(x=>({...x}));
  if(!token||streetviewRoute(env)!=="mapillary")return uit;
  await Promise.all(uit.map(async item=>{
-  const beeld=await mapillaryBeeld(item,token);
+  let beeld=null,anker=null;
+  for(let poging=0;poging<5&&!beeld;poging++){
+   anker=panoAnker(modus,item);
+   beeld=await mapillaryWegBeeld(anker,token);
+  }
   if(beeld){
    item.mapillaryId=beeld.id;
    item.mapillaryCredit=beeld.credit;
-   // Startplek = echt Mapillary-beeld; antwoord/score daarop.
    item.lat=beeld.lat;item.lon=beeld.lon;
+   item.name="Willekeurige weg bij "+anker.naam;
   }
  }));
  return uit;
@@ -1251,7 +1316,7 @@ Object.assign(FeesthalRoom.prototype,{
    const hostVermijd=(Array.isArray(p.geoVermijd)?p.geoVermijd:[])
     .filter(x=>typeof x==="string"&&x.length<=300).slice(0,30);
    const vermijd=[...new Set([...(this.data.geoGezien||[]),...hostVermijd])];
-   const deck=await mapillaryDeck(await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau,vermijd),this.env);
+   const deck=await mapillaryDeck(await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau,vermijd),this.env,modus);
    if(deck.length<this.roundsFor("pano")){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
    // Herhalingsgeheugen per kamer (max ~5 potjes): wie opnieuw
    // speelt ziet eerst verse plekken. Alleen img-sleutels,
@@ -1344,7 +1409,7 @@ Object.assign(FeesthalRoom.prototype,{
     ||panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau)
     .find(x=>!gebruikt.has(x.img));
    if(!kandidaat){fail("Geen vervangende foto gevonden.");return true}
-   const [vervanger]=await mapillaryDeck([kandidaat],this.env);
+   const [vervanger]=await mapillaryDeck([kandidaat],this.env,this.pano?.modus||"wereld");
    this.pano.deck[g.round]=vervanger;
    // Nieuwe foto = nieuwe ronde-inhoud: hints, landfase en
    // puntenkap van de kapotte foto gelden niet meer.
@@ -1828,6 +1893,14 @@ function panoClient(){
     panControl:false,zoomControl:false,fullscreenControl:false,
     motionTracking:false,clickToGo:true});
    let klaar=false;
+   // DM: horizon gelockt zoals Street View: alleen yaw.
+   P.sv.addListener("pov_changed",()=>{
+    const pov=P.sv?.getPov?.();
+    if(pov&&Math.abs(pov.pitch||0)>0.5&&!P.svLock){
+     P.svLock=true;try{P.sv.setPov({heading:pov.heading,pitch:0})}catch(e){}
+     setTimeout(()=>{P.svLock=false},50);
+    }
+   });
    const meld=()=>{if(klaar)return;klaar=true;laadKlaar();meldGeladen()};
    P.sv.addListener("tilesloaded",meld);
    P.sv.addListener("status_changed",()=>{
@@ -1883,10 +1956,10 @@ function panoClient(){
      sequence:{visible:false,playing:false},
      cache:g.beweging!=="vast"?{depth:{sequence:2,spherical:1,step:1,turn:1}}:false,
      keyboard:{keyPlay:false,keySequenceNavigation:false,
-      keySpatialNavigation:g.beweging!=="vast",keyZoom:true},
+      keySequenceNavigation:g.beweging!=="vast",keySpatialNavigation:g.beweging!=="vast",keyZoom:true},
      pointer:{dragPan:true,touchZoom:true},
      fallback:{image:true,navigation:g.beweging!=="vast"},
-     marker:false,popup:false,slider:false,spatial:false,tag:false,
+     marker:false,popup:false,slider:false,spatial:g.beweging!=="vast",tag:false,
      zoom:false,bearing:false
     }});
    // Ronde AW: terug-naar-start (GeoGuessr-vlag). Je pin telt
@@ -1895,6 +1968,56 @@ function panoClient(){
    if(startKnop&&g.beweging!=="vast"){
     startKnop.classList.remove("hidden");
     startKnop.onclick=()=>{try{P.mly?.moveTo(String(g.current.mapillaryId))}catch(e){}};
+   }
+   // DM (Frank): horizon gelockt (pitch vast op 0, alleen yaw
+   // zoals Street View) + rondkijken gevoeliger: ~1,8x rotatie
+   // per swipe. MapillaryJS heeft geen pitch-lock/snelheid-
+   // optie, dus center-y wordt op 0.5 gehouden en delta-x
+   // versterkt, met wrap en eigen-set-guard tegen jitter.
+   if(P.mlyLock)clearInterval(P.mlyLock);
+   let laatsteX=null,eigenTot=0;
+   P.mlyLock=setInterval(async()=>{
+    if(!P?.mly){clearInterval(P.mlyLock);return}
+    if(Date.now()<eigenTot)return;
+    try{
+     const c=await P.mly.getCenter();
+     if(!Array.isArray(c))return;
+     let x=c[0];const y=c[1];
+     if(laatsteX!==null){
+      let dx=x-laatsteX;
+      if(dx>0.5)dx-=1;if(dx<-0.5)dx+=1;
+      if(Math.abs(dx)>0.0005&&Math.abs(dx)<0.2)x=x+dx*0.8;
+     }
+     x=((x%1)+1)%1;
+     if(Math.abs(y-0.5)>0.005||x!==c[0]){
+      eigenTot=Date.now()+90;
+      P.mly.setCenter([x,0.5]);
+      laatsteX=x;
+     }else laatsteX=c[0];
+    }catch(e){}
+   },50);
+   // DM: eigen loopknoppen (pijlen in beeld kunnen onder
+   // lagen verdwijnen): stap vooruit/achteruit in de sequence.
+   if(g.beweging!=="vast"){
+    const wrap=$("panoViewWrap");
+    if(wrap&&!$("panoLoop")){
+     const loop=document.createElement("div");loop.id="panoLoop";
+     loop.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:74px;z-index:30;display:flex;gap:10px";
+     const maak=(label,dir,fallback)=>{
+      const b=document.createElement("button");b.type="button";
+      b.textContent=label;b.setAttribute("aria-label",label==="⬆"?"Loop vooruit":"Loop terug");
+      b.style.cssText="width:52px;height:52px;border-radius:50%;font-size:22px;background:rgba(20,14,8,.72);color:#fff;border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(6px)";
+      b.onclick=e=>{e.stopPropagation();
+       const ND=window.mapillary?.NavigationDirection;
+       const d=ND?(dir==="voor"?ND.StepForward:ND.StepBackward):(dir==="voor"?4:5);
+       const f=ND?(dir==="voor"?ND.Next:ND.Prev):(dir==="voor"?0:1);
+       Promise.resolve(P.mly?.moveDir(d)).catch(()=>P.mly?.moveDir(f)).catch(()=>{});
+      };
+      return b;
+     };
+     loop.append(maak("⬇","terug"),maak("⬆","voor"));
+     wrap.appendChild(loop);
+    }
    }
    P.mly.on("image",meld);
    // Als Mapillary traag/fout is: foto-fallback in plaats van zwart.
@@ -1964,7 +2087,7 @@ function panoClient(){
   P.plat=false;
   const vak=$("panoView");if(vak)vak.innerHTML="";
   const sceneCfg=u=>({type:"equirectangular",panorama:u,autoLoad:true,hfov:110,
-   minHfov:35,maxHfov:120,compass:false,showZoomCtrl:false,
+   minHfov:35,maxHfov:120,minPitch:0,maxPitch:0,pitch:0,compass:false,showZoomCtrl:false,
    showFullscreenCtrl:false,mouseZoom:true,crossOrigin:"anonymous"});
   try{P.viewer=pannellum.viewer("panoView",{default:{firstScene:"laag",sceneFadeDuration:0},
    scenes:{laag:sceneCfg(img),hoog:sceneCfg(g.current.imgHoog||img)}})}
@@ -1997,8 +2120,8 @@ function panoClient(){
   el.addEventListener("pointermove",e=>{
    if(!sleep)return;
    const r=el.getBoundingClientRect();
-   P.platX=sleep.px-(e.clientX-sleep.x)/Math.max(1,r.width)*100/(P.platZoom||1);
-   P.platY=Math.max(15,Math.min(85,sleep.py-(e.clientY-sleep.y)/Math.max(1,r.height)*60));
+   P.platX=sleep.px-(e.clientX-sleep.x)/Math.max(1,r.width)*180/(P.platZoom||1);
+   P.platY=50; // DM: horizon gelockt, alleen horizontaal rondkijken
    platPasToe();
   });
   const stop=()=>{sleep=null};
