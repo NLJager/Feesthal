@@ -26785,6 +26785,866 @@ FeesthalRoom.prototype.handle=async function(ws,raw){
 }
 const RONDE_DF_JS="";
 // ============================================================
+// RONDE DG — Waar ben ik? pixel-fixes uit Franks screenshots
+// (kaart + iPhone-onthulling). Alleen clientlaag, ná DD/DE/DF,
+// vóór GAMEFLOW/AL. Geen fullscreen-eis, geen gebruikersactie.
+//
+// 1. Vraagteken door de punten-pill: bron is #rjHelp (.rj-help,
+//    ronde-j: 44x44, absolute top:8px right:8px, z-index 5).
+//    DD verplaatste de pill naar rechtsboven (z-index 20,
+//    halfdoorzichtig #10121bd9) maar liet #rjHelp staan, dus
+//    het ? glitchte door de pill heen. Nu: CSS-verstopt én
+//    echt uit de DOM zodra de stage er is (ronde-j herschept
+//    hem per renderState; de observer haalt hem vóór paint
+//    weer weg). Buiten pano blijft de uitlegknop bestaan.
+// 2. Pill "Werel…" afgekapt: DD herschreef de eyebrow naar
+//    "🌍 Ronde x / y" (moduslabel weg) met flex:1+ellipsis in
+//    max-width 66%-28px. Nu volledige tekst
+//    "🌍 Wereld · Ronde x/y" + Score, flex:none, geen ellipsis,
+//    compact font/padding, timer links met breedtecap zodat
+//    er altijd >=8px gat blijft (zie rekensom in de test).
+// 3. Leaflet-attributie rechts afgekapt/over thumbnail: DD
+//    zette position:absolute+right/bottom op de attributie
+//    zelf, maar het containing block daarvan is Leaflets
+//    hoek-container (.leaflet-bottom.leaflet-right), niet de
+//    stage. Nu wordt de hoek zelf gepositioneerd: kaart groot
+//    = volledig boven de thumbnail, kaart als thumbnail =
+//    klein gewrapt binnen de thumbnail. Mapillary idem.
+// 4. iPhone-onthulling: kaart niet beeldvullend (grijze
+//    vlakken boven/onder), thumbnail half onder de Safari-
+//    balk, pill afgekapt. Oorzaak: stage was absolute inset:0
+//    in de flex-keten onder body{position:fixed;height:
+//    var(--app-hoogte)}; elke stale meting, clip-path op
+//    #lobby (DE wint van DD bij gelijke specificiteit) of
+//    padding in de keten verschoof/kromp de stage, en
+//    Leaflets container (.leaflet-container, default grijs
+//    #ddd) was groter dan de geïnvalideerde tegelmaat.
+//    Nu: stage + pill + acties + resultaten-sheet zijn fixed
+//    op de exact gemeten visualViewport (height/width/
+//    offsetTop/offsetLeft in --dg-* vars, bijgewerkt op
+//    visualViewport resize/scroll, window resize,
+//    orientationchange, pageshow), safe-area in alle
+//    offsets, voorouders geneutraliseerd (clip-path/
+//    transform/filter/backdrop-filter maken van fixed een
+//    absolute-in-voorouder), thumbnail-bottom = gemeten
+//    onderkant - 12px - safe-area, sheet binnen gemeten
+//    hoogte, Leaflet-container donker i.p.v. grijs, en na
+//    elke maat-/modus-/onthullingswijziging een resize-
+//    event zodat pano's eigen panoResize (180ms debounce)
+//    P.map.invalidateSize() + viewer/mly.resize() doet —
+//    de kaartinstantie zit in pano's closure en is alleen
+//    via dat event bereikbaar. Tijdens een maatwijziging
+//    staat de .pano-vak-transitie uit (dg-meet), anders
+//    animeert de container .38s naar de nieuwe hoogte
+//    terwijl Leaflet nog de oude maat heeft: grijze vlakken.
+// ============================================================
+function rondeDgClient(){
+ if(window.__fhDg)return;window.__fhDg=true;
+ const css=document.createElement("style");css.id="dgCss";
+ // Specificiteit: html body.cy-pano.dg-pano wint van DD
+ // (html body.cy-pano) en DE (html body.ru-lobby), ook al
+ // staat DG later in de bundel.
+ css.textContent=`
+ /* 1. ?-knop en beginnersbanner nooit tijdens pano/kaart */
+ html body.cy-pano.dg-pano #rjHelp,
+ html body.cy-pano.dg-pano .rj-help,
+ html body.cy-pano.dg-pano #rjBanner{display:none!important}
+ /* 4a. Voorouders mogen fixed niet tot absolute maken */
+ html body.cy-pano.dg-pano main,html body.cy-pano.dg-pano #lobby,
+ html body.cy-pano.dg-pano #gameView,
+ html body.cy-pano.dg-pano #gameView>.card,
+ html body.cy-pano.dg-pano #gameContent{
+  clip-path:none!important;transform:none!important;
+  filter:none!important;backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  will-change:auto!important;contain:none!important}
+ /* 4b. Stage exact op de gemeten zichtbare viewport */
+ html body.cy-pano.dg-pano #gameContent>#panoStage{
+  position:fixed!important;
+  left:var(--dg-links,0px)!important;
+  top:var(--dg-top,0px)!important;
+  width:var(--dg-breedte,100vw)!important;
+  height:var(--dg-hoogte,100svh)!important;
+  right:auto!important;bottom:auto!important;
+  margin:0!important;padding:0!important;
+  z-index:30!important;overflow:hidden!important;
+  background:#0c0e15!important}
+ html body.cy-pano.dg-pano.dg-meet .pano-vak{
+  transition:none!important}
+ html body.cy-pano.dg-pano #panoStage .leaflet-container{
+  background:#0c0e15!important}
+ html body.cy-pano.dg-pano #panoStage[data-modus="pano"] #panoViewWrap,
+ html body.cy-pano.dg-pano #panoStage[data-modus="kaart"] #panoMapWrap{
+  top:0!important;left:0!important;right:auto!important;
+  bottom:auto!important;width:100%!important;
+  height:100%!important}
+ /* Thumbnail: onderkant = gemeten onderkant -12 -safe-area,
+    dus altijd boven de Safari-/Opera-balk */
+ html body.cy-pano.dg-pano #panoStage[data-modus="pano"] #panoMapWrap,
+ html body.cy-pano.dg-pano #panoStage[data-modus="kaart"] #panoViewWrap{
+  top:auto!important;left:auto!important;
+  right:calc(10px + env(safe-area-inset-right,0px))!important;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;
+  width:23%!important;height:62px!important;z-index:6!important}
+ /* 2. Timer links (in stage), cap garandeert gat tot pill:
+    pill is max ~229px breed (11px, zie test), timer eindigt
+    <=10+min(34%,breedte-257px), pill begint >=breedte-239px
+    => altijd >=8px gat, ook op 320px. */
+ html body.cy-pano.dg-pano #panoClock{
+  top:calc(8px + env(safe-area-inset-top,0px))!important;
+  left:calc(10px + env(safe-area-inset-left,0px))!important;
+  max-width:min(34%,calc(var(--dg-breedte,100vw) - 257px))!important;
+  padding:5px 10px!important;font-size:14px!important;
+  background:#10121bf2!important}
+ /* Pill fixed rechtsboven binnen gemeten breedte, volledige
+    tekst, geen ellipsis, niets krimpt */
+ html body.cy-pano.dg-pano .es-spelkop{
+  position:fixed!important;
+  left:calc(var(--dg-links,0px) + var(--dg-breedte,100vw))!important;
+  top:calc(var(--dg-top,0px) + 8px
+   + env(safe-area-inset-top,0px))!important;
+  right:auto!important;bottom:auto!important;
+  transform:translateX(calc(-100% - 10px
+   - env(safe-area-inset-right,0px)))!important;
+  z-index:32!important;width:max-content!important;
+  max-width:none!important;gap:6px!important;
+  padding:4px 9px!important;background:#10121bf2!important;
+  pointer-events:none!important}
+ html body.cy-pano.dg-pano .es-spelkop .eyebrow{
+  display:block!important;flex:none!important;
+  min-width:0!important;overflow:visible!important;
+  text-overflow:clip!important;white-space:nowrap!important;
+  font-size:11px!important;letter-spacing:0!important;
+  line-height:1.35!important}
+ html body.cy-pano.dg-pano .es-spelkop .live-score{
+  flex:none!important;overflow:visible!important;
+  text-overflow:clip!important;white-space:nowrap!important;
+  font-size:11px!important;line-height:1.35!important}
+ html body.cy-pano.dg-pano .es-spelkop .live-score strong{
+  font-size:12.5px!important}
+ @media (max-width:380px){
+  html body.cy-pano.dg-pano .es-spelkop{
+   gap:5px!important;padding:4px 8px!important}
+  html body.cy-pano.dg-pano .es-spelkop .eyebrow,
+  html body.cy-pano.dg-pano .es-spelkop .live-score{
+   font-size:10.5px!important}
+  html body.cy-pano.dg-pano #panoClock{
+   font-size:13px!important;padding:5px 9px!important}}
+ /* Acties fixed linksonder binnen gemeten viewport */
+ html body.cy-pano.dg-pano #panoActions{
+  position:fixed!important;
+  left:calc(var(--dg-links,0px) + 10px
+   + env(safe-area-inset-left,0px))!important;
+  top:calc(var(--dg-top,0px) + var(--dg-hoogte,100svh))!important;
+  right:auto!important;bottom:auto!important;
+  transform:translateY(calc(-100% - 12px
+   - env(safe-area-inset-bottom,0px)))!important;
+  z-index:32!important;
+  max-width:calc(var(--dg-breedte,100vw)*.77 - 28px)!important}
+ html body.cy-pano.dg-pano #panoStatus{
+  left:calc(10px + env(safe-area-inset-left,0px))!important;
+  bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
+  max-width:min(45%,calc(100% - 190px))!important}
+ /* 4c. Onthulling: sheet fixed binnen gemeten hoogte,
+    boven attributie (82px) + thumbnail; clock weg */
+ html body.cy-pano.dg-pano #panoResults:not(:empty){
+  position:fixed!important;
+  left:calc(var(--dg-links,0px) + 8px)!important;
+  top:calc(var(--dg-top,0px) + var(--dg-hoogte,100svh))!important;
+  right:auto!important;bottom:auto!important;
+  transform:translateY(calc(-100% - 106px
+   - env(safe-area-inset-bottom,0px)))!important;
+  width:calc(var(--dg-breedte,100vw) - 16px)!important;
+  max-height:calc(var(--dg-hoogte,100svh)*.36)!important;
+  z-index:32!important;overflow-y:auto!important;
+  margin:0!important}
+ html body.cy-pano.dg-pano.dg-onthuld #panoClock{
+  display:none!important}
+ /* 3a. Kaart groot: Leaflet-hoek volledig boven thumbnail
+    (thumbnail-top = 12+62=74px, attributie vanaf 82px),
+    rechts uitgelijnd, nooit afgekapt, geen overlap */
+ html body.cy-pano.dg-pano #panoStage[data-modus="kaart"]
+  .leaflet-control-container .leaflet-bottom.leaflet-right{
+  position:absolute!important;left:10px!important;
+  right:calc(10px + env(safe-area-inset-right,0px))!important;
+  bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
+  top:auto!important;display:flex!important;
+  justify-content:flex-end!important;
+  pointer-events:none!important;z-index:7!important}
+ html body.cy-pano.dg-pano #panoStage[data-modus="kaart"]
+  .leaflet-control-attribution{
+  position:static!important;margin:0!important;
+  max-width:100%!important;white-space:nowrap!important;
+  overflow:visible!important;font-size:9px!important;
+  line-height:1.4!important;padding:2px 7px!important;
+  border-radius:999px!important;background:#10121bd9!important;
+  color:#fff!important;pointer-events:none!important}
+ html body.cy-pano.dg-pano #panoStage .leaflet-control-attribution a{
+  color:#fff!important}
+ /* 3b. Kaart als thumbnail: attributie klein gewrapt
+    volledig binnen de thumbnail, niets steekt eruit */
+ html body.cy-pano.dg-pano #panoStage[data-modus="pano"]
+  .leaflet-control-container .leaflet-bottom.leaflet-right{
+  position:absolute!important;left:0!important;right:0!important;
+  bottom:0!important;top:auto!important;display:flex!important;
+  justify-content:flex-end!important;
+  pointer-events:none!important;z-index:7!important}
+ html body.cy-pano.dg-pano #panoStage[data-modus="pano"]
+  .leaflet-control-attribution{
+  position:static!important;margin:0!important;
+  max-width:100%!important;white-space:normal!important;
+  overflow:visible!important;text-align:right!important;
+  font-size:7px!important;line-height:1.3!important;
+  padding:1px 4px!important;border-radius:0!important;
+  background:#10121bd9!important;color:#fff!important;
+  pointer-events:none!important}
+ /* 3c. Mapillary-attributie: pano groot boven thumbnail,
+    pano als thumbnail gewrapt erbinnen */
+ html body.cy-pano.dg-pano #panoStage[data-modus="pano"]
+  #panoViewWrap .mapillary-attribution-container{
+  position:absolute!important;left:auto!important;
+  right:calc(10px + env(safe-area-inset-right,0px))!important;
+  bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
+  top:auto!important;max-width:calc(100% - 20px)!important;
+  white-space:normal!important;text-align:right!important;
+  font-size:9px!important;line-height:1.4!important;
+  padding:2px 7px!important;border-radius:999px!important;
+  background:#10121bd9!important;color:#fff!important;
+  pointer-events:none!important;z-index:7!important}
+ html body.cy-pano.dg-pano #panoStage[data-modus="kaart"]
+  #panoViewWrap .mapillary-attribution-container{
+  position:absolute!important;left:0!important;right:0!important;
+  bottom:0!important;top:auto!important;
+  max-width:100%!important;white-space:normal!important;
+  text-align:right!important;font-size:7px!important;
+  line-height:1.3!important;padding:1px 4px!important;
+  border-radius:0!important;background:#10121bd9!important;
+  color:#fff!important;pointer-events:none!important;
+  z-index:7!important}`;
+ document.head.appendChild(css);
+
+ let laatsteStage=null,laatsteModus=null,laatsteMaat="",
+  meetKlok=null,bezig=false;
+
+ // Leaflet/panorama opnieuw laten meten. De kaartinstantie
+ // zit in pano's closure; panoResize luistert op window-
+ // resize (en visualViewport-resize) en doet invalidateSize
+ // + viewer/mly.resize met 180ms debounce. Twee events:
+ // direct na de maatwijziging en na de .38s modus-transitie.
+ const invalideer=()=>{
+  [30,460].forEach(ms=>setTimeout(()=>{
+   try{window.dispatchEvent(new Event("resize"))}catch(e){}
+  },ms));
+ };
+
+ // Exact gemeten zichtbare viewport. visualViewport is de
+ // enige betrouwbare maat (Safari/Opera-balken, notch,
+ // toetsenbord); inner* alleen als fallback. --app-* wordt
+ // meegesynct zodat de bestaande shell dezelfde maat heeft.
+ const meet=()=>{
+  try{
+   const vv=window.visualViewport;
+   const breedte=Math.round(vv?vv.width:window.innerWidth);
+   const hoogte=Math.round(vv?vv.height:window.innerHeight);
+   const links=Math.round(vv?(vv.offsetLeft||0):0);
+   const top=Math.round(vv?(vv.offsetTop||0):0);
+   if(!(breedte>0&&hoogte>0))return;
+   const maat=links+"|"+top+"|"+breedte+"|"+hoogte;
+   if(maat===laatsteMaat)return;
+   const eerste=!laatsteMaat;
+   laatsteMaat=maat;
+   const wortel=document.documentElement.style;
+   wortel.setProperty("--dg-links",links+"px");
+   wortel.setProperty("--dg-top",top+"px");
+   wortel.setProperty("--dg-breedte",breedte+"px");
+   wortel.setProperty("--dg-hoogte",hoogte+"px");
+   wortel.setProperty("--app-links",links+"px");
+   wortel.setProperty("--app-top",top+"px");
+   wortel.setProperty("--app-breedte",breedte+"px");
+   wortel.setProperty("--app-hoogte",hoogte+"px");
+   if(!eerste&&document.getElementById("panoStage")){
+    // Container snapt naar de nieuwe maat (geen .38s
+    // animatie met stale Leaflet-maat = grijze vlakken),
+    // daarna opnieuw meten.
+    document.body.classList.add("dg-meet");
+    clearTimeout(meetKlok);
+    meetKlok=setTimeout(()=>{
+     document.body.classList.remove("dg-meet");
+    },500);
+    invalideer();
+   }
+  }catch(e){}
+ };
+ meet();
+ try{
+  window.visualViewport?.addEventListener?.("resize",meet);
+  window.visualViewport?.addEventListener?.("scroll",meet);
+  window.addEventListener?.("resize",meet);
+  window.addEventListener?.("orientationchange",()=>{
+   setTimeout(meet,60);setTimeout(meet,300);
+  });
+  window.addEventListener?.("pageshow",()=>{meet();invalideer()});
+ }catch(e){}
+
+ const schoon=()=>{
+  if(bezig)return;bezig=true;
+  try{
+   const stage=document.getElementById("panoStage");
+   const aan=!!stage;
+   if(document.body.classList.contains("dg-pano")!==aan)
+    document.body.classList.toggle("dg-pano",aan);
+   if(document.body.classList.contains("cy-pano")!==aan)
+    document.body.classList.toggle("cy-pano",aan);
+   if(!aan){
+    laatsteStage=null;laatsteModus=null;
+    document.body.classList.remove("dg-onthuld","dg-meet");
+    return;
+   }
+   meet();
+   // 1. ? echt uit de DOM (CSS dekt het flits-frame).
+   document.getElementById("rjHelp")?.remove();
+   document.querySelectorAll?.(".rj-help")
+    .forEach(el=>el.remove());
+   const box=document.getElementById("gameContent");
+   // 2. Pill: volledige modus + ronde + score. DD herschrijft
+   // de eyebrow zonder moduslabel; vergelijk de echte tekst
+   // (niet alleen een signatuur) en herstel direct. Onze
+   // eigen edit triggert DD niet (alleen tekst/strong-nodes,
+   // geen DD-relevante addedNodes), dus geen ping-pong.
+   const kop=box?.querySelector(".es-spelkop");
+   let g=null,me=null;
+   try{
+    g=(typeof state!=="undefined")?state?.game:null;
+    me=(typeof state!=="undefined")
+     ?(state?.players||[]).find(p=>p.id===playerId):null;
+   }catch(e){}
+   if(kop&&g?.id==="pano"){
+    const label={nl:"🇳🇱 Nederland",europa:"🇪🇺 Europa",
+     wereld:"🌍 Wereld"}[g.modus]||"🌍 Waar ben ik?";
+    const wens=label+" · Ronde "+(g.round+1)+"/"+(g.total||5);
+    let eb=kop.querySelector(".eyebrow");
+    if(!eb){
+     eb=document.createElement("div");eb.className="eyebrow";
+     kop.prepend(eb);
+    }
+    if(eb.textContent!==wens)eb.textContent=wens;
+    let eenheid="punten";
+    try{
+     if(typeof pointUnit==="function")eenheid=pointUnit();
+    }catch(e){}
+    const sig=(me?.score||0)+"|"+eenheid;
+    let ls=kop.querySelector(".live-score");
+    if(!ls){
+     ls=document.createElement("div");ls.className="live-score";
+     kop.appendChild(ls);
+    }
+    if(ls.dataset.dgScore!==sig){
+     ls.dataset.dgScore=sig;
+     ls.textContent="Score ";
+     const sterk=document.createElement("strong");
+     sterk.textContent=String(me?.score||0);
+     ls.appendChild(sterk);
+     if(eenheid)
+      ls.appendChild(document.createTextNode(" "+eenheid));
+    }
+   }
+   // Onthulling: credit in de sheet (zoals DD), clock weg,
+   // kaart opnieuw meten op de volle stage.
+   const resultaten=document.getElementById("panoResults");
+   const credit=document.getElementById("panoCredit");
+   const onthuld=!!(resultaten&&resultaten.childNodes.length);
+   if(onthuld&&credit&&credit.textContent.trim()
+    &&credit.parentElement!==resultaten)
+    resultaten.appendChild(credit);
+   const wasOnthuld=document.body.classList.contains("dg-onthuld");
+   if(wasOnthuld!==onthuld){
+    document.body.classList.toggle("dg-onthuld",onthuld);
+    if(onthuld)invalideer();
+   }
+   const modus=stage.dataset?.modus||null;
+   if(stage!==laatsteStage||modus!==laatsteModus){
+    laatsteStage=stage;laatsteModus=modus;
+    invalideer();
+   }
+  }catch(e){}
+  bezig=false;
+ };
+
+ // Alleen relevante mutaties: stage/modus/kop/resultaten/
+ // acties/?-knop. Kloktekst (500ms) en kaarttegels niet.
+ const relevant=muts=>{
+  if(document.getElementById("panoStage")!==laatsteStage)
+   return true;
+  for(const m of muts){
+   if(m.type==="attributes"&&m.attributeName==="data-modus")
+    return true;
+   let doel=m.target;
+   if(doel&&doel.nodeType===3)doel=doel.parentElement;
+   for(let n=doel;n;n=n.parentElement){
+    if(n.id==="panoClock")break;
+    if(n.id==="gameContent"&&doel===n)return true;
+    if(n.id==="panoResults"||n.id==="panoActions")return true;
+    if(n.classList?.contains("es-spelkop"))return true;
+    if(n.id==="panoStage")break;
+   }
+   for(const n of m.addedNodes||[]){
+    if(!n||n.nodeType!==1)continue;
+    if(n.id==="rjHelp"||n.id==="panoStage")return true;
+    if(n.classList?.contains("rj-help"))return true;
+    if(n.querySelector?.("#rjHelp,.rj-help,.es-spelkop,#panoStage"))
+     return true;
+   }
+  }
+  return false;
+ };
+ try{
+  new MutationObserver(muts=>{if(relevant(muts))schoon()})
+   .observe(document.body,{childList:true,subtree:true,
+    characterData:true,attributes:true,
+    attributeFilter:["data-modus"]});
+ }catch(e){}
+ schoon();
+}
+const RONDE_DG_JS="("+rondeDgClient.toString()+")();";
+// ============================================================
+// RONDE DH — podium/finale hersteld (screenshot Frank 02-01).
+// Alleen clientlaag, bovenop df.
+//
+// Oorzaken gevonden in de bestaande lagen:
+// 1. Nr.2-blok hoger dan nr.1: de kop rendert bij 3 spelers
+//    [2,1,3] en de staphoogtes hangen aan nth-child
+//    (kop 80/118/60, eenscherm 38/54/28). Bij 2 spelers is
+//    de volgorde [1,2], dus kreeg nr.2 de hoogste stap.
+//    Fix: hoogte + visuele volgorde op echte rang
+//    (data-dh-rang uit het stapnummer), 1 > 2 > 3, kolommen
+//    onderkant-uitgelijnd, kop (avatar/naam/punten) vast
+//    van hoogte zodat alleen de stap het verschil maakt.
+//    Stagger-animatie (vbOp translateY + delay tot 1,7s)
+//    op het podium uit: geen zwevende/versprongen kolommen.
+// 2. Ranglijst geglitcht/overlappend (Frank / 5x
+//    rondewinnaar over elkaar): #gameContent>* kromp mee
+//    (flex:0 1 auto + min-height:0), de pane was
+//    overflow:hidden en badges/titels zaten in een
+//    2-koloms .players-grid met max-height 46-104px.
+//    Fix: kinderen krimpen niet meer, lijsten 1 kolom,
+//    geen max-height, rijen statisch met nette flex.
+// 3. Niet scrollen, onderkant onzichtbaar: body is fixed
+//    met overflow:hidden en niets in de podiumketen
+//    scrollde echt. Fix: #gameContent zelf scrollt binnen
+//    de gemeten schermhoogte (--app-hoogte van eenscherm,
+//    min de gemeten top), met zichtbaar scrollbar-balkje
+//    (webkit + scrollbar-width/color), een scroll-
+//    indicator zolang er meer onder staat, en de CTA-
+//    knoppen sticky onderin zodat ze altijd bereikbaar
+//    zijn zonder eerst te scrollen.
+// 4. Hint-bewijsbord boven het podium: BJ matcht
+//    /mr white/i op de podiumtekst (stemchips) en CL zet
+//    #bjBewijs weer op display:block!important (BM verborg
+//    alleen #bjWhite). Het bord hoort bij Mr White, niet
+//    bij de finale: tijdens het podium gaat het echt uit
+//    de DOM (observer, BJ herschept het elke 1,2s) met een
+//    CSS-vangnet. Tijdens Mr White zelf blijft het staan.
+// ============================================================
+function rondeDhClient(){
+ if(window.__fhDh)return;window.__fhDh=true;
+ const $=id=>document.getElementById(id);
+ const css=document.createElement("style");css.id="dhCss";
+ css.textContent=`
+ /* --- Podiumcontainer: scrollt binnen gemeten hoogte --- */
+ html body.dh-podium #gameContent{
+  display:flex!important;flex-direction:column!important;
+  flex:1 1 auto!important;min-height:0!important;
+  max-height:min(100%,calc(var(--app-hoogte,100svh)
+   - var(--dh-top,0px)))!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.55) rgba(255,255,255,.08);
+  scroll-padding-bottom:76px;padding-right:2px}
+ html body.dh-podium #gameContent::-webkit-scrollbar{
+  width:6px}
+ html body.dh-podium #gameContent::-webkit-scrollbar-track{
+  background:rgba(255,255,255,.08);border-radius:999px}
+ html body.dh-podium #gameContent::-webkit-scrollbar-thumb{
+  background:rgba(255,255,255,.55);border-radius:999px;
+  min-height:44px}
+ /* Kinderen krimpen nooit meer in elkaar (overlap-glitch) */
+ html body.dh-podium #gameContent>*{
+  flex:0 0 auto!important;min-height:0!important}
+ html body.dh-podium .es-pod-pane.es-aan{
+  display:flex!important;flex-direction:column!important;
+  flex:0 0 auto!important;height:auto!important;
+  overflow:visible!important}
+ /* --- Podium: onderkant gelijk, hoogte 1 > 2 > 3 --- */
+ html body.dh-podium .podium{
+  display:flex!important;align-items:flex-end!important;
+  justify-content:center!important;gap:8px!important;
+  width:100%!important;margin:8px auto 4px!important}
+ html body.dh-podium .podium-col{
+  flex:1 1 0!important;max-width:170px;min-width:0;
+  display:flex!important;flex-direction:column!important;
+  justify-content:flex-end!important;align-items:stretch;
+  text-align:center;animation:none!important;
+  transform:none!important;opacity:1!important}
+ html body.dh-podium .podium-col[data-dh-rang="2"]{order:1}
+ html body.dh-podium .podium-col[data-dh-rang="1"]{order:2}
+ html body.dh-podium .podium-col[data-dh-rang="3"]{order:3}
+ html body.dh-podium .podium .portrait,
+ html body.dh-podium .podium svg{
+  width:40px!important;height:40px!important;
+  margin:0 auto!important;flex:none}
+ html body.dh-podium .podium-name{
+  font-size:13px!important;line-height:1.25!important;
+  min-height:16px;margin:3px 0 0!important;
+  white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis!important}
+ html body.dh-podium .podium-points{
+  font-size:12px!important;line-height:1.25!important;
+  min-height:15px;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important}
+ html body.dh-podium .podium-step{
+  margin-top:auto!important;animation:none!important;
+  transform:none!important;font-size:20px!important;
+  display:grid!important;place-items:center!important;
+  border-radius:12px 12px 0 0!important}
+ html body.dh-podium .podium-col[data-dh-rang="1"] .podium-step{
+  height:84px!important}
+ html body.dh-podium .podium-col[data-dh-rang="2"] .podium-step{
+  height:60px!important}
+ html body.dh-podium .podium-col[data-dh-rang="3"] .podium-step{
+  height:44px!important}
+ /* --- Ranglijst/badges/titels: nette rijen, 1 kolom --- */
+ html body.dh-podium .sel-ranglijst{
+  flex:0 0 auto!important;min-height:0!important;
+  display:flex!important;flex-direction:column!important;
+  margin:10px 0 4px!important;text-align:left}
+ html body.dh-podium .sel-rang-lijst,
+ html body.dh-podium #gameContent .players,
+ html body.dh-podium #allesBadges .players,
+ html body.dh-podium #avondPodium .players{
+  display:grid!important;grid-template-columns:1fr!important;
+  gap:6px!important;align-content:start!important;
+  flex:0 0 auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;
+  margin:4px 0!important;padding:2px!important}
+ html body.dh-podium .sel-rang-rij,
+ html body.dh-podium #gameContent .player{
+  position:static!important;transform:none!important;
+  display:flex!important;align-items:center!important;
+  gap:10px!important;width:100%!important;margin:0!important;
+  min-height:48px!important;box-sizing:border-box!important}
+ html body.dh-podium .player-name{
+  flex:1 1 auto!important;min-width:0!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;
+  white-space:nowrap!important}
+ html body.dh-podium .player-meta,
+ html body.dh-podium .score{
+  flex:0 1 auto!important;min-width:0!important;
+  margin-left:auto!important;text-align:right;
+  overflow-wrap:anywhere}
+ html body.dh-podium .sel-rang-nr,
+ html body.dh-podium .sel-rang-avatar{flex:none!important}
+ /* --- Knoppen altijd bereikbaar: sticky onderin --- */
+ html body.dh-podium #esPodiumCta{
+  position:sticky!important;bottom:0!important;z-index:6;
+  flex:none!important;margin-top:auto!important;
+  padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))!important;
+  background:linear-gradient(transparent,
+   rgba(16,18,27,.92) 38%)!important}
+ html body.dh-podium #esPodiumCta button,
+ html body.dh-podium #continueGame,
+ html body.dh-podium #avondNext,
+ html body.dh-podium #avondKlaar{min-height:52px!important}
+ html body.dh-podium #gameContent>#continueGame{
+  position:sticky!important;bottom:8px!important;z-index:6}
+ /* --- Scroll-indicator: er staat nog meer onder --- */
+ html body.dh-podium .dh-scroll-hint{
+  position:sticky!important;
+  bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
+  z-index:7;align-self:flex-end;flex:none!important;
+  margin:4px 10px 0 auto!important;padding:6px 12px;
+  border-radius:999px;background:rgba(16,18,27,.88);
+  border:1px solid rgba(255,255,255,.35);color:#fff;
+  font-size:12.5px;font-weight:800;pointer-events:none}
+ html body.dh-podium .dh-scroll-hint.dh-weg{
+  display:none!important}
+ /* --- Hint-bewijsbord hoort bij Mr White, niet finale --- */
+ html body.dh-podium div#bjBewijs,
+ html body.dh-podium div#bjWhite{display:none!important}`;
+ document.head.appendChild(css);
+
+ let bezig=false;
+ const podiumAan=box=>{
+  try{
+   if(typeof state!=="undefined"&&state?.game?.id==="podium")
+    return true;
+  }catch(e){}
+  return !!box?.querySelector?.(".podium");
+ };
+ const indicatorBij=box=>{
+  const hint=$("dhScrollHint");
+  if(!hint||hint.parentElement!==box)return;
+  const meer=(box.scrollHeight||0)>(box.clientHeight||0)+4
+   &&(box.scrollTop||0)+(box.clientHeight||0)
+    <(box.scrollHeight||0)-8;
+  if(hint.classList.contains("dh-weg")===meer)
+   hint.classList.toggle("dh-weg",!meer);
+ };
+ const fix=()=>{
+  if(bezig)return;bezig=true;
+  try{
+   const box=$("gameContent");
+   const aan=!!box&&podiumAan(box);
+   if(document.body.classList.contains("dh-podium")!==aan)
+    document.body.classList.toggle("dh-podium",aan);
+   if(!aan)return;
+   // Bewijsbord/fiche echt weg tijdens de finale; BJ
+   // herschept ze op tekstmatch, de observer haalt ze
+   // direct weer weg voordat ze een frame staan.
+   $("bjBewijs")?.remove();
+   $("bjWhite")?.remove();
+   // Rang op de kolom zetten: stapnummer is de waarheid,
+   // niet de DOM-positie (2 spelers = [1,2], 3 = [2,1,3]).
+   const cols=[...(box.querySelectorAll?.(".podium-col")||[])];
+   const terugval=cols.length>=3?[2,1,3]
+    :cols.length===2?[1,2]:[1];
+   cols.forEach((col,i)=>{
+    const stap=col.querySelector?.(".podium-step");
+    let rang=parseInt((stap?.textContent||"").trim(),10);
+    if(!(rang>=1&&rang<=3))rang=terugval[i]||1;
+    if(col.dataset&&col.dataset.dhRang!==String(rang))
+     col.dataset.dhRang=String(rang);
+   });
+   // Gemeten top: container blijft binnen --app-hoogte,
+   // ook als een ouderlaag de keten niet begrenst (Opera).
+   try{
+    const top=Math.max(0,Math.round(
+     box.getBoundingClientRect?.().top||0));
+    if(box.dataset&&box.dataset.dhTop!==String(top)){
+     box.dataset.dhTop=String(top);
+     box.style?.setProperty?.("--dh-top",top+"px");
+    }
+   }catch(e){}
+   // Scroll-indicator als laatste kind (sticky onderin).
+   let hint=$("dhScrollHint");
+   if(!hint){
+    hint=document.createElement("div");
+    hint.id="dhScrollHint";hint.className="dh-scroll-hint dh-weg";
+    hint.textContent="⌄ scroll voor de stand";
+    hint.setAttribute?.("aria-hidden","true");
+   }
+   if(hint.parentElement!==box
+    ||box.lastChild!==hint)box.appendChild(hint);
+   if(box.dataset&&!box.dataset.dhScroll){
+    box.dataset.dhScroll="1";
+    box.addEventListener?.("scroll",()=>indicatorBij(box),
+     {passive:true});
+   }
+   indicatorBij(box);
+  }catch(e){}
+  bezig=false;
+ };
+ // Direct in de observer (microtask, vóór paint), net als
+ // DD. fix() muteert alleen als er echt iets verandert,
+ // dus geen observer-lus. Scroll/resize werken alleen de
+ // indicator en de gemeten top bij.
+ try{
+  new MutationObserver(()=>fix())
+   .observe(document.body,{childList:true,subtree:true});
+ }catch(e){}
+ window.addEventListener?.("resize",()=>fix());
+ fix();
+ // Badges/ranglijst landen soms net na de eerste render:
+ // indicator daarna nog een keer eerlijk bijwerken.
+ [80,350].forEach(ms=>setTimeout(()=>fix(),ms));
+}
+const RONDE_DH_JS="("+rondeDhClient.toString()+")();";
+// ============================================================
+// RONDE DI — vuurstreak Waar ben ik? (2-1-2027).
+// Speler die opeenvolgende rondes binnen 100 km pint krijgt
+// 🔥xN bij de onthulling en op podium/ranglijst, vanaf 2.
+//
+// Onderzoek vooraf:
+// - Scoring/afstand: revealPano() in feesthal-pano.js zet per
+//   deelnemer g.results[pid]={km (afgerond op 0,1),points,
+//   geoPoints,...}; km=null bij geen pin. revealCurrent()
+//   (backend) roept revealPano aan en bewaakt g.revealed.
+// - Bestaande streak: meerStreak (feesthal-meer.js) telt
+//   pano als "raak" bij geoPoints>=2000 en geeft vanaf 3 op
+//   rij een combobonus (+100 per extra ronde, max 500) via
+//   meerSay-chat. Dat systeem blijft ongemoeid; deze laag
+//   geeft GEEN extra punten en stuurt GEEN chat/Henk/tip
+//   tijdens het spel — alleen een badge op onthulling en
+//   podium. (100 km is in nl-modus ~945 geo, dus geen combo;
+//   in europa/wereld telt hij wel mee voor de bestaande
+//   combo. Dat is bestaand gedrag, geen dubbele bonus hier.)
+// - State: stateMessage stuurt players volledig mee en
+//   g.results na onthulling; makePodium bouwt ranking met
+//   alleen id/name/avatar/color/score/connected. Daarom:
+//   streak op het spelersobject (persisteert in data,
+//   overleeft DO-herstart, geen secret nodig), kopie in
+//   g.results[pid].vuurStreak voor de onthulling en in
+//   ranking[].vuurStreak voor podium/ranglijst.
+//
+// Regels:
+// - Alleen deelnemers van de ronde tellen; wie niet meedeed
+//   (later gejoint/weg bij rondestart) houdt zijn streak —
+//   zelfde keuze als meerSuccess in feesthal-meer.js.
+// - km<=100 (de getoonde, op 0,1 afgeronde afstand) = raak;
+//   km>100 of geen pin (km=null) = reset naar 0.
+// - Nieuw pano-potje (ronde 0 onthuld) reset eerst iedereen,
+//   net als meerStreak. Podium toont de streak alleen als
+//   het vorige spel pano was (geen verouderd vuur bij
+//   Teken/Mr White-podium).
+// - Badge alleen vanaf 2: 🔥x2, 🔥x3, ...
+//
+// Registratie (ouder doet bouw/eindblok): bouw.mjs VOLGORDE
+// "feesthal-ronde-di.js" na df en vóór gameflow/al;
+// eindblok APP_LAGEN RONDE_DI_JS op dezelfde plek (+ evt.
+// /ronde-di.js-route en APP_REV-bump). Geen serverpatch in
+// bestaande bestanden nodig: prototype-wrappers zoals DF.
+// ============================================================
+
+if(!FeesthalRoom.prototype.__diToegepast){
+FeesthalRoom.prototype.__diToegepast=true;
+
+const DI_MAX_KM=100;   // binnen deze afstand telt de ronde
+const DI_MIN_TONEN=2;  // badge pas vanaf 2 op rij
+
+if(typeof FeesthalRoom.prototype.revealPano==="function"){
+ const diBaseRevealPano=FeesthalRoom.prototype.revealPano;
+ FeesthalRoom.prototype.revealPano=function(){
+  const gVoor=this.data?.game;
+  const wasOnthuld=!!gVoor?.revealed;
+  const uit=diBaseRevealPano.call(this);
+  const g=this.data?.game;
+  // Alleen één keer tellen per ronde en alleen als er echt
+  // resultaten zijn (ontbrekend antwoord = geen reset).
+  if(wasOnthuld){
+   // Basis bouwde results opnieuw: badge-veld terugzetten
+   // zonder opnieuw te tellen.
+   if(g?.id==="pano")for(const [pid,r] of
+    Object.entries(g.results||{}))
+    r.vuurStreak=this.data.players?.[pid]?.vuurStreak||0;
+   return uit;
+  }
+  if(!g||g.id!=="pano"||!g.revealed)return uit;
+  const resultaten=g.results||{};
+  if(!Object.keys(resultaten).length)return uit;
+  if(g.round===0){
+   for(const p of Object.values(this.data.players||{})){
+    p.vuurStreak=0;p.vuurBeste=0;
+   }
+  }
+  for(const pid of g.participants||[]){
+   const p=this.data.players?.[pid];
+   const r=resultaten[pid];
+   if(!p||!r)continue;
+   const raak=Number.isFinite(r.km)&&r.km<=DI_MAX_KM;
+   p.vuurStreak=raak?(p.vuurStreak||0)+1:0;
+   p.vuurBeste=Math.max(p.vuurBeste||0,p.vuurStreak);
+   r.vuurStreak=p.vuurStreak;
+  }
+  return uit;
+ };
+}
+
+if(typeof FeesthalRoom.prototype.makePodium==="function"){
+ const diBasePodium=FeesthalRoom.prototype.makePodium;
+ FeesthalRoom.prototype.makePodium=function(){
+  const vorig=this.data?.game;
+  // Podium opnieuw bouwen vanaf podium: bestaande vuur-
+  // waarden meenemen, anders stript makePodium ze weg.
+  const oudVuur={};
+  if(vorig?.id==="podium"){
+   for(const r of vorig.ranking||[])
+    if(Number.isFinite(r.vuurStreak))oudVuur[r.id]=r.vuurStreak;
+  }
+  const uit=diBasePodium.call(this);
+  const g=this.data?.game;
+  if(g?.id==="podium"&&Array.isArray(g.ranking)){
+   if(vorig?.id==="pano"){
+    for(const r of g.ranking)
+     r.vuurStreak=this.data.players?.[r.id]?.vuurStreak||0;
+   }else if(vorig?.id==="podium"&&Object.keys(oudVuur).length){
+    for(const r of g.ranking)
+     if(r.id in oudVuur)r.vuurStreak=oudVuur[r.id];
+   }
+  }
+  return uit;
+ };
+}
+}
+
+// ---------- Browserkant: alleen badge, geen tips/Henk ----------
+function rondeDiClient(){
+ if(window.__fhDi)return;window.__fhDi=true;
+ const css=document.createElement("style");css.id="diCss";
+ css.textContent=`
+  .di-vuur{margin-left:6px;white-space:nowrap;font-weight:800}`;
+ (document.head||document.body)?.appendChild(css);
+
+ function badge(rij,n){
+  if(!rij||!(n>=2))return;
+  if(rij.querySelector?.(".di-vuur"))return;
+  const naam=rij.querySelector?.(".player-name,.podium-name")
+   ||rij;
+  const s=document.createElement("span");
+  s.className="di-vuur";
+  s.textContent="🔥x"+n;
+  s.title=n+" rondes op rij binnen 100 km";
+  naam.appendChild(s);
+ }
+ function versier(){
+  try{
+   const g=(typeof state!=="undefined")?state?.game:null;
+   if(!g)return;
+   if(g.id==="pano"&&g.revealed){
+    // Zelfde sortering als renderReveal in feesthal-pano.js.
+    const entries=Object.entries(g.results||{})
+     .sort((x,y)=>(y[1].points||0)-(x[1].points||0));
+    const rijen=document.getElementById("panoResults")
+     ?.querySelectorAll(".player")||[];
+    if(rijen.length===entries.length)
+     entries.forEach(([,r],i)=>badge(rijen[i],r.vuurStreak));
+   }
+   if(g.id==="podium"&&Array.isArray(g.ranking)){
+    const r=g.ranking;
+    // Podiumkolommen: zelfde volgorde als renderGame (kop).
+    const order=r.length<=2?r:[r[1],r[0],r[2]].filter(Boolean);
+    const kolommen=document.querySelectorAll?.(".podium-col")
+     ||[];
+    if(kolommen.length===order.length)
+     order.forEach((p,i)=>badge(kolommen[i],p.vuurStreak));
+    // Volledige ranglijst (selectie-laag): ranking-volgorde.
+    const lijst=document.getElementById("selRanglijst")
+     ?.querySelectorAll(".sel-rang-rij")||[];
+    if(lijst.length===r.length)
+     r.forEach((p,i)=>badge(lijst[i],p.vuurStreak));
+   }
+  }catch(e){}
+ }
+ if(typeof renderState==="function"){
+  const diBaseState=renderState;
+  renderState=function(d){
+   diBaseState(d);
+   versier();
+  };
+ }
+ // Ranglijst/onthulling kan ná de state-render verschijnen
+ // (selectie/dd observers); idempotent opnieuw versieren.
+ let gepland=false;
+ if(typeof MutationObserver!=="undefined"&&document.body){
+  new MutationObserver(()=>{
+   if(gepland)return;gepland=true;
+   setTimeout(()=>{gepland=false;versier()},30);
+  }).observe(document.body,{childList:true,subtree:true});
+ }
+ versier();
+}
+const RONDE_DI_JS="("+rondeDiClient.toString()+")();";
+// ============================================================
 // FEESTHAL GAMEFLOW — duidelijke startflow voor de spelavond.
 // Browserlaag bovenop de bestaande spellen: selecteren, zien
 // wie mee kan doen en daarna bewust starten of laten verrassen.
@@ -27083,14 +27943,14 @@ const SCRIPT_VERSIE="20261230dc";
 // App-bundelrevision staat apart van de legacy losse scripts.
 // Zo invalideert een UI-update alleen /app.js en blijven bestaande
 // routes en hun cachecontract ongewijzigd.
-const APP_REV="20270102df";
+const APP_REV="20270102di";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Elke laag staat in eigen
 // try/catch zodat een fout de rest niet stopt, net als bij losse
 // scripts. GAMEFLOW staat na de renderfoutgrens en vangt eigen
 // state-renderfouten op; daarna wordt het laadscherm weggehaald.
-const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_DB_JS,RONDE_DC_JS,RONDE_DD_JS,RONDE_DE_JS,RONDE_DF_JS,GAMEFLOW_JS,RONDE_AL_JS];
+const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_DB_JS,RONDE_DC_JS,RONDE_DD_JS,RONDE_DE_JS,RONDE_DF_JS,RONDE_DG_JS,RONDE_DH_JS,RONDE_DI_JS,GAMEFLOW_JS,RONDE_AL_JS];
 const APP_JS=APP_LAGEN.map(function(s){return "try{"+s+"}catch(e){console.error('Feesthal-laag',e)}"}).join("\n;\n")
  +"\n;try{requestAnimationFrame(function(){requestAnimationFrame(function(){try{document.documentElement.classList.add('fh-klaar')}catch(e){}})})}catch(e){try{document.documentElement.classList.add('fh-klaar')}catch(_){}};\n";
 
@@ -27190,6 +28050,9 @@ export default{
   if(u.pathname==="/ronde-dd.js")return jsResponse(RONDE_DD_JS,u);
   if(u.pathname==="/ronde-de.js")return jsResponse(RONDE_DE_JS,u);
   if(u.pathname==="/ronde-df.js")return jsResponse(RONDE_DF_JS,u);
+  if(u.pathname==="/ronde-dg.js")return jsResponse(RONDE_DG_JS,u);
+  if(u.pathname==="/ronde-dh.js")return jsResponse(RONDE_DH_JS,u);
+  if(u.pathname==="/ronde-di.js")return jsResponse(RONDE_DI_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);
