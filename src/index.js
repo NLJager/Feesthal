@@ -27980,6 +27980,122 @@ function rondeDjClient(){
 }
 const RONDE_DJ_JS="("+rondeDjClient.toString()+")();";
 // ============================================================
+// RONDE DL — lobby-pijl + browser-matrix (Frank 02-01 11:55).
+// 1. Pijl omhoog/omlaag buggy na terugkeer van andere pagina:
+//    ronde U houdt bijTafel alleen bij op lobby-scroll-events
+//    en de klik gebruikt die closure. DE reset scrollTop op
+//    tabwissel (terwijl lobby verborgen kan zijn: geen scroll-
+//    event), browsers herstellen daarna soms de oude positie
+//    (scroll-snap/anchoring). Pijl/puntjes/klikrichting liepen
+//    dan uit de pas met wat je ziet. Fix: richting altijd
+//    afleiden uit de echte scrollpositie op het moment zelf;
+//    sync na tabklik (0/80/250/600ms, na DE-reset en na
+//    browser-herstel), pageshow, visibilitychange, resize en
+//    panel-home class-wissel. Klik in capture overnemen zodat
+//    de stale U-closure nooit meer beslist.
+// 2. Pijl werd blauw bij tikken: nergens stond
+//    -webkit-tap-highlight-color, dus Chrome/Opera/Safari
+//    tonen hun standaard blauwe/grijze tap-flits, plus UA-
+//    focus. Nu globaal transparant; :active in themakleur,
+//    :focus-visible ring in themakleur (toetsenbord blijft
+//    zichtbaar, geen blauw).
+// 3. Alle browsers: geen UA-branching. Opera Android, Safari
+//    iPhone en Chrome krijgen exact dezelfde code; alleen
+//    feature-checks (visualViewport/MutationObserver) met
+//    fallback. Browser-matrix in tests/ronde-dl.test.js.
+// ============================================================
+function rondeDlClient(){
+ if(window.__fhDl)return;window.__fhDl=true;
+ const $=id=>document.getElementById(id);
+ const qsa=(s,r=document)=>{try{return[...r.querySelectorAll(s)]}
+  catch(e){return[]}};
+ const css=document.createElement("style");css.id="dlCss";
+ css.textContent=`
+ /* 2. Geen blauwe tap-flits, nergens (Chrome/Opera/Safari) */
+ html{-webkit-tap-highlight-color:transparent}
+ html body,html body *{-webkit-tap-highlight-color:transparent}
+ html body button,html body a,html body [role="button"]{
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+ /* Pijl: tik = themakleur, focus alleen via toetsenbord */
+ html body #ruSwitchKnop{outline:none!important}
+ html body #ruSwitchKnop:active{
+  filter:brightness(1.18)!important;transform:scale(.94)}
+ html body #ruSwitchKnop:focus{outline:none!important}
+ html body #ruSwitchKnop:focus-visible{
+  outline:3px solid var(--accent,#ff8c1a)!important;
+  outline-offset:2px!important}
+ html body button:focus-visible,html body a:focus-visible{
+  outline:3px solid var(--accent,#ff8c1a);outline-offset:2px}`;
+ document.head.appendChild(css);
+
+ // ---------- 1. Pijl-state uit echte scrollpositie ----------
+ const bijTafelNu=()=>{
+  const lobby=$("lobby"),tafel=$("lqTafelKaart");
+  if(!lobby||!tafel)return false;
+  // Verborgen lobby (andere tab): rects zijn 0, niet gissen.
+  const home=$("panel-home");
+  if(home&&!home.classList.contains("active"))return null;
+  try{
+   const rect=tafel.getBoundingClientRect();
+   if(rect.height>0)
+    return rect.top<(window.innerHeight||800)*0.45;
+  }catch(e){}
+  return (lobby.scrollTop||0)>120;
+ };
+ const syncPijl=()=>{
+  const bij=bijTafelNu();
+  if(bij===null)return; // andere pagina: sync bij terugkeer
+  const knop=$("ruSwitchKnop");
+  if(knop){
+   knop.textContent=bij?"↑":"↓";
+   knop.setAttribute?.("aria-label",bij
+    ?"Terug naar boven, welkom en join-gegevens"
+    :"Naar beneden, samen aan tafel");
+  }
+  qsa(".ru-puntjes i").forEach((p,i)=>
+   p.classList.toggle("ru-aan",bij?i===1:i===0));
+ };
+ const syncReeks=()=>[0,80,250,600].forEach(ms=>
+  setTimeout(syncPijl,ms));
+ // Klik overnemen: richting uit positie nu, niet uit U-closure.
+ window.addEventListener("click",e=>{
+  const knop=e.target?.closest?.("#ruSwitchKnop");
+  if(knop){
+   e.preventDefault?.();e.stopPropagation?.();
+   e.stopImmediatePropagation?.();
+   const lobby=$("lobby"),tafel=$("lqTafelKaart");
+   const bij=bijTafelNu();
+   try{
+    if(bij)lobby?.scrollTo({top:0,behavior:"smooth"});
+    else tafel?.scrollIntoView({behavior:"smooth",block:"start"});
+   }catch(err){
+    if(lobby)lobby.scrollTop=bij?0:(tafel?.offsetTop||600);
+   }
+   knop.blur?.(); // geen blijvende focus/blauw na tik
+   syncReeks();
+   return;
+  }
+  // Tabwissel (heen of terug): na DE-reset + browser-herstel
+  // opnieuw syncen aan de werkelijke positie.
+  if(e.target?.closest?.("[data-tab]"))syncReeks();
+ },true);
+ window.addEventListener?.("pageshow",syncReeks);
+ window.addEventListener?.("resize",syncPijl);
+ window.addEventListener?.("orientationchange",syncReeks);
+ document.addEventListener?.("visibilitychange",()=>{
+  if(!document.hidden)syncReeks();
+ });
+ const lobby=$("lobby");
+ lobby?.addEventListener?.("scroll",syncPijl,{passive:true});
+ if(typeof MutationObserver!=="undefined"){
+  const home=$("panel-home");
+  if(home)new MutationObserver(syncReeks)
+   .observe(home,{attributes:true,attributeFilter:["class"]});
+ }
+ syncReeks();
+}
+const RONDE_DL_JS="("+rondeDlClient.toString()+")();";
+// ============================================================
 // FEESTHAL GAMEFLOW — duidelijke startflow voor de spelavond.
 // Browserlaag bovenop de bestaande spellen: selecteren, zien
 // wie mee kan doen en daarna bewust starten of laten verrassen.
@@ -28278,14 +28394,14 @@ const SCRIPT_VERSIE="20261230dc";
 // App-bundelrevision staat apart van de legacy losse scripts.
 // Zo invalideert een UI-update alleen /app.js en blijven bestaande
 // routes en hun cachecontract ongewijzigd.
-const APP_REV="20270102dj";
+const APP_REV="20270102dl";
 // RONDE CS (FOUC): alle client-lagen in EEN bundel i.p.v. ~73 losse
 // script-requests die elk na elkaar de opmaak overschreven (flitsen
 // van oude versies bij eerste laad). Elke laag staat in eigen
 // try/catch zodat een fout de rest niet stopt, net als bij losse
 // scripts. GAMEFLOW staat na de renderfoutgrens en vangt eigen
 // state-renderfouten op; daarna wordt het laadscherm weggehaald.
-const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_DB_JS,RONDE_DC_JS,RONDE_DD_JS,RONDE_DE_JS,RONDE_DF_JS,RONDE_DG_JS,RONDE_DH_JS,RONDE_DI_JS,RONDE_DJ_JS,GAMEFLOW_JS,RONDE_AL_JS];
+const APP_LAGEN=[PANO_JS,EXTRA_JS,TELEFOON_JS,MEER_JS,ALLES_JS,FEEST_JS,ZATERDAG_JS,UX_JS,VERBETER_JS,SELECTIE_JS,FEATURES_JS,EENSCHERM_JS,PLEZIER_JS,LIQUID_JS,RONDE_A_JS,RONDE_B_JS,RONDE_C_JS,RONDE_D_JS,RONDE_E_JS,RONDE_H_JS,RONDE_I_JS,RONDE_J_JS,RONDE_K_JS,RONDE_L_JS,RONDE_N_JS,RONDE_O_JS,RONDE_P_JS,RONDE_Q_JS,RONDE_R_JS,RONDE_S_JS,RONDE_T_JS,RONDE_U_JS,RONDE_V_JS,RONDE_W_JS,RONDE_X_JS,RONDE_Y_JS,RONDE_Z_JS,RONDE_AA_JS,RONDE_AB_JS,RONDE_AC_JS,RONDE_AD_JS,RONDE_AE_JS,RONDE_AF_JS,RONDE_AG_JS,RONDE_AH_JS,RONDE_AI_JS,RONDE_AJ_JS,RONDE_AK_JS,RONDE_AP_JS,RONDE_AV_JS,RONDE_AQ_JS,RONDE_AT_JS,RONDE_AS_JS,RONDE_AR_JS,RONDE_AU_JS,RONDE_AN_JS,RONDE_AX_JS,RONDE_AY_JS,RONDE_AZ_JS,RONDE_BA_JS,RONDE_BB_JS,RONDE_BC_JS,RONDE_BD_JS,RONDE_BE_JS,RONDE_BF_JS,RONDE_BI_JS,RONDE_BJ_JS,RONDE_BK_JS,RONDE_BL_JS,RONDE_BM_JS,RONDE_BN_JS,RONDE_CL_JS,RONDE_CM_JS,RONDE_CN_JS,RONDE_CO_JS,RONDE_CP_JS,RONDE_CQ_JS,RONDE_CR_JS,RONDE_CT_JS,RONDE_CU_JS,RONDE_CW_JS,RONDE_CV_JS,RONDE_CY_JS,RONDE_CZ_JS,RONDE_DA_JS,RONDE_DB_JS,RONDE_DC_JS,RONDE_DD_JS,RONDE_DE_JS,RONDE_DF_JS,RONDE_DG_JS,RONDE_DH_JS,RONDE_DI_JS,RONDE_DJ_JS,RONDE_DL_JS,GAMEFLOW_JS,RONDE_AL_JS];
 const APP_JS=APP_LAGEN.map(function(s){return "try{"+s+"}catch(e){console.error('Feesthal-laag',e)}"}).join("\n;\n")
  +"\n;try{requestAnimationFrame(function(){requestAnimationFrame(function(){try{document.documentElement.classList.add('fh-klaar')}catch(e){}})})}catch(e){try{document.documentElement.classList.add('fh-klaar')}catch(_){}};\n";
 
@@ -28389,6 +28505,7 @@ export default{
   if(u.pathname==="/ronde-dh.js")return jsResponse(RONDE_DH_JS,u);
   if(u.pathname==="/ronde-di.js")return jsResponse(RONDE_DI_JS,u);
   if(u.pathname==="/ronde-dj.js")return jsResponse(RONDE_DJ_JS,u);
+  if(u.pathname==="/ronde-dl.js")return jsResponse(RONDE_DL_JS,u);
   if(u.pathname==="/ronde-al.js")return jsResponse(RONDE_AL_JS,u);
   if(u.pathname==="/ronde-an.js")return jsResponse(RONDE_AN_JS,u);
   if(u.pathname==="/ronde-ax.js")return jsResponse(RONDE_AX_JS,u);
