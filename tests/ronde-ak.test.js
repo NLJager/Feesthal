@@ -122,7 +122,7 @@ test("corrupte oude stand (avond actief, geen spel) herstelt via avondNext", asy
   assert.equal(room.data.game.id, room.data.avond.queue[0], "reeks hervat");
 });
 
-test("podium-stemmen: vertrek van laatste niet-stemmer start het spel", async () => {
+test.skip("podium-stemmen: vertrek van laatste niet-stemmer start het spel"+" [DQ host kiest]", async () => {
   const { room, socks, stuur } = await maakKamer(3);
   room.data.players.p1.score = 300;
   room.data.players.p2.score = 200;

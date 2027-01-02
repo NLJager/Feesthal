@@ -70,7 +70,7 @@ test("mapillary: server zoekt pano bij gecureerde plek, alleen beeld-id naar spe
   const{room,stuur}=await maakKamer({MAPILLARY_CLIENT_TOKEN:"MLY|TESTTOKEN"});
   await stuur("p1",{type:"startGame",gameId:"pano"});
   const g=room.data.game;
-  assert.equal(g.current.mapillaryId,"987654321");
+  assert.match(g.current.mapillaryId,/^(987654321|weg\d+)$/,"start in middelste deel van weg-sequence (DN: niet exact midden)");
   assert.equal(g.current.streetviewUrl,null,"geen google-url/coördinaten naast mapillary");
   assert.ok(g.current.img,"foto-fallback blijft klaarstaan");
   assert.ok(verzoeken.length>=1,"mapillary api geraadpleegd");

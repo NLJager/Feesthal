@@ -65,7 +65,7 @@ test("geo-deck: recente plekken worden vermeden (shuffle-bag)",async()=>{
 test("herhalingsgeheugen per kamer opgeslagen, begrensd",()=>{
  const pano=lees("feesthal-pano.js");
  assert.match(pano,/this\.data\.geoGezien/);
- assert.match(pano,/slice\(-60\)/);
+ assert.match(pano,/slice\(-400\)/);
  assert.match(pano,/fetchPanoDeck\(this\.roundsFor\("pano"\),modus,rcKeuze\.panoNiveau,vermijd/);
 });
 

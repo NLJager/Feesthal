@@ -107,7 +107,10 @@ const VOLGORDE = [
   "feesthal-ronde-di.js",
   "feesthal-ronde-dj.js",
   "feesthal-ronde-dl.js",
+  "feesthal-ronde-do.js",
+  "feesthal-ronde-dp.js",
   "feesthal-gameflow.js",
+  "feesthal-ronde-dq.js",
   "feesthal-ronde-al.js", // renderfoutgrens echt laatste clientlaag
   "feesthal-eindblok.js",
 ];

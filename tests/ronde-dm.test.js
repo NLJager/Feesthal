@@ -32,7 +32,10 @@ test("DM lopen: loopknoppen + spatial + sequence-toetsen", () => {
 test("DM random weg-sequence: kiest midden van lange reeks, geen los plein-pano", async () => {
   const start = pano.indexOf("const PANO_ANKERS=");
   const end = pano.indexOf("\n\n\n// Ronde AZ:", start);
-  const code = pano.slice(start, end);
+  // DN: cooldown-helpers staan vóór fetchPanoDeck; meeknippen.
+  const helpers = pano.slice(pano.indexOf("// ---------- DN:"),
+    pano.indexOf("async function fetchPanoDeck"));
+  const code = helpers + pano.slice(start, end);
   const distKm = (a, b) => {
     const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLon = (b.lon - a.lon) * Math.PI / 180;
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
@@ -54,7 +57,9 @@ test("DM random weg-sequence: kiest midden van lange reeks, geen los plein-pano"
   const { mapillaryDeck, PANO_ANKERS } = fn(distKm, () => "tok", () => "mapillary", fetchMock);
   assert.ok(PANO_ANKERS.nl.length >= 25 && PANO_ANKERS.wereld.length >= 25);
   const deck = await mapillaryDeck([{ name: "Domplein, Utrecht", lat: 52.09, lon: 5.12, img: "x" }], {}, "nl");
-  assert.equal(deck[0].mapillaryId, "weg10", "midden van de weg-sequence");
+  // DN: startpunt willekeurig in het middelste deel (exact het
+  // midden gaf tussen spellen precies dezelfde plek).
+  assert.match(deck[0].mapillaryId, /^weg([5-9]|1[0-4])$/, "middelste deel van de weg-sequence");
   assert.match(deck[0].name, /^Willekeurige weg bij /);
   assert.match(urls[0], /is_pano=true&limit=500/);
 });
@@ -62,7 +67,10 @@ test("DM random weg-sequence: kiest midden van lange reeks, geen los plein-pano"
 test("DM geen sequence -> fallback blijft curated wegfoto", async () => {
   const start = pano.indexOf("const PANO_ANKERS=");
   const end = pano.indexOf("\n\n\n// Ronde AZ:", start);
-  const code = pano.slice(start, end);
+  // DN: cooldown-helpers staan vóór fetchPanoDeck; meeknippen.
+  const helpers = pano.slice(pano.indexOf("// ---------- DN:"),
+    pano.indexOf("async function fetchPanoDeck"));
+  const code = helpers + pano.slice(start, end);
   const distKm = () => 1;
   const fetchMock = async () => ({ ok: true, json: async () => ({ data: [
     { id: "los", is_pano: true, sequence_id: "s1", captured_at: 1,

@@ -29,7 +29,7 @@ test("server mijdt host-cooldown, begrensd en veilig", () => {
     new URL("../src/onderdelen/feesthal-pano.js", import.meta.url), "utf8");
   assert.match(pano, /p\.geoVermijd/);
   assert.match(pano, /typeof x==="string"&&x\.length<=300/);
-  assert.match(pano, /slice\(0,30\)/);
+  assert.match(pano, /slice\(0,240\)/);
   assert.match(pano, /fetchPanoDeck\(this\.roundsFor\("pano"\),modus,rcKeuze\.panoNiveau,vermijd\)/);
-  assert.match(pano, /slice\(-60\)/);
+  assert.match(pano, /slice\(-400\)/);
 });

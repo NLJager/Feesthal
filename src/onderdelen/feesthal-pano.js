@@ -1057,6 +1057,59 @@ function panoStad(x){
  const delen=String(x?.name||"").split(",");
  return delen[delen.length-1].trim().toLowerCase();
 }
+// ---------- DN: sterke locatie-cooldown (Frank: vaak dezelfde
+// plekken, tussen spellen precies dezelfde, nooit herhalen) ----------
+// Oorzaak: alleen de gecureerde fallback-foto werd onthouden;
+// de echte Mapillary-plek (beeld/sequence/coördinaten) niet, en
+// de sequence-keuze negeerde de vermijdlijst volledig (zelfde
+// dominante sequence won telkens). Nu compacte sleutels:
+//  m:<beeld-id>  s:<sequence-id>  c:<lat3>,<lon3>  a:<anker>
+// plus legacy foto-URL's. Eén lijst, alleen mee in het bestaande
+// start-bericht (host) en de bestaande kamer-commit (server):
+// geen polling, geen extra berichten.
+const PANO_COOLDOWN_KM=1.5; // zelfde straat/buurt = herhaling
+function panoCoordSleutel(lat,lon){
+ return "c:"+Number(lat).toFixed(3)+","+Number(lon).toFixed(3);
+}
+function panoSleutels(item){
+ const uit=[];
+ if(!item)return uit;
+ if(item.img)uit.push(String(item.img));
+ if(item.mapillaryId)uit.push("m:"+item.mapillaryId);
+ if(item.mapillarySequenceId)uit.push("s:"+item.mapillarySequenceId);
+ if(Number.isFinite(item.lat)&&Number.isFinite(item.lon))
+  uit.push(panoCoordSleutel(item.lat,item.lon));
+ if(item.ankerNaam)uit.push("a:"+String(item.ankerNaam).toLowerCase());
+ return uit;
+}
+function panoVermijdParse(vermijd){
+ const sleutels=new Set(),punten=[],ankers=new Set();
+ const lijst=Array.isArray(vermijd)?vermijd:[];
+ lijst.forEach((k,i)=>{
+  if(typeof k!=="string"||!k)return;
+  sleutels.add(k);
+  if(k.startsWith("c:")){
+   const [lat,lon]=k.slice(2).split(",").map(Number);
+   if(Number.isFinite(lat)&&Number.isFinite(lon))punten.push({lat,lon});
+  }
+  // Anker (stad) alleen zacht blokkeren: laatste ~3 potjes
+  // (40 sleutels), anders raakt de ankerlijst ooit op.
+  // Beeld/sequence/coördinaten blijven hard voor de hele lijst.
+  if(k.startsWith("a:")&&i>=lijst.length-40)ankers.add(k.slice(2));
+ });
+ return {sleutels,punten,ankers};
+}
+function panoTeDichtbij(lat,lon,punten,minKm=PANO_COOLDOWN_KM){
+ return (punten||[]).some(p=>distKm({lat,lon},p)<minKm);
+}
+function panoCtxVoegToe(ctx,item){
+ for(const k of panoSleutels(item)){
+  ctx.sleutels.add(k);
+  if(k.startsWith("a:"))ctx.ankers.add(k.slice(2));
+ }
+ if(Number.isFinite(item?.lat)&&Number.isFinite(item?.lon))
+  ctx.punten.push({lat:item.lat,lon:item.lon});
+}
 async function fetchPanoDeck(n,modus="wereld",niveau="normaal",vermijd=[]){
  // Alleen expliciet gecureerde straatplekken, nooit twee keer dezelfde.
  // Ronde AY (shuffle-bag-les GeoGuessr/WorldGuessr): plekken
@@ -1064,7 +1117,8 @@ async function fetchPanoDeck(n,modus="wereld",niveau="normaal",vermijd=[]){
  // als de verse pool op is, en nooit twee keer dezelfde stad
  // in één potje (Utrecht/Amsterdam hebben meerdere foto's).
  const doel=Math.max(1,n);
- const gezien=new Set(vermijd||[]);
+ const ctx=panoVermijdParse(vermijd);
+ const gezien=ctx.sleutels;
  const pool=panoPool(modus,niveau);
  const straatPlekken=PANO_PLEKKEN.filter(x=>PANO_STRAAT_NAMEN.has(x.name));
  const deck=[],steden=new Set();
@@ -1072,7 +1126,8 @@ async function fetchPanoDeck(n,modus="wereld",niveau="normaal",vermijd=[]){
   for(const x of lijst){
    if(deck.length>=doel)return;
    if(deck.includes(x))continue;
-   if(skipGezien&&gezien.has(x.img))continue;
+   if(skipGezien&&(gezien.has(x.img)
+    ||panoTeDichtbij(x.lat,x.lon,ctx.punten)))continue;
    if(skipStad&&steden.has(panoStad(x)))continue;
    deck.push(x);steden.add(panoStad(x));
   }
@@ -1126,7 +1181,12 @@ const PANO_ANKERS={
   ["Hilversum",52.230,5.166],["Gouda",52.011,4.710],["Delft",52.011,4.357],
   ["Dordrecht",51.813,4.690],["Venlo",51.370,6.172],["Heerlen",50.888,5.979],
   ["Roermond",51.194,5.987],["Lelystad",52.518,5.475],["Sneek",53.033,5.660],
-  ["Hoogeveen",52.722,6.476],["Coevorden",52.660,6.741],["Klazienaveen",52.725,6.988]],
+  ["Hoogeveen",52.722,6.476],["Coevorden",52.660,6.741],["Klazienaveen",52.725,6.988],
+  ["Enschede",52.221,6.894],["Maastricht",50.851,5.691],["Amersfoort",52.156,5.388],
+  ["Almere",52.350,5.264],["Ede",52.041,5.666],["Oss",51.765,5.518],
+  ["Helmond",51.481,5.655],["Roosendaal",51.530,4.465],["Vlaardingen",51.912,4.341],
+  ["Kampen",52.555,5.911],["Drachten",53.112,6.098],["Heerenveen",52.960,5.925],
+  ["Bergen op Zoom",51.495,4.287],["Zaanstad",52.439,4.829],["Hengelo",52.266,6.793]],
  europa:[["Kassel",51.312,9.479],["Hannover",52.375,9.732],["Bremen",53.079,8.801],
   ["Dortmund",51.514,7.468],["Essen",51.456,7.012],["Bonn",50.737,7.098],
   ["Mainz",49.992,8.247],["Freiburg",47.999,7.842],["Augsburg",48.370,10.897],
@@ -1138,7 +1198,15 @@ const PANO_ANKERS={
   ["Valencia",39.470,-0.376],["Porto",41.158,-8.629],["Coimbra",40.203,-8.410],
   ["Bologna",44.494,11.343],["Verona",45.438,10.992],["Turijn",45.070,7.687],
   ["Gent",51.054,3.717],["Antwerpen",51.219,4.402],["Luik",50.633,5.567],
-  ["Luxemburg",49.612,6.130],["Basel",47.560,7.588]],
+  ["Luxemburg",49.612,6.130],["Basel",47.560,7.588],
+  ["Münster",51.961,7.626],["Bielefeld",52.021,8.535],["Göttingen",51.541,9.915],
+  ["Erfurt",50.978,11.032],["Dresden",51.050,13.738],["Leipzig",51.340,12.375],
+  ["Nürnberg",49.452,11.077],["Stuttgart",48.776,9.182],["Mannheim",49.488,8.469],
+  ["Metz",49.120,6.177],["Nancy",48.693,6.184],["Amiens",49.894,2.296],
+  ["Rouen",49.444,1.099],["Charleroi",50.411,4.444],["Brugge",51.209,3.225],
+  ["Hasselt",50.931,5.338],["Innsbruck",47.269,11.404],["Salzburg",47.809,13.055],
+  ["Katowice",50.265,19.023],["Łódź",51.759,19.456],["Bilbao",43.263,-2.935],
+  ["Alicante",38.346,-0.491],["Genua",44.406,8.933]],
  wereld:[["Toronto",43.653,-79.383],["Montréal",45.502,-73.567],["Chicago",41.878,-87.630],
   ["Denver",39.739,-104.990],["Phoenix",33.448,-112.074],["Dallas",32.777,-96.797],
   ["Atlanta",33.749,-84.388],["Nashville",36.163,-86.781],["Columbus",39.961,-82.999],
@@ -1149,26 +1217,54 @@ const PANO_ANKERS={
   ["Osaka",34.694,135.502],["Seoul",37.567,126.978],["Taipei",25.033,121.565],
   ["Bangkok",13.756,100.502],["Jakarta",-6.208,106.846],["Sydney",-33.869,151.209],
   ["Melbourne",-37.814,144.963],["Perth",-31.952,115.857],["Auckland",-36.849,174.763],
-  ["Istanboel",41.008,28.978],["Ankara",39.933,32.860]]
+  ["Istanboel",41.008,28.978],["Ankara",39.933,32.860],
+  ["Minneapolis",44.978,-93.265],["St. Louis",38.627,-90.199],["Cleveland",41.499,-81.694],
+  ["Pittsburgh",40.441,-79.991],["Charlotte",35.227,-80.843],["San Antonio",29.424,-98.494],
+  ["Austin",30.267,-97.743],["Oklahoma City",35.468,-97.516],["Tulsa",36.154,-95.993],
+  ["Wichita",37.688,-97.337],["Omaha",41.257,-95.935],["Des Moines",41.587,-93.620],
+  ["Curitiba",-25.429,-49.267],["Córdoba",-31.420,-64.189],["Lima",-12.046,-77.043],
+  ["Bogotá",4.711,-74.072],["Durban",-29.858,31.022],["Pretoria",-25.748,28.188],
+  ["Nagoya",35.181,136.906],["Busan",35.180,129.076],["Kaohsiung",22.620,120.312],
+  ["Kuala Lumpur",3.139,101.687],["Hanoi",21.028,105.854],["Brisbane",-27.470,153.026],
+  ["Adelaide",-34.929,138.601],["Christchurch",-43.532,172.637],["Izmir",38.419,27.129]]
 };
-function panoAnker(modus,item){
+function panoAnker(modus,item,vermijdAnkers){
  const lijst=PANO_ANKERS[modus]||PANO_ANKERS.wereld;
- if(Math.random()<0.75||!item||!Number.isFinite(item.lat)){
-  const a=lijst[Math.floor(Math.random()*lijst.length)];
+ const vrij=lijst.filter(a=>!vermijdAnkers?.has(a[0].toLowerCase()));
+ const delen=String(item?.name||"").split(",");
+ const stadNaam=delen[delen.length-1].trim();
+ // DN: bijna altijd een willekeurig anker (de gecureerde stad
+ // herhaalde zich: Amsterdam/Utrecht/Leipzig), en nooit een
+ // anker uit dit deck of de laatste potjes in deze kamer.
+ if(Math.random()<0.9||!item||!Number.isFinite(item.lat)
+  ||vermijdAnkers?.has(stadNaam.toLowerCase())){
+  const bron=vrij.length?vrij:lijst;
+  const a=bron[Math.floor(Math.random()*bron.length)];
   return {naam:a[0],lat:a[1],lon:a[2]};
  }
- const delen=String(item.name||"").split(",");
- return {naam:delen[delen.length-1].trim()||"een stad",lat:item.lat,lon:item.lon};
+ return {naam:stadNaam||"een stad",lat:item.lat,lon:item.lon};
 }
 function panoOffset(punt,minM,maxM){
  const hoek=Math.random()*Math.PI*2;
- const afstand=minM+Math.random()*(maxM-minM);
+ // Voorkeur buiten het centrum: pow<1 skewt naar maxM.
+ const afstand=minM+Math.pow(Math.random(),0.65)*(maxM-minM);
  const dLat=afstand*Math.cos(hoek)/111320;
  const dLon=afstand*Math.sin(hoek)/(111320*Math.max(0.25,Math.cos(punt.lat*Math.PI/180)));
  return {lat:punt.lat+dLat,lon:punt.lon+dLon};
 }
-async function mapillaryWegBeeld(anker,token){
- const centrum=panoOffset(anker,800,3500);
+const PANO_OFFSET={nl:[1200,6000],europa:[1500,9000],wereld:[2000,12000]};
+function panoGewogenKeuze(kandidaten,rand){
+ // Gewicht groeit met afstand tot het ankercentrum: centrum
+ // mag (op straat), een willekeurige weg erbuiten wint vaker.
+ let totaal=0;
+ for(const k of kandidaten)totaal+=k.gewicht;
+ let r=(rand??Math.random())*totaal;
+ for(const k of kandidaten){r-=k.gewicht;if(r<=0)return k}
+ return kandidaten[kandidaten.length-1];
+}
+async function mapillaryWegBeeld(anker,token,ctx,modus){
+ const [minM,maxM]=PANO_OFFSET[modus]||PANO_OFFSET.wereld;
+ const centrum=panoOffset(anker,minM,maxM);
  const deltaLat=0.0042;
  const deltaLon=Math.min(0.009,deltaLat/Math.max(0.25,Math.cos(centrum.lat*Math.PI/180)));
  const bbox=[centrum.lon-deltaLon,centrum.lat-deltaLat,centrum.lon+deltaLon,centrum.lat+deltaLat]
@@ -1200,40 +1296,69 @@ async function mapillaryWegBeeld(anker,token){
  const kandidaten=[];
  for(const reeks of perSequence.values()){
   if(reeks.length<10)continue;
+  // DN: hele sequence in cooldown = overslaan, ook als alleen
+  // het beeld-id of de buurt recent was (filter hieronder).
+  if(ctx?.sleutels.has("s:"+reeks[0].sequenceId))continue;
   reeks.sort((a,b)=>a.t-b.t);
   const lats=reeks.map(b=>b.lat),lons=reeks.map(b=>b.lon);
   const diagonaalM=distKm({lat:Math.min(...lats),lon:Math.min(...lons)},
    {lat:Math.max(...lats),lon:Math.max(...lons)})*1000;
   if(diagonaalM<120)continue;
-  const midden=reeks[Math.floor(reeks.length/2)];
-  const i=reeks.indexOf(midden);
-  const vorig=reeks[i-1],volgend=reeks[i+1];
-  if(!vorig||!volgend)continue;
-  if(distKm(midden,vorig)>0.06||distKm(midden,volgend)>0.06)continue;
-  kandidaten.push({beeld:midden,score:reeks.length+diagonaalM/50});
+  // Startpunt willekeurig in het middelste deel van de reeks
+  // (niet altijd exact het midden: dat was "precies dezelfde
+  // plek"), met loopbare buren aan beide kanten.
+  const van=Math.floor(reeks.length*0.25),tot=Math.ceil(reeks.length*0.75);
+  const posities=[];
+  for(let i=Math.max(1,van);i<Math.min(reeks.length-1,tot);i++)posities.push(i);
+  let beeld=null;
+  const startI=posities.length?Math.floor(Math.random()*posities.length):0;
+  for(let n=0;n<posities.length&&!beeld;n++){
+   const i=posities[(startI+n)%posities.length];
+   const b=reeks[i];
+   if(ctx?.sleutels.has("m:"+b.id))continue;
+   if(ctx&&panoTeDichtbij(b.lat,b.lon,ctx.punten))continue;
+   if(distKm(b,reeks[i-1])>0.06||distKm(b,reeks[i+1])>0.06)continue;
+   beeld=b;break;
+  }
+  if(!beeld)continue;
+  const centrumKm=distKm(beeld,anker);
+  kandidaten.push({beeld,
+   gewicht:0.25+Math.min(centrumKm,8)
+    +Math.min(diagonaalM,2000)/2000*0.5});
  }
  if(!kandidaten.length)return null;
- kandidaten.sort((a,b)=>b.score-a.score);
- const top=kandidaten.slice(0,Math.min(5,kandidaten.length));
- return top[Math.floor(Math.random()*top.length)].beeld;
+ return panoGewogenKeuze(kandidaten).beeld;
 }
-async function mapillaryDeck(deck,env,modus="wereld"){
+async function mapillaryDeck(deck,env,modus="wereld",vermijd=[]){
  const token=mapillaryToken(env);
  const uit=(deck||[]).map(x=>({...x}));
  if(!token||streetviewRoute(env)!=="mapillary")return uit;
- await Promise.all(uit.map(async item=>{
+ // DN: sequentieel i.p.v. parallel, met één gedeelde cooldown-
+ // context. Elke gekozen plek blokkeert meteen beeld, sequence,
+ // buurt (1,5 km) en anker voor de volgende rondes: herhaling
+ // binnen het deck is daarmee onmogelijk, en met de vermijd-
+ // lijst uit kamer + host ook tussen spellen. Zelfde aantal
+ // Mapillary-verzoeken als voorheen (filteren gebeurt binnen
+ // het antwoord; alleen een volledig geblokkeerde bbox kost
+ // een nieuwe poging, begrensd op 6 per ronde).
+ const ctx=panoVermijdParse(vermijd);
+ for(const item of uit){
   let beeld=null,anker=null;
-  for(let poging=0;poging<5&&!beeld;poging++){
-   anker=panoAnker(modus,item);
-   beeld=await mapillaryWegBeeld(anker,token);
+  for(let poging=0;poging<6&&!beeld;poging++){
+   anker=panoAnker(modus,item,ctx.ankers);
+   beeld=await mapillaryWegBeeld(anker,token,ctx,modus);
   }
   if(beeld){
    item.mapillaryId=beeld.id;
+   item.mapillarySequenceId=beeld.sequenceId;
    item.mapillaryCredit=beeld.credit;
    item.lat=beeld.lat;item.lon=beeld.lon;
+   item.ankerNaam=anker.naam;
    item.name="Willekeurige weg bij "+anker.naam;
   }
- }));
+  // Ook de fallback-foto blokkeert haar buurt voor latere rondes.
+  panoCtxVoegToe(ctx,item);
+ }
  return uit;
 }
 
@@ -1313,16 +1438,20 @@ Object.assign(FeesthalRoom.prototype,{
    // sleutels mee (cooldown over kamers heen). Alleen
    // strings, begrensd; verse pool eerst, herhaling mag
    // pas als de pool op is (fetchPanoDeck regelt dat).
+   // DN: compacte sleutels (m:/s:/c:/a:) + legacy foto-URL's;
+   // tot 240 stuks (~80 plekken) in dit ene start-bericht.
    const hostVermijd=(Array.isArray(p.geoVermijd)?p.geoVermijd:[])
-    .filter(x=>typeof x==="string"&&x.length<=300).slice(0,30);
+    .filter(x=>typeof x==="string"&&x.length<=300).slice(0,240);
    const vermijd=[...new Set([...(this.data.geoGezien||[]),...hostVermijd])];
-   const deck=await mapillaryDeck(await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau,vermijd),this.env,modus);
+   const deck=await mapillaryDeck(await fetchPanoDeck(this.roundsFor("pano"),modus,rcKeuze.panoNiveau,vermijd),this.env,modus,vermijd);
    if(deck.length<this.roundsFor("pano")){fail("Er konden geen geschikte 360°-foto's worden geladen. Probeer het zo nog eens.");return true}
-   // Herhalingsgeheugen per kamer (max ~5 potjes): wie opnieuw
-   // speelt ziet eerst verse plekken. Alleen img-sleutels,
-   // geen coördinaten; lift mee op de bestaande commit.
+   // Herhalingsgeheugen per kamer: beeld/sequence/coördinaat-
+   // /anker-sleutels van de échte plekken, max 400 (~100
+   // rondes). Lift mee op de bestaande commit, geen extra
+   // dataverkeer. Volgorde = oud->nieuw (anker-blokkade leest
+   // alleen de staart, zie panoVermijdParse).
    this.data.geoGezien=[...vermijd,
-    ...deck.map(x=>x.img)].slice(-60);
+    ...deck.flatMap(x=>panoSleutels(x))].slice(-400);
    this.freshStartIfNeeded();
    this.data.gameStarted=true;
    this.pano={deck,answer:null,guesses:{},modus,beweging:rcKeuze.panoBeweging==="vast"?"vast":"bewegen",hints:{},hintRonde:{}};
@@ -1403,13 +1532,17 @@ Object.assign(FeesthalRoom.prototype,{
    if(g?.id!=="pano"||g.phase!=="playing"||g.revealed)return true;
    if(Object.keys(g.guesses||{}).length){fail("Er staat al een pin vast, deze foto kan niet meer worden overgeslagen.");return true}
    const gebruikt=new Set(this.pano.deck.map(x=>x.img));
-   const recent=new Set(this.data.geoGezien||[]);
+   const vermijd=[...new Set([...(this.data.geoGezien||[]),
+    ...this.pano.deck.flatMap(x=>panoSleutels(x))])];
+   const ctx=panoVermijdParse(vermijd);
    const kandidaat=panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau)
-    .find(x=>!gebruikt.has(x.img)&&!recent.has(x.img))
+    .find(x=>!gebruikt.has(x.img)&&!ctx.sleutels.has(x.img)
+     &&!panoTeDichtbij(x.lat,x.lon,ctx.punten))
     ||panoPool(this.pano.modus||"wereld",this.data.rc?.panoNiveau)
     .find(x=>!gebruikt.has(x.img));
    if(!kandidaat){fail("Geen vervangende foto gevonden.");return true}
-   const [vervanger]=await mapillaryDeck([kandidaat],this.env,this.pano?.modus||"wereld");
+   const [vervanger]=await mapillaryDeck([kandidaat],this.env,this.pano?.modus||"wereld",vermijd);
+   this.data.geoGezien=[...vermijd,...panoSleutels(vervanger)].slice(-400);
    this.pano.deck[g.round]=vervanger;
    // Nieuwe foto = nieuwe ronde-inhoud: hints, landfase en
    // puntenkap van de kapotte foto gelden niet meer.
@@ -1458,7 +1591,7 @@ Object.assign(FeesthalRoom.prototype,{
   const volgende=this.pano.deck[g.round+1];
   if(volgende)g.volgendeImg=panoImgKlein(volgende.img);
   if(!a)return;
-  g.answer={lat:a.lat,lon:a.lon,name:a.name,credit:a.mapillaryId?(a.mapillaryCredit||"Mapillary"):a.credit,creditUrl:a.mapillaryId?("https://www.mapillary.com/app/?pKey="+encodeURIComponent(a.mapillaryId)):a.creditUrl,license:a.mapillaryId?"CC BY-SA 4.0":a.license};
+  g.answer={lat:a.lat,lon:a.lon,name:a.name,mapillarySequenceId:a.mapillarySequenceId||null,credit:a.mapillaryId?(a.mapillaryCredit||"Mapillary"):a.credit,creditUrl:a.mapillaryId?("https://www.mapillary.com/app/?pKey="+encodeURIComponent(a.mapillaryId)):a.creditUrl,license:a.mapillaryId?"CC BY-SA 4.0":a.license};
   const personal={};
   for(const pid of g.participants){
    const gs=this.pano.guesses[pid],km=gs?distKm(gs,a):null;
@@ -1517,6 +1650,59 @@ function panoClient(){
   meldingen.add(sleutel);
   try{send("panoGeladen")}catch(e){meldingen.delete(sleutel)}
  }
+ // DN: host-cooldown versterkt. Eigen sleutel V2 (ronde BE
+ // kapt V1 op 30 af bij elke markering) met compacte sleutels
+ // van de échte plek: m:<beeld> tijdens de ronde, s:<sequence>
+ // + c:<lat3>,<lon3> na de onthulling, plus de foto-URL.
+ // Max 240 sleutels (~80 plekken), verval 180 dagen. Alleen
+ // mee in het bestaande start-bericht; geen polling (markeren
+ // gebeurt in renderGame, schrijven alleen bij nieuwe sleutel).
+ const DN_SLEUTEL="fhGeoGezienV2",DN_MAX=240,DN_VERVAL=180*24*3600*1000;
+ const dnGemarkeerd=new Set();
+ const dnLees=()=>{
+  try{
+   let rauw=JSON.parse(localStorage.getItem(DN_SLEUTEL)||"null");
+   if(!Array.isArray(rauw)){
+    // Eenmalige migratie van de oude BE-lijst (foto-URL's).
+    rauw=JSON.parse(localStorage.getItem("fhGeoGezienV1")||"[]");
+    if(!Array.isArray(rauw))rauw=[];
+   }
+   const nu=Date.now();
+   return rauw.filter(x=>x&&typeof x.k==="string"&&x.k.length<=300
+    &&Number.isFinite(x.t)&&nu-x.t<DN_VERVAL).slice(-DN_MAX);
+  }catch(e){return[]}
+ };
+ const dnMarkeer=sleutels=>{
+  const nieuw=(sleutels||[]).filter(k=>k&&!dnGemarkeerd.has(k));
+  if(!nieuw.length)return;
+  nieuw.forEach(k=>dnGemarkeerd.add(k));
+  try{
+   const lijst=dnLees().filter(x=>!nieuw.includes(x.k));
+   const nu=Date.now();
+   nieuw.forEach(k=>lijst.push({k,t:nu}));
+   localStorage.setItem(DN_SLEUTEL,
+    JSON.stringify(lijst.slice(-DN_MAX)));
+  }catch(e){}
+ };
+ // Start-bericht krijgt de volledige lijst mee. Deze wrapper
+ // zit binnen die van ronde BE (PANO_JS laadt eerst), dus hij
+ // vervangt BE's korte lijst door de lange, samengevoegd.
+ try{
+  if(typeof send==="function"&&!window.__fhDnSend){
+   const origineel=send;
+   window.__fhDnSend=true;
+   window.send=function(type,data){
+    try{
+     if(type==="startGame"&&data&&data.gameId==="pano"){
+      const vermijd=[...new Set([...(data.geoVermijd||[]),
+       ...dnLees().map(x=>x.k)])].slice(-DN_MAX);
+      if(vermijd.length)data={...data,geoVermijd:vermijd};
+     }
+    }catch(e){}
+    return origineel(type,data);
+   };
+  }
+ }catch(e){}
  // CDN-fallbacks (Frank, 28-12: zwart beeld op Opera). Eén CDN die
  // 403 geeft mag nooit meer panorama én kaart tegelijk slopen:
  // elke bibliotheek probeert meerdere bronnen en kaart/panorama
@@ -1673,7 +1859,20 @@ function panoClient(){
  };
  const baseGame=renderGame;
  renderGame=function(g){
-  if(g&&g.id==="pano")showPano(g);
+  if(g&&g.id==="pano"){
+   // DN: echte plek lokaal onthouden (zie dnMarkeer hierboven).
+   const sleutels=[];
+   if(g.current?.mapillaryId)sleutels.push("m:"+g.current.mapillaryId);
+   if(g.current?.imgHoog)sleutels.push(g.current.imgHoog);
+   if(g.revealed&&g.answer){
+    if(g.answer.mapillarySequenceId)
+     sleutels.push("s:"+g.answer.mapillarySequenceId);
+    if(Number.isFinite(g.answer.lat)&&Number.isFinite(g.answer.lon))
+     sleutels.push("c:"+g.answer.lat.toFixed(3)+","+g.answer.lon.toFixed(3));
+   }
+   dnMarkeer(sleutels);
+   showPano(g);
+  }
   else{panoStop();baseGame(g)}
  };
 
